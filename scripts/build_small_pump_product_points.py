@@ -137,12 +137,12 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("--check", action="store_true", help="Check the checked-in data without writing it")
     args = parser.parse_args()
-    content = json.dumps(build(args.source), ensure_ascii=False, indent=2) + "\n"
+    content = (json.dumps(build(args.source), ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     if args.check:
-        if OUTPUT.read_text(encoding="utf-8") != content:
+        if OUTPUT.read_bytes() != content:
             raise SystemExit("Table data differs from the verified source derivation.")
     else:
-        OUTPUT.write_text(content, encoding="utf-8")
+        OUTPUT.write_bytes(content)
 
 
 if __name__ == "__main__":
