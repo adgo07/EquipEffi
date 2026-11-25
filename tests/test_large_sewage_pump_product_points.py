@@ -1,9 +1,18 @@
 """独立复核 JB/T 11916 与 GB/T 24674 规定机组效率。"""
 
+from contextlib import closing
 from fractions import Fraction
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
+from openpyxl import load_workbook
+
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+
 from equipeffi.domain.devices.extended.air_water import PROFILES
+from equipeffi.domain.devices.extended.reference_data import load_standard_data
 from equipeffi.domain.devices.extended.large_pump_points import derive_centrifugal_basis
 from equipeffi.domain.devices.extended.sewage_pump_points import lookup_sewage_basis
 
@@ -92,26 +101,63 @@ class SewageProductPointTests(unittest.TestCase):
                 self.assertTrue(result.reason)
 
 
+class CheckedPageCoverageTests(unittest.TestCase):
+    def test_jbt11916_motor_flow_and_speed_tables_include_the_last_printed_columns(self):
+        data, _ = load_standard_data("jbt11916_2025_centrifugal_basis.json")
+        motor = data["motor_table"]
+        self.assertEqual((len(motor["efficiency_percent"]), motor["synchronous_rpm"][-1]), (17, "250"))
+        self.assertEqual(motor["efficiency_percent"]["375"], ["95.0", "95.1", "95.0", "94.9",
+                                                              "94.8", "94.6", "94.3", "94.0", "93.0"])
+        self.assertEqual(len(data["flow_table"]["rows"]), 22)
+        self.assertEqual(data["flow_table"]["rows"][-1], ["10000", "90", "88"])
+        self.assertEqual(len(data["specific_speed_table"]["rows"]), 22)
+        self.assertEqual(data["specific_speed_table"]["rows"][-1], ["350", "4.5"])
+
+    def test_gbt24674_each_page_final_row_and_independent_blank_speed_cells(self):
+        data, _ = load_standard_data("gbt24674_2021_sewage_pump_points.json")
+        expected = {
+            "1": {6: (32, [["35.6"], ["40"]]), 7: (64, [["48.6"], ["52.7"]]),
+                  8: (94, [["56.0"], ["61.0"]]), 9: (128, [None, ["63.2"]]),
+                  10: (138, [None, ["63.2"]])},
+            "2": {10: (15, [["61.1"]]), 11: (48, [["65.7", "63.2"]]),
+                  12: (79, [["65.7"]]), 13: (103, [["65.0"]])},
+        }
+        for table, pages in expected.items():
+            rows = data["tables"][table]
+            self.assertEqual(len(rows), max(serial for serial, _ in pages.values()))
+            last_rows = {row[0]: (row[1], row[7:]) for row in rows}
+            self.assertEqual(last_rows, pages)
+        blanks = {row[1] for row in data["tables"]["2"] if not row[6]}
+        self.assertEqual(blanks, {33, 44, 56, 63, 68})
+        known_missing = sewage(variant="轴流式", flow=4500, head=Fraction("3.8"), power=132,
+                               speed=750, voltage=380, blade_angle=0)
+        self.assertIsNone(known_missing.value)
+
+
+def application_cases():
+    common = dict(pump_basis_source="按产品标准表计算", pump_supply_voltage="380",
+                  pump_supply_frequency="50")
+    cases = (
+        ("submersible_large", common | dict(
+            pump_variant="离心式", rated_power="30", specified_flow="800", specified_head="10",
+            head_at_rated_flow="9.8", pump_unit_efficiency="80.455",
+            pump_motor_synchronous_speed="1500", pump_large_motor_kind="低压三相异步",
+            pump_large_construction="蜗壳式", pump_large_specific_speed="120",
+            pump_large_motor_fill="干式", pump_large_vfd="否", thrust_disc_sliding_bearing="否",
+            pump_large_cooling_loop="否",
+        ), "jbt11916_2025_centrifugal_basis.json", "80.455", "801"),
+        ("submersible_sewage", common | dict(
+            pump_variant="旋流式", rated_power="0.75", specified_flow="7", specified_head="7",
+            head_at_rated_flow="6.79", pump_unit_efficiency="26.4",
+            pump_motor_synchronous_speed="3000", pump_sewage_stages="1", pump_sewage_cutter="否",
+        ), "gbt24674_2021_sewage_pump_points.json", "26.4", "8"),
+    )
+    return cases
+
+
 class ProductPointApplicationTests(unittest.TestCase):
     def test_declared_product_point_path_drives_main_standard_and_preserves_the_source(self):
-        common = dict(pump_basis_source="按产品标准表计算", pump_supply_voltage="380",
-                      pump_supply_frequency="50")
-        cases = (
-            ("submersible_large", common | dict(
-                pump_variant="离心式", rated_power="30", specified_flow="800", specified_head="10",
-                head_at_rated_flow="9.8", pump_unit_efficiency="80.455",
-                pump_motor_synchronous_speed="1500", pump_large_motor_kind="低压三相异步",
-                pump_large_construction="蜗壳式", pump_large_specific_speed="120",
-                pump_large_motor_fill="干式", pump_large_vfd="否", thrust_disc_sliding_bearing="否",
-                pump_large_cooling_loop="否",
-            ), "jbt11916_2025_centrifugal_basis.json", "80.455", "801"),
-            ("submersible_sewage", common | dict(
-                pump_variant="旋流式", rated_power="0.75", specified_flow="7", specified_head="7",
-                head_at_rated_flow="6.79", pump_unit_efficiency="26.4",
-                pump_motor_synchronous_speed="3000", pump_sewage_stages="1", pump_sewage_cutter="否",
-            ), "gbt24674_2021_sewage_pump_points.json", "26.4", "8"),
-        )
-        for profile, inputs, filename, threshold, off_point in cases:
+        for profile, inputs, filename, threshold, off_point in application_cases():
             with self.subTest(profile=profile):
                 spec = PROFILES[profile]
                 visible = spec["visible_fields"]
@@ -129,6 +175,41 @@ class ProductPointApplicationTests(unittest.TestCase):
                 missing = spec["evaluate"](inputs | {"specified_flow": off_point})
                 self.assertEqual(missing["status"], "INSUFFICIENT_DATA")
                 self.assertEqual(missing["references"]["source_sha256"][filename], refs["source_sha256"][filename])
+
+
+    def test_v69_product_point_grade_and_resource_are_preserved_in_one_batch(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppDataPaths(root / "data")
+            service = create_extended_analysis_service(paths=paths)
+            batch = create_batch_evaluation_service(paths=paths, extended=service, motor_candidate=True)
+            resource = batch.template_resource
+            sheet_entry = next(sheet for sheet in resource.entry["sheets"] if sheet["sheet_name"] == "潜水电泵")
+            columns = {(field["field_id"], field["label"], field["unit"]): field["column"]
+                       for field in sheet_entry["fields"]}
+            source = root / "product-points.xlsx"
+            with closing(load_workbook(resource.template_path)) as workbook:
+                sheet = workbook["潜水电泵"]
+                for row, (category, values, _, _, _) in enumerate(application_cases(), 4):
+                    spec = service.profiles[category]
+                    sheet[f"A{row}"], sheet[f"B{row}"], sheet[f"C{row}"] = f"设备{row}", row - 2, spec["label"]
+                    for key, label, unit, _ in spec["fields"]:
+                        if key in values:
+                            sheet[f"{columns[(key, label, unit)]}{row}"] = values[key]
+                workbook.save(source)
+            report = batch.evaluate_workbook(source)
+            self.assertEqual(report.batch_record_error, "")
+            self.assertEqual(report.summary.conclusion_quantities, {"1级": 5})
+            record = batch.open_batch_record(report.batch_record_id)
+            results = record.summary["extended_row_evidence"]["潜水电泵"]
+            references = next(sheet["evaluation_provenance"] for sheet in record.summary["sheets"]
+                              if sheet["sheet_name"] == "潜水电泵")
+            self.assertEqual(len(references), 2)
+            for saved, (category, _, filename, limit, _) in zip(results, application_cases(), strict=True):
+                self.assertEqual(saved["category_id"], category)
+                self.assertEqual(Fraction(saved["exact_thresholds"][0]), Fraction(limit))
+                self.assertIn(filename, references[saved["provenance_index"]]["source_sha256"])
+            self.assertEqual(service.records.list_records(), [])
 
 
 if __name__ == "__main__":
