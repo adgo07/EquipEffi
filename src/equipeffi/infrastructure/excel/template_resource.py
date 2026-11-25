@@ -1320,6 +1320,8 @@ def validate_v6_template(path: Path, *, check_pump_sheet: bool = True
             path, check_pump_sheet=check_pump_sheet)
     if version == "V6.4":
         return V64MotorTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
+    if version == "V6.10":
+        return V610ExtendedTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.9":
         return V69ExtendedTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.8":
@@ -1722,3 +1724,12 @@ class V69ExtendedTemplateResource(V68ExtendedTemplateResource):
 V69_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.9"), {})
 V69_TEMPLATE_IDENTITY = {key: V69_TEMPLATE_ENTRY.get(key, "") for key in V67_TEMPLATE_IDENTITY}
 DEFAULT_V69_TEMPLATE = V69_TEMPLATE_IDENTITY["filename"]
+
+
+class V610ExtendedTemplateResource(V68ExtendedTemplateResource):
+    version = "V6.10"
+
+
+V610_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.10"), {})
+V610_TEMPLATE_IDENTITY = {key: V610_TEMPLATE_ENTRY.get(key, "") for key in V67_TEMPLATE_IDENTITY}
+DEFAULT_V610_TEMPLATE = V610_TEMPLATE_IDENTITY["filename"]

@@ -163,6 +163,7 @@ class DistributionAssetAuditTests(unittest.TestCase):
         self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_7.xlsx", names)
         self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_8.xlsx", names)
         self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_9.xlsx", names)
+        self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_10.xlsx", names)
         self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_6.xlsx", names)
         self.assertIn("equipeffi/resources/standards/gb20052_2024_v21.json", names)
         self.assertIn("equipeffi/resources/standards/gb18613_2020.json", names)

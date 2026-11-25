@@ -1,4 +1,4 @@
-"""只读核验当前 Qt/V6.9、设备评价服务、兼容模板和发布资源。
+"""只读核验当前 Qt/V6.10、设备评价服务、兼容模板和发布资源。
 
 用法（在仓库根目录）：
     python tools/audit_release.py
@@ -46,11 +46,12 @@ from equipeffi.infrastructure.excel.template_resource import (
     DEFAULT_V67_TEMPLATE,
     DEFAULT_V68_TEMPLATE,
     DEFAULT_V69_TEMPLATE,
+    DEFAULT_V610_TEMPLATE,
     V6_TEMPLATE_IDENTITY,
-    V69_TEMPLATE_IDENTITY,
+    V610_TEMPLATE_IDENTITY,
     V6TemplateResource,
     V61TransformerTemplateResource,
-    V69ExtendedTemplateResource,
+    V610ExtendedTemplateResource,
     V62MotorTemplateResource,
 )
 from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
@@ -89,7 +90,7 @@ _EXTENDED_RESOURCES = frozenset({
     "resources/standards/gbt36561_2018_chapter7.json",
 })
 _V67_SHEETS = frozenset({"离心泵", "变压器", "电动机", "空压机", "工业锅炉"})
-_V69_SHEETS = _V67_SHEETS | {
+_V610_SHEETS = _V67_SHEETS | {
     "离心通风机", "轴流通风机", "鼓风机", "潜水电泵", "单元式空调",
     "风管送风式空调", "多联式空调", "热泵热水机", "热泵和冷水机组", "热处理设备",
 }
@@ -101,8 +102,10 @@ _LEGACY_SHEETS = {
     "V6.5": (DEFAULT_V65_TEMPLATE, _V67_SHEETS - {"空压机", "工业锅炉"}),
     "V6.6": (DEFAULT_V66_TEMPLATE, _V67_SHEETS - {"工业锅炉"}),
     "V6.7": (DEFAULT_V67_TEMPLATE, _V67_SHEETS),
+    "V6.8": (DEFAULT_V68_TEMPLATE, _V610_SHEETS),
+    "V6.9": (DEFAULT_V69_TEMPLATE, _V610_SHEETS),
 }
-_WHEEL_SMOKE = "headless-v6.8-all-device-sheets-ok"
+_WHEEL_SMOKE = "headless-v6.10-all-device-sheets-ok"
 
 
 @dataclass(frozen=True)
@@ -482,7 +485,7 @@ def _audit_workbooks(
     *,
     legacy_dir: Path | None = None,
 ) -> None:
-    """核验当前 V6.9 工作表及历史版本的兼容读取。"""
+    """核验当前 V6.10 工作表及历史版本的兼容读取。"""
 
     identity_keys = (
         "template_id", "template_version", "template_kind",
@@ -492,37 +495,37 @@ def _audit_workbooks(
         from equipeffi.composition import create_extended_analysis_service
 
         if not template.is_file():
-            raise FileNotFoundError(f"当前V6.9模板不存在: {template}")
+            raise FileNotFoundError(f"当前V6.10模板不存在: {template}")
         profiles = create_extended_analysis_service(with_persistence=False).profiles
         reader = UnifiedWorkbookReader(extended_profiles=profiles)
-        result = V69ExtendedTemplateResource().validate(template)
+        result = V610ExtendedTemplateResource().validate(template)
         checks["template"] = asdict(result)
-        checks["template_identity"] = V69_TEMPLATE_IDENTITY
+        checks["template_identity"] = V610_TEMPLATE_IDENTITY
         if not result.is_valid:
-            errors.append("当前V6.9模板身份或设备契约校验失败")
-        if any(result.identity.get(key) != V69_TEMPLATE_IDENTITY.get(key)
+            errors.append("当前V6.10模板身份或设备契约校验失败")
+        if any(result.identity.get(key) != V610_TEMPLATE_IDENTITY.get(key)
                for key in identity_keys):
-            errors.append("当前模板身份不是清单登记的V6.9产品版本")
+            errors.append("当前模板身份不是清单登记的V6.10产品版本")
 
         sha = _sha256(template)
         checks["template_asset_sha256"] = sha
-        if sha.upper() != V69_TEMPLATE_IDENTITY["asset_sha256"].upper():
-            errors.append("当前V6.9模板文件SHA-256与清单不一致")
+        if sha.upper() != V610_TEMPLATE_IDENTITY["asset_sha256"].upper():
+            errors.append("当前V6.10模板文件SHA-256与清单不一致")
 
         unified = reader.read(template)
         checks["template_unified_sheets"] = sorted(unified.sheets)
-        if set(unified.sheets) != _V69_SHEETS:
-            errors.append("V6.9统一Reader识别的设备工作表不完整或有多余工作表")
+        if set(unified.sheets) != _V610_SHEETS:
+            errors.append("V6.10统一Reader识别的设备工作表不完整或有多余工作表")
         active_sheets = sorted(name for name, sheet in unified.sheets.items() if sheet.rows)
         checks["template_nonempty_device_sheets"] = active_sheets
         if active_sheets:
-            errors.append("V6.9空白模板不应预载设备数据: " + ", ".join(active_sheets))
+            errors.append("V6.10空白模板不应预载设备数据: " + ", ".join(active_sheets))
         pump_workbook = V6PumpWorkbookReader().read(template)
         checks["template_empty_pump_rows"] = len(pump_workbook.rows)
         if pump_workbook.rows:
-            errors.append("V6.9空白模板的离心泵输入区不应预载数据行")
+            errors.append("V6.10空白模板的离心泵输入区不应预载数据行")
     except Exception as exc:
-        errors.append(f"当前V6.9模板检查异常: {type(exc).__name__}: {exc}")
+        errors.append(f"当前V6.10模板检查异常: {type(exc).__name__}: {exc}")
 
     legacy_checks: dict[str, Any] = {}
     checks["legacy_unified_templates"] = legacy_checks
@@ -644,7 +647,7 @@ def _audit_transformer_pack(errors: list[str], checks: dict[str, Any]) -> None:
 
 
 def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any], wheel: Path | None, root: Path) -> None:
-    """核验wheel含当前评价运行资源、V6.9与历史模板。"""
+    """核验wheel含当前评价运行资源、V6.10与历史模板。"""
 
     if wheel is None:
         return
@@ -672,6 +675,7 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
         "equipeffi/domain/devices/extended/furnace.py",
         f"equipeffi/resources/templates/{DEFAULT_V68_TEMPLATE}",
         f"equipeffi/resources/templates/{DEFAULT_V69_TEMPLATE}",
+        f"equipeffi/resources/templates/{DEFAULT_V610_TEMPLATE}",
         f"equipeffi/resources/templates/{DEFAULT_V67_TEMPLATE}",
         f"equipeffi/resources/templates/{DEFAULT_V66_TEMPLATE}",
         f"equipeffi/resources/templates/{DEFAULT_V65_TEMPLATE}",
@@ -697,7 +701,7 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
             checks["wheel_member_count"] = len(names)
             checks["wheel_missing_members"] = missing
             if missing:
-                errors.append("wheel缺少Qt、评价资源或V6.9及兼容模板文件: " + ", ".join(missing))
+                errors.append("wheel缺少Qt、评价资源或V6.10及兼容模板文件: " + ", ".join(missing))
             if any(name.endswith(".xlsx") and "V4" in name for name in names):
                 errors.append("wheel包含已退役的V4模板")
             metadata_members = sorted(
@@ -742,7 +746,7 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
     env["PYTHONIOENCODING"] = "utf-8"
     expectations = (
         f"expected_extended = set({sorted(_EXTENDED_STANDARDS)!r})\n"
-        f"expected_sheets = set({sorted(_V69_SHEETS)!r})\n"
+        f"expected_sheets = set({sorted(_V610_SHEETS)!r})\n"
         f"previous_sheets = set({sorted(_V67_SHEETS)!r})\n"
         f"expected_output = {_WHEEL_SMOKE!r}\n"
     )
@@ -753,7 +757,7 @@ from equipeffi.application.services.transformer_analysis_service import Transfor
 from equipeffi.composition import create_pump_analysis_service
 from equipeffi.composition import create_transformer_analysis_service
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource, V67BoilerTemplateResource, V69ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V6TemplateResource, V67BoilerTemplateResource, V610ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 from equipeffi.infrastructure.standards.transformer_repository import load_transformer_pack
 service = create_pump_analysis_service(with_persistence=False)
@@ -774,8 +778,8 @@ extended_result = extended.evaluate(ExtendedRequest(dict(category_id='centrifuga
     pressure_coefficient='1.35', specific_speed='50', fan_efficiency='61'), date.today()))
 assert extended_result.standard_code == 'GB 19761-2020'
 assert extended_result.evaluation_status == 'SUCCESS' and extended_result.ui_conclusion == '1级'
-current = V69ExtendedTemplateResource()
-assert current.validate().is_valid and current.identity['template_version'] == 'V6.9'
+current = V610ExtendedTemplateResource()
+assert current.validate().is_valid and current.identity['template_version'] == 'V6.10'
 reader = UnifiedWorkbookReader(extended_profiles=extended.profiles)
 unified = reader.read(current.template_path)
 assert set(unified.sheets) == expected_sheets and not any(sheet.rows for sheet in unified.sheets.values())
@@ -844,7 +848,7 @@ print(expected_output)
     else:
         checks["wheel_headless_stdout"] = runtime.stdout.strip()
         if runtime.returncode != 0 or runtime.stdout.strip() != _WHEEL_SMOKE:
-            errors.append(f"wheel headless设备评价与V6.9模板烟测失败: {runtime.stderr.strip() or runtime.stdout.strip()}")
+            errors.append(f"wheel headless设备评价与V6.10模板烟测失败: {runtime.stderr.strip() or runtime.stdout.strip()}")
 
     try:
         status = subprocess.run(
@@ -864,8 +868,8 @@ print(expected_output)
             and status_payload.get("desktop", {}).get("surface") == "PySide6 Qt"
             and status_payload.get("desktop", {}).get("available") is True
             and status_payload.get("template", {}).get("available") is True
-            and status_payload.get("template", {}).get("template_id") == V69_TEMPLATE_IDENTITY["template_id"]
-            and status_payload.get("template", {}).get("template_version") == V69_TEMPLATE_IDENTITY["template_version"]
+            and status_payload.get("template", {}).get("template_id") == V610_TEMPLATE_IDENTITY["template_id"]
+            and status_payload.get("template", {}).get("template_version") == V610_TEMPLATE_IDENTITY["template_version"]
             and set(status_payload.get("pump_profiles", {})) == {"pump_water", "pump_chemical"}
             and all(
                 item.get("available") is True
@@ -894,7 +898,7 @@ print(expected_output)
         )
         if not valid_status:
             errors.append(
-                "wheel --status未验证当前Qt/V6.9和设备标准状态: "
+                "wheel --status未验证当前Qt/V6.10和设备标准状态: "
                 + (status.stderr.strip() or json.dumps(status_payload, ensure_ascii=False))
             )
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
@@ -910,14 +914,14 @@ print(expected_output)
         if not (
             candidate.returncode == 0 and payload.get("ready") is True
             and payload.get("template", {}).get("available") is True
-            and payload.get("template", {}).get("template_id") == V69_TEMPLATE_IDENTITY["template_id"]
-            and payload.get("template", {}).get("template_version") == V69_TEMPLATE_IDENTITY["template_version"]
+            and payload.get("template", {}).get("template_id") == V610_TEMPLATE_IDENTITY["template_id"]
+            and payload.get("template", {}).get("template_version") == V610_TEMPLATE_IDENTITY["template_version"]
             and payload.get("motor", {}).get("enabled") is True
             and payload.get("motor", {}).get("available") is True
             and payload.get("motor", {}).get("support_status") == "SUPPORTED"
             and payload.get("motor", {}).get("standard_code") == "GB 18613-2020"
         ):
-            errors.append("wheel旧电机命令兼容V6.9/GB18613资源烟测失败：" + candidate.stdout)
+            errors.append("wheel旧电机命令兼容V6.10/GB18613资源烟测失败：" + candidate.stdout)
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
         errors.append(f"wheel旧电机命令兼容烟测异常: {type(exc).__name__}: {exc}")
 
@@ -974,7 +978,7 @@ def _audit_native_report(
     if not report.get("qt_capable") or mode != "pyside6_qt":
         errors.append("原生桌面包未证明PySide6 Qt可用")
     if not report.get("status_ready"):
-        errors.append("原生桌面包--status未验证Qt/V6.9和设备评价服务")
+        errors.append("原生桌面包--status未验证Qt/V6.10和设备评价服务")
     executable = Path(str(report.get("executable", "")))
     if not executable.is_file():
         errors.append(f"原生构建报告指向的可执行文件不存在: {executable}")
@@ -1072,7 +1076,7 @@ def audit_project(
     template_path = (
         Path(template)
         if template
-        else source_root / "equipeffi" / "resources" / "templates" / DEFAULT_V69_TEMPLATE
+        else source_root / "equipeffi" / "resources" / "templates" / DEFAULT_V610_TEMPLATE
     )
     _audit_workbooks(errors, warnings, checks, template_path,
                      legacy_dir=source_root / "equipeffi" / "resources" / "templates")

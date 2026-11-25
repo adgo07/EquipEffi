@@ -39,12 +39,12 @@ def header(field):
 def read_extended(book, name, contract, profiles, identity):
     fields = contract["fields"]
     applicable = {k: p for k,p in profiles.items() if profile_sheet(k,p) == name}
-    legacy = identity.get("template_version") == "V6.8"
-    if legacy:
-        # V6.8 has a frozen column contract. New evidence fields are absent
-        # on that version and are handled by the same evaluator as blank inputs.
-        from .template_resource import V68_TEMPLATE_ENTRY
-        old_contract = next(sheet for sheet in V68_TEMPLATE_ENTRY["sheets"] if sheet["sheet_name"] == name)
+    version = identity.get("template_version")
+    legacy = version == "V6.8"
+    if version in {"V6.8", "V6.9"}:
+        from .template_resource import V68_TEMPLATE_ENTRY, V69_TEMPLATE_ENTRY
+        frozen = V68_TEMPLATE_ENTRY if legacy else V69_TEMPLATE_ENTRY
+        old_contract = next(sheet for sheet in frozen["sheets"] if sheet["sheet_name"] == name)
         expected_fields = old_contract["fields"]
     else:
         expected_fields = sheet_fields(applicable)

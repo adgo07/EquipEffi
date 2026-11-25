@@ -39,8 +39,8 @@ def _runtime_status() -> dict[str, object]:
         template["template_version"] = V61_TEMPLATE_IDENTITY["template_version"]
         resource = V61TransformerTemplateResource()
         if motor_enabled:
-            from .infrastructure.excel.template_resource import V69ExtendedTemplateResource
-            resource = V69ExtendedTemplateResource()
+            from .infrastructure.excel.template_resource import V610ExtendedTemplateResource
+            resource = V610ExtendedTemplateResource()
             template.update(template_id=resource.identity["template_id"], template_version=resource.identity["template_version"])
         validation = resource.validate()
         template["available"] = validation.is_valid

@@ -1,4 +1,4 @@
-"""Verify the V6.9 extended-sheet contract in the generated Excel asset."""
+"""Verify the V6.10 extended-sheet contract in the generated Excel asset."""
 
 from collections import defaultdict
 from contextlib import closing
@@ -10,7 +10,7 @@ from openpyxl.utils.cell import get_column_letter, range_boundaries
 
 from equipeffi.composition import create_extended_analysis_service
 from equipeffi.infrastructure.excel.extended_sheets import profile_sheet
-from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V610ExtendedTemplateResource
 
 
 LAST_EXCEL_ROW = 1_048_576
@@ -100,10 +100,10 @@ def assert_extended_validation_contract(check, workbook, profiles):
                 check.assertEqual(expected, LAST_EXCEL_ROW + 1, (name, key))
 
 
-class ExtendedV69WorkbookContract(unittest.TestCase):
+class ExtendedV610WorkbookContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.resource = V69ExtendedTemplateResource()
+        cls.resource = V610ExtendedTemplateResource()
         cls.profiles = create_extended_analysis_service(with_persistence=False).profiles
 
     def test_generated_book_agrees_with_every_application_field_and_choice(self):

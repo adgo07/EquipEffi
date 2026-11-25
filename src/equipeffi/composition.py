@@ -202,8 +202,8 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         template_resource = V67BoilerTemplateResource()
     sheet_devices = {}
     if extended is not None and enabled:
-        from .infrastructure.excel.template_resource import V69ExtendedTemplateResource
-        template_resource = V69ExtendedTemplateResource()
+        from .infrastructure.excel.template_resource import V610ExtendedTemplateResource
+        template_resource = V610ExtendedTemplateResource()
         template_identity = template_resource.identity
         for sheet in template_resource.entry["sheets"]:
             if sheet["contract_revision"] == "extended-input.v1":

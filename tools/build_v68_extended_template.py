@@ -333,7 +333,7 @@ def _write_complete(path, data):
 
 
 def build(version="V6.8", *, route_guides=None):
-    if version not in {"V6.8", "V6.9"}:
+    if version not in {"V6.8", "V6.9", "V6.10"}:
         raise ValueError("未知的全设备模板版本")
     resources = ROOT / "src/equipeffi/resources"
     source = resources / "templates" / V67_TEMPLATE_ENTRY["filename"]
@@ -348,10 +348,10 @@ def build(version="V6.8", *, route_guides=None):
                 output.writestr(item, replacements.get(item.filename, archive.read(item)))
     binary = data.getvalue()
     digest = sha256(binary).hexdigest().upper()
-    if version == "V6.8":
+    if version in {"V6.8", "V6.9"}:
         frozen = next(e for e in content["templates"] if e["template_version"] == version)
         if frozen["asset_sha256"] != digest:
-            raise ValueError("当前字段已变化；保留原 V6.8 文件，请生成新版本。")
+            raise ValueError("已冻结模板的字段发生变化，请生成新版本。")
     entry.update(asset_sha256=digest, asset_size_bytes=len(binary))
     content["templates"] = [e for e in content["templates"] if e["template_version"] != version] + [entry]
     _write_complete(dest, binary)

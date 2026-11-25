@@ -10,7 +10,7 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource, V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_extended_product_flow import CASES
 
@@ -49,7 +49,7 @@ class AllStandardBatchMatrix(unittest.TestCase):
         self.assertEqual(result.references["rule_version"], record.ruleset_version)
 
     def test_legacy_and_current_workbooks_remain_independently_readable(self):
-        for version, template in (("V6.8", V68ExtendedTemplateResource()), ("V6.9", self.batch.template_resource)):
+        for version, template in (("V6.8", V68ExtendedTemplateResource()), ("V6.9", V69ExtendedTemplateResource()), ("V6.10", self.batch.template_resource)):
             with self.subTest(version=version):
                 self.assertEqual(version, template.identity["template_version"])
                 self.check_workbook(template, version)

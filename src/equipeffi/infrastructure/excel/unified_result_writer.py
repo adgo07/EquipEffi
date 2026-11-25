@@ -822,13 +822,13 @@ class UnifiedResultWorkbookWriter:
                         f"工作表「{name}」尚未接通，不能写入结果")
                 continue
             supported_sheet_ids = {"centrifugal_pump", "transformer"}
-            if version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9"}:
+            if version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 supported_sheet_ids.add("motor")
-            if version in {"V6.6", "V6.7", "V6.8", "V6.9"}:
+            if version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 supported_sheet_ids.add("compressor")
-            if version in {"V6.7", "V6.8", "V6.9"}:
+            if version in {"V6.7", "V6.8", "V6.9", "V6.10"}:
                 supported_sheet_ids.add("industrial_boiler")
-            if version in {"V6.8", "V6.9"} and contract.get("contract_revision") == "extended-input.v1":
+            if version in {"V6.8", "V6.9", "V6.10"} and contract.get("contract_revision") == "extended-input.v1":
                 supported_sheet_ids.add(contract["sheet_id"])
             if contract.get("sheet_id") not in supported_sheet_ids:
                 if outcomes:
@@ -896,7 +896,7 @@ class UnifiedResultWorkbookWriter:
                     for row_number, outcome in outcomes.items()
                     for column, payload in _transformer_cell_payloads(outcome).items()
                 }
-            elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9"}:
+            elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 threshold_style_map = _motor_threshold_style_map(
                     by_part["xl/styles.xml"], by_part[part])
                 result_xml = patch_motor_sheet_xml(
@@ -908,13 +908,13 @@ class UnifiedResultWorkbookWriter:
                     for row_number, outcome in outcomes.items()
                     for column, payload in _motor_cell_payloads(outcome).items()
                 }
-            elif name == "工业锅炉" and version in {"V6.7", "V6.8", "V6.9"}:
+            elif name == "工业锅炉" and version in {"V6.7", "V6.8", "V6.9", "V6.10"}:
                 result_xml = patch_boiler_sheet_xml(source_xml, outcomes)
                 # 条件输入O在空白行保留，不能以清旧输出名义删除设计输入。
                 result_columns = ("M", "N", "P", "S")
                 expected = {f"{column}{number}": str(payload[1]) for number, outcome in outcomes.items()
                             for column, payload in boiler_cell_payloads(outcome).items()}
-            elif name == "空压机" and version in {"V6.6", "V6.7", "V6.8", "V6.9"}:
+            elif name == "空压机" and version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 result_xml = patch_compressor_sheet_xml(source_xml, outcomes)
                 result_columns = ("L", "M", "N", "O", "R")
                 expected = {f"{column}{number}": str(payload[1]) for number, outcome in outcomes.items()

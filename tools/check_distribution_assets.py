@@ -51,6 +51,7 @@ CORE_RUNTIME_ASSETS = frozenset(
         "resources/templates/设备能效分析空白模板_重构版V6_7.xlsx",
         "resources/templates/设备能效分析空白模板_重构版V6_8.xlsx",
         "resources/templates/设备能效分析空白模板_重构版V6_9.xlsx",
+        "resources/templates/设备能效分析空白模板_重构版V6_10.xlsx",
     }
 )
 _SOURCE_PATH_PARTS = frozenset(
