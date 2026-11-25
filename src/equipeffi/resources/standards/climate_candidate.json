@@ -1,0 +1,2775 @@
+{
+  "unitary_ac": {
+    "普通风冷单冷": [
+      {
+        "table": "表1",
+        "row": 1,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": "7000",
+        "metrics": {
+          "SEER": [
+            "4.50",
+            "3.80",
+            "2.90"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 2,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": "7000",
+        "metrics": {
+          "SEER": [
+            "3.60",
+            "3.00",
+            "2.70"
+          ]
+        }
+      }
+    ],
+    "普通风冷热泵": [
+      {
+        "table": "表1",
+        "row": 3,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": "7000",
+        "metrics": {
+          "APF": [
+            "3.50",
+            "3.10",
+            "2.70"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 4,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": "7000",
+        "metrics": {
+          "APF": [
+            "3.40",
+            "3.00",
+            "2.60"
+          ]
+        }
+      }
+    ],
+    "普通水冷": [
+      {
+        "table": "表1",
+        "row": 5,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": "7000",
+        "metrics": {
+          "IPLV": [
+            "4.50",
+            "4.30",
+            "3.70"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 6,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": "7000",
+        "metrics": {
+          "IPLV": [
+            "4.00",
+            "3.70",
+            "3.30"
+          ]
+        }
+      }
+    ],
+    "机房风冷": [
+      {
+        "table": "表1",
+        "row": 7,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "4.00",
+            "3.60",
+            "3.00"
+          ]
+        }
+      }
+    ],
+    "机房水冷": [
+      {
+        "table": "表1",
+        "row": 8,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "4.20",
+            "4.00",
+            "3.50"
+          ]
+        }
+      }
+    ],
+    "机房乙二醇经济冷却": [
+      {
+        "table": "表1",
+        "row": 9,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "3.90",
+            "3.70",
+            "3.20"
+          ]
+        }
+      }
+    ],
+    "机房风冷双冷源": [
+      {
+        "table": "表1",
+        "row": 10,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "3.60",
+            "3.40",
+            "2.90"
+          ]
+        }
+      }
+    ],
+    "机房水冷双冷源": [
+      {
+        "table": "表1",
+        "row": 11,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "4.10",
+            "3.90",
+            "3.40"
+          ]
+        }
+      }
+    ],
+    "通讯基站": [
+      {
+        "table": "表1",
+        "row": 12,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "3.20",
+            "3.00",
+            "2.80"
+          ]
+        }
+      }
+    ],
+    "恒温恒湿": [
+      {
+        "table": "表1",
+        "row": 13,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "4.00",
+            "3.70",
+            "3.00"
+          ]
+        }
+      }
+    ]
+  },
+  "duct_ac": {
+    "风管送风机组 / 风冷式 / 单冷型": [
+      {
+        "table": "表1",
+        "row": 1,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "7100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "4.20",
+            "3.80",
+            "3.00"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 2,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "7100",
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "4.00",
+            "3.60",
+            "2.90"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 3,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          "28000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "3.80",
+            "3.40",
+            "2.80"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 4,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "28000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "3.20",
+            "3.00",
+            "2.60"
+          ]
+        }
+      }
+    ],
+    "风管送风机组 / 风冷式 / 热泵型": [
+      {
+        "table": "表1",
+        "row": 5,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "7100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "3.80",
+            "3.40",
+            "2.90"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 6,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "7100",
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "3.60",
+            "3.20",
+            "2.80"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 7,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          "28000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "3.40",
+            "3.00",
+            "2.70"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 8,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "28000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "3.00",
+            "2.80",
+            "2.40"
+          ]
+        }
+      }
+    ],
+    "风管送风机组 / 水冷式": [
+      {
+        "table": "表1",
+        "row": 9,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "4.20",
+            "4.00",
+            "3.40"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 10,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "4.00",
+            "3.80",
+            "3.30"
+          ]
+        }
+      }
+    ],
+    "全新风机组 / 风冷式 / 小焓差": [
+      {
+        "table": "表2",
+        "row": 1,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "4500"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "3.40",
+            "3.20",
+            "3.00"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 2,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "4500",
+          "7100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "3.20",
+            "3.00",
+            "2.80"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 3,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "7100",
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "3.00",
+            "2.80",
+            "2.60"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 4,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "2.80",
+            "2.60",
+            "2.40"
+          ]
+        }
+      }
+    ],
+    "全新风机组 / 风冷式 / 大焓差": [
+      {
+        "table": "表2",
+        "row": 5,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "4500"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "3.20",
+            "3.00",
+            "2.80"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 6,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "4500",
+          "7100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "3.00",
+            "2.80",
+            "2.60"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 7,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "7100",
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "2.80",
+            "2.60",
+            "2.40"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 8,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "2.60",
+            "2.40",
+            "2.20"
+          ]
+        }
+      }
+    ],
+    "全新风机组 / 水冷式（水环式） / 小焓差": [
+      {
+        "table": "表2",
+        "row": 9,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "4.70",
+            "4.50",
+            "4.30"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 10,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "4.50",
+            "4.30",
+            "4.10"
+          ]
+        }
+      }
+    ],
+    "全新风机组 / 水冷式（水环式） / 大焓差": [
+      {
+        "table": "表2",
+        "row": 11,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "4.40",
+            "4.20",
+            "4.00"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 12,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "4.20",
+            "4.00",
+            "3.80"
+          ]
+        }
+      }
+    ]
+  },
+  "multi_split_ac": {
+    "风冷单冷": [
+      {
+        "table": "表1",
+        "row": 1,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "5.50",
+            "5.10",
+            "4.80"
+          ],
+          "EERmin": [
+            "3.60",
+            "2.90",
+            "2.10"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 2,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          "28000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "5.10",
+            "4.70",
+            "4.40"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 3,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "28000",
+          "50000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "4.90",
+            "4.50",
+            "4.20"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 4,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "50000",
+          "68000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "4.80",
+            "4.40",
+            "4.10"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 5,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "68000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "SEER": [
+            "4.70",
+            "4.30",
+            "4.00"
+          ]
+        }
+      }
+    ],
+    "风冷热泵": [
+      {
+        "table": "表2",
+        "row": 1,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "14000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "5.20",
+            "4.40",
+            "3.60"
+          ],
+          "EERmin": [
+            "3.50",
+            "2.80",
+            "2.00"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 2,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "14000",
+          "28000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "4.80",
+            "4.30",
+            "3.50"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 3,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "28000",
+          "50000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "4.50",
+            "4.20",
+            "3.40"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 4,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "50000",
+          "68000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "4.20",
+            "4.00",
+            "3.30"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 5,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "68000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "4.00",
+            "3.80",
+            "3.20"
+          ]
+        }
+      }
+    ],
+    "水冷 / 水环式": [
+      {
+        "table": "表3",
+        "row": 1,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          null,
+          "28000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV(C)": [
+            "7.00",
+            "5.90",
+            "5.20"
+          ]
+        }
+      },
+      {
+        "table": "表3",
+        "row": 2,
+        "capacity": "cooling_capacity_w",
+        "limits": [
+          "28000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV(C)": [
+            "6.80",
+            "5.80",
+            "5.00"
+          ]
+        }
+      }
+    ],
+    "水冷 / 地埋管式": [
+      {
+        "table": "表3",
+        "row": 3,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "4.60",
+            "4.20",
+            "3.80"
+          ]
+        }
+      }
+    ],
+    "水冷 / 地下水式": [
+      {
+        "table": "表3",
+        "row": 4,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "5.00",
+            "4.50",
+            "4.30"
+          ]
+        }
+      }
+    ],
+    "低环境温度空气源": [
+      {
+        "table": "表4",
+        "row": 1,
+        "capacity": "heating_capacity_w",
+        "limits": [
+          null,
+          "18000"
+        ],
+        "minimum": null,
+        "metrics": {
+          "HSPF": [
+            "3.40",
+            "3.20",
+            "3.00"
+          ],
+          "-12℃ COP": [
+            "2.20",
+            "2.20",
+            "2.20"
+          ],
+          "-20℃ COP": [
+            "1.80",
+            "1.80",
+            "1.80"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 2,
+        "capacity": "heating_capacity_w",
+        "limits": [
+          "18000",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "HSPF": [
+            "3.20",
+            "3.00",
+            "2.80"
+          ],
+          "-12℃ COP": [
+            "1.90",
+            "1.90",
+            "1.90"
+          ],
+          "-20℃ COP": [
+            "1.50",
+            "1.50",
+            "1.50"
+          ]
+        }
+      }
+    ]
+  },
+  "heat_pump_water_heater": {
+    "1": [
+      {
+        "table": "表1",
+        "row": 1,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.60",
+            "4.40",
+            "4.10",
+            "3.90",
+            "3.70"
+          ]
+        }
+      }
+    ],
+    "2": [
+      {
+        "table": "表1",
+        "row": 2,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.20",
+            "4.00",
+            "3.80",
+            "3.60",
+            "3.40"
+          ]
+        }
+      }
+    ],
+    "3": [
+      {
+        "table": "表1",
+        "row": 3,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "3.80",
+            "3.60",
+            "3.40",
+            "3.20",
+            "3.00"
+          ]
+        }
+      }
+    ],
+    "4": [
+      {
+        "table": "表1",
+        "row": 4,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.60",
+            "4.40",
+            "4.10",
+            "3.90",
+            "3.70"
+          ]
+        }
+      }
+    ],
+    "5": [
+      {
+        "table": "表1",
+        "row": 5,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.60",
+            "4.40",
+            "4.10",
+            "3.90",
+            "3.70"
+          ]
+        }
+      }
+    ],
+    "6": [
+      {
+        "table": "表1",
+        "row": 6,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.50",
+            "4.30",
+            "4.00",
+            "3.80",
+            "3.60"
+          ]
+        }
+      }
+    ],
+    "7": [
+      {
+        "table": "表1",
+        "row": 7,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "3.90",
+            "3.70",
+            "3.50",
+            "3.30",
+            "3.10"
+          ]
+        }
+      }
+    ],
+    "8": [
+      {
+        "table": "表1",
+        "row": 8,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "3.90",
+            "3.70",
+            "3.50",
+            "3.30",
+            "3.10"
+          ]
+        }
+      }
+    ],
+    "9": [
+      {
+        "table": "表1",
+        "row": 9,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "3.80",
+            "3.60",
+            "3.40",
+            "3.20",
+            "3.00"
+          ]
+        }
+      }
+    ]
+  },
+  "heat_pump_chiller": {
+    "舒适型/水冷式（表1季节或部分负荷通道）": [
+      {
+        "table": "表1",
+        "row": 1,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "300"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "6.00",
+            "5.60",
+            "5.20"
+          ],
+          "COPc": [
+            null,
+            null,
+            "4.20"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 2,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "300",
+          "528"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "7.80",
+            "7.20",
+            "5.70"
+          ],
+          "COPc": [
+            null,
+            null,
+            "5.00"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 3,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "528",
+          "1163"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "8.10",
+            "7.50",
+            "6.20"
+          ],
+          "COPc": [
+            null,
+            null,
+            "5.40"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 4,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "1163",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "8.50",
+            "8.10",
+            "6.30"
+          ],
+          "COPc": [
+            null,
+            null,
+            "5.60"
+          ]
+        }
+      }
+    ],
+    "舒适型/风冷式（表1季节或部分负荷通道）": [
+      {
+        "table": "表1",
+        "row": 5,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "50"
+        ],
+        "minimum": null,
+        "metrics": {
+          "CSPF": [
+            "4.50",
+            "4.0",
+            "3.50"
+          ],
+          "COPc": [
+            null,
+            null,
+            "2.70"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 6,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "50",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "CSPF": [
+            "4.30",
+            "3.85",
+            "3.30"
+          ],
+          "COPc": [
+            null,
+            null,
+            "2.80"
+          ]
+        }
+      }
+    ],
+    "舒适型/蒸发冷却式": [
+      {
+        "table": "表1",
+        "row": 7,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "300"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "5.40",
+            "5.00",
+            "4.40"
+          ],
+          "COPc": [
+            null,
+            null,
+            "4.00"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 8,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "300",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLV": [
+            "5.80",
+            "5.40",
+            "5.10"
+          ],
+          "COPc": [
+            null,
+            null,
+            "4.60"
+          ]
+        }
+      }
+    ],
+    "数据中心专用型/水冷式": [
+      {
+        "table": "表1",
+        "row": 9,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "528"
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACCOP": [
+            "8.20",
+            "7.50",
+            "6.80"
+          ],
+          "COPc": [
+            null,
+            null,
+            "6.00"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 10,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "528",
+          "1163"
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACCOP": [
+            "10.00",
+            "8.00",
+            "7.40"
+          ],
+          "COPc": [
+            null,
+            null,
+            "6.50"
+          ]
+        }
+      },
+      {
+        "table": "表1",
+        "row": 11,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "1163",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACCOP": [
+            "12.00",
+            "10.00",
+            "8.00"
+          ],
+          "COPc": [
+            null,
+            null,
+            "7.00"
+          ]
+        }
+      }
+    ],
+    "数据中心专用型/风冷式": [
+      {
+        "table": "表1",
+        "row": 12,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACCOP": [
+            "6.80",
+            "5.80",
+            "4.80"
+          ],
+          "COPc": [
+            null,
+            null,
+            "3.00"
+          ]
+        }
+      }
+    ],
+    "舒适型/水冷式（表2满负荷通道）": [
+      {
+        "table": "表2",
+        "row": 1,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "300"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPc": [
+            "5.30",
+            "5.10",
+            "4.20"
+          ],
+          "IPLV": [
+            null,
+            null,
+            "5.20"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 2,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "300",
+          "528"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPc": [
+            "5.80",
+            "5.60",
+            "5.00"
+          ],
+          "IPLV": [
+            null,
+            null,
+            "5.70"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 3,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "528",
+          "1163"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPc": [
+            "6.20",
+            "6.00",
+            "5.40"
+          ],
+          "IPLV": [
+            null,
+            null,
+            "6.20"
+          ]
+        }
+      },
+      {
+        "table": "表2",
+        "row": 4,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "1163",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPc": [
+            "6.40",
+            "6.20",
+            "5.60"
+          ],
+          "IPLV": [
+            null,
+            null,
+            "6.30"
+          ]
+        }
+      }
+    ],
+    "舒适型/风冷式（表2满负荷通道）": [
+      {
+        "table": "表2",
+        "row": 5,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "50",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPc": [
+            "3.40",
+            "3.20",
+            "2.80"
+          ],
+          "CSPF": [
+            null,
+            null,
+            "3.30"
+          ]
+        }
+      }
+    ],
+    "低环境温度空气源 / 地板采暖型": [
+      {
+        "table": "表3",
+        "row": 1,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "35"
+        ],
+        "minimum": null,
+        "metrics": {
+          "HSPF": [
+            "3.60",
+            "3.20",
+            "2.80"
+          ],
+          "COPdh": [
+            null,
+            null,
+            "2.00"
+          ],
+          "COPh": [
+            null,
+            null,
+            "2.30"
+          ]
+        }
+      },
+      {
+        "table": "表3",
+        "row": 4,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "35",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "HSPF": [
+            "3.40",
+            "3.20",
+            "3.00"
+          ],
+          "COPdh": [
+            null,
+            null,
+            "2.10"
+          ],
+          "COPh": [
+            null,
+            null,
+            "2.50"
+          ]
+        }
+      }
+    ],
+    "低环境温度空气源 / 风机盘管型": [
+      {
+        "table": "表3",
+        "row": 2,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "35"
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "3.05",
+            "2.85",
+            "2.65"
+          ],
+          "COPdh": [
+            null,
+            null,
+            "1.80"
+          ],
+          "COPh": [
+            null,
+            null,
+            "2.10"
+          ]
+        }
+      },
+      {
+        "table": "表3",
+        "row": 5,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "35",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "APF": [
+            "3.30",
+            "3.10",
+            "3.00"
+          ],
+          "COPdh": [
+            null,
+            null,
+            "1.80"
+          ],
+          "COPh": [
+            null,
+            null,
+            "2.30"
+          ]
+        }
+      }
+    ],
+    "低环境温度空气源 / 散热器型": [
+      {
+        "table": "表3",
+        "row": 3,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "35"
+        ],
+        "minimum": null,
+        "metrics": {
+          "HSPF": [
+            "2.60",
+            "2.40",
+            "2.30"
+          ],
+          "COPdh": [
+            null,
+            null,
+            "1.50"
+          ],
+          "COPh": [
+            null,
+            null,
+            "1.70"
+          ]
+        }
+      },
+      {
+        "table": "表3",
+        "row": 6,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "35",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "HSPF": [
+            "2.60",
+            "2.40",
+            "2.30"
+          ],
+          "COPdh": [
+            null,
+            null,
+            "1.50"
+          ],
+          "COPh": [
+            null,
+            null,
+            "1.80"
+          ]
+        }
+      }
+    ],
+    "冷热风型/热泵型/水环式": [
+      {
+        "table": "表4",
+        "row": 1,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "4.60",
+            "4.10",
+            "3.70"
+          ]
+        }
+      }
+    ],
+    "冷热风型/热泵型/地下水式": [
+      {
+        "table": "表4",
+        "row": 2,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.10",
+            "4.60",
+            "4.00"
+          ]
+        }
+      }
+    ],
+    "冷热风型/热泵型/地埋管式": [
+      {
+        "table": "表4",
+        "row": 3,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "4.40",
+            "4.00",
+            "3.80"
+          ]
+        }
+      }
+    ],
+    "冷热风型/热泵型/地表水式": [
+      {
+        "table": "表4",
+        "row": 3,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "4.40",
+            "4.00",
+            "3.80"
+          ]
+        }
+      }
+    ],
+    "冷热水型/单热型/水环式": [
+      {
+        "table": "表4",
+        "row": 4,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "5.60",
+            "5.00",
+            "4.60"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 5,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "5.80",
+            "5.40",
+            "4.40"
+          ]
+        }
+      }
+    ],
+    "冷热水型/单热型/地下水式": [
+      {
+        "table": "表4",
+        "row": 6,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.90",
+            "4.50",
+            "4.00"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 7,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "5.10",
+            "4.70",
+            "4.40"
+          ]
+        }
+      }
+    ],
+    "冷热水型/单热型/地埋管式": [
+      {
+        "table": "表4",
+        "row": 8,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.70",
+            "4.30",
+            "4.20"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 9,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.90",
+            "4.50",
+            "4.20"
+          ]
+        }
+      }
+    ],
+    "冷热水型/单热型/地表水式": [
+      {
+        "table": "表4",
+        "row": 8,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.70",
+            "4.30",
+            "4.20"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 9,
+        "capacity": "heating_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.90",
+            "4.50",
+            "4.20"
+          ]
+        }
+      }
+    ],
+    "冷热水型/热泵型/水环式": [
+      {
+        "table": "表4",
+        "row": 10,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.10",
+            "4.70",
+            "4.00"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 11,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.80",
+            "5.20",
+            "4.30"
+          ]
+        }
+      }
+    ],
+    "冷热水型/热泵型/地下水式": [
+      {
+        "table": "表4",
+        "row": 12,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.70",
+            "5.50",
+            "5.30"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 13,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "6.20",
+            "5.80",
+            "5.40"
+          ]
+        }
+      }
+    ],
+    "冷热水型/热泵型/地埋管式": [
+      {
+        "table": "表4",
+        "row": 14,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.10",
+            "4.70",
+            "4.20"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 15,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.60",
+            "5.10",
+            "4.40"
+          ]
+        }
+      }
+    ],
+    "冷热水型/热泵型/地表水式": [
+      {
+        "table": "表4",
+        "row": 14,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "260"
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.10",
+            "4.70",
+            "4.20"
+          ]
+        }
+      },
+      {
+        "table": "表4",
+        "row": 15,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "260",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "ACOP": [
+            "5.60",
+            "5.10",
+            "4.40"
+          ]
+        }
+      }
+    ],
+    "饱和蒸汽压力0.4 MPa": [
+      {
+        "table": "表5",
+        "row": 1,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "单位制冷量加热源耗量": [
+            "1.05",
+            "1.10",
+            "1.19"
+          ]
+        }
+      }
+    ],
+    "饱和蒸汽压力0.6 MPa": [
+      {
+        "table": "表5",
+        "row": 2,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "单位制冷量加热源耗量": [
+            "1.02",
+            "1.05",
+            "1.11"
+          ]
+        }
+      }
+    ],
+    "饱和蒸汽压力0.8 MPa": [
+      {
+        "table": "表5",
+        "row": 3,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "单位制冷量加热源耗量": [
+            "1.00",
+            "1.02",
+            "1.09"
+          ]
+        }
+      }
+    ],
+    "直燃型机组": [
+      {
+        "table": "表5",
+        "row": 4,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "1.46",
+            "1.40",
+            "1.30"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H1a": [
+      {
+        "table": "表6",
+        "row": 1,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.00",
+            "3.80",
+            "3.60"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H2a": [
+      {
+        "table": "表6",
+        "row": 2,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.40",
+            "4.20",
+            "4.00"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H3a": [
+      {
+        "table": "表6",
+        "row": 3,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.10",
+            "3.90",
+            "3.70"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H4a": [
+      {
+        "table": "表6",
+        "row": 4,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "3.70",
+            "3.50",
+            "3.30"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H5a": [
+      {
+        "table": "表6",
+        "row": 5,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "3.40",
+            "3.20",
+            "3.00"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H1b": [
+      {
+        "table": "表6",
+        "row": 6,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.50",
+            "4.20",
+            "4.00"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H2b": [
+      {
+        "table": "表6",
+        "row": 7,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.80",
+            "4.50",
+            "4.30"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H3b": [
+      {
+        "table": "表6",
+        "row": 8,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.50",
+            "4.10",
+            "3.90"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H4b": [
+      {
+        "table": "表6",
+        "row": 9,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "4.00",
+            "3.70",
+            "3.50"
+          ]
+        }
+      }
+    ],
+    "水源高温热泵 / H5b": [
+      {
+        "table": "表6",
+        "row": 10,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COPH": [
+            "3.60",
+            "3.30",
+            "3.20"
+          ]
+        }
+      }
+    ],
+    "循环供水式热泵高温热水机组": [
+      {
+        "table": "表6",
+        "row": 11,
+        "capacity": null,
+        "limits": [
+          null,
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "COP": [
+            "4.10",
+            "3.70",
+            "3.40"
+          ]
+        }
+      }
+    ],
+    "数据中心等类似场所用/标准机型": [
+      {
+        "table": "表7",
+        "row": 1,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "17.0",
+            "14.0",
+            "10.0"
+          ],
+          "EER": [
+            null,
+            null,
+            "9.0"
+          ]
+        }
+      },
+      {
+        "table": "表7",
+        "row": 2,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "100",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "22.0",
+            "19.0",
+            "15.0"
+          ],
+          "EER": [
+            null,
+            null,
+            "13.0"
+          ]
+        }
+      }
+    ],
+    "数据中心等类似场所用/大温差型": [
+      {
+        "table": "表7",
+        "row": 3,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "21.0",
+            "18.0",
+            "14.0"
+          ],
+          "EER": [
+            null,
+            null,
+            "12.0"
+          ]
+        }
+      },
+      {
+        "table": "表7",
+        "row": 4,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "100",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "AEER": [
+            "25.0",
+            "22.0",
+            "18.0"
+          ],
+          "EER": [
+            null,
+            null,
+            "16.0"
+          ]
+        }
+      }
+    ],
+    "间接蒸发冷却复合式 / 外冷式": [
+      {
+        "table": "表7",
+        "row": 5,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "16.0",
+            "14.0",
+            "10.0"
+          ]
+        }
+      },
+      {
+        "table": "表7",
+        "row": 6,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "100",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "20.0",
+            "17.0",
+            "14.0"
+          ]
+        }
+      }
+    ],
+    "间接蒸发冷却复合式 / 内冷式": [
+      {
+        "table": "表7",
+        "row": 7,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "15.0",
+            "11.0",
+            "9.0"
+          ]
+        }
+      },
+      {
+        "table": "表7",
+        "row": 8,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "100",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "20.0",
+            "14.0",
+            "13.0"
+          ]
+        }
+      }
+    ],
+    "间接蒸发冷却复合式 / 内外冷串联式": [
+      {
+        "table": "表7",
+        "row": 9,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "100"
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "21.0",
+            "15.0",
+            "12.0"
+          ]
+        }
+      },
+      {
+        "table": "表7",
+        "row": 10,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "100",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "EER": [
+            "22.0",
+            "15.0",
+            "14.0"
+          ]
+        }
+      }
+    ],
+    "一体式冷水（热泵）机组 / 蒸发冷却式": [
+      {
+        "table": "表8",
+        "row": 1,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "300"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "5.40",
+            "5.00",
+            "4.40"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.00"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 2,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "300",
+          "528"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "5.60",
+            "5.00",
+            "4.80"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.40"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 3,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "528",
+          "1163"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "5.80",
+            "5.40",
+            "5.10"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.60"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 4,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "1163",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "6.00",
+            "5.60",
+            "5.20"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.80"
+          ]
+        }
+      }
+    ],
+    "一体式冷水（热泵）机组 / 冷却塔式": [
+      {
+        "table": "表8",
+        "row": 1,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "300"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "5.40",
+            "5.00",
+            "4.40"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.00"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 2,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "300",
+          "528"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "5.60",
+            "5.00",
+            "4.80"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.40"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 3,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "528",
+          "1163"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "5.80",
+            "5.40",
+            "5.10"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.60"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 4,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "1163",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "6.00",
+            "5.60",
+            "5.20"
+          ],
+          "COPI": [
+            null,
+            null,
+            "4.80"
+          ]
+        }
+      }
+    ],
+    "一体式冷水（热泵）机组 / 风冷式": [
+      {
+        "table": "表8",
+        "row": 5,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          null,
+          "50"
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "4.40",
+            "3.90",
+            "3.40"
+          ],
+          "COPI": [
+            null,
+            null,
+            "2.70"
+          ]
+        }
+      },
+      {
+        "table": "表8",
+        "row": 6,
+        "capacity": "cooling_capacity_kw",
+        "limits": [
+          "50",
+          null
+        ],
+        "minimum": null,
+        "metrics": {
+          "IPLVI": [
+            "4.20",
+            "3.75",
+            "3.20"
+          ],
+          "COPI": [
+            null,
+            null,
+            "2.70"
+          ]
+        }
+      }
+    ]
+  }
+}
