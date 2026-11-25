@@ -7,6 +7,24 @@ from uuid import uuid4
 from ..lifecycle import RecordSnapshot
 
 
+_THREE_GRADE_CLIMATE_STANDARDS = {
+    "GB 19576-2019", "GB 37479-2019", "GB 21454-2021", "GB 19577-2024",
+}
+
+
+def _user_conclusion(code, status, conclusion):
+    if status == "INVALID_INPUT":
+        return "输入错误"
+    if status == "OUT_OF_STANDARD_SCOPE":
+        return "不在范围"
+    if code in _THREE_GRADE_CLIMATE_STANDARDS:
+        if status == "INSUFFICIENT_DATA":
+            return "无法判定"
+        if status == "SUCCESS" and conclusion == "低于能效限定值":
+            return "未达3级"
+    return conclusion
+
+
 @dataclass
 class ExtendedRequest:
     values: dict
@@ -51,11 +69,8 @@ class ExtendedAnalysisService:
         conclusion = result["conclusion"]
         status = result.get("status") or {"无法判定": "INSUFFICIENT_DATA", "不在范围": "OUT_OF_STANDARD_SCOPE",
                                           "输入错误": "INVALID_INPUT"}.get(conclusion, "SUCCESS")
-        if status == "INVALID_INPUT":
-            conclusion = "输入错误"
-        elif status == "OUT_OF_STANDARD_SCOPE":
-            conclusion = "不在范围"
         code = profile["standard"]
+        conclusion = _user_conclusion(code, status, conclusion)
         source = result.get("references") or {}
         refs = dict(source) if isinstance(source, dict) else {"sources": list(source)}
         refs.update(self.packs.get(values["category_id"], {}))

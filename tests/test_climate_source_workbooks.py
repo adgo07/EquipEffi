@@ -58,7 +58,12 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
             with self.subTest(profile=profile, table=table, row=row, branch=facts.get("category"), grade=grade):
                 actual = self.assess(profile, facts | values)
                 self.assertTrue(any(f"表{table} 第{row}源行" in ref for ref in actual.references["sources"]))
-                expected = "无法评价" if pending else (f"{grade}级" if grade <= width else "低于能效限定值")
+                if pending:
+                    expected = "无法判定" if width == 3 else "无法评价"
+                elif grade <= width:
+                    expected = f"{grade}级"
+                else:
+                    expected = "未达3级" if width == 3 else "低于能效限定值"
                 self.assertEqual(actual.ui_conclusion, expected)
                 if pending:
                     self.assertEqual(actual.evaluation_status, "INSUFFICIENT_DATA")

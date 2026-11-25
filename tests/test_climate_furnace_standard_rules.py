@@ -39,7 +39,7 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
         for capacity, pressure, expected in (
             ("14000", "0", "1级"), ("14000.001", "0", "3级"),
             ("6999.99", "0", "不在范围"), ("14000", "0.01", "不在范围"),
-            ("14000", "", "无法评价"),
+            ("14000", "", "无法判定"),
         ):
             with self.subTest(capacity=capacity, pressure=pressure):
                 result = self.evaluate(
@@ -73,14 +73,14 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
     def test_multi_split_tables_one_to_four(self):
         # §§4.2–4.5. A dash for EERmin over 14 kW is an exemption.
         for data, expected in (
-            (dict(category="风冷单冷", cooling_capacity_w="14000", seer="5.50", eer_min="3.60"), "无法评价"),
+            (dict(category="风冷单冷", cooling_capacity_w="14000", seer="5.50", eer_min="3.60"), "无法判定"),
             (dict(category="风冷单冷", cooling_capacity_w="14001", seer="5.10"), "1级"),
             (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.79"), "3级"),
-            (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.795"), "无法评价"),
-            (dict(category="水冷 / 地下水式", water_cooling_mode="单冷型", eer="5.00"), "无法评价"),
+            (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.795"), "无法判定"),
+            (dict(category="水冷 / 地下水式", water_cooling_mode="单冷型", eer="5.00"), "无法判定"),
             (dict(category="水冷 / 地下水式", water_cooling_mode="热泵型", eer="5.00"), "1级"),
             (dict(category="低环境温度空气源", heating_capacity_w="18000", hspf="3.4",
-                  cop_minus12="2.20", cop_minus20="1.79"), "低于能效限定值"),
+                  cop_minus12="2.20", cop_minus20="1.79"), "未达3级"),
             (dict(category="低环境温度空气源", heating_capacity_w="18001", hspf="3.4",
                   cop_minus12="2.20", cop_minus20="1.79"), "1级"),
         ):
@@ -111,16 +111,16 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
     def test_chiller_tables_one_to_eight(self):
         # §§4.2, 5.3 and Tables 1–8. Keep multi-metric cases pending issue 002.
         for table, category, data, expected in (
-            (1, "舒适型/水冷式（表1季节或部分负荷通道）", dict(cooling_capacity_kw="300"), "无法评价"),
-            (2, "舒适型/水冷式（表2满负荷通道）", dict(cooling_capacity_kw="300"), "无法评价"),
-            (3, "低环境温度空气源 / 地板采暖型", dict(heating_capacity_kw="35"), "无法评价"),
+            (1, "舒适型/水冷式（表1季节或部分负荷通道）", dict(cooling_capacity_kw="300"), "无法判定"),
+            (2, "舒适型/水冷式（表2满负荷通道）", dict(cooling_capacity_kw="300"), "无法判定"),
+            (3, "低环境温度空气源 / 地板采暖型", dict(heating_capacity_kw="35"), "无法判定"),
             (4, "冷热水型/单热型/地埋管式",
              dict(heating_capacity_kw="260", labelled_metric="4.70", measured_metric="4.70"), "1级"),
-            (5, "饱和蒸汽压力0.4 MPa", {}, "无法评价"),
+            (5, "饱和蒸汽压力0.4 MPa", {}, "无法判定"),
             (6, "水源高温热泵 / H1b", dict(labelled_metric="4.50", measured_metric="4.19"), "3级"),
             (7, "间接蒸发冷却复合式 / 外冷式",
-             dict(cooling_capacity_kw="100", labelled_metric="16.0", measured_metric="15.99"), "无法评价"),
-            (8, "一体式冷水（热泵）机组 / 冷却塔式", dict(cooling_capacity_kw="100"), "无法评价"),
+             dict(cooling_capacity_kw="100", labelled_metric="16.0", measured_metric="15.99"), "无法判定"),
+            (8, "一体式冷水（热泵）机组 / 冷却塔式", dict(cooling_capacity_kw="100"), "无法判定"),
         ):
             with self.subTest(table=table):
                 result = self.evaluate("heat_pump_chiller", category=category, **data)
