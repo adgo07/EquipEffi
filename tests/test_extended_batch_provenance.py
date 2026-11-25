@@ -1,6 +1,7 @@
 """扩展标准批量结果的逐行来源与批次历史关联。"""
 
 from contextlib import closing
+from dataclasses import replace
 from hashlib import sha256
 from importlib.resources import files
 from pathlib import Path
@@ -14,7 +15,7 @@ from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
-from .test_extended_product_flow import CASES, EVALUATION_DATE
+from tests.test_extended_product_flow import CASES, EVALUATION_DATE
 
 
 FAN_CODE, FAN_ID, FAN, _ = CASES[0]
@@ -61,12 +62,15 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
                          (quantity, expected.evaluation_status, expected.ui_conclusion))
         self.assertEqual((outcome.quantity, outcome.evaluation_status, outcome.conclusion),
                          (quantity, expected.evaluation_status, expected.ui_conclusion))
+        self.assertEqual(outcome.derived["evaluation_provenance"], expected.references)
+        self.assertEqual(outcome.thresholds, expected.thresholds)
         self.assertEqual(audit["sources"], list(expected.references.get("sources", ())))
         if "exact_thresholds" in expected.references:
             self.assertEqual(audit["exact_thresholds"], list(expected.references["exact_thresholds"]))
         sheet = next(item for item in record.summary["sheets"] if item["sheet_name"] == sheet_name)
         refs = sheet["evaluation_provenance"][audit["provenance_index"]]
-        for key in ("standard_code", "canonical_version", "pack_sha256", "calculator_version", "numeric_profile_id"):
+        for key in ("standard_code", "canonical_version", "pack_sha256", "calculator_version",
+                    "calculator_sha256", "numeric_profile_id", "source_sha256"):
             self.assertEqual(refs.get(key), expected.references.get(key), key)
         self.assertNotIn("sources", refs)
         self.assertNotIn("exact_thresholds", refs)
@@ -74,7 +78,7 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
 
     def test_all_nine_standards_with_mixed_grades_pending_and_error_rows(self):
         source = self.root / "mixed.xlsx"
-        pmsheet = self.sheets["heat_pump_chiller"]["sheet_name"]
+        chiller_sheet = self.sheets["heat_pump_chiller"]["sheet_name"]
         fansheet = self.sheets[FAN_ID]["sheet_name"]
         with closing(load_workbook(self.batch.template_resource.template_path)) as workbook:
             for _, category, values, _ in CASES:
@@ -136,7 +140,7 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
         self.assertEqual(len(fan_summary["evaluation_provenance"]), 1)
         for sheet, row, status, error_code, failure in (
             (fansheet, 8, "INVALID_INPUT", "INPUT_ERROR", "输入错误"),
-            (pmsheet, 5, None, "EXECUTION_ERROR", "执行失败"),
+            (chiller_sheet, 5, None, "EXECUTION_ERROR", "执行失败"),
         ):
             evidence = next(item for item in record.summary["extended_row_evidence"][sheet] if item["row"] == row)
             self.assertEqual((evidence["evaluation_status"], evidence["conclusion"]), (status, failure))
@@ -166,6 +170,14 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
         sheets = ("离心通风机", "轴流通风机")
         self.assertEqual(set(record.summary["extended_row_evidence"]), set(sheets))
         self.assertNotEqual(*(record.summary["extended_row_evidence"][sheet][0]["sources"] for sheet in sheets))
+
+        old_summary = {"schema_version": 2, "conclusion_quantities": {"1级": 3}, "issues": []}
+        previous = replace(record, batch_record_id="BA-earlier-v68", standard_code="MULTI",
+                           template_version="V6.8", summary=old_summary)
+        self.batch.batch_repository.append_batch_record(previous)
+        listed = {item.batch_record_id: item for item in self.batch.list_batch_records()}
+        self.assertEqual(listed[previous.batch_record_id].summary, old_summary)
+        self.assertEqual(self.batch.open_batch_record(previous.batch_record_id), previous)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,11 @@ _PMSM_BATCH_IDENTITY = (
     "calculator_version", "rule_version", "ruleset_version", "result_contract_version",
 )
 _PMSM_SOURCE_FACTS = ("source_cell", "source_text", "power_kw", "axis", "pdf_page", "excluded_by_issue")
+# Row snapshots link to this sheet-level identity by a zero-based index.
+_EXTENDED_BATCH_IDENTITY = (
+    "standard_code", "standard_year", "canonical_version", "pack_sha256", "source_sha256",
+    "numeric_profile_id", "calculator_version", "calculator_sha256", "rule_version",
+)
 
 
 def _pmsm_lookup_snapshot(lookup):
@@ -83,6 +88,7 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
         pmsm_evidence = [] if persist and self.batch_repository is not None else None
         boiler_evidence = []
         compressor_evidence = [] if persist and self.batch_repository is not None else None
+        extended_evidence = {} if persist and self.batch_repository is not None else None
         for name, sheet in workbook.sheets.items():
             summary = BatchEvaluationSummary(data_row_count=len(sheet.rows))
             provenance = _BatchProvenance()
@@ -102,11 +108,10 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
                 elif name == "电动机":
                     rows[row.row_number] = self._motor_row(row, as_of, summary, references, pmsm_evidence)
                 else:
-                    from .extended_analysis import ExtendedRequest
                     if self.extended is None or name not in self._devices:
                         raise ValueError(f"未登记的批量处理设备：{name}")
-                    rows[row.row_number] = self._device_row(row, as_of, summary, references,
-                                                            self.extended, ExtendedRequest, lambda trace: [])
+                    sheet_evidence = extended_evidence.setdefault(name, []) if extended_evidence is not None else None
+                    rows[row.row_number] = self._extended_row(row, as_of, summary, references, sheet_evidence)
             by_sheet[name] = rows
             for issue in summary.issues:
                 issue.sheet_name = name
@@ -177,7 +182,8 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
                       for name, rows in by_sheet.items() for outcome in rows.values()])
         if persist and self.batch_repository is not None:
             try:
-                self._persist_workbook(result, workbook.template_identity, pmsm_evidence, compressor_evidence)
+                self._persist_workbook(result, workbook.template_identity, pmsm_evidence, compressor_evidence,
+                                       extended_evidence)
             except Exception as error:
                 result.batch_record_error = f"{type(error).__name__}: {error}"
         return result
@@ -231,7 +237,27 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
             pmsm_evidence.append(evidence)
         return outcome
 
-    def _device_row(self, row, as_of, summary, references, service, request_type, basis_formatter, *, evidence=None):
+    def _extended_row(self, row, as_of, summary, references, row_evidence):
+        from .extended_analysis import ExtendedRequest
+
+        evidence = {} if row_evidence is not None else None
+        outcome = self._device_row(row, as_of, summary, references, self.extended,
+                                   ExtendedRequest, lambda trace: [], evidence=evidence, extended=True)
+        if evidence is not None:
+            category = row.values.get("category_id")
+            evidence.update(
+                row=outcome.row_number,
+                category_id=category if category in self.extended.profiles else None,
+                quantity=outcome.quantity,
+                evaluation_status=outcome.evaluation_status,
+                conclusion=outcome.conclusion,
+                grade=outcome.grade,
+            )
+            row_evidence.append(evidence)
+        return outcome
+
+    def _device_row(self, row, as_of, summary, references, service, request_type, basis_formatter, *,
+                    evidence=None, extended=False):
         quantity, error = parse_quantity(row.values.get("quantity"))
         if row.input_errors:
             summary.input_error_rows += 1
@@ -262,7 +288,7 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
         if evidence is not None and result.standard_code == "GB 24500-2020":
             evidence.update(normalized_input=result.raw_values, thresholds=result.thresholds,
                 minimum_limit=result.minimum_limit, references=result.references)
-        if evidence is not None:
+        if evidence is not None and not extended:
             evidence["reason_codes"] = list(result.reason_codes)
         if status == "INVALID_INPUT":
             summary.input_error_rows += 1
@@ -312,23 +338,41 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
                     grade_lookups={key: _pmsm_lookup_snapshot(lookup)
                                    for key, lookup in result.references.get("grade_lookups", {}).items()},
                 )
-        if finalizable and reference and reference not in references:
-            references.append(reference)
+        derived = {}
+        if finalizable and reference:
+            if extended:
+                derived["evaluation_provenance"] = reference
+                reference = {key: reference[key] for key in _EXTENDED_BATCH_IDENTITY if key in reference}
+            if reference not in references:
+                references.append(reference)
+            if extended and evidence is not None:
+                facts = result.references
+                evidence.update(provenance_index=references.index(reference), sources=facts.get("sources", []))
+                if "exact_thresholds" in facts:
+                    evidence["exact_thresholds"] = facts["exact_thresholds"]
         messages = tuple(message for message in (
             result.explanation, *basis_formatter(result.trace))
             if message)
         return BatchRowOutcome(
             row.row_number, bool(status), conclusion, status, result.grade,
-            messages=messages,
+            messages=messages, derived=derived,
             thresholds=result.thresholds, quantity=quantity)
 
-    def _persist_workbook(self, result, identity, pmsm_evidence=None, compressor_evidence=None):
+    def _persist_workbook(self, result, identity, pmsm_evidence=None, compressor_evidence=None,
+                          extended_evidence=None):
         summary = result.summary
         active = [sheet for sheet in summary.sheets if sheet["data_row_count"]]
         single = active[0] if len(active) == 1 else None
-        refs = single["evaluation_provenance"] if single else []
-        reference = refs[0] if len(refs) == 1 else {}
-        mixed = len(active) > 1 or bool(single and single["standard_code"] == "MULTI")
+        sheet_codes = {sheet["standard_code"] for sheet in active}
+        standard_code = next(iter(sheet_codes)) if len(sheet_codes) == 1 else ("MULTI" if active else "")
+        refs = [ref for sheet in active for ref in sheet["evaluation_provenance"]]
+        reference = refs[0] if refs and all(ref == refs[0] for ref in refs) else {}
+        mixed_standards = standard_code == "MULTI"
+        multiple_sheets = len(active) > 1
+        canonical_versions = {ref.get("canonical_version", "") for ref in refs}
+        numeric_profiles = {ref.get("numeric_profile_id", "") for ref in refs}
+        canonical_version = next(iter(canonical_versions)) if len(canonical_versions) == 1 else ""
+        numeric_profile = next(iter(numeric_profiles)) if len(numeric_profiles) == 1 else ""
         payload = summary.as_dict() | {"template": dict(identity)}
         if getattr(summary, "boiler_row_evidence", None):
             payload["boiler_row_evidence"] = summary.boiler_row_evidence
@@ -336,13 +380,15 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
             payload["motor_pmsm_row_evidence"] = pmsm_evidence
         if compressor_evidence:
             payload["compressor_row_evidence"] = compressor_evidence
-        if single:
+        if extended_evidence:
+            payload["extended_row_evidence"] = snapshot_value(extended_evidence)
+        if single or (reference and not mixed_standards):
             payload["evaluation_provenance"] = reference
         self.batch_repository.append_batch_record(BatchRecordSnapshot(
             batch_record_id=result.batch_record_id,
-            standard_code=single["standard_code"] if single else ("MULTI" if mixed else ""),
-            device_type=single["device_type"] if single else ("MULTI" if mixed else ""),
-            sheet_name=single["sheet_name"] if single else ("MULTI" if mixed else ""),
+            standard_code=standard_code,
+            device_type=single["device_type"] if single else ("MULTI" if multiple_sheets else ""),
+            sheet_name=single["sheet_name"] if single else ("MULTI" if multiple_sheets else ""),
             evaluation_date=result.evaluation_date, source_workbook=result.source_workbook,
             source_workbook_sha256=result.source_workbook_sha256,
             source_file_name=Path(result.source_workbook).name,
@@ -358,6 +404,6 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
             data_row_count=summary.data_row_count, total_quantity=summary.total_quantity,
             evaluated_quantity=summary.evaluated_quantity, summary=payload,
             app_version=self.app_version,
-            canonical_version="MULTI" if mixed else reference.get("canonical_version", ""),
-            numeric_profile_id="MULTI" if mixed else reference.get("numeric_profile_id", ""),
+            canonical_version="MULTI" if mixed_standards else canonical_version,
+            numeric_profile_id="MULTI" if mixed_standards else numeric_profile,
             schema_version=4, created_at_utc=datetime.now(timezone.utc).isoformat()))
