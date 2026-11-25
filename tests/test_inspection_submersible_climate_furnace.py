@@ -45,7 +45,7 @@ class InspectionSubmersibleClimateFurnaceTests(unittest.TestCase):
 
     def test_generic_w_per_w_performance_is_not_the_annual_efficiency_metric(self):
         # A RF12WQ unit lists 12 kW and 2.85 in a column headed 性能系数 W/W.
-        # No SEER value or static pressure is evidenced. A source grade of 3
+        # Its spreadsheet row gives neither SEER nor static pressure. A source grade of 3
         # cannot supply either input. If pressure is confirmed the SEER remains missing.
         r = self.evaluate("unitary_ac", category="普通风冷单冷", cooling_capacity_w=12000)
         self.assertEqual(r.evaluation_status, "INSUFFICIENT_DATA")
@@ -53,6 +53,26 @@ class InspectionSubmersibleClimateFurnaceTests(unittest.TestCase):
                           static_pressure_pa=0, cop="2.85")
         self.assertEqual(r.evaluation_status, "INSUFFICIENT_DATA")
         self.assertIn("SEER", r.explanation)
+
+    def test_real_multisplit_nameplates_separate_apf_from_iplv_and_old_ledger_grade(self):
+        # GB 21454—2021 Table 2. The photographed labels explicitly identify APF,
+        # rated cooling capacity and a heating mode. The two MDV plates also show
+        # IPLV(C) 8.30 and 9.50 respectively; those figures are not APF.
+        for capacity, apf, expected in (
+            (90000, "4.45", "1级"), (28000, "4.75", "2级"), (56000, "4.75", "1级")
+        ):
+            with self.subTest(capacity=capacity):
+                r = self.evaluate("multi_split_ac", category="风冷热泵", cooling_capacity_w=capacity, apf=apf)
+                self.assertEqual((r.evaluation_status, r.grade), ("SUCCESS", expected))
+
+    def test_unitary_plate_and_ledger_disagree_on_which_metric_was_printed(self):
+        # The RF12WQ plate has both cooling (12010 W) and heating, and explicitly
+        # prints annual performance 2.85. Static pressure is not readable; no
+        # unconditional grade for this unit. Compare only after supplying 0 Pa.
+        facts = dict(category="普通风冷热泵", cooling_capacity_w=12010, apf="2.85")
+        self.assertEqual(self.evaluate("unitary_ac", **facts).evaluation_status, "INSUFFICIENT_DATA")
+        # Table 1 row 3 gives APF thresholds 3.50, 3.10, 2.70.
+        self.assertEqual(self.evaluate("unitary_ac", **facts, static_pressure_pa=0).ui_conclusion, "3级")
 
     def test_box_resistance_furnace_model_alone_is_insufficient_for_table12(self):
         # SK-2-3 is named a box resistance furnace, with "/" in technical columns.
