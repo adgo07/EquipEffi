@@ -51,6 +51,10 @@ class SmallPumpProductPoints(unittest.TestCase):
             ("Q80-26/2-9.2", "QX和Q", 4, "62.78", "90", "16"),
             ("Q40-110/4-22", "QX和Q", 4, "60.8", "125", "17"),
             ("Q40-115/3-22", "QX和Q", 4, "58.2", "126", "17"),
+            ("QXN40-115/4-22", "其他", 4, "55.5", "127", "18"),
+            ("Q60-90/3-22", "QX和Q", 4, "63.7", "128", "18"),
+            ("QY65-84/4-22", "QY", 4, "57.0", "129", "18"),
+            ("QS100-52/2-22", "QS", 4, "58.2", "130", "18"),
         )
         for model, variant, table, value, number, page in samples:
             with self.subTest(model=model):
@@ -59,6 +63,8 @@ class SmallPumpProductPoints(unittest.TestCase):
                 self.assertIn(f"表{table} 序{number} PDF{page}", " ".join(point.references))
         point = lookup_small_pump_efficiency(dict(pump_model="Q1000-5-22Z", pump_variant="QX和Q"))
         self.assertEqual(point.motor_poles, 4)
+        multi = lookup_small_pump_efficiency(dict(pump_model="QS100-52/2-22", pump_variant="QS"))
+        self.assertEqual(multi.motor_poles, 2)
 
     def test_missing_and_mismatched_product_facts_never_select_neighbour(self):
         cases = (
