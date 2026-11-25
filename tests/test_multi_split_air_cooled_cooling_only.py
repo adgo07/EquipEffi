@@ -1,0 +1,128 @@
+"""GB 21454—2021 表1小容量风冷单冷机的双指标分级。"""
+from contextlib import closing
+from datetime import date
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+
+from openpyxl import load_workbook
+
+from equipeffi.application.services.extended_analysis import ExtendedRequest
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+
+
+AS_OF = date(2026, 11, 25)
+PROFILE = "multi_split_ac"
+CASE = {"category_id": PROFILE, "category": "风冷单冷", "cooling_capacity_w": "14000"}
+
+
+class AirCooledCoolingOnlyTests(unittest.TestCase):
+    def setUp(self):
+        self.service = create_extended_analysis_service(with_persistence=False)
+
+    def evaluate(self, **changes):
+        return self.service.evaluate(ExtendedRequest(CASE | changes, AS_OF))
+
+    def test_both_metrics_must_reach_the_same_grade(self):
+        # GB 21454 PDF4 表1首行及表注。两指标分别低一档时都取等级较低项。
+        for seer, eer_min, expected in (
+            ("5.50", "3.60", "1级"),
+            ("5.50", "2.90", "2级"),
+            ("5.10", "3.60", "2级"),
+            ("5.10", "2.90", "2级"),
+            ("4.80", "2.10", "3级"),
+            ("5.50", "2.09", "低于能效限定值"),
+            ("4.79", "3.60", "低于能效限定值"),
+        ):
+            with self.subTest(seer=seer, eer_min=eer_min):
+                result = self.evaluate(seer=seer, eer_min=eer_min)
+                self.assertEqual(expected, result.ui_conclusion)
+                self.assertEqual({"SEER": ["5.50", "5.10", "4.80"], "EERmin": ["3.60", "2.90", "2.10"]},
+                                 result.thresholds)
+                self.assertIn("EQP-STD-GB21454-001", str(result.references))
+
+    def test_missing_either_metric_and_capacity_switch(self):
+        for values, missing in (({"eer_min": "3.60"}, "SEER"), ({"seer": "5.50"}, "EERmin")):
+            with self.subTest(missing=missing):
+                result = self.evaluate(**values)
+                self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+                self.assertIn(f"请填写{missing}", result.explanation)
+        result = self.evaluate(cooling_capacity_w="14000.01", seer="5.10", eer_min="无效旧填写")
+        self.assertEqual("1级", result.grade)
+        self.assertEqual({"SEER": ["5.10", "4.70", "4.40"]}, result.thresholds)
+
+    def test_water_cooled_cooling_only_keeps_its_open_issue(self):
+        result = self.evaluate(category="水冷 / 水环式", water_cooling_mode="单冷型", iplv_c="8")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertIn("水冷单冷", result.explanation)
+        self.assertIn("EQP-STD-GB21454-001", str(result.references))
+
+    def test_qt_shows_and_uses_only_the_applicable_metrics(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QApplication
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as directory:
+            service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
+            page = ExtendedAnalysisPage(service, SimpleNamespace())
+            try:
+                page.show()
+                page.select_standard("GB 21454-2021")
+                page.category.setCurrentIndex(page.category.findData(PROFILE))
+                category = page.widgets["category"]
+                category.setCurrentIndex(category.findData("风冷单冷"))
+                page.widgets["cooling_capacity_w"].setText("14000")
+                app.processEvents()
+                self.assertTrue(page.form.isRowVisible(page.widgets["seer"]))
+                self.assertTrue(page.form.isRowVisible(page.widgets["eer_min"]))
+                page.widgets["seer"].setText("5.50")
+                page.widgets["eer_min"].setText("2.90")
+                QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
+                self.assertEqual("2级", page.result.text().splitlines()[0])
+                page.widgets["cooling_capacity_w"].setText("14001")
+                app.processEvents()
+                self.assertTrue(page.form.isRowVisible(page.widgets["seer"]))
+                self.assertFalse(page.form.isRowVisible(page.widgets["eer_min"]))
+            finally:
+                page.close()
+
+    def test_v69_workbook_passes_both_metrics_to_the_same_rule(self):
+        template = V69ExtendedTemplateResource()
+        entry = next(sheet for sheet in template.entry["sheets"] if PROFILE in sheet.get("profiles", ()))
+        columns = {f["field_id"]: f["column"] for f in entry["fields"]}
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            paths = AppDataPaths(workspace / "data")
+            source, output = workspace / "input.xlsx", workspace / "output.xlsx"
+            with closing(load_workbook(template.template_path)) as workbook:
+                sheet = workbook[entry["sheet_name"]]
+                for number, capacity, eer_min in ((4, 14000, "2.90"), (5, 14000, None), (6, 14001, None)):
+                    for key, value in {
+                        "quantity": 1,
+                        "device_name": f"表1样例{number}",
+                        "category_id": self.service.profiles[PROFILE]["label"],
+                        "category": "风冷单冷",
+                        "cooling_capacity_w": capacity,
+                        "seer": "5.50",
+                        "eer_min": eer_min,
+                    }.items():
+                        sheet[f"{columns[key]}{number}"] = value
+                workbook.save(source)
+            service = create_batch_evaluation_service(paths=paths, motor_candidate=True,
+                                                      extended=create_extended_analysis_service(paths=paths))
+            service.evaluate_workbook(source, destination=output, as_of=AS_OF)
+            with closing(load_workbook(output, read_only=True)) as workbook:
+                sheet = workbook[entry["sheet_name"]]
+                for number, expected in ((4, "2级"), (5, "无法判定"), (6, "1级")):
+                    self.assertEqual(expected, sheet[f"{columns['conclusion']}{number}"].value)
+
+
+if __name__ == "__main__":
+    unittest.main()
