@@ -70,6 +70,30 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
         self.assertIsNone(result.grade)
         self.assertEqual(("52.20", "50.70", "45.78"), result.thresholds)
 
+    def test_small_model_lookup_applies_only_the_confirmed_bearing_variant(self):
+        values = SMALL | {"specified_unit_efficiency": "", "pump_model": "QX15-7-0.55",
+                          "pump_unit_efficiency": "44"}
+        no_bearing = self.evaluate("small", values, thrust_disc_sliding_bearing="否")
+        self.assertEqual("未达3级", no_bearing.ui_conclusion)
+        self.assertEqual("45.78", no_bearing.thresholds[2])
+        self.assertIn("表1 序14 PDF9", str(no_bearing.references))
+        self.assertIn("gbt25409_2025_small_pump_points.json", no_bearing.references["source_sha256"])
+        with_bearing = self.evaluate("small", values, thrust_disc_sliding_bearing="是")
+        self.assertEqual("3级", with_bearing.grade)
+        self.assertEqual(("50.20", "48.70"), with_bearing.thresholds[:2])
+        unknown = self.evaluate("small", values)
+        self.assertEqual("INSUFFICIENT_DATA", unknown.evaluation_status)
+        self.assertIn("滑动轴承", unknown.explanation)
+        reported_conflict = self.evaluate("small", values, thrust_disc_sliding_bearing="是",
+                                          specified_unit_efficiency="49.2")
+        self.assertEqual("INSUFFICIENT_DATA", reported_conflict.evaluation_status)
+        self.assertIn("不一致", reported_conflict.explanation)
+        for evidence in ({"rated_power": "0.75"}, {"specified_head": "7.5"}, {"pump_variant": "QY"}):
+            with self.subTest(evidence=evidence):
+                conflicting = self.evaluate("small", values, specified_unit_efficiency="49.2", **evidence)
+                self.assertEqual("INSUFFICIENT_DATA", conflicting.evaluation_status)
+                self.assertIn("不一致", conflicting.explanation)
+
     def test_table6_inflated_manual_allowance_is_not_standard_evidence(self):
         # JB/T 10608—2017 表1序1：100QHW90-4.6-2.2 的保证效率 51.0%。
         # §4.2.2→GB/T 12785—2014 表7二级效率系数 -5%，不能推得12个百分点。
@@ -189,8 +213,8 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
             self.assertIsNone(result.grade)
             self.assertIn("未通过", result.explanation)
 
-    def test_legacy_workbook_cannot_raise_a_third_grade_with_unverified_allowance(self):
-        # 冻结的旧V6.8表没有新增证据列，但输入同样经过Application。
+    def test_legacy_workbook_retains_only_decisions_independent_of_ambiguous_inputs(self):
+        # 旧V6.8载入旧手填扣减及“额定流量下扬程”，未证明为主标准的规定流量点。
         with TemporaryDirectory() as directory:
             paths = AppDataPaths(Path(directory) / "data")
             source = Path(directory) / "input.xlsx"
@@ -204,6 +228,10 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
                 for number, category, values in (
                     (4, "submersible_small", SMALL | {"pump_unit_efficiency": "44", "grade3_efficiency_allowance": "6"}),
                     (5, "submersible_mixed", MIXED | {"pump_unit_efficiency": "40", "grade3_efficiency_allowance": "12"}),
+                    (6, "submersible_large", LARGE | {"pump_unit_efficiency": "90"}),
+                    (7, "submersible_large", LARGE | {"pump_unit_efficiency": "57.2999"}),
+                    (8, "submersible_sewage", SEWAGE | {"pump_unit_efficiency": "90"}),
+                    (9, "submersible_sewage", SEWAGE | {"pump_unit_efficiency": "57.2999"}),
                 ):
                     row = {"device_name": f"样例{number}", "quantity": 1,
                            "category_id": self.service.profiles[category]["label"]}
@@ -217,8 +245,10 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
             batch.evaluate_workbook(source, destination=output, as_of=AS_OF)
             with closing(load_workbook(output, read_only=True)) as workbook:
                 sheet = workbook[entry["sheet_name"]]
-                for number in (4, 5):
-                    self.assertEqual("无法判定", sheet[f"{conclusion_column}{number}"].value)
+                for number, expected in ((4, "无法判定"), (5, "无法判定"), (6, "无法判定"),
+                                         (7, "未达3级"), (8, "无法判定"), (9, "未达3级")):
+                    with self.subTest(row=number):
+                        self.assertEqual(expected, sheet[f"{conclusion_column}{number}"].value)
 
 
 if __name__ == "__main__":

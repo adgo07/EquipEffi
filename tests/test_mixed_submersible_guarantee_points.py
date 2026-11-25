@@ -1,15 +1,22 @@
 """用 JB/T 10608—2017 PDF 6～9 页独立复核混流查表项目。"""
+from contextlib import closing
 from datetime import date
 from dataclasses import replace
 from decimal import Decimal
 from importlib.resources import files
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from openpyxl import load_workbook
+
 from equipeffi.application.services.extended_analysis import ExtendedRequest
-from equipeffi.composition import create_extended_analysis_service
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.domain.devices.extended import mixed_submersible
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 # 逐原页按效率列抄录，横向合并值逐序号展开。
@@ -191,6 +198,40 @@ class MixedSubmersibleGuaranteePointTests(unittest.TestCase):
                 self.assertEqual("1级", reported.grade)
                 self.assertEqual("74.00", reported.thresholds[0])
                 self.assertIn("EQP-STD-GB32030-003", str(reported.references))
+
+    def test_current_workbook_uses_the_model_and_the_complete_guarantee_point(self):
+        template = V69ExtendedTemplateResource()
+        entry = next(item for item in template.entry["sheets"] if item["sheet_name"] == "潜水电泵")
+        columns = {field["field_id"]: field["column"] for field in entry["fields"]}
+        rows = (
+            # JB/T 10608 表1序26，基值68.0%，GB 32030 表6蜗壳式一级加4.0点。
+            dict(pump_variant="蜗壳式", rated_power="45", pump_unit_efficiency="72",
+                 pump_model="350QHW1100-10-45"),
+            # JB/T 10608 表2序1，基值61.5%，GB 32030 表6导叶式一级加3.0点。
+            dict(pump_variant="导叶式", rated_power="22", pump_unit_efficiency="64.5",
+                 specified_flow="900", specified_head="5", mixed_blade_angle="0"),
+        )
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppDataPaths(root / "data")
+            source = root / "input.xlsx"
+            output = root / "output.xlsx"
+            with closing(load_workbook(template.template_path)) as workbook:
+                sheet = workbook[entry["sheet_name"]]
+                for number, values in enumerate(rows, 4):
+                    values = dict(device_name=f"查表样例{number}", quantity=1, category_id="混流潜水电泵",
+                                  hydraulic_acceptance_grade1="1B", **values)
+                    for key, value in values.items():
+                        sheet[f"{columns[key]}{number}"] = value
+                workbook.save(source)
+            service = create_batch_evaluation_service(paths=paths, motor_candidate=True,
+                                                      extended=create_extended_analysis_service(paths=paths))
+            service.evaluate_workbook(source, destination=output, as_of=date(2026, 11, 25))
+            with closing(load_workbook(output, read_only=True)) as workbook:
+                sheet = workbook[entry["sheet_name"]]
+                for number, limit in ((4, "72.00"), (5, "64.50")):
+                    self.assertEqual("1级", sheet[f"{columns['conclusion']}{number}"].value)
+                    self.assertIn(limit, sheet[f"{columns['reason']}{number}"].value)
 
 
 if __name__ == "__main__":
