@@ -2,7 +2,7 @@
 from decimal import Decimal, InvalidOperation
 import re
 from PySide6.QtCore import QEvent, QTimer, Qt
-from PySide6.QtGui import QValidator
+from PySide6.QtGui import QKeySequence, QValidator
 from PySide6.QtWidgets import QLabel, QLineEdit, QVBoxLayout, QWidget, QScrollArea
 from shiboken6 import isValid
 from ....application.services.motor_analysis_service import motor_numeric_text_issue
@@ -17,7 +17,8 @@ class NumericValidator(QValidator):
         super().__init__(parent)
         self.mode, self.motor_field = mode, motor_field
         self.permanent_magnet = permanent_magnet
-        self.rejected_nonfinite = False
+        self.rejected_issue = ""
+        self._pending_issue = ""
 
     def _motor_issue(self, field, text):
         return motor_numeric_text_issue(field, text, permanent_magnet=self.permanent_magnet)
@@ -27,9 +28,16 @@ class NumericValidator(QValidator):
         # has begun destruction and expose only its QWidget base wrapper.
         if not isinstance(watched, QLineEdit) or not isValid(watched):
             return False
-        if event.type() == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete):
-            self.rejected_nonfinite = False
-            watched.numeric_error.hide()
+        if event.type() == QEvent.Type.KeyPress:
+            selects_all = watched.hasSelectedText() and watched.selectedText() == watched.text()
+            deletes = event.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete)
+            pastes = event.matches(QKeySequence.StandardKey.Paste)
+            types = event.text() and event.text().isprintable() and not (
+                event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
+            )
+            if (selects_all and (types or pastes or deletes)) or (deletes and not watched.text()):
+                self.rejected_issue = ""
+                watched.numeric_error.hide()
         if event.type() == QEvent.Type.FocusOut:
             show_issue(watched)
         return False
@@ -74,7 +82,7 @@ class NumericValidator(QValidator):
         if not value:
             return self.State.Intermediate, text, position
         if value.casefold().lstrip("+-") in {"nan", "snan", "inf", "infinity"}:
-            self.rejected_nonfinite = True
+            self._pending_issue = "NaN或Inf已被拒绝，请改填有限数值"
             return self.State.Invalid, text, position
         if value == "-":
             return self.State.Intermediate, text, position
@@ -86,10 +94,13 @@ class NumericValidator(QValidator):
             except InvalidOperation:
                 return self.State.Acceptable, text, position
         if value.startswith("-"):
+            minimum = "大于或等于0" if self.mode in {"nonnegative", "pump_percent"} else "大于0"
+            self._pending_issue = f"负数已被拒绝，请重填{minimum}的数值"
             return self.State.Invalid, text, position
         if self.mode == "frequency" and not self._motor_issue("rated_frequency_hz", value):
             return self.State.Acceptable if self.issue(value) is None else self.State.Intermediate, text, position
         if not _EDIT.fullmatch(value):
+            self._pending_issue = "所输入的内容已被拒绝，请清空并重填十进制数值"
             return self.State.Invalid, text, position
         # Intermediate permits 0 -> 0.5, decimal points and exponent editing.
         return (self.State.Acceptable if self.issue(value) is None else self.State.Intermediate), text, position
@@ -107,10 +118,19 @@ def numeric_field(edit, label, mode="positive", *, motor_field=None, permanent_m
     edit.numeric_error.hide()
     edit.installEventFilter(validator)
     def changed():
-        validator.rejected_nonfinite = False
-        edit.numeric_error.hide()
+        # Later accepted keystrokes can change the residue of a rejected edit
+        # (12x3 becomes 123). Require an explicit correction before evaluation.
+        if not edit.text():
+            validator.rejected_issue = ""
+        if not validator.rejected_issue:
+            edit.numeric_error.hide()
+    def rejected():
+        validator.rejected_issue = validator._pending_issue or "所输入的内容已被拒绝，请核对数值"
+        validator._pending_issue = ""
+        show_issue(edit)
+
     edit.textChanged.connect(changed)
-    edit.inputRejected.connect(lambda: show_issue(edit))
+    edit.inputRejected.connect(rejected)
     edit.editingFinished.connect(lambda: show_issue(edit))
     return edit
 
@@ -131,8 +151,11 @@ def show_issue(edit):
     validator = edit.validator()
     if not isinstance(validator, NumericValidator) or not isValid(validator):
         return None
-    issue = ("NaN或Inf已被拒绝，请修正输入后分析" if validator.rejected_nonfinite
-             else validator.issue(edit.text()))
+    text = edit.text()
+    current_issue = validator.issue(text)
+    if text.strip() == "-" and validator.rejected_issue:
+        current_issue = None  # Preserve the reason the complete negative was rejected.
+    issue = current_issue or validator.rejected_issue
     edit.numeric_error.setText(f"{edit.numeric_label}：{issue}" if issue else "")
     edit.numeric_error.setVisible(bool(issue))
     return issue
@@ -159,12 +182,12 @@ def reveal_error(edit):
 
 
 def rejected_states(controls):
-    return {key: edit.validator().rejected_nonfinite for key, edit in controls.items()
+    return {key: edit.validator().rejected_issue for key, edit in controls.items()
             if hasattr(edit, "numeric_error")}
 
 
 def restore_rejection(edit, rejected):
     if hasattr(edit, "numeric_error"):
-        edit.validator().rejected_nonfinite = rejected
+        edit.validator().rejected_issue = rejected or ""
         if rejected:
             show_issue(edit)

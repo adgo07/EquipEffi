@@ -153,7 +153,7 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
                 if key == "category_id":
                     continue
                 widget = page.widgets[key]
-                self.assertTrue(page.form.isRowVisible(widget), key)
+                self.assertTrue(widget.isVisibleTo(page), key)
                 if isinstance(widget, QComboBox):
                     widget.setCurrentIndex(widget.findData(value))
                 else:

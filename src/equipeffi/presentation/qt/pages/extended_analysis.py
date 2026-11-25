@@ -5,6 +5,7 @@ from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
                                QLabel, QPushButton, QScrollArea)
 from ....application.services.extended_analysis import ExtendedRequest
+from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
 
 
 class ExtendedAnalysisPage(QWidget):
@@ -14,6 +15,7 @@ class ExtendedAnalysisPage(QWidget):
         self.navigator = navigator
         layout = QVBoxLayout(self)
         self.widgets = {}
+        self.field_rows = {}
         self.category = QComboBox()
         self.lifecycle = QLabel()
         layout.addWidget(self.lifecycle)
@@ -32,6 +34,7 @@ class ExtendedAnalysisPage(QWidget):
         self.button.clicked.connect(self.evaluate)
         layout.addWidget(self.button)
         layout.addWidget(self.result)
+        self.record_id = None
         self.record = QPushButton("查看本次记录")
         self.record.hide()
         self.record.clicked.connect(lambda: navigator.open_records(record_id=self.record_id))
@@ -50,6 +53,7 @@ class ExtendedAnalysisPage(QWidget):
         self.lifecycle.setText(code + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
 
     def clear_result(self, *_):
+        self.record_id = None
         self.result.clear()
         self.record.hide()
 
@@ -58,6 +62,7 @@ class ExtendedAnalysisPage(QWidget):
         while self.form.rowCount():
             self.form.removeRow(0)
         self.widgets = {}
+        self.field_rows = {}
         spec = self.service.profiles.get(self.category.currentData())
         if spec:
             for key, label, unit, choices in spec["fields"]:
@@ -70,7 +75,14 @@ class ExtendedAnalysisPage(QWidget):
                 else:
                     widget = QLineEdit()
                     widget.textChanged.connect(self.refresh_fields)
-                self.form.addRow(label + (f"（{unit}）" if unit else ""), widget)
+                widget.setObjectName(f"extendedField_{key}")
+                control = widget
+                if key == "rated_power" and isinstance(widget, QLineEdit):
+                    control = numeric_container(numeric_field(widget, label))
+                caption = QLabel(label + (f"（{unit}）" if unit else ""))
+                caption.setBuddy(widget)
+                self.form.addRow(caption, control)
+                self.field_rows[key] = control
                 self.widgets[key] = widget
         self.refresh_fields()
 
@@ -82,11 +94,11 @@ class ExtendedAnalysisPage(QWidget):
             values = self.input_values()
             keys = set(visible(values))
             for key, widget in self.widgets.items():
-                self.form.setRowVisible(widget, key in keys)
+                self.form.setRowVisible(self.field_rows[key], key in keys)
             if field_labels := profile.get("field_labels"):
                 for key, label in field_labels(values).items():
                     widget = self.widgets[key]
-                    caption = self.form.labelForField(widget)
+                    caption = self.form.labelForField(self.field_rows[key])
                     if caption.text() != label:
                         if isinstance(widget, QLineEdit):
                             with QSignalBlocker(widget):
@@ -99,7 +111,11 @@ class ExtendedAnalysisPage(QWidget):
 
     def evaluate(self):
         self.clear_result()
-        inputs = {k: v for k, v in self.input_values().items() if self.form.isRowVisible(self.widgets[k])}
+        visible = {key for key, row in self.field_rows.items() if self.form.isRowVisible(row)}
+        if not validate_numeric_fields(widget for key, widget in self.widgets.items() if key in visible):
+            self.result.setText("请修正标出的数值输入。此次未形成分析记录。")
+            return
+        inputs = {key: value for key, value in self.input_values().items() if key in visible}
         inputs["category_id"] = self.category.currentData()
         try:
             result, self.record_id = self.service.analyze_and_record(ExtendedRequest(inputs, date.today()))

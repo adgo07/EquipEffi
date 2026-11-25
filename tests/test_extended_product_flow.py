@@ -145,7 +145,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 app.processEvents()
                 for field, value in values.items():
                     widget = page.widgets[field]
-                    self.assertTrue(page.form.isRowVisible(widget), field)
+                    self.assertTrue(widget.isVisibleTo(page), field)
                     if isinstance(widget, QComboBox):
                         option_index = widget.findData(value)
                         self.assertGreaterEqual(option_index, 0, (field, value))

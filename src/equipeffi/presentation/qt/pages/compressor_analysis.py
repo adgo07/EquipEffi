@@ -119,6 +119,7 @@ class CompressorAnalysisPage(QWidget):
         for label in self.field_errors.values():
             label.hide()
         if not validate_numeric_fields(self.field_inputs.values()):
+            self.conclusion.setText("请修正标出的数值输入。此次未形成分析记录。")
             return None
         values = {
             "category_id": selected_category(
