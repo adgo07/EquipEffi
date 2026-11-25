@@ -1,10 +1,18 @@
 """GB/T 25409—2025 §4.3.3 and Annex A through the single-device service."""
+from contextlib import closing
 from datetime import date
 from fractions import Fraction
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
+from openpyxl import load_workbook
+
 from equipeffi.application.services.extended_analysis import ExtendedRequest
-from equipeffi.composition import create_extended_analysis_service
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 ANNEX_EXAMPLE = {
@@ -110,3 +118,101 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
         result = self.evaluate(pump_large_specific_speed="210.00001", specified_unit_efficiency="46.5")
         self.assertEqual(Fraction("48.5"), Fraction(result.references["exact_thresholds"][0]))
         self.assertIn("用户资料的规定机组效率", str(result.references["sources"]))
+
+    def test_annex_flow_gaps_and_no_inference_from_other_cells(self):
+        for model, expected_label in (
+            ("QS25.001-24/2-3", "没有附录A精确表点"),
+            ("QS400-5/2-3", "横杠"),
+        ):
+            with self.subTest(model=model):
+                result = self.evaluate(pump_model=model)
+                self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+                self.assertIn(expected_label, result.explanation)
+        incomplete = self.evaluate(pump_model="", specified_flow="25", specified_head="24")
+        self.assertEqual("INSUFFICIENT_DATA", incomplete.evaluation_status)
+        self.assertNotIn("gbt25409_2025_small_pump_annex_a.json", incomplete.references["source_sha256"])
+
+    def test_qt_annex_fields_and_history_for_original_example(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication, QComboBox
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as directory:
+            service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
+            page = ExtendedAnalysisPage(service, SimpleNamespace(open_records=lambda **_: None))
+            self.addCleanup(page.close)
+            page.show()
+            app.processEvents()
+            page.select_standard("GB 32030-2022")
+            page.category.setCurrentIndex(page.category.findData(ANNEX_EXAMPLE["category_id"]))
+            ns = page.widgets["pump_large_specific_speed"]
+            half_open = page.widgets["small_pump_semi_open_impeller"]
+            self.assertFalse(page.form.isRowVisible(ns))
+            for key, value in ANNEX_EXAMPLE.items():
+                if key == "category_id":
+                    continue
+                widget = page.widgets[key]
+                self.assertTrue(page.form.isRowVisible(widget), key)
+                if isinstance(widget, QComboBox):
+                    widget.setCurrentIndex(widget.findData(value))
+                else:
+                    widget.setText(value)
+            self.assertFalse(page.form.isRowVisible(half_open))
+            page.button.click()
+            self.assertEqual("1级", page.result.text().splitlines()[0])
+            record = service.records.load_record(page.record_id)
+            self.assertEqual("136.8", record.input_snapshot["pump_large_specific_speed"])
+            self.assertEqual(Fraction("48.4993"), Fraction(record.reference_snapshot["exact_thresholds"][0]))
+            page.widgets["pump_variant"].setCurrentIndex(page.widgets["pump_variant"].findData("其他"))
+            page.widgets["rated_power"].setText("15")
+            page.widgets["pump_model"].setText("QXN500-7.6-15H")
+            self.assertTrue(page.form.isRowVisible(half_open))
+            page.widgets["pump_model"].setText("QXN500-7.5-15H")
+            self.assertFalse(page.form.isRowVisible(ns))
+            self.assertFalse(page.form.isRowVisible(half_open))
+
+    def test_v69_excel_and_batch_evidence_distinguish_annex_and_direct_point(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppDataPaths(root / "data")
+            service = create_extended_analysis_service(paths=paths)
+            batch = create_batch_evaluation_service(paths=paths, extended=service)
+            entry = next(item for item in batch.template_resource.entry["sheets"]
+                         if item["sheet_name"] == "潜水电泵")
+            columns = {item["field_id"]: item["column"] for item in entry["fields"]}
+            source, output = root / "annex-source.xlsx", root / "annex-result.xlsx"
+            with closing(load_workbook(batch.template_resource.template_path)) as workbook:
+                sheet = workbook["潜水电泵"]
+                rows = (
+                    (4, 2, ANNEX_EXAMPLE),
+                    (5, 3, ANNEX_EXAMPLE | {
+                        "pump_variant": "其他", "pump_model": "QXN500-7.5-15H", "rated_power": "15",
+                        "pump_unit_efficiency": "75", "small_pump_motor_basis": "三相异步／干式／4极",
+                        "pump_large_specific_speed": "435.2", "small_pump_semi_open_impeller": "是",
+                    }),
+                )
+                for number, quantity, values in rows:
+                    row = values | {"device_name": f"验证样例{number}", "quantity": quantity,
+                                    "category_id": service.profiles["submersible_small"]["label"]}
+                    for key, value in row.items():
+                        sheet[f"{columns[key]}{number}"] = value
+                workbook.save(source)
+            run = batch.evaluate_workbook(source, destination=output, as_of=date(2026, 11, 25))
+            self.assertEqual("", run.batch_record_error)
+            self.assertEqual({"1级": 5}, run.summary.conclusion_quantities)
+            stored = batch.open_batch_record(run.batch_record_id)
+            annex, direct = stored.summary["extended_row_evidence"]["潜水电泵"]
+            self.assertEqual((2, 3), (annex["quantity"], direct["quantity"]))
+            self.assertEqual(Fraction("48.4993"), Fraction(annex["exact_thresholds"][0]))
+            self.assertEqual(Fraction("70.8"), Fraction(direct["exact_thresholds"][0]))
+            self.assertIn("表A.1", str(annex["sources"]))
+            self.assertIn("表2 序18", str(direct["sources"]))
+            sheet_record = next(item for item in stored.summary["sheets"] if item["sheet_name"] == "潜水电泵")
+            pack_name = "gbt25409_2025_small_pump_annex_a.json"
+            packs = sheet_record["evaluation_provenance"]
+            self.assertIn(pack_name, packs[annex["provenance_index"]]["source_sha256"])
+            self.assertNotIn(pack_name, packs[direct["provenance_index"]]["source_sha256"])
+            with closing(load_workbook(output, read_only=True)) as workbook:
+                sheet = workbook["潜水电泵"]
+                self.assertEqual(("1级", "1级"), tuple(sheet[f"{columns['conclusion']}{n}"].value for n in (4, 5)))

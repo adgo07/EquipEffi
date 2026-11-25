@@ -24,7 +24,7 @@ def build_manifest():
                 paths.append("domain/evaluation/decimal_math.py")
             if standard == "GB 32030-2022":
                 for module in ("large_pump_points", "mixed_submersible", "sewage_pump_points",
-                               "small_pump_points", "well_submersible"):
+                               "small_pump_annex", "small_pump_points", "well_submersible"):
                     paths.append(f"domain/devices/extended/{module}.py")
             # Normalize only source line endings so the same code identifies
             # identically in a Windows worktree and in Linux CI.

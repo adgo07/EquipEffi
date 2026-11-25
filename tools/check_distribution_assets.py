@@ -39,6 +39,7 @@ CORE_RUNTIME_ASSETS = frozenset(
         "resources/standards/jbt11916_2025_centrifugal_basis.json",
         "resources/standards/gbt24674_2021_sewage_pump_points.json",
         "resources/standards/gbt25409_2025_small_pump_points.json",
+        "resources/standards/gbt25409_2025_small_pump_annex_a.json",
         "resources/standards/climate_candidate.json",
         "resources/standards/gbt36561_2018_chapter7.json",
         "resources/templates/设备能效分析空白模板_重构版V6_20261005.xlsx",

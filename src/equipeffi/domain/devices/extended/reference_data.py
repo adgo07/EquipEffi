@@ -15,6 +15,7 @@ EXPECTED_SHA256 = {
     "jbt11916_2025_centrifugal_basis.json": "681d2c06aa7a5593ba5bbb9c9200048c20ee0c0e2de4c3b6ecd15c068605ad37",
     "gbt24674_2021_sewage_pump_points.json": "8caf1ccebd830f811f6a0a7da263a914661346deb0d5d453f4993a62f77b5122",
     "gbt25409_2025_small_pump_points.json": "b5ef3fb4e1309cfbe6a7c77f6de60bfdc16603bffc0a996aa000f7b4e1adebf6",
+    "gbt25409_2025_small_pump_annex_a.json": "3dfcfc7253412b4a5d062696924fb529441e5a785341234ce341f772d5b3520a",
 }
 
 
@@ -34,7 +35,7 @@ def load_standard_data(filename):
 EXTENDED_CALCULATOR_VERSIONS = {
     "GB 19761-2020": "gb19761-2020.v2",
     "GB 28381-2026": "gb28381-2026.v1",
-    "GB 32030-2022": "gb32030-2022.v3",
+    "GB 32030-2022": "gb32030-2022.v4",
     "GB 19576-2019": "gb19576-2019.v2",
     "GB 37479-2019": "gb37479-2019.v1",
     "GB 21454-2021": "gb21454-2021.v1",

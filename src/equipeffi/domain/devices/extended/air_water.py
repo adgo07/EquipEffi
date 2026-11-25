@@ -13,9 +13,12 @@ from .sewage_pump_points import RESOURCE as SEWAGE_PRODUCT_POINTS
 from .sewage_pump_points import lookup_sewage_basis
 from .mixed_submersible import RESOURCE as MIXED_GUARANTEE_POINTS
 from .mixed_submersible import resolve_mixed_basis
+from .small_pump_annex import RESOURCE as SMALL_ANNEX_POINTS
+from .small_pump_annex import derive_small_pump_annex_basis
 from .small_pump_points import RESOURCE as SMALL_GUARANTEE_POINTS
 from .small_pump_points import (
     MOTOR_BASIS_CHOICES,
+    lookup_small_pump_annex_model,
     lookup_small_pump_efficiency,
     lookup_small_pump_motor_efficiency,
     small_pump_input_conflict,
@@ -367,6 +370,7 @@ _PUMP_BASE = _field("specified_unit_efficiency", "产品标准规定的机组效
 _PUMP_MOTOR = _field("rated_motor_efficiency", "电动机额定效率保证值（未扣容差）", "%")
 _PUMP_SMALL_MOTOR_BASIS = _field("small_pump_motor_basis", "电动机效率保证值查表依据",
                                 choices=MOTOR_BASIS_CHOICES)
+_PUMP_SMALL_HALF_OPEN = _field("small_pump_semi_open_impeller", "混流泵采用半开式叶轮", choices=_YES_NO)
 _PUMP_WELL = _field("specified_pump_efficiency", "井用泵规定点效率（未扣容差）", "%")
 _PUMP_HEAD = _field("specified_head", "规定扬程", "m")
 _PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "规定流量下扬程", "m")
@@ -385,7 +389,7 @@ _PUMP_SUPPLY_FREQUENCY = _field("pump_supply_frequency", "额定频率", "Hz")
 _PUMP_LARGE_MOTOR_KIND = _field("pump_large_motor_kind", "配套电动机种类", choices=("低压三相异步", "其他"))
 _PUMP_LARGE_CONSTRUCTION = _field("pump_large_construction", "离心泵水力结构", choices=("蜗壳式", "导叶式"))
 _PUMP_LARGE_MOTOR_FILL = _field("pump_large_motor_fill", "电机充液方式", choices=("干式", "充油式", "充水式"))
-_PUMP_LARGE_SPECIFIC_SPEED = _field("pump_large_specific_speed", "离心泵比转速")
+_PUMP_SPECIFIC_SPEED = _field("pump_large_specific_speed", "泵比转速（按适用产品标准）")
 _PUMP_LARGE_VFD = _field("pump_large_vfd", "有无变频控制器", choices=_YES_NO)
 _PUMP_LARGE_COOLING = _field("pump_large_cooling_loop", "有无冷却回路", choices=_YES_NO)
 _PUMP_SEWAGE_STAGES = _field("pump_sewage_stages", "泵级数")
@@ -393,7 +397,7 @@ _PUMP_SEWAGE_CUTTER = _field("pump_sewage_cutter", "有无切割机构", choices
 _PUMP_SEWAGE_ANGLE = _field("pump_sewage_blade_angle", "叶片安放角", "°")
 _PUMP_POINT_FIELDS = {
     2: (_PUMP_LARGE_MOTOR_KIND, _PUMP_LARGE_CONSTRUCTION, _PUMP_LARGE_MOTOR_FILL,
-        _PUMP_LARGE_SPECIFIC_SPEED, _PUMP_LARGE_VFD, _PUMP_THRUST_BEARING, _PUMP_LARGE_COOLING),
+        _PUMP_SPECIFIC_SPEED, _PUMP_LARGE_VFD, _PUMP_THRUST_BEARING, _PUMP_LARGE_COOLING),
     3: (_PUMP_SEWAGE_STAGES, _PUMP_SEWAGE_CUTTER, _PUMP_SEWAGE_ANGLE),
 }
 _PUMP_COMMON_POINT_FIELDS = (_PUMP_FLOW, _PUMP_SUPPLY_VOLTAGE, _PUMP_SUPPLY_FREQUENCY, _PUMP_SYNCHRONOUS_SPEED)
@@ -563,7 +567,9 @@ def _pump_variant(number):
     return _field("pump_variant", "结构型式", choices=(*_PUMP_VARIANTS[number], _UNKNOWN))
 
 
-def _pump_basis_result(outcome, source, note=""):
+def _pump_basis_result(outcome, source, note="", *, extra_sources=()):
+    for filename, digest in extra_sources:
+        outcome["references"]["source_sha256"][filename] = digest
     if source is not None:
         filename, digest = source
         outcome["references"]["source_sha256"][filename] = digest
@@ -575,24 +581,49 @@ def _pump_basis_result(outcome, source, note=""):
 def _small_pump_basis(values, references):
     conflict = small_pump_input_conflict(values)
     if conflict:
-        return None, conflict, references, None
+        return None, conflict, references, ()
     report = _number(values, _PUMP_BASE, optional=True, percentage=True)
     point = lookup_small_pump_efficiency(values)
     if point is None:
-        if report is None:
-            return None, "请提供经核实的规定机组效率，或补充可唯一对应产品标准表的型号和规定点资料。", references, None
-        return report, "", (*references, "用户资料的规定机组效率"), None
+        if report is not None:
+            return report, "", (*references, "用户资料的规定机组效率"), ()
+        model = lookup_small_pump_annex_model(values)
+        if model is not None:
+            return _small_pump_annex_basis(values, references, model)
+        return None, "请提供经核实的规定机组效率，或补充可唯一对应产品标准表的型号和规定点资料。", references, ()
 
-    source = (SMALL_GUARANTEE_POINTS, point.pack_sha256)
+    sources = ((SMALL_GUARANTEE_POINTS, point.pack_sha256),)
     references += point.references
     base = point.corrected_efficiency
     if base is None:
         if report is None:
-            return None, "请确认设备是否采用带推力盘的滑动轴承，或提供资料中的规定机组效率。", references, source
-        return report, "", (*references, "用户资料的规定机组效率"), source
+            return None, "请确认设备是否采用带推力盘的滑动轴承，或提供资料中的规定机组效率。", references, sources
+        return report, "", (*references, "用户资料的规定机组效率"), sources
     if report is not None and report != base:
-        return None, "资料规定机组效率与产品标准表及适用的轴承修正值不一致，请核对。", references, source
-    return base, "", references, source
+        return None, "资料规定机组效率与产品标准表及适用的轴承修正值不一致，请核对。", references, sources
+    return base, "", references, sources
+
+
+def _small_pump_annex_basis(values, references, model):
+    references += ("GB/T 25409-2025 4.3.3 PDF9；规范性附录A",)
+    specific_speed = _number(values, _PUMP_SPECIFIC_SPEED, optional=True)
+    if specific_speed is None:
+        return None, "请填写按GB/T 25409—2025第4.3.3条确定的比转数，或提供经核实的规定机组效率。", references, ()
+    if values.get(_PUMP_SMALL_MOTOR_BASIS[0], "").strip():
+        _get_choice(values, _PUMP_SMALL_MOTOR_BASIS)
+    conflict = small_pump_motor_input_conflict(values)
+    if conflict:
+        return None, conflict, references, ()
+    motor = lookup_small_pump_motor_efficiency(values)
+    if motor is None:
+        return None, "请按设备的电动机结构与极数选取有表值的保证值档位，或提供经核实的规定机组效率。", references, ()
+    basis = derive_small_pump_annex_basis(
+        model, specific_speed=specific_speed, motor=motor,
+        half_open_impeller=_flag(values, _PUMP_SMALL_HALF_OPEN) if model.table == 2 else False,
+        thrust_bearing=_flag(values, _PUMP_THRUST_BEARING),
+    )
+    sources = ((SMALL_ANNEX_POINTS, basis.pack_sha256), (SMALL_GUARANTEE_POINTS, motor.pack_sha256))
+    return basis.value, basis.reason, tuple(dict.fromkeys((*references, *basis.sources))), sources
 
 
 def _product_table_basis(values, number, variant, power, references):
@@ -613,7 +644,7 @@ def _product_table_basis(values, number, variant, power, references):
             **conditions,
             construction=_get_choice(values, _PUMP_LARGE_CONSTRUCTION),
             motor_fill=_get_choice(values, _PUMP_LARGE_MOTOR_FILL),
-            specific_speed=_number(values, _PUMP_LARGE_SPECIFIC_SPEED),
+            specific_speed=_number(values, _PUMP_SPECIFIC_SPEED),
             has_vfd=_flag(values, _PUMP_LARGE_VFD),
             has_thrust_bearing=_flag(values, _PUMP_THRUST_BEARING),
             has_cooling_loop=_flag(values, _PUMP_LARGE_COOLING),
@@ -660,6 +691,7 @@ def _submersible(values, *, number):
         if not supplied or not supplied <= _pump_basis_tokens(expected_versions):
             return _unavailable(f"规定效率资料引用版次与本方法所用的{expected_versions}不一致，请按适用版次确认规定效率。", refs)
     basis_source = None
+    extra_sources = ()
     basis_note = ""
     if number == 4:
         motor = _number(values, _PUMP_MOTOR, percentage=True)
@@ -698,15 +730,15 @@ def _submersible(values, *, number):
         basis_note = mixed_basis.reason
         delta = None
     elif number == 1:
-        base, basis_reason, refs, basis_source = _small_pump_basis(values, refs)
+        base, basis_reason, refs, extra_sources = _small_pump_basis(values, refs)
         if base is None:
-            return _pump_basis_result(_unavailable(basis_reason, refs), basis_source)
+            return _pump_basis_result(_unavailable(basis_reason, refs), basis_source, extra_sources=extra_sources)
         delta, motor_point, motor_conflict = _small_pump_allowance(values, base)
         if motor_point is not None:
             refs = tuple(dict.fromkeys((*refs, *motor_point.references)))
             basis_source = (SMALL_GUARANTEE_POINTS, motor_point.pack_sha256)
         if motor_conflict:
-            return _pump_basis_result(_unavailable(motor_conflict, refs), basis_source)
+            return _pump_basis_result(_unavailable(motor_conflict, refs), basis_source, extra_sources=extra_sources)
     else:
         mode = values.get(_PUMP_BASIS_SOURCE[0], "").strip()
         if mode and _get_choice(values, _PUMP_BASIS_SOURCE) == _PUMP_TABLE_BASIS:
@@ -731,12 +763,18 @@ def _submersible(values, *, number):
     elif number == 6:
         refs += (f"5.5.3；{_PUMP_TEST_METHOD} 表7二级效率系数", "EQP-STD-GB32030-001")
     outcome = _submersible_grade_with_acceptance(values, number, power, metric, limits, refs)
-    return _pump_basis_result(outcome, basis_source, basis_note)
+    return _pump_basis_result(outcome, basis_source, basis_note, extra_sources=extra_sources)
 
 
 def _visible_pump_fields(values, keys, number):
     hidden = set()
     variant = values.get("pump_variant")
+    if number == 1:
+        model = lookup_small_pump_annex_model(values)
+        if model is None or values.get(_PUMP_BASE[0], "").strip():
+            hidden.update((_PUMP_SPECIFIC_SPEED[0], _PUMP_SMALL_HALF_OPEN[0]))
+        elif model.table != 2:
+            hidden.add(_PUMP_SMALL_HALF_OPEN[0])
     if number == 6 and variant != "导叶式":
         hidden.add(_PUMP_MIXED_ANGLE[0])
     if number in _PUMP_POINT_FIELDS:
@@ -797,7 +835,8 @@ for _number_pump, _key, _label in (
         if _number_pump in (1, 4, 6):
             _fields += (_PUMP_MODEL, _PUMP_FLOW, _PUMP_HEAD)
         if _number_pump == 1:
-            _fields += (_PUMP_SMALL_MOTOR_BASIS, _PUMP_MOTOR, _PUMP_THRUST_BEARING)
+            _fields += (_PUMP_SMALL_MOTOR_BASIS, _PUMP_MOTOR, _PUMP_THRUST_BEARING,
+                        _PUMP_SPECIFIC_SPEED, _PUMP_SMALL_HALF_OPEN)
         if _number_pump == 6:
             _fields += (_PUMP_MIXED_ANGLE,)
         if _number_pump == 4:

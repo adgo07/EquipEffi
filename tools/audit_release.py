@@ -84,6 +84,7 @@ _EXTENDED_RESOURCES = frozenset({
     "resources/standards/jbt11916_2025_centrifugal_basis.json",
     "resources/standards/gbt24674_2021_sewage_pump_points.json",
     "resources/standards/gbt25409_2025_small_pump_points.json",
+    "resources/standards/gbt25409_2025_small_pump_annex_a.json",
     "resources/standards/climate_candidate.json",
     "resources/standards/gbt36561_2018_chapter7.json",
 })

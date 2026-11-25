@@ -68,6 +68,16 @@ class SmallPumpMotorGuarantee:
     efficiency: Fraction
     references: tuple[str, ...]
     pack_sha256: str
+    poles: int
+
+
+@dataclass(frozen=True)
+class SmallPumpAnnexModel:
+    table: int
+    flow: Fraction
+    lower_mount: bool
+    internal_mount: bool
+    three_phase_dry: bool
 
 
 def _positive_number(value):
@@ -115,6 +125,24 @@ def _model_coordinates(raw_model, codes, supplied):
         return None
     table = 4 if stages > 1 else _SINGLE_STAGE_TABLES[match["impeller"]]
     return match["code"], table, stages, dimensions
+
+
+def lookup_small_pump_annex_model(values: Mapping[str, str]) -> SmallPumpAnnexModel | None:
+    """Identify a fully marked product outside the basic parameter points of tables 1–4."""
+    codes = _VARIANT_CODES.get(str(values.get("pump_variant", "")).strip())
+    if not codes:
+        return None
+    supplied = tuple(str(values.get(key) or "").strip() for key, _, _ in _DIMENSIONS)
+    parsed = _model_coordinates(str(values.get("pump_model") or "").strip(), codes, supplied)
+    if parsed is None:
+        return None
+    code, table, stages, coordinates = parsed
+    for row in _DATA["tables"][str(table)]:
+        point = tuple(Fraction(row[key]) for key in ("flow_m3_h", "head_m", "power_kw"))
+        if stages == row["stages"] and coordinates == point:
+            return None
+    return SmallPumpAnnexModel(table, coordinates[0], "X" in code, code == "QXN",
+                              _MOTOR_CONSTRUCTION[code] == (5, "dry"))
 
 
 def lookup_small_pump_efficiency(values: Mapping[str, str]) -> SmallPumpPoint | None:
@@ -229,5 +257,5 @@ def lookup_small_pump_motor_efficiency(values: Mapping[str, str],
         references += (
             f"{STANDARD} 5.3.1 表{table} PDF{source['pdf_page']} {printed_power} kW {branch}保证值",
         )
-        return SmallPumpMotorGuarantee(table, Fraction(raw), references, PACK_SHA256)
+        return SmallPumpMotorGuarantee(table, Fraction(raw), references, PACK_SHA256, poles)
     return None
