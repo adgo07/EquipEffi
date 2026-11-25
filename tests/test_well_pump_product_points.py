@@ -1,12 +1,19 @@
 """GB/T 2816—2014 规定点泵效率与GB 32030—2022井用判级的独立复核。"""
 from collections import Counter
+from contextlib import closing
 from datetime import date
 from importlib.resources import files
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
+from openpyxl import load_workbook
+
 from equipeffi.application.services.extended_analysis import ExtendedRequest
-from equipeffi.composition import create_extended_analysis_service
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 # 表1原页的数据行从页内第一个型号开始计数。
@@ -87,6 +94,19 @@ class WellPumpProductPointTests(unittest.TestCase):
                 self.assertEqual("1级", result.grade)
                 self.assertEqual(limit, result.thresholds[0])
 
+    def test_equal_efficiency_of_two_frames_does_not_make_a_unique_guarantee_point(self):
+        values = dict(rated_power="5.5", specified_flow="8", specified_head="112", pump_rated_speed="2850",
+                      hydraulic_acceptance_grade1="1B", hydraulic_acceptance_grade23="2B")
+        # PDF6第25条与PDF7第13条是两个机座，虽均为53%仍各自保留行来源。
+        ambiguous = self.evaluate(**values)
+        self.assertEqual("INSUFFICIENT_DATA", ambiguous.evaluation_status)
+        self.assertIn("多个", ambiguous.explanation)
+        for model, page_row in (("100QJ8-112", "PDF 6，本页第25条"), ("125QJ8-112", "PDF 7，本页第13条")):
+            with self.subTest(model=model):
+                result = self.evaluate(**values, pump_model=model)
+                self.assertEqual("49.70", result.thresholds[0])
+                self.assertIn(page_row, str(result.references))
+
     def test_mismatching_model_specs_or_report_values_require_reconciliation(self):
         values = {"pump_variant": "单相", "rated_power": "0.25", "pump_model": "75QJ1-20",
                   "hydraulic_acceptance_grade1": "1B", "hydraulic_acceptance_grade23": "2B"}
@@ -120,6 +140,35 @@ class WellPumpProductPointTests(unittest.TestCase):
         pending = self.evaluate(pump_model="500QJ1000-108", rated_power="450", pump_unit_efficiency="68")
         self.assertEqual("INSUFFICIENT_DATA", pending.evaluation_status)
         self.assertIn("三级效率容差", pending.explanation)
+
+    def test_workbook_disambiguates_the_same_model_and_power_using_the_reported_speed(self):
+        template = V69ExtendedTemplateResource()
+        entry = next(item for item in template.entry["sheets"] if item["sheet_name"] == "潜水电泵")
+        columns = {field["field_id"]: field["column"] for field in entry["fields"]}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppDataPaths(root / "data")
+            source, output = root / "input.xlsx", root / "output.xlsx"
+            with closing(load_workbook(template.template_path)) as workbook:
+                sheet = workbook[entry["sheet_name"]]
+                for number, speed in ((4, "2900"), (5, "1450")):
+                    values = {
+                        "device_name": f"井用样例{number}", "quantity": 1, "category_id": "井用潜水电泵",
+                        "pump_variant": "充水式", "rated_power": "140", "pump_model": "400QJ400-80",
+                        "pump_rated_speed": speed, "rated_motor_efficiency": "90", "pump_unit_efficiency": "70.5",
+                        "hydraulic_acceptance_grade1": "1U", "hydraulic_acceptance_grade23": "2U",
+                    }
+                    for field, value in values.items():
+                        sheet[f"{columns[field]}{number}"] = value
+                workbook.save(source)
+            service = create_batch_evaluation_service(paths=paths, motor_candidate=True,
+                                                      extended=create_extended_analysis_service(paths=paths))
+            service.evaluate_workbook(source, destination=output, as_of=date(2026, 11, 25))
+            with closing(load_workbook(output, read_only=True)) as workbook:
+                sheet = workbook[entry["sheet_name"]]
+                for number, grade, limit in ((4, "1级", "70.00"), (5, "2级", "70.90")):
+                    self.assertEqual(grade, sheet[f"{columns['conclusion']}{number}"].value)
+                    self.assertIn(limit, sheet[f"{columns['reason']}{number}"].value)
 
 
 if __name__ == "__main__":
