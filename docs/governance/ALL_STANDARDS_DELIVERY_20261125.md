@@ -49,3 +49,7 @@
 |其他诊断|系统Python 3.13的探索运行1375项，1失败、4错误条目；项目运行环境为3.12。对应的Qt启动、校对册临时文件锁、安装包审计均在3.12单独通过。|
 
 根目录下 `outputs/all-standards/` 保存 `windows312-suite.log`、`final-targeted-312.log`、`final-release-audit-312.log` 和环境复测日志。本次工程验收结论为可提交 Owner 统一审看。待决定的标准解释继续按[逐标准清单](ALL_STANDARDS_REVIEW_20261125.md)所列分支处理。正式支持范围与 Phase 验收状态以各自的独立记录为准。
+
+## 后续V6.9复验
+
+上文是V6.8的实际执行记录。V6.9另有源表逐行、现场铭牌和固定版本工程验收。[测试矩阵](ALL_STANDARDS_TEST_MATRIX_20261125.md) · [工程验收和待决项](ALL_STANDARDS_V69_VALIDATION_20261125.md)

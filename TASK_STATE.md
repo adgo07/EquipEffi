@@ -57,3 +57,9 @@ Owner已授权更新状态、从最新主线构建并验证Windows包，明确�
 产品范围与发布/候选差异见[V1_SCOPE.md](V1_SCOPE.md)，开放问题见[QA_BACKLOG.md](QA_BACKLOG.md)，标准解释见[STANDARD_ISSUES_REGISTER.md](STANDARD_ISSUES_REGISTER.md)，中央锁见[platform-lock.json](platform-lock.json)。
 
 截至PR #40的历史执行、原有验收证据及阶段记录保留在[基线任务状态](https://github.com/adgo07/EquipEffi/blob/e596ee33546ce340b01e0bb83a76c5fd6d782c6c/TASK_STATE.md)。其中“PR尚未合并”等是当时记录，不代表当前状态。各标准详细实施记录仍原位保留。
+
+## V6.9 至 V6.10 全设备工程验收
+
+V6.9 中间候选固定于 `7382503`，V6.10 最终候选产品源码为 `c127ea0`，所选16项标准逐设备有测试入口。已确认的标准解释、旧记录、支持状态和Phase状态按各自权威台账维护。[测试矩阵](docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md) · [工程验收和待决项](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)
+
+Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。

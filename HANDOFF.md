@@ -13,3 +13,9 @@ Owner批准19列V6.7、统一被评价热效率、低热值生物质O设计输�
 ## 2026-11-25 全设备候选
 
 [统一审查看板](docs/governance/ALL_STANDARDS_REVIEW_20261125.md) 汇总16个候选版本和未决分支；[交付记录](docs/governance/ALL_STANDARDS_DELIVERY_20261125.md)列出统一模板、Windows包与实际验证范围。
+
+## V6.9 至 V6.10 全设备复验
+
+16个标准版本，统一候选含15张设备表。51行人工复验覆盖五族潜水泵、三台现场多联机铭牌及老设备边界。V6.8旧资料按原输入语义回读。[测试矩阵](docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md) · [工程验收和待决项](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)
+
+Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。

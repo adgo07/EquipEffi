@@ -28,7 +28,7 @@
 |GB 37479—2019 风管送风式空调|两表10+12个源行；静压、冷却、冷热型、大小焓差、容量分档与临界修约；不同量纲不混用。|test_climate_source_workbooks、test_climate_furnace_standard_rules|
 |GB 21454—2021 多联式空调|四表5+5+4+2个源行；小容量双指标、大容量免填项、水环与地下水、低温两项COP底线。已登记解释冲突的组合亦执行断言。|test_climate_source_workbooks、test_climate_furnace_standard_rules|
 |GB 29541—2013 热泵热水机|表1九个源行各五个等级；热源、加热方式、供泵与否，9.99及10 kW分档；COP=3.80的低温一次加热分别一级、二级。|test_climate_source_workbooks、test_climate_furnace_standard_rules|
-|GB 19577—2024 热泵和冷水机组|表1～8的69个源行；区分名义制冷/制热量与kW，双通道、表6工况、标称及实测双值、表外范围、已登记的蒸汽单位和组合判级待决。|test_climate_source_workbooks、test_climate_furnace_standard_rules|
+|GB 19577—2024 热泵和冷水机组|表1～8的69个源行；区分名义制冷/制热量与kW，双通道、表6工况、标称及实测双值、表外范围、已确认的自动择优和附加三级底线，以及仍待核的蒸汽单位。|test_climate_source_workbooks、test_climate_furnace_standard_rules|
 |GB/T 36561—2018 清洁节能热处理装备|第七章表8的26个工况，报告可比单耗和统计量两路；表9燃料、表10炉壳/炉门分项、表11的16个时限、表12的30个等级阈值；附录A直接相关折算和空格。电炉用kW·h/t，燃料炉用kgce/t。|test_furnace_source_workbook、test_furnace_chapter7、test_climate_furnace_standard_rules|
 
 ## 潜水电泵引用标准用例
@@ -50,3 +50,7 @@
 统一V6.9有15张设备表、3张说明/配置表。分别用V6.8与V6.9测试16项标准混合、16行136台、逐行结果、加权汇总、源文件哈希及批次记录。另有同批跨标准、同标准跨工作表和旧模板资料降级测试。V6.8输入标为“额定流量下扬程”，新模板填“规定流量下扬程”；只有确需后者的结论受影响。空白模板的数量约束、选项来源和第4～1048576行的覆盖由 `test_v69_extended_workbook_contract` 检查。锅炉仍为19列。自动查表所需的额外资料按设备分支显示，Excel集中在同一设备表。
 
 本轮工程验收记录、软件与测试环境版本、打包哈希见[本次交付记录](ALL_STANDARDS_V69_VALIDATION_20261125.md)。现存标准解释状态以[标准问题台账](../../STANDARD_ISSUES_REGISTER.md)为准。
+
+## 统一模板 V6.10 与本轮新增决定
+
+70行人工复验覆盖16个标准。GB 21454 表1用14 kW时的SEER 5.50分别配EERmin 2.90和2.09，预期二级和未达三级。GB 19577舒适型水冷300 kW分别用IPLV／COPc为6.00／5.10、5.20／5.30、5.19／5.30，预期为表1一级、表2一级、两个通道均未达三级。另含数据中心COPc底线和低温地板采暖的两项附加指标。每个冷水机案例均填对应的标称与实测值。旧模板仍可导入；新模板仅为冷水机增加两对可复用的附加指标，单台界面按机组显示指标名。专项回归为 `tests.test_multi_split_air_cooled_cooling_only` 和 `tests.test_chiller_automatic_channels`。每一版实际回归的范围见工程验收记录。
