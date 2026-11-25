@@ -17,3 +17,12 @@
 |资源|修改前SHA256|当前SHA256|
 |---|---|---|
 |`src/equipeffi/resources/standards/air_water_candidate.json`|新增派生资产|`daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04`|
+
+## 2026-11-25 全设备审看候选
+
+|资产|交付 SHA256|
+|---|---|
+|设备能效分析空白模板_重构版V6_8.xlsx|`a0092102d91df6b4af6a24636001c84a9dd8c7e058742103ed883802eeead91f`|
+|air_water_candidate.json|`daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04`|
+|climate_candidate.json|`4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4`|
+|gbt36561_2018_chapter7.json|`4e0580cee726a7ab4719bfe303233013dc074709e5b0e258fdfc85acd9562f56`|
