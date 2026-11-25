@@ -164,7 +164,11 @@ def build(directory):
             extra = [(p, extended.profiles[p]["label"] + "源表样例", expected, data) for _, p, data, expected in CASES]
             for profile, inputs, _, _, _ in application_cases():
                 extra.append((profile, extended.profiles[profile]["label"] + "按产品标准原表求一级限值", "1级", inputs))
-            for profile, reason, expected, data in [*extra, *MORE]:
+            samples = [*extra, *MORE]
+            missing_profiles = set(extended.profiles) - {profile for profile, _, _, _ in samples}
+            if missing_profiles:
+                raise ValueError("人工复验缺少设备细类：" + "、".join(sorted(missing_profiles)))
+            for profile, reason, expected, data in samples:
                 spec = extended.profiles[profile]
                 sheet = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
                 fields = {(k, label, unit) for k, label, unit, _ in spec["fields"]}
@@ -191,6 +195,11 @@ def build(directory):
         run = batch.evaluate_workbook(source)
         if run.batch_record_error or before != sha256(source.read_bytes()).digest():
             raise RuntimeError("批次保存或原文件保护未通过")
+        observed = {sheet["sheet_name"]: sheet["data_row_count"] for sheet in run.summary.sheets}
+        if observed != dict(counts):
+            raise ValueError(f"各设备表的复验行数与应用读取不符：预期{dict(counts)}，实际{observed}")
+        if run.summary.input_error_rows or run.summary.execution_error_rows:
+            raise ValueError("人工复验的业务样例出现输入错误或执行失败")
         with closing(load_workbook(run.result_workbook, read_only=True, data_only=True)) as result:
             for standard, sheet, _, cell, reason, expected in key:
                 actual = result[sheet][cell].value
