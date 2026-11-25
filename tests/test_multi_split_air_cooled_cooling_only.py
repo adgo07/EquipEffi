@@ -35,8 +35,8 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
             ("5.10", "3.60", "2级"),
             ("5.10", "2.90", "2级"),
             ("4.80", "2.10", "3级"),
-            ("5.50", "2.09", "低于能效限定值"),
-            ("4.79", "3.60", "低于能效限定值"),
+            ("5.50", "2.09", "未达3级"),
+            ("4.79", "3.60", "未达3级"),
         ):
             with self.subTest(seer=seer, eer_min=eer_min):
                 result = self.evaluate(seer=seer, eer_min=eer_min)
