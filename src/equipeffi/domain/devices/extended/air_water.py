@@ -190,8 +190,10 @@ def _fan_row(table_numbers, coefficient, speed, size):
 def _fan_centrifugal(values, *, external=False):
     if external:
         motor = _get_choice(values, _FAN_EXTERNAL)
-        if motor != _FAN_EXTERNAL[3][0]:
+        if motor == _UNKNOWN:
             return _unavailable("无法确认表4专用分支，请核对外转子电动机型式。", ("第4章a)6)",))
+        if motor != _FAN_EXTERNAL[3][0]:
+            return _unavailable("所选外转子电动机型式不适用表4。请提供其他适用路径及其效率资料。", ("第4章a)6)",))
         tables = (4,)
         correction = ()
         metric_field = _FAN_UNIT_EFF
