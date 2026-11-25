@@ -24,6 +24,8 @@ STANDARDS = ("GB 19762—2025", "GB 20052—2024", "GB 18613—2020", "GB 30254�
              "GB 19153—2019", "GB 24500—2020")
 MORE = (
     ("unitary_ac", "通讯基站专用机按COP判级", "1级", dict(category="通讯基站", cop="3.20")),
+    ("unitary_ac", "监察台账普通风冷单冷机2.4 kW，缺静压也已排除范围", "不在范围",
+     dict(category="普通风冷单冷", cooling_capacity_w=2400)),
     ("unitary_ac", "普通水冷机刚高于14 kW", "3级",
      dict(category="普通水冷", cooling_capacity_w="14000.01", static_pressure_pa=0, iplv=4)),
     ("duct_ac", "水冷风管机恰14 kW", "3级", dict(category="风管送风机组 / 水冷式", static_pressure_pa=25,

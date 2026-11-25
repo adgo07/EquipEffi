@@ -109,6 +109,9 @@ def _check_static_pressure(profile, values, category):
     supplied = values.get(_STATIC_PRESSURE, "")
     if special_unitary and isinstance(supplied, str) and not supplied.strip():
         return
+    if profile == "unitary_ac" and not supplied and values.get("cooling_capacity_w"):
+        # The scope may already be excluded by the supplied ordinary-unit capacity.
+        _match_row(profile, values, category)
     pressure = _number(values, _STATIC_PRESSURE, "室内机静压", allow_zero=True)
     if profile == "duct_ac" and pressure == 0:
         raise _InputProblem("OUT_OF_STANDARD_SCOPE", "风管送风式空调的室内机静压须大于0 Pa。")
