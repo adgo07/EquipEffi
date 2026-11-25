@@ -157,13 +157,19 @@ def create_boiler_analysis_service(*, paths=None, with_persistence: bool = True)
 def create_extended_analysis_service(*, paths=None, with_persistence=True):
     from .application.services.extended_analysis import ExtendedAnalysisService
     from .domain.devices.extended import air_water, climate, furnace
+    from hashlib import sha256
+    from importlib.resources import files
     profiles = {}
-    for family in (air_water, climate, furnace):
+    packs = {}
+    for family, filename in ((air_water, "air_water_candidate.json"), (climate, "climate_candidate.json"),
+                             (furnace, "gbt36561_2018_chapter7.json")):
+        digest = sha256(files("equipeffi").joinpath("resources", "standards", filename).read_bytes()).hexdigest()
+        packs.update({key: {"canonical_version": filename, "pack_sha256": digest} for key in family.PROFILES})
         if profiles.keys() & family.PROFILES.keys():
             raise ValueError("扩展设备类别标识重复")
         profiles.update(family.PROFILES)
     records = create_records_runtime(paths=paths)[1] if with_persistence else None
-    return ExtendedAnalysisService(profiles, records)
+    return ExtendedAnalysisService(profiles, records, packs)
 
 
 def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None = None, extended=None):

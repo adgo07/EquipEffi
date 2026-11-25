@@ -14,7 +14,10 @@ class ExtendedAnalysisPage(QWidget):
         layout = QVBoxLayout(self)
         self.widgets = {}
         self.category = QComboBox()
-        layout.addWidget(QLabel("设备类别"))
+        self.lifecycle = QLabel()
+        layout.addWidget(self.lifecycle)
+        self.category_label = QLabel("设备类别")
+        layout.addWidget(self.category_label)
         layout.addWidget(self.category)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -39,6 +42,11 @@ class ExtendedAnalysisPage(QWidget):
         for key, spec in self.service.profiles.items():
             if spec["standard"] == code:
                 self.category.addItem(spec["label"], key)
+        several = self.category.count() > 1
+        self.category.setVisible(several)
+        self.category_label.setVisible(several)
+        overview = next(row for row in self.service.standard_overviews() if row["standard_code"] == code)
+        self.lifecycle.setText(code + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
 
     def clear_result(self, *_):
         self.result.clear()

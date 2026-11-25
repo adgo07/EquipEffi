@@ -45,3 +45,6 @@ src/equipeffi/resources/standards/gb19153_2019_candidate.json text eol=lf
 
 # 锅炉派生包的文件身份不随checkout换行变化。
 src/equipeffi/resources/standards/gb24500_2020_candidate.json text eol=lf
+src/equipeffi/resources/standards/air_water_candidate.json text eol=lf
+src/equipeffi/resources/standards/climate_candidate.json text eol=lf
+src/equipeffi/resources/standards/gbt36561_2018_chapter7.json text eol=lf

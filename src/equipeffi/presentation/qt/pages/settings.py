@@ -66,7 +66,7 @@ class SettingsPage(QWidget):
 
     def __init__(self, settings, service=None, *, app_version: str = "",
                  data_location: Path | None = None, navigator=None,
-                 transformer=None, motor=None, compressor=None, boiler=None, parent: QWidget | None = None):
+                 transformer=None, motor=None, compressor=None, boiler=None, extended=None, parent: QWidget | None = None):
         super().__init__(parent)
         self.settings = settings
         self.service = service
@@ -74,6 +74,7 @@ class SettingsPage(QWidget):
         self.motor_service = motor
         self.compressor_service = compressor
         self.boiler_service = boiler
+        self.extended_service = extended
         self.app_version = app_version
         self.data_location = data_location
         self.navigator = navigator
@@ -230,6 +231,8 @@ class SettingsPage(QWidget):
         if self.compressor_service is not None:
             compressor = self.compressor_service.standard_overview()
             lines.append(f"空压机：{compressor['standard_code']}（已实现，待验收）")
+        if self.extended_service is not None:
+            lines.extend(f"{item['name']}：{item['standard_code']}" for item in self.extended_service.standard_overviews())
         self.about.setText("\n".join(lines))
 
         # 普通用户不得看到内部机器键名（last.directory / window.geometry /

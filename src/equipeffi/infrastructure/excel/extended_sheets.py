@@ -58,7 +58,7 @@ def read_extended(book, name, contract, profiles, identity):
         if not entries and not errors:
             continue
         label = entries.get(("category_id","类别",""), "")
-        key = by_label.get(label)
+        key = by_label.get(label) if label or len(by_label) != 1 else next(iter(by_label.values()))
         values = {"category_id": key or label, "quantity": entries.get(("quantity","数量","台"),""),
                   "device_name": entries.get(("device_name","设备名称",""),"")}
         if key:

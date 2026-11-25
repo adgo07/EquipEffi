@@ -1680,6 +1680,11 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
         return replace(base, is_valid=not issues, issues=tuple(issues), message="V6.7模板结构检查通过" if not issues else "V6.7不兼容："+"；".join(issues))
 
 
+V68_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.8"), {})
+V68_TEMPLATE_IDENTITY = {k: V68_TEMPLATE_ENTRY.get(k, "") for k in V67_TEMPLATE_IDENTITY}
+DEFAULT_V68_TEMPLATE = V68_TEMPLATE_IDENTITY["filename"]
+
+
 class V68ExtendedTemplateResource(V67BoilerTemplateResource):
     def __init__(self, resource_dir=None):
         self.entry = next(e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.8")

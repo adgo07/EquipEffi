@@ -630,6 +630,9 @@ class RecordsPage(QWidget):
                                            snapshot.as_of, snapshot.ui_conclusion, result.get("explanation", "")]))
             lines = [f"{label}（{unit}）：{input_snapshot[key]}" if unit else f"{label}：{input_snapshot[key]}"
                      for key, label, unit in result.get("fields", ()) if input_snapshot.get(key) not in ("", None)]
+            sources = snapshot.reference_snapshot.get("sources", ())
+            if sources:
+                lines.append("计算依据：" + "、".join(str(x) for x in sources))
             self.inputs_detail.setText("\n".join(lines))
             self.lists.setCurrentIndex(0)
             self._enter_detail("单台分析记录")

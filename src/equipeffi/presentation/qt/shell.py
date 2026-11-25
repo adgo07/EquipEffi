@@ -49,6 +49,8 @@ class MainWindow(QMainWindow):
             self.setWindowTitle("设备能效分析工具 · " + "、".join(devices) + "能效分析")
         if boiler is not None:
             self.setWindowTitle(self.windowTitle().removesuffix("能效分析") + "、锅炉能效分析")
+        if extended is not None:
+            self.setWindowTitle("设备能效分析工具")
         self.resize(1280, 800)
         self._settings_from_home = False
         self._first_show = True
@@ -135,7 +137,7 @@ class MainWindow(QMainWindow):
             if analysis is not None else None)
         self.settings_page = SettingsPage(settings, analysis, app_version=self.app_version,
                                          data_location=data_location, navigator=self,
-                                         transformer=transformer, motor=motor, compressor=compressor, boiler=boiler)
+                                         transformer=transformer, motor=motor, compressor=compressor, boiler=boiler, extended=extended)
 
         self._page_widgets = {
             "首页": self.home_page,
