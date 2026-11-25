@@ -32,4 +32,3 @@ class ExtendedRuleAssetTests(TestCase):
                                  stored[profile["standard"]]["sha256"])
                 self.assertEqual(len(current.packs[key]["calculator_sha256"]), 64)
                 self.assertTrue(current.packs[key]["calculator_version"])
-

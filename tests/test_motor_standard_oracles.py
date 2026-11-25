@@ -154,7 +154,7 @@ class MotorStandardOracles(unittest.TestCase):
         self.assertGreater(count, 150)
         self.assertGreater(tested_dashes, 0)
 
-    def test_gb30254_all_six_table_routes_and_first_and_last_pole_groups(self):
+    def test_gb30254_all_six_tables_at_every_power_and_pole_group(self):
         with workbook(HV) as source:
             for table, (voltage, cooling) in enumerate(HV_ROUTES, 1):
                 route = dict(category_id="gb30254_cage_induction", rated_voltage_v=voltage,
@@ -166,7 +166,7 @@ class MotorStandardOracles(unittest.TestCase):
                 data = [(index, row) for index, row in enumerate(rows, 8) if row[0]]
                 for axis, grades in columns.items():
                     field, label = axis
-                    for row_number, row in (data[0], data[-1]):
+                    for row_number, row in data:
                         limits = tuple(numeric(row[grades[n]]) for n in (1, 2, 3))
                         values = fixture(route, field, label, row[0])
                         with self.subTest(table=table, row=row_number, axis=label):
@@ -208,6 +208,36 @@ class MotorStandardOracles(unittest.TestCase):
                         else:
                             self.assert_boundary(PM, values, limits, every_grade=True)
         self.assertEqual(reached, set(range(1, 30)))
+
+    def test_gb30253_every_power_and_speed_or_pole_group_against_source_cells(self):
+        checked = 0
+        with workbook(PM) as source:
+            for tables, route in pm_routes():
+                grades_by_point = {}
+                for table in tables:
+                    rows = source[f"表{table:02}"].iter_rows(min_row=6, values_only=True)
+                    columns = list(headings(next(rows), "pm"))
+                    for row_number, row in enumerate(rows, 7):
+                        for axis, grade, col in columns:
+                            key = (upper_sample(str(row[0])), *axis)
+                            raw = numeric(row[col])
+                            # Only the explicitly excluded source cell in 001 is masked.
+                            if (table, row_number, col) == (1, 23, 13):
+                                self.assertEqual(raw, 0)
+                                raw = None
+                            grades_by_point.setdefault(key, {})[grade] = raw
+                for (power, field, axis), grades in grades_by_point.items():
+                    limits = tuple(grades[n] for n in (1, 2, 3))
+                    with self.subTest(tables=tables, power=power, axis=axis):
+                        result = self.evaluate(PM, fixture(route, field, axis, power), "100")
+                        if None in limits:
+                            self.assertEqual((result.evaluation_status, result.reason_codes),
+                                             ("INSUFFICIENT_DATA", ("NO_THRESHOLD",)))
+                        else:
+                            self.assertEqual(result.grade, "1")
+                            self.assert_exact(result, limits)
+                    checked += 1
+        self.assertGreater(checked, 2000)
 
     def test_gb30253_known_ambiguous_boundaries_hold_the_adopted_decisions(self):
         # 表01!N23 的可疑 0.0 按 EQP-STD-GB30253-001 排除，不生成限值。
