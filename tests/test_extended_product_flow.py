@@ -91,6 +91,38 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 self.assertEqual(json.loads(json.dumps(result.thresholds)), record.result_snapshot["thresholds"])
         self.assertEqual((len(CASES), 0), self.record_counts())
 
+    def test_three_grade_climate_product_language_uses_the_owner_terms(self):
+        metrics = {
+            "unitary_ac": ("seer",),
+            "duct_ac": ("eer",),
+            "multi_split_ac": ("apf",),
+            "heat_pump_chiller": ("labelled_metric", "measured_metric"),
+        }
+        for standard, category, values, _ in CASES:
+            if category not in metrics:
+                continue
+            for value, status, expected, source_term in (
+                ("", "INSUFFICIENT_DATA", "无法判定", "无法评价"),
+                ("0.50", "SUCCESS", "未达3级", "低于能效限定值"),
+            ):
+                with self.subTest(standard=standard, status=status):
+                    facts = values | dict.fromkeys(metrics[category], value)
+                    source = self.service.profiles[category]["evaluate"](facts)
+                    self.assertEqual(source["conclusion"], source_term)
+                    request = ExtendedRequest({"category_id": category, **facts}, EVALUATION_DATE)
+                    result, record_id = self.service.analyze_and_record(request)
+                    self.assertEqual((result.evaluation_status, result.grade, result.ui_conclusion),
+                                     (status, None, expected))
+                    self.assertIn(source["reason"], result.explanation)
+                    self.assertEqual(result.thresholds, source.get("thresholds", {}))
+                    self.assertEqual(self.service.records.load_record(record_id).ui_conclusion, expected)
+        values = next(facts for _, category, facts, _ in CASES if category == "heat_pump_water_heater")
+        result = self.service.evaluate(ExtendedRequest(
+            {"category_id": "heat_pump_water_heater", **values, "cop": "0.50"}, EVALUATION_DATE,
+        ))
+        self.assertEqual((result.evaluation_status, result.grade, result.ui_conclusion),
+                         ("SUCCESS", None, "低于能效限定值"))
+
     def test_qt_analysis_and_record_action_for_each_standard(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtTest import QTest
@@ -175,7 +207,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
         self.assertEqual("", run.batch_record_error)
         self.assertEqual(original_bytes, source.read_bytes())
         self.assertNotEqual(original_bytes, output.read_bytes())
-        expected_quantities = {"1级": 16, "一等": 2, "3级": 3, "低于能效限定值": 1, "无法评价": 4}
+        expected_quantities = {"1级": 16, "一等": 2, "3级": 3, "未达3级": 1, "无法判定": 4}
         self.assertEqual(expected_quantities, run.summary.conclusion_quantities)
         self.assertEqual((16, 26, 26, 4, 0), (
             run.summary.data_row_count, run.summary.total_quantity, run.summary.evaluated_quantity,
@@ -201,7 +233,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 self.assertEqual(grade, sheet[f"{columns['conclusion']}4"].value)
                 self.assertTrue(sheet[f"{columns['reason']}4"].value)
             self.assertEqual(
-                ["3级", "低于能效限定值", *(["输入错误"] * 4)],
+                ["3级", "未达3级", *(["输入错误"] * 4)],
                 [workbook[duct_sheet][f"{duct_output[0]}{n}"].value for n in range(5, 11)],
             )
             self.assertEqual(
