@@ -491,9 +491,9 @@ def _audit_workbooks(
         "template_id", "template_version", "template_kind",
         "template_contract_revision", "filename", "asset_sha256",
     )
-    try:
-        from equipeffi.composition import create_extended_analysis_service
+    from equipeffi.composition import create_extended_analysis_service
 
+    try:
         if not template.is_file():
             raise FileNotFoundError(f"当前V6.10模板不存在: {template}")
         profiles = create_extended_analysis_service(with_persistence=False).profiles
@@ -533,6 +533,8 @@ def _audit_workbooks(
     legacy_dir = legacy_dir or (SRC / "equipeffi" / "resources" / "templates")
     for version, (filename, expected_sheets) in _LEGACY_SHEETS.items():
         try:
+            if version in {"V6.8", "V6.9"}:
+                legacy_reader = UnifiedWorkbookReader(extended_profiles=create_extended_analysis_service(with_persistence=False).profiles)
             workbook = legacy_reader.read(legacy_dir / filename)
             sheets = set(workbook.sheets)
             valid = workbook.template_identity.get("template_version") == version and sheets == expected_sheets
