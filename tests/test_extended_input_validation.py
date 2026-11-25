@@ -1,0 +1,82 @@
+"""已填写的扩展设备值须按当前字段约束校验。"""
+
+from datetime import date
+import unittest
+
+from equipeffi.application.services.extended_analysis import ExtendedRequest
+from equipeffi.composition import create_extended_analysis_service
+
+
+class ExtendedInputValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.service = create_extended_analysis_service(with_persistence=False)
+
+    def evaluate(self, category_id, **facts):
+        return self.service.evaluate(ExtendedRequest({"category_id": category_id, **facts}, date(2026, 11, 25)))
+
+    def test_malformed_or_out_of_range_values_take_priority_over_missing_fields(self):
+        for category, facts, label in (
+            ("centrifugal_fan", {"fan_efficiency": "101"}, "通风机效率"),
+            ("blower_mechanical", {"inlet_flow": "1,200"}, "进口容积流量"),
+            ("submersible_small", {"rated_power": "-3"}, "额定功率"),
+            ("submersible_sewage", {"pump_basis_source": "按产品标准表计算",
+                                   "pump_sewage_stages": "1.5"}, "泵级数"),
+            ("unitary_ac", {"category": "普通风冷单冷", "cooling_capacity_w": "-12"}, "名义制冷量"),
+            ("duct_ac", {"category": "风管送风机组 / 风冷式 / 单冷型", "static_pressure_pa": "-1"}, "室内机静压"),
+            ("multi_split_ac", {"category": "风冷单冷", "seer": "NaN"}, "SEER"),
+            ("heat_pump_water_heater", {"heat_source": "空气源", "heating_method": "循环加热",
+                                       "heating_capacity_kw": "0"}, "制热量"),
+            ("heat_pump_chiller", {"category": "舒适型/水冷式", "measured_secondary_metric": "无记录"},
+             "实测附加指标1"),
+            ("furnace_idle_loss", {"rated_power": "-1"}, "额定功率"),
+        ):
+            with self.subTest(category=category, facts=facts):
+                result = self.evaluate(category, **facts)
+                self.assertEqual(("INVALID_INPUT", "输入错误", None),
+                                 (result.evaluation_status, result.ui_conclusion, result.grade))
+                self.assertIn(label, result.explanation)
+
+    def test_applicable_optional_fields_cannot_hide_behind_a_successful_basis(self):
+        result = self.evaluate(
+            "submersible_small", pump_variant="QX和Q", rated_power="0.55",
+            specified_unit_efficiency="49.2", rated_motor_efficiency="75.5",
+            pump_unit_efficiency="46", hydraulic_acceptance_grade23="2B",
+            specified_flow="unknown",
+        )
+        self.assertEqual("INVALID_INPUT", result.evaluation_status)
+        self.assertIn("规定流量", result.explanation)
+
+    def test_inactive_fields_and_legacy_aliases_preserve_their_existing_semantics(self):
+        result = self.evaluate(
+            "multi_split_ac", category="风冷单冷", cooling_capacity_w="14001", seer="5.1",
+            eer_min="—", water_cooling_mode="旧值",
+        )
+        self.assertEqual("1级", result.grade)
+        result = self.evaluate("heat_pump_chiller", category="舒适型/水冷式（表2满负荷通道）",
+                               cooling_capacity_kw="300", labelled_metric="5.30", measured_metric="5.30")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertIn("IPLV", result.explanation)
+        result = self.evaluate(
+            "submersible_large", pump_variant="离心式", rated_power="50", pump_unit_efficiency="63",
+            specified_unit_efficiency="60", specified_head="10", head_at_rated_flow="9.8",
+            pump_large_specific_speed="旧值",
+        )
+        self.assertEqual("1级", result.grade)
+
+    def test_signed_and_zero_inputs_are_preserved(self):
+        for category, facts in (
+            ("blower_mechanical", {"discharge_pressure": "-2"}),
+            ("blower_roots_positive", {"inlet_temperature": "-10"}),
+            ("submersible_mixed", {"pump_variant": "导叶式", "mixed_blade_angle": "-5"}),
+            ("unitary_ac", {"category": "普通风冷单冷", "static_pressure_pa": "0"}),
+            ("furnace_appendix_energy", {"electricity": "0"}),
+            ("furnace_idle_loss", {"idle_loss_ratio_percent": "0"}),
+        ):
+            with self.subTest(category=category):
+                result = self.evaluate(category, **facts)
+                self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+
+    def test_non_numeric_product_identifier_and_free_version_are_legal(self):
+        result = self.evaluate("submersible_small", pump_model="QX15-7-0.55",
+                               basis_standard_version="GB/T 25409—2025")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
