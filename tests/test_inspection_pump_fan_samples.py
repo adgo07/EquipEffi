@@ -63,6 +63,20 @@ class InspectionPumpFanSampleTests(unittest.TestCase):
         self.assertIsNone(result.matched_rule_id)
         self.assertEqual({}, result.thresholds)
 
+    def test_water_pump_without_confirmed_specified_point_has_no_grade(self):
+        # 该行只列通用流量、扬程和效率，无最大叶轮最高效率点说明。
+        # 根据第3.1条，台账的三项通用数据不能填充本请求的规定点字段。
+        request = PumpAnalysisRequest("单级单吸清水离心泵", AS_OF, speed="2900",
+                                      suction="单吸", stages="1")
+        result = self.pumps.evaluate(request)
+        self.assertEqual(("INSUFFICIENT_DATA", "无法判定"), (
+            result.evaluation_status, result.ui_conclusion,
+        ))
+        self.assertEqual({"流量", "扬程", "泵效率"}, set(result.missing_fields))
+        self.assertIsNone(result.grade)
+        self.assertIsNone(result.matched_rule_id)
+        self.assertFalse(result.thresholds)
+
     def test_chemical_pump_grade_with_density_absent_from_archive(self):
         # Q=233.6，式(1)给出 ns≈154.37。表2该段直接取式(4)基准值，
         # 按 +3、+1、−6 个百分点给限值。第6章计算所给效率的等级无需密度。
