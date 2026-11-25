@@ -1320,6 +1320,8 @@ def validate_v6_template(path: Path, *, check_pump_sheet: bool = True
             path, check_pump_sheet=check_pump_sheet)
     if version == "V6.4":
         return V64MotorTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
+    if version == "V6.9":
+        return V69ExtendedTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.8":
         return V68ExtendedTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.7":
@@ -1703,10 +1705,20 @@ DEFAULT_V68_TEMPLATE = V68_TEMPLATE_IDENTITY["filename"]
 
 
 class V68ExtendedTemplateResource(V67BoilerTemplateResource):
+    version = "V6.8"
+
     def __init__(self, resource_dir=None):
-        self.entry = next(e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.8")
+        self.entry = next(e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == self.version)
         super().__init__(resource_dir, template_name=self.entry["filename"])
 
     @property
     def identity(self):
         return {key: self.entry[key] for key in V67_TEMPLATE_IDENTITY}
+
+class V69ExtendedTemplateResource(V68ExtendedTemplateResource):
+    version = "V6.9"
+
+
+V69_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.9"), {})
+V69_TEMPLATE_IDENTITY = {key: V69_TEMPLATE_ENTRY.get(key, "") for key in V67_TEMPLATE_IDENTITY}
+DEFAULT_V69_TEMPLATE = V69_TEMPLATE_IDENTITY["filename"]

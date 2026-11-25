@@ -18,7 +18,7 @@ from openpyxl import load_workbook
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
-from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V68ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V68ExtendedTemplateResource, V69ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
@@ -34,7 +34,7 @@ CASES = (
     ), "1级"),
     ("GB 32030-2022", "submersible_small", dict(
         pump_variant="QXR", rated_power="3", specified_unit_efficiency="60",
-        grade3_efficiency_allowance="2", pump_unit_efficiency="61.5",
+        hydraulic_acceptance_grade1="1B", pump_unit_efficiency="61.5",
     ), "1级"),
     ("GB/T 36561-2018", "furnace_comparable_electric", dict(
         furnace="传送式连续炉", electricity="660", equivalent_mass="2",
@@ -130,8 +130,8 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 ))
         self.assertEqual((len(CASES), 0), self.record_counts())
 
-    def test_v68_real_xlsx_round_trip_and_batch_record(self):
-        template = V68ExtendedTemplateResource()
+    def test_v69_real_xlsx_round_trip_and_batch_record(self):
+        template = V69ExtendedTemplateResource()
         entry_by_key = {
             key: entry for entry in template.entry["sheets"]
             if entry["contract_revision"] == "extended-input.v1"
@@ -184,7 +184,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
         self.assertEqual((0, 1), self.record_counts())
         stored = batch.open_batch_record(run.batch_record_id)
         self.assertEqual("MULTI", stored.standard_code)
-        self.assertEqual("V6.8", stored.template_version)
+        self.assertEqual("V6.9", stored.template_version)
         self.assertEqual(26, stored.total_quantity)
         self.assertEqual(expected_quantities, stored.summary["conclusion_quantities"])
         self.assertEqual(sha256(original_bytes).hexdigest(), stored.source_workbook_sha256.lower())

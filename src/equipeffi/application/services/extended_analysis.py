@@ -100,6 +100,21 @@ class ExtendedAnalysisService:
         return result, record.record_id
 
 
+# A table's byte hash identifies standard data. A distinct version identifies
+# the Python rules that selected and compared it; both travel with each result.
+EXTENDED_CALCULATOR_VERSIONS = {
+    "GB 19761-2020": "gb19761-2020.v2",
+    "GB 28381-2026": "gb28381-2026.v1",
+    "GB 32030-2022": "gb32030-2022.v3",
+    "GB 19576-2019": "gb19576-2019.v2",
+    "GB 37479-2019": "gb37479-2019.v1",
+    "GB 21454-2021": "gb21454-2021.v1",
+    "GB 29541-2013": "gb29541-2013.v1",
+    "GB 19577-2024": "gb19577-2024.v2",
+    "GB/T 36561-2018": "gbt36561-2018-chapter7.v2",
+}
+
+
 NAMES = {"GB 19761-2020":"通风机", "GB 28381-2026":"鼓风机", "GB 32030-2022":"潜水电泵",
          "GB 19576-2019":"单元式空气调节机", "GB 37479-2019":"风管送风式空调机组",
          "GB 21454-2021":"多联式空调（热泵）机组", "GB 29541-2013":"热泵热水机",

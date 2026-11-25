@@ -2,6 +2,7 @@
 from collections import defaultdict
 from copy import deepcopy
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import posixpath
@@ -152,12 +153,12 @@ def _rows(root):
     return {int(row.get("r")): row for row in root.find(_tag("sheetData"))}
 
 
-def _patch_notes(archive, replacements):
+def _patch_notes(archive, replacements, version, route_guides):
     part = _sheet_target(archive, "注意事项")
     notes = _parse_xml(archive.read(part))
     rows = _rows(notes)
     edits = {
-        "A1": "设备能效分析空白模板 V6.8 填写说明",
+        "A1": f"设备能效分析空白模板 {version} 填写说明",
         "B3": "第4行起填写，每行一种同参数设备。数量填大于0的整数。各工作表按「模板说明」所列指引录入。",
         "B4": "效率栏标有%时，填写百分数点值，例如98%填98。W/W等性能系数按资料中的原值填写。",
         "A5": "工业锅炉",
@@ -193,7 +194,7 @@ def _patch_notes(archive, replacements):
     notes = _parse_xml(archive.read(part))
     rows = _rows(notes)
     edits = {
-        3: ("模板版本", "V6.8"),
+        3: ("模板版本", version),
         5: ("数据口径", "按设备出厂资料填写各表所需参数。离心泵的流量、扬程、转速和效率按规定点填写。"),
         7: ("添加设备", "从第4行开始。可在表格末行继续新增记录。"),
         8: ("按类别填写", "新增设备表的填写指引见本页批量处理说明之后。仅有一个设备类别的表，C列可留空。"),
@@ -208,22 +209,22 @@ def _patch_notes(archive, replacements):
     for number, (label, text) in edits.items():
         _put_text(rows[number], "A", label)
         _put_text(rows[number], "B", text)
-    _put_text(rows[1], "A", "设备能效分析空白模板 V6.8 详细说明")
+    _put_text(rows[1], "A", f"设备能效分析空白模板 {version} 详细说明")
     data = notes.find(_tag("sheetData"))
     merges = notes.find(_tag("mergeCells"))
     title_style = rows[14].find(f"{_tag('c')}[@r='A14']").get("s")
     label_style = rows[22].find(f"{_tag('c')}[@r='A22']").get("s")
     body_style = rows[22].find(f"{_tag('c')}[@r='B22']").get("s")
     title_row = child(data, "row", r="36", ht="24", customHeight="1")
-    add_cell(title_row, "A", 36, "V6.8 按设备类别填写指引", title_style)
+    add_cell(title_row, "A", 36, f"{version} 按设备类别填写指引", title_style)
     child(merges, "mergeCell", ref="A36:H36")
-    for number, (name, text) in enumerate(ROUTE_GUIDES.items(), 37):
+    for number, (name, text) in enumerate(route_guides.items(), 37):
         row = child(data, "row", r=str(number), ht=str(21 * (1 + len(text) // 48)), customHeight="1")
         add_cell(row, "A", number, name, label_style)
         add_cell(row, "B", number, text, body_style)
         child(merges, "mergeCell", ref=f"B{number}:H{number}")
     merges.set("count", str(len(merges)))
-    notes.find(_tag("dimension")).set("ref", f"A1:H{36 + len(ROUTE_GUIDES)}")
+    notes.find(_tag("dimension")).set("ref", f"A1:H{36 + len(route_guides)}")
     replacements[part] = _xml_bytes(notes)
 
 
@@ -263,7 +264,7 @@ def _config_field_rows(sheet, profiles):
         )
 
 
-def _patch_config_fields(config, sheets, groups):
+def _patch_config_fields(config, sheets, groups, route_guides):
     data = config.find(_tag("sheetData"))
     rows = _rows(config)
     # Only the descriptive A:P matrix is replaced. The right side contains
@@ -281,7 +282,7 @@ def _patch_config_fields(config, sheets, groups):
     )
     for number, values in enumerate(current_fields, 89):
         if number >= 366:
-            raise ValueError("V6.8 字段说明超出配置表预留区域")
+            raise ValueError("设备字段说明超出配置表预留区域")
         for i, value in enumerate(values, 1):
             if value:
                 _put_text(rows[number], column_letter(i), value)
@@ -303,7 +304,7 @@ def _patch_config_fields(config, sheets, groups):
             row = child(data, "row", r=str(guide_row))
             fields = "、".join(label + (f"（{unit}）" if unit else "") for _, label, unit, _ in profile["fields"])
             fixed = "C列可留空。" if len(profiles) == 1 else ""
-            for column, value in zip("ABCD", (name, profile["label"], fields, fixed + ROUTE_GUIDES[name])):
+            for column, value in zip("ABCD", (name, profile["label"], fields, fixed + route_guides[name])):
                 add_cell(row, column, guide_row, value)
     return retired
 
@@ -319,23 +320,33 @@ def _check_retired_names(archive, replacements, retired):
             raise ValueError(f"工作簿仍有旧定义名称依赖：{path}")
 
 
-def build():
+def build(version="V6.8", *, route_guides=None):
+    if version not in {"V6.8", "V6.9"}:
+        raise ValueError("未知的全设备模板版本")
     resources = ROOT / "src/equipeffi/resources"
     source = resources / "templates" / V67_TEMPLATE_ENTRY["filename"]
-    dest = source.with_name(source.name.replace("6_7","6_8"))
-    with ZipFile(source) as archive:
-        entry, replacements = _render_parts(archive, source, dest.name)
-        with ZipFile(dest, "w") as output:
-            for item in archive.infolist():
-                output.writestr(item, replacements.get(item.filename, archive.read(item)))
-    entry.update(asset_sha256=sha256(dest.read_bytes()).hexdigest().upper(), asset_size_bytes=dest.stat().st_size)
+    dest = source.with_name(source.name.replace("6_7", version[1:].replace(".", "_")))
     manifest = resources / "TEMPLATE_MANIFEST.json"
     content = json.loads(manifest.read_text(encoding="utf-8"))
-    content["templates"] = [e for e in content["templates"] if e["template_version"] != "V6.8"] + [entry]
+    data = BytesIO()
+    with ZipFile(source) as archive:
+        entry, replacements = _render_parts(archive, source, dest.name, version, route_guides or ROUTE_GUIDES)
+        with ZipFile(data, "w") as output:
+            for item in archive.infolist():
+                output.writestr(item, replacements.get(item.filename, archive.read(item)))
+    binary = data.getvalue()
+    digest = sha256(binary).hexdigest().upper()
+    if version == "V6.8":
+        frozen = next(e for e in content["templates"] if e["template_version"] == version)
+        if frozen["asset_sha256"] != digest:
+            raise ValueError("当前字段已变化；保留原 V6.8 文件，请生成新版本。")
+    entry.update(asset_sha256=digest, asset_size_bytes=len(binary))
+    content["templates"] = [e for e in content["templates"] if e["template_version"] != version] + [entry]
+    dest.write_bytes(binary)
     manifest.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def _render_parts(archive, source, filename):
+def _render_parts(archive, source, filename, version, route_guides):
     source_hash = sha256(source.read_bytes()).hexdigest().upper()
     if source_hash != V67_TEMPLATE_ENTRY["asset_sha256"].upper():
         raise ValueError("V6.7模板与清单的基线哈希不符")
@@ -344,9 +355,9 @@ def _render_parts(archive, source, filename):
         groups[profile_sheet(key,p)][key] = p
     entry = deepcopy(V67_TEMPLATE_ENTRY)
     modified_sheets = [*groups, "注意事项", "模板说明", "配置"]
-    entry.update(template_id="equipeffi.device-efficiency.V6.8", template_version="V6.8",
-                 template_contract_revision="unified-v6.v8", filename=filename,
-                 generated_by="tools/build_v68_extended_template.py", source_filename=source.name,
+    entry.update(template_id=f"equipeffi.device-efficiency.{version}", template_version=version,
+                 template_contract_revision=f"unified-v6.v{version.split('.')[1]}", filename=filename,
+                 generated_by=f"tools/build_v{version[1:].replace('.', '')}_extended_template.py", source_filename=source.name,
                  source_sha256=source_hash, source_size_bytes=source.stat().st_size,
                  authorized_modification=modified_sheets, untouched_sheets=[s["sheet_name"] for s in entry["sheets"]
                  if s["sheet_name"] not in modified_sheets])
@@ -363,10 +374,10 @@ def _render_parts(archive, source, filename):
                      contract_revision="extended-input.v1", fields=fields, profiles=list(profiles))
         update_sheet(archive, _sheet_target(archive, name), name, fields, profiles, lists, replacements)
 
-    _patch_notes(archive, replacements)
+    _patch_notes(archive, replacements, version, route_guides)
     config_part = _sheet_target(archive, "配置")
     config = _parse_xml(archive.read(config_part))
-    retired = _patch_config_fields(config, entry["sheets"], groups)
+    retired = _patch_config_fields(config, entry["sheets"], groups, route_guides)
     rows = _rows(config)
     workbook = _parse_xml(archive.read("xl/workbook.xml"))
     names = workbook.find(_tag("definedNames"))

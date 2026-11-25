@@ -34,7 +34,16 @@ def header(field):
 def read_extended(book, name, contract, profiles, identity):
     fields = contract["fields"]
     applicable = {k: p for k,p in profiles.items() if profile_sheet(k,p) == name}
-    if list(applicable) != contract["profiles"] or sheet_fields(applicable) != fields:
+    legacy = identity.get("template_version") == "V6.8"
+    if legacy:
+        # V6.8 has a frozen column contract. New evidence fields are absent
+        # on that version and are handled by the same evaluator as blank inputs.
+        from .template_resource import V68_TEMPLATE_ENTRY
+        old_contract = next(sheet for sheet in V68_TEMPLATE_ENTRY["sheets"] if sheet["sheet_name"] == name)
+        expected_fields = old_contract["fields"]
+    else:
+        expected_fields = sheet_fields(applicable)
+    if list(applicable) != contract["profiles"] or expected_fields != fields:
         raise OOXMLReadError(f"{name}模板字段与评价输入约定不一致")
     grid = book.rows(name)
     if len(grid) < 3 or list(grid[2][:len(fields)]) != [header(f) for f in fields]:
@@ -63,7 +72,8 @@ def read_extended(book, name, contract, profiles, identity):
                   "device_name": entries.get(("device_name","设备名称",""),"")}
         if key:
             for k,l,u,_ in profiles[key]["fields"]:
-                values[k] = entries.get((k,l,u),"")
+                source_label = "额定流量下扬程" if legacy and k == "head_at_rated_flow" else l
+                values[k] = entries.get((k, source_label, u), "")
         else:
             errors.append("请从本表选择设备类别。")
         rows.append(BatchSourceRow(number, values, tuple(errors), dict(values)))

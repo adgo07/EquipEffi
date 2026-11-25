@@ -37,7 +37,7 @@ class ThreeStandardsReleaseTests(unittest.TestCase):
             services = run.call_args.kwargs
             self.assertEqual(services['transformer'].standard_overview()['support_status'], 'SUPPORTED')
             self.assertEqual(services['motor'].standard_overview()['support_status'], 'SUPPORTED')
-            self.assertEqual(services['batch'].template_identity['template_version'], 'V6.8')
+            self.assertEqual(services['batch'].template_identity['template_version'], 'V6.9')
             self.assertIsNotNone(services['batch'].motor)
 
     def test_formal_singles_mixed_batch_reimport_and_old_snapshots(self):

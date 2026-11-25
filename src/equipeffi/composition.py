@@ -155,7 +155,7 @@ def create_boiler_analysis_service(*, paths=None, with_persistence: bool = True)
 
 
 def create_extended_analysis_service(*, paths=None, with_persistence=True):
-    from .application.services.extended_analysis import ExtendedAnalysisService
+    from .application.services.extended_analysis import EXTENDED_CALCULATOR_VERSIONS, ExtendedAnalysisService
     from .domain.devices.extended import air_water, climate, furnace
     from hashlib import sha256
     from importlib.resources import files
@@ -164,7 +164,12 @@ def create_extended_analysis_service(*, paths=None, with_persistence=True):
     for family, filename in ((air_water, "air_water_candidate.json"), (climate, "climate_candidate.json"),
                              (furnace, "gbt36561_2018_chapter7.json")):
         digest = sha256(files("equipeffi").joinpath("resources", "standards", filename).read_bytes()).hexdigest()
-        packs.update({key: {"canonical_version": filename, "pack_sha256": digest} for key in family.PROFILES})
+        for key, profile in family.PROFILES.items():
+            version = EXTENDED_CALCULATOR_VERSIONS[profile["standard"]]
+            packs[key] = {
+                "canonical_version": filename, "pack_sha256": digest,
+                "calculator_version": version, "rule_version": version,
+            }
         if profiles.keys() & family.PROFILES.keys():
             raise ValueError("扩展设备类别标识重复")
         profiles.update(family.PROFILES)
@@ -199,8 +204,8 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         template_resource = V67BoilerTemplateResource()
     sheet_devices = {}
     if extended is not None and enabled:
-        from .infrastructure.excel.template_resource import V68ExtendedTemplateResource
-        template_resource = V68ExtendedTemplateResource()
+        from .infrastructure.excel.template_resource import V69ExtendedTemplateResource
+        template_resource = V69ExtendedTemplateResource()
         template_identity = template_resource.identity
         for sheet in template_resource.entry["sheets"]:
             if sheet["contract_revision"] == "extended-input.v1":

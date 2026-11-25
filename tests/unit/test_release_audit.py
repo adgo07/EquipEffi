@@ -29,8 +29,8 @@ from tools.build_portable_bundle import BundleResult
 from tools.check_distribution_assets import runtime_asset_members
 from equipeffi.infrastructure.excel.template_resource import (
     DEFAULT_V67_TEMPLATE,
-    DEFAULT_V68_TEMPLATE,
-    V68_TEMPLATE_IDENTITY,
+    DEFAULT_V69_TEMPLATE,
+    V69_TEMPLATE_IDENTITY,
 )
 from equipeffi.infrastructure.standards.transformer_repository import load_transformer_pack
 
@@ -148,7 +148,7 @@ class ReleaseAuditTests(unittest.TestCase):
         )
         self.assertTrue(result.checks["wheel_status"]["ready"])
         self.assertTrue(result.checks["wheel_status"]["desktop"]["available"])
-        self.assertEqual(result.checks["wheel_status"]["template"]["template_version"], "V6.8")
+        self.assertEqual(result.checks["wheel_status"]["template"]["template_version"], "V6.9")
         self.assertEqual(result.checks["wheel_status"]["transformer"]["support_status"], "SUPPORTED")
         self.assertEqual(
             result.checks["transformer_pack"]["counts"],
@@ -156,22 +156,22 @@ class ReleaseAuditTests(unittest.TestCase):
         )
         self.assertEqual(result.checks["transformer_implementation"]["support_status"], "SUPPORTED")
         self.assertTrue(result.checks["template"]["is_valid"])
-        self.assertEqual(result.checks["template_identity"], V68_TEMPLATE_IDENTITY)
+        self.assertEqual(result.checks["template_identity"], V69_TEMPLATE_IDENTITY)
         self.assertTrue(result.checks["legacy_v6_pump_template"]["is_valid"])
         self.assertEqual(result.checks["pump_profiles"].keys(), {"pump_water", "pump_chemical"})
         self.assertEqual(result.checks["pump_integer_stage_validation"], {"pump_water": "INVALID_INPUT", "pump_chemical": "INVALID_INPUT"})
         self.assertEqual(result.checks["pump_range_miss_context"], {"pump_water": True, "pump_chemical": True})
 
-    def test_current_template_gate_requires_v68_and_keeps_legacy_templates_readable(self):
+    def test_current_template_gate_requires_v69_and_keeps_legacy_templates_readable(self):
         warnings: list[str] = []
         checks: dict[str, object] = {}
         template_dir = ROOT / "src" / "equipeffi" / "resources" / "templates"
         errors: list[str] = []
 
-        _audit_workbooks(errors, warnings, checks, template_dir / DEFAULT_V68_TEMPLATE)
+        _audit_workbooks(errors, warnings, checks, template_dir / DEFAULT_V69_TEMPLATE)
 
         self.assertEqual(errors, [])
-        self.assertEqual(checks["template_identity"]["template_version"], "V6.8")
+        self.assertEqual(checks["template_identity"]["template_version"], "V6.9")
         self.assertEqual(set(checks["template_unified_sheets"]), {
             "离心泵", "变压器", "电动机", "空压机", "工业锅炉",
             "离心通风机", "轴流通风机", "鼓风机", "潜水电泵",
@@ -193,7 +193,7 @@ class ReleaseAuditTests(unittest.TestCase):
         legacy_checks: dict[str, object] = {}
         _audit_workbooks(legacy_errors, warnings, legacy_checks,
                          template_dir / DEFAULT_V67_TEMPLATE)
-        self.assertTrue(any("V6.8产品版本" in error for error in legacy_errors))
+        self.assertTrue(any("V6.9产品版本" in error for error in legacy_errors))
         self.assertTrue(legacy_checks["legacy_v6_pump_template"]["is_valid"])
 
     def test_extended_standards_missing_resource_is_reported(self):
@@ -207,7 +207,7 @@ class ReleaseAuditTests(unittest.TestCase):
     def test_legacy_v61_exception_is_reported_and_v6_audit_continues(self):
         errors = []
         checks = {}
-        template = ROOT / "src/equipeffi/resources/templates" / DEFAULT_V68_TEMPLATE
+        template = ROOT / "src/equipeffi/resources/templates" / DEFAULT_V69_TEMPLATE
         with patch("tools.audit_release.V61TransformerTemplateResource",
                    side_effect=OSError("unreadable legacy template")):
             _audit_workbooks(errors, [], checks, template)
