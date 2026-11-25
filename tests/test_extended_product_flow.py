@@ -1,5 +1,6 @@
 """端到端检查九项扩展标准的单台、Qt 与 V6.8 Excel 流程。"""
 from contextlib import closing
+from copy import deepcopy
 from datetime import date
 from hashlib import sha256
 import json
@@ -9,12 +10,16 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource
+from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V68ExtendedTemplateResource
+from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
@@ -213,6 +218,75 @@ class ExtendedProductFlowTests(unittest.TestCase):
         self.assertEqual(16, repeated.summary.data_row_count)
         self.assertEqual(4, repeated.summary.input_error_rows)
         self.assertEqual((0, 1), self.record_counts())
+
+    def test_v68_serializes_inherited_boiler_config_cells_in_column_order(self):
+        previous = V67BoilerTemplateResource()
+        current = V68ExtendedTemplateResource()
+        with OOXMLWorkbook(previous.template_path) as old, OOXMLWorkbook(current.template_path) as new:
+            old_grid = old.rows("配置")
+            new_grid = new.rows("配置")
+            config = ElementTree.fromstring(new.archive.read(new._sheets["配置"]))
+            for number in range(3, 9):
+                row = config.find(f"{{*}}sheetData/{{*}}row[@r='{number}']")
+                cell_refs = [cell.attrib["r"] for cell in row.findall("{*}c")]
+                inherited = [f"{col}{number}" for col in ("FL", "FM", "FN", "FO", "FP", "FQ", "FR", "FS")]
+                listed = [ref for ref in cell_refs if ref in inherited]
+                self.assertEqual(listed, [ref for ref in inherited if ref in cell_refs])
+                # FL:FO are zero-based indexes 167 through 170.
+                self.assertEqual(new_grid[number - 1][167:171], old_grid[number - 1][167:171])
+                self.assertTrue(all(new_grid[number - 1][167:171]))
+
+    def test_wps_resaved_configuration_names_and_grouped_compressor_validations(self):
+        resource = V68ExtendedTemplateResource()
+        source = resource.template_path
+        with OOXMLWorkbook(source) as workbook:
+            compressor_part = workbook._sheets["空压机"]
+
+        def make_copy(target, defect):
+            with ZipFile(source) as workbook, ZipFile(target, "w") as copy:
+                config = ElementTree.fromstring(workbook.read("xl/workbook.xml"))
+                names = config.find("{*}definedNames")
+                for item in names:
+                    if (item.text or "").startswith("'配置'!"):
+                        item.text = "配置!" + item.text[len("'配置'!"):]
+                motor = next(item for item in names if item.get("name") == "EV_MOTOR_V65_CATEGORY")
+                if defect == "changed_named_range":
+                    motor.text = motor.text.replace("$EW$15", "$EW$14")
+                elif defect == "duplicate_name":
+                    names.append(deepcopy(motor))
+
+                sheet = ElementTree.fromstring(workbook.read(compressor_part))
+                validations = sheet.find("{*}dataValidations")
+                h = next(node for node in validations if node.get("sqref") == "H4:H1048576")
+                i = next(node for node in validations if node.get("sqref") == "I4:I1048576")
+                areas = {"shortened_area": "I4:I1048575",
+                         "duplicate_area": "I4:I1048576 H4:H1048576"}
+                h.set("sqref", "H4:H1048576 " + areas.get(defect, i.get("sqref")))
+                if defect == "changed_formula":
+                    h.find("{*}formula1").text = "1"
+                validations.remove(i)
+                validations.set("count", str(len(validations)))
+                replacements = {"xl/workbook.xml": ElementTree.tostring(config),
+                                compressor_part: ElementTree.tostring(sheet)}
+                for item in workbook.infolist():
+                    copy.writestr(item, replacements.get(item.filename) or workbook.read(item))
+
+        readable = self.root / "wps-equivalent.xlsx"
+        make_copy(readable, None)
+        reader = UnifiedWorkbookReader(extended_profiles=self.service.profiles)
+        self.assertEqual(len(reader.read(readable).sheets), 15)
+        for defect, message in (
+            ("changed_named_range", "命名范围EV_MOTOR_V65_CATEGORY不一致"),
+            ("duplicate_name", "命名范围EV_MOTOR_V65_CATEGORY不一致"),
+            ("shortened_area", "空压机I列验证或容量范围不一致"),
+            ("duplicate_area", "空压机验证列不一致"),
+            ("changed_formula", "空压机H列验证或容量范围不一致"),
+        ):
+            with self.subTest(defect=defect):
+                broken = self.root / f"{defect}.xlsx"
+                make_copy(broken, defect)
+                with self.assertRaisesRegex(OOXMLReadError, message):
+                    reader.read(broken)
 
 
 if __name__ == "__main__":

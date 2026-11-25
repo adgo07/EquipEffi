@@ -347,6 +347,11 @@ def _workbook_defined_names(path: Path) -> dict[str, tuple[str, ...]]:
     return {name: tuple(items) for name, items in values.items()}
 
 
+def _matches_config_range(names: dict[str, tuple[str, ...]], name: str, address: str) -> bool:
+    """Accept either spelling of a single absolute reference to 配置."""
+    return names.get(name) in (("'配置'!" + address,), ("配置!" + address,))
+
+
 def _defined_name_expressions(path: Path) -> dict[str, tuple[str, ...]]:
     """Return raw workbook-scoped name expressions for contract checks."""
     try:
@@ -1389,10 +1394,10 @@ class V64MotorTemplateResource(V6TemplateResource):
                 issues.extend(_v65_category_config_issues(config, motor, contract))
             names = _workbook_defined_names(candidate)
             last_category, last_cooling = len(contract.categories) + 1, len(cooling_codes) + 1
-            for name, expression in {category_name: f"'配置'!$EW$2:$EW${last_category}",
-                category_ids: f"'配置'!$EX$2:$EX${last_category}",
-                cooling_name: f"'配置'!$FA$2:$FA${last_cooling}"}.items():
-                if names.get(name) != (expression,):
+            for name, address in {category_name: f"$EW$2:$EW${last_category}",
+                category_ids: f"$EX$2:$EX${last_category}",
+                cooling_name: f"$FA$2:$FA${last_cooling}"}.items():
+                if not _matches_config_range(names, name, address):
                     issues.append(f"{version}命名范围{name}不一致")
             ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
             validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
@@ -1528,27 +1533,39 @@ class V66CompressorTemplateResource(V65MotorTemplateResource):
         for name, col, count in (("EV_COMPRESSOR_V66_CATEGORY", "FG", len(CONTRACT.categories)),
                                   ("EV_COMPRESSOR_V66_CATEGORY_IDS", "FH", len(CONTRACT.categories)),
                                   ("EV_COMPRESSOR_V66_COOLING", "FK", 2)):
-            if names.get(name) != (f"'配置'!${col}$2:${col}${count + 1}",):
+            if not _matches_config_range(names, name, f"${col}$2:${col}${count + 1}"):
                 issues.append("空压机命名范围不一致")
         if tuple(str(config[n][_column_index("FK")]) for n in (1, 2)) != ("风冷", "液冷"):
             issues.append("空压机冷却字典不一致")
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
-        rules = {node.get("sqref", "").split("4:")[0]: node for node in validations}
+        # WPS can serialize identical rules for multiple areas in one sqref.
+        rules = {}
+        invalid_coverage = False
+        for node in validations:
+            areas = node.get("sqref", "").split()
+            if not areas:
+                invalid_coverage = True
+            for area in areas:
+                if area in rules:
+                    invalid_coverage = True
+                rules[area] = node
         expected_rules = {"D": ("whole", "greaterThan", "0"), "F": ("list", "", "EV_COMPRESSOR_V66_CATEGORY"),
             "G": ("decimal", "greaterThan", "0"), "H": ("decimal", "greaterThan", "0"),
             "I": ("decimal", "greaterThan", "0"), "J": ("list", "", "EV_COMPRESSOR_V66_COOLING"), "K": ("decimal", "greaterThan", "0")}
-        if len(validations) != len(rules) or set(rules) != set(expected_rules):
+        expected_areas = {f"{col}4:{col}1048576" for col in expected_rules}
+        if invalid_coverage or set(rules) != expected_areas:
             issues.append("空压机验证列不一致")
         for col, expected in expected_rules.items():
-            node = rules.get(col)
-            if node is None or (node.get("type", ""), node.get("operator", ""), node.findtext(f"{ns}formula1")) != expected or node.get("sqref") != f"{col}4:{col}1048576":
+            node = rules.get(f"{col}4:{col}1048576")
+            if node is None or (node.get("type", ""), node.get("operator", ""), node.findtext(f"{ns}formula1")) != expected:
                 issues.append(f"空压机{col}列验证或容量范围不一致")
         for cell in root.findall(f"{ns}sheetData/{ns}row/{ns}c"):
             match = re.fullmatch(r"([LMNOR])([0-9]+)", cell.get("r", ""))
             if match and int(match.group(2)) >= 4 and cell.find(f"{ns}f") is not None:
                 issues.append("空压机结果列含退役业务公式")
-        return replace(base, is_valid=not issues, issues=tuple(issues))
+        message = "空压机模板不兼容：" + "；".join(issues) if issues else base.message
+        return replace(base, is_valid=not issues, issues=tuple(issues), message=message)
 
 
 def _compressor_capacity_issues(path):
@@ -1638,7 +1655,7 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
                 issues.append("锅炉表头与输入契约不一致：" + descriptor["column"])
         names = _workbook_defined_names(candidate)
         for name, col in (("EV_BOILER_V67_CATEGORY", "FL"), ("EV_BOILER_V67_CATEGORY_IDS", "FM")):
-            if names.get(name) != (f"'配置'!${col}$2:${col}${len(CONTRACT.categories)+1}",):
+            if not _matches_config_range(names, name, f"${col}$2:${col}${len(CONTRACT.categories) + 1}"):
                 issues.append("锅炉类别命名范围不一致")
         for n, c in enumerate(CONTRACT.categories, 1):
             expected = (c.label, c.category_id, ",".join(f.field_id for f in CONTRACT.visible_fields(c.category_id) if f.required),
@@ -1649,7 +1666,7 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
             fuels = tuple(label for _value, label in CONTRACT.options(c.category_id, "fuel")) or ("",)
             if tuple(str(config[row][_column_index(col)] or "") if _column_index(col) < len(config[row]) else "" for row in range(1,len(fuels)+1)) != fuels:
                 issues.append("锅炉燃料选项与Application不一致")
-            if names.get(f"EV_BOILER_V67_FUEL_{n}") != (f"'配置'!${col}$2:${col}${len(fuels)+1}",):
+            if not _matches_config_range(names, f"EV_BOILER_V67_FUEL_{n}", f"${col}$2:${col}${len(fuels) + 1}"):
                 issues.append("锅炉燃料命名范围不一致")
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")

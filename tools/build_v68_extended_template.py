@@ -382,6 +382,12 @@ def _render_parts(archive, source, filename):
         for j, value in enumerate(choices, 2):
             _put_text(rows[j], col, value)
         child(names, "definedName", name=name).text = f"'配置'!${col}$2:${col}${len(choices)+1}"
+    # V6.7 has inherited config cells out of column order. Keep their values
+    # and coordinates, but serialize them in numeric order for native editors.
+    for row in rows.values():
+        row[:] = sorted(row, key=lambda node: (
+            _column_number(_cell_column(node)) if node.tag == _tag("c") else 16385
+        ))
     config.find(_tag("dimension")).set("ref", f"A1:{column_letter(219 + len(lists))}{max(rows)}")
     replacements[config_part] = _xml_bytes(config)
     replacements["xl/workbook.xml"] = _xml_bytes(workbook)
