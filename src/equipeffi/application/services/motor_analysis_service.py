@@ -48,6 +48,21 @@ def get_motor_product_input_contract():
     return MOTOR_PRODUCT_INPUT_CONTRACT
 
 
+def motor_correction_hint(field, *, permanent_magnet=False):
+    """Format the calculator's identified invalid field for Qt and Excel."""
+    if field is None:
+        return "请选择有效的设备类别"
+    if field.field_id == "rated_efficiency_pct":
+        return f"{field.label}（%）请填1至100之间的数值"
+    if field.field_id == "poles":
+        return "极数请填正整数" if permanent_magnet else "极数请填正偶数"
+    if field.field_id == "rated_frequency_hz":
+        return "额定频率请填大于0的Hz数值，或按资料填写该机型允许的频率说明"
+    if field.unit:
+        return f"{field.label}（{field.unit}）请填大于0的数值"
+    return f"请检查{field.label}是否为有效选项"
+
+
 def motor_numeric_text_issue(field_id: str, text: str, *, permanent_magnet: bool = False) -> str | None:
     """Read-only lexical adapter; reuse the calculator's exact input parser.
 

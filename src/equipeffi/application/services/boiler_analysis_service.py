@@ -150,9 +150,25 @@ class BoilerAnalysisService:
             explanation += " 缺少：" + \
                 "、".join(labels.get(k, k) for k in evaluated.missing_fields)
         if evaluated.invalid_fields:
-            explanation += " 请核对：" + \
-                "、".join(labels.get(k, "输入字段")
-                         for k in evaluated.invalid_fields)
+            active = {f.field_id: f for f in fields}
+            corrections = []
+            for key in evaluated.invalid_fields:
+                field = active.get(key)
+                if key == "fuel" and field:
+                    corrections.append("请从该锅炉类别可用的燃料品种中选择")
+                elif key == "category_id":
+                    corrections.append("请选择有效的锅炉类别")
+                elif field and field.unit:
+                    if key == "vdaf_pct":
+                        rule = "0至100之间的数值"
+                    elif key in {"qnet_kj_kg", "design_limit_pct"} or (key == "rated_capacity" and field.required):
+                        rule = "大于0的数值"
+                    else:
+                        rule = "非负数值"
+                    corrections.append(f"{field.label}（{field.unit}）请填{rule}")
+                else:
+                    corrections.append("请检查类别并清空不适用的字段")
+            explanation += " " + "；".join(corrections) + "。"
         category = next(
             (c.label for c in CONTRACT.categories if c.category_id ==
              values.get("category_id")),

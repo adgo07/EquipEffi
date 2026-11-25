@@ -145,9 +145,21 @@ class CompressorAnalysisService:
             explanation += " 缺少：" + \
                 "、".join(labels.get(k, k) for k in evaluated.missing_fields)
         if evaluated.invalid_fields:
-            explanation += " 请核对：" + \
-                "、".join(labels.get(k, "输入字段")
-                         for k in evaluated.invalid_fields)
+            active = {f.field_id: f for f in fields}
+            corrections = []
+            for key in evaluated.invalid_fields:
+                field = active.get(key)
+                if field and field.unit:
+                    corrections.append(f"{field.label}（{field.unit}）请填大于0的数值")
+                elif key == "cooling_method" and field:
+                    corrections.append("冷却方式请选择风冷或液冷")
+                elif key == "category_id":
+                    corrections.append("请选择有效的空压机类别")
+                elif key in {"rated_input_power_kw", "rated_motor_output_power_kw", "input_power", "input_power_kw"}:
+                    corrections.append("请按所选机型使用对应的额定功率栏，清空不适用的功率")
+                else:
+                    corrections.append("请核对所选机型的适用字段")
+            explanation += " " + "；".join(corrections) + "。"
         category = next(
             (c.label for c in CONTRACT.categories if c.category_id ==
              values.get("category_id")),

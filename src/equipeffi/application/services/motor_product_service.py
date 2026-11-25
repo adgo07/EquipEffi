@@ -2,7 +2,7 @@
 from dataclasses import replace
 from copy import deepcopy
 from .motor_analysis_service import (
-    HV_STANDARD, PMSM_STANDARD, MotorAnalysisService, MotorAnalysisResult, is_pmsm_category, snapshot_value,
+    HV_STANDARD, PMSM_STANDARD, MotorAnalysisService, MotorAnalysisResult, is_pmsm_category, motor_correction_hint, snapshot_value,
 )
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID, HV_FIELDS
@@ -75,7 +75,8 @@ class MotorHvAnalysisService(MotorAnalysisService):
         if evaluated.missing_fields:
             explanation += " 缺少：" + "、".join(labels.get(key, key) for key in evaluated.missing_fields)
         if evaluated.invalid_fields:
-            explanation += " 请核对：" + "、".join(labels.get(key, key) for key in evaluated.invalid_fields)
+            fields = {field.field_id: field for field in HV_FIELDS}
+            explanation += " " + "；".join(motor_correction_hint(fields.get(key)) for key in evaluated.invalid_fields) + "。"
         if (evaluated.evaluation_status == "SUCCESS" and thresholds
                 and refs.get("method") == "LINEAR_INTERPOLATION"):
             explanation += "插值限值显示为两位小数，等级按未修约值比较。"
