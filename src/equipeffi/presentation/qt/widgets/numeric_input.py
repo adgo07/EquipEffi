@@ -2,7 +2,7 @@
 from decimal import Decimal, InvalidOperation
 import re
 from PySide6.QtCore import QEvent, QTimer, Qt
-from PySide6.QtGui import QKeySequence, QValidator
+from PySide6.QtGui import QValidator
 from PySide6.QtWidgets import QLabel, QLineEdit, QVBoxLayout, QWidget, QScrollArea
 from shiboken6 import isValid
 from ....application.services.motor_analysis_service import motor_numeric_text_issue
@@ -28,16 +28,11 @@ class NumericValidator(QValidator):
         # has begun destruction and expose only its QWidget base wrapper.
         if not isinstance(watched, QLineEdit) or not isValid(watched):
             return False
-        if event.type() == QEvent.Type.KeyPress:
-            selects_all = watched.hasSelectedText() and watched.selectedText() == watched.text()
-            deletes = event.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete)
-            pastes = event.matches(QKeySequence.StandardKey.Paste)
-            types = event.text() and event.text().isprintable() and not (
-                event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
-            )
-            if (selects_all and (types or pastes or deletes)) or (deletes and not watched.text()):
-                self.rejected_issue = ""
-                watched.numeric_error.hide()
+        if (event.type() == QEvent.Type.KeyPress
+                and event.key() in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete)
+                and not watched.text()):
+            self.rejected_issue = ""
+            watched.numeric_error.hide()
         if event.type() == QEvent.Type.FocusOut:
             show_issue(watched)
         return False
@@ -95,12 +90,12 @@ class NumericValidator(QValidator):
                 return self.State.Acceptable, text, position
         if value.startswith("-"):
             minimum = "大于或等于0" if self.mode in {"nonnegative", "pump_percent"} else "大于0"
-            self._pending_issue = f"负数已被拒绝，请重填{minimum}的数值"
+            self._pending_issue = f"负数已被拒绝，数值须{minimum}"
             return self.State.Invalid, text, position
         if self.mode == "frequency" and not self._motor_issue("rated_frequency_hz", value):
             return self.State.Acceptable if self.issue(value) is None else self.State.Intermediate, text, position
         if not _EDIT.fullmatch(value):
-            self._pending_issue = "所输入的内容已被拒绝，请清空并重填十进制数值"
+            self._pending_issue = "所输入的内容已被拒绝，请使用十进制数值"
             return self.State.Invalid, text, position
         # Intermediate permits 0 -> 0.5, decimal points and exponent editing.
         return (self.State.Acceptable if self.issue(value) is None else self.State.Intermediate), text, position
@@ -117,18 +112,33 @@ def numeric_field(edit, label, mode="positive", *, motor_field=None, permanent_m
     edit.numeric_error.setStyleSheet("color:#B9484A; font-size:13px;")
     edit.numeric_error.hide()
     edit.installEventFilter(validator)
+    whole_field_selected = False
+
+    def selection_changed():
+        nonlocal whole_field_selected
+        whole_field_selected = edit.hasSelectedText() and edit.selectedText() == edit.text()
+
+    def edited():
+        # Qt emits textEdited before selectionChanged for a successful replacement,
+        # including pasting with the mouse. An ordinary subsequent keystroke
+        # must not make residue from a rejected edit eligible for evaluation.
+        if whole_field_selected:
+            validator.rejected_issue = ""
+            edit.numeric_error.hide()
+
     def changed():
-        # Later accepted keystrokes can change the residue of a rejected edit
-        # (12x3 becomes 123). Require an explicit correction before evaluation.
         if not edit.text():
             validator.rejected_issue = ""
         if not validator.rejected_issue:
             edit.numeric_error.hide()
+
     def rejected():
         validator.rejected_issue = validator._pending_issue or "所输入的内容已被拒绝，请核对数值"
         validator._pending_issue = ""
         show_issue(edit)
 
+    edit.selectionChanged.connect(selection_changed)
+    edit.textEdited.connect(edited)
     edit.textChanged.connect(changed)
     edit.inputRejected.connect(rejected)
     edit.editingFinished.connect(lambda: show_issue(edit))
@@ -156,6 +166,8 @@ def show_issue(edit):
     if text.strip() == "-" and validator.rejected_issue:
         current_issue = None  # Preserve the reason the complete negative was rejected.
     issue = current_issue or validator.rejected_issue
+    if issue and validator.rejected_issue:
+        issue += "。请清空或全选后重填。"
     edit.numeric_error.setText(f"{edit.numeric_label}：{issue}" if issue else "")
     edit.numeric_error.setVisible(bool(issue))
     return issue

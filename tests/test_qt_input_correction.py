@@ -10,9 +10,10 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from openpyxl import load_workbook
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPoint, QTimer, Qt
+from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMenu, QScrollArea
 
 from equipeffi.composition import (
     create_batch_evaluation_service,
@@ -80,6 +81,7 @@ class QtInputCorrectionTests(unittest.TestCase):
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         self.assertIn("额定", power.numeric_error.text())
         self.assertIn("十进制", power.numeric_error.text())
+        self.assertIn("清空或全选后重填", power.numeric_error.text())
         self.assertTrue(power.numeric_error.isVisible())
         self.assertTrue(power.hasFocus())
         self.assertIn("未形成分析记录", result.text())
@@ -149,6 +151,84 @@ class QtInputCorrectionTests(unittest.TestCase):
         self.assertEqual(record.input_snapshot["rated_power"], "3")
         self.assertEqual(record.input_snapshot["pump_variant"], "QXR")
         self.assertEqual(record.input_snapshot["pump_unit_efficiency"], "61.5")
+
+    def test_mouse_selection_and_context_menu_paste_replace_rejected_input(self):
+        self.window.open_analysis(standard_code="GB 18613-2020")
+        page = self.window.motor_analysis_page
+        self.choose(page.category, "three_phase_induction")
+        for key, value in {
+            "rated_voltage_v": "380", "rated_frequency_hz": "50",
+            "poles": "2", "rated_efficiency_pct": "94",
+        }.items():
+            page.field_inputs[key].setText(value)
+        power = page.field_inputs["rated_output_power_kw"]
+        page.findChild(QScrollArea).ensureWidgetVisible(power)
+        power.setFocus()
+        QTest.keyClicks(power, "12x3")
+        self.assertEqual(power.text(), "123")
+        self.assertIn("清空或全选后重填", power.numeric_error.text())
+        clipboard = self.app.clipboard()
+        offscreen = self.app.platformName() == "offscreen"
+        previous = QMimeData()
+        if not offscreen and (original := clipboard.mimeData()):
+            for mime_type in original.formats():
+                previous.setData(mime_type, original.data(mime_type))
+
+        def paste():
+            if offscreen:
+                menu = power.createStandardContextMenu()
+                action = next(action for action in menu.actions() if action.objectName() == "edit-paste")
+                action.trigger()
+                menu.deleteLater()
+                return
+            position = QPoint(10, power.height() // 2)
+            clicked = []
+
+            def click_menu_action():
+                menu = self.app.activePopupWidget()
+                if isinstance(menu, QMenu):
+                    for action in menu.actions():
+                        if action.objectName() == "edit-paste":
+                            QTest.mouseClick(menu, Qt.MouseButton.LeftButton,
+                                             pos=menu.actionGeometry(action).center())
+                            clicked.append(True)
+                            return
+                    menu.close()
+
+            QTimer.singleShot(25, click_menu_action)
+            event = QContextMenuEvent(
+                QContextMenuEvent.Reason.Mouse, position, power.mapToGlobal(position),
+            )
+            self.app.sendEvent(power, event)
+            QTest.qWait(50)
+            self.assertEqual(clicked, [True])
+
+        try:
+            # A partial paste must not make the earlier rejected input valid.
+            power.setCursorPosition(len(power.text()))
+            clipboard.setText("4")
+            paste()
+            self.assertEqual(power.text(), "1234")
+            self.assertIn("清空或全选后重填", power.numeric_error.text())
+            QTest.mouseClick(page.evaluate_button, Qt.MouseButton.LeftButton)
+            self.assertEqual(self.count_single_records(), 0)
+
+            # Clicking a numeric word selects the whole field without keyboard shortcuts.
+            position = QPoint(10, power.height() // 2)
+            QTest.mouseDClick(power, Qt.MouseButton.LeftButton, pos=position)
+            self.assertEqual(power.selectedText(), "1234")
+            clipboard.setText("11")
+            paste()
+            self.assertEqual(power.text(), "11")
+            self.assertTrue(power.numeric_error.isHidden())
+            QTest.mouseClick(page.evaluate_button, Qt.MouseButton.LeftButton)
+            self.assertEqual(page.conclusion.text(), "1级")
+            self.assertEqual(self.count_single_records(), 1)
+        finally:
+            if offscreen:
+                clipboard.clear()
+            elif clipboard.ownsClipboard() and clipboard.text() in {"4", "11"}:
+                clipboard.setMimeData(previous)
 
     def test_batch_points_to_original_workbook_and_reloads_corrected_rows(self):
         page = self.window.batch_page
