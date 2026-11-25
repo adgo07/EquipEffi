@@ -60,6 +60,7 @@ class TransformerAnalysisResult:
     standard_code: str = STANDARD_CODE
     support_status: str = "SUPPORTED"
     reason_codes: tuple[str, ...] = ()
+    invalid_fields: tuple[str, ...] = ()
 
     @property
     def finalizable(self) -> bool:
@@ -68,6 +69,7 @@ class TransformerAnalysisResult:
 
     def as_snapshot(self) -> dict[str, Any]:
         result = snapshot_value(asdict(self))
+        result.pop("invalid_fields")
         result["as_of"] = self.as_of.isoformat()
         result["finalizable"] = self.finalizable
         return result
@@ -126,7 +128,8 @@ class TransformerAnalysisService:
             explanation=evaluated.explanation,
             missing_fields=tuple(evaluated.missing_fields),
             trace=snapshot_value(evaluated.trace), raw_values=snapshot_value(values),
-            references=references, reason_codes=tuple(getattr(evaluated, "reason_codes", ())))
+            references=references, reason_codes=tuple(getattr(evaluated, "reason_codes", ())),
+            invalid_fields=tuple(getattr(evaluated, "invalid_fields", ())))
 
     def standard_overview(self) -> dict[str, Any]:
         return {

@@ -299,6 +299,9 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
             summary.issues.append(BatchRowIssue(
                 row.row_number, "INPUT_ERROR", result.explanation, quantity))
             invalid_field = result.details.get("invalid_field") if extended else None
+            invalid_fields = getattr(result, "invalid_fields", ())
+            if invalid_field is None and len(invalid_fields) == 1:
+                invalid_field = invalid_fields[0]
             return BatchRowOutcome(row.row_number, False, "输入错误", status, None,
                                    messages=(result.explanation,), quantity=quantity,
                                    derived={"invalid_field": invalid_field} if invalid_field else {},

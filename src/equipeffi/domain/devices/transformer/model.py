@@ -30,3 +30,4 @@ class TransformerEvaluation:
     missing_fields: tuple[str, ...] = ()
     trace: tuple[Mapping[str, Any], ...] = ()
     reason_codes: tuple[str, ...] = ()
+    invalid_fields: tuple[str, ...] = ()
