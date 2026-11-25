@@ -56,6 +56,7 @@ def read_extended(book, name, contract, profiles, identity):
     inputs = [(i,f) for i,f in enumerate(fields) if f["role"] == "input"]
     legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
                       if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}
+    columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs}
     metadata = book.cell_metadata(name, columns={f["column"] for _,f in inputs})
     by_label = {profiles[k]["label"]: k for k in contract["profiles"]}
     rows = []
@@ -63,10 +64,11 @@ def read_extended(book, name, contract, profiles, identity):
         entries = {}
         errors = []
         for i,f in inputs:
+            address = f"{f['column']}{number}"
             value = raw[i] if i < len(raw) else ""
-            cell = metadata.get(f"{f['column']}{number}")
+            cell = metadata.get(address)
             if cell and (cell.has_formula or cell.cell_type == "e" or cell.is_date or cell.is_percentage):
-                errors.append(f"{f['label']}请填写固定值并使用表头单位")
+                errors.append(f"{address}（{header(f)}）请填写固定值，不使用公式、Excel 错误值、日期或百分比格式。")
             if cell and cell.cell_type in ("","n") and cell.raw_value and not cell.has_formula:
                 value = cell.raw_value
             if value not in (None, ""):
@@ -83,7 +85,7 @@ def read_extended(book, name, contract, profiles, identity):
                 # prescribed flow. Keep the original in the source snapshot.
                 values[k] = entries.get((k, l, u), "")
         else:
-            errors.append("请从本表选择设备类别。")
+            errors.append(f"{columns['category_id', '类别', '']}{number}（类别）请从本表下拉列表选择设备类别。")
         source_values = dict(values)
         legacy_cells = [
             dict(cell=f"{legacy_columns[field]}{number}", label=field[1], unit=field[2], value=entries[field])

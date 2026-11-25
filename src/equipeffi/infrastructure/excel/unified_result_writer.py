@@ -1,6 +1,7 @@
 """一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
 from __future__ import annotations
 
+from dataclasses import replace
 import os
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -618,6 +619,23 @@ def _motor_threshold_style_map(styles_xml: bytes,
     return mapping
 
 
+def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: dict) -> BatchRowOutcome:
+    if not outcome.is_input_error and outcome.evaluation_status != "INVALID_INPUT":
+        return outcome
+    row = outcome.row_number
+    field_id = outcome.derived.get("invalid_field")
+    location = f"「{sheet_name}」第{row}行"
+    if field_id:
+        candidates = [field for field in contract.get("fields", ()) if field.get("field_id") == field_id]
+        if len(candidates) == 1:
+            from .extended_sheets import header
+            field = candidates[0]
+            location += f" {field['column']}{row}（{header(field)}）"
+    reason = "；".join(outcome.messages)
+    message = f"输入错误：{location}" + (f"。{reason}" if reason else "。")
+    return replace(outcome, messages=(message,))
+
+
 def _batch_summary_values(batch_summary: dict | None,
                           template_version: str) -> dict[int, str]:
     if not isinstance(batch_summary, dict):
@@ -648,7 +666,17 @@ def _batch_summary_values(batch_summary: dict | None,
     )
     warning = ("以下Sheet未评价，内容保留原样：" + "、".join(unprocessed)
                if unprocessed else "无未评价Sheet。")
-    warning += " ".join(batch_summary.get("compatibility_messages", ()))
+    notices = [warning, *batch_summary.get("compatibility_messages", ())]
+    if count("input_error_rows"):
+        first_rows = {}
+        for issue in batch_summary.get("issues") or ():
+            if issue.get("kind") == "INPUT_ERROR" and issue.get("sheet_name") and issue.get("row"):
+                first_rows.setdefault(issue["sheet_name"], issue["row"])
+        examples = "、".join(f"「{name}」第{row}行" for name, row in list(first_rows.items())[:4])
+        if len(first_rows) > 4:
+            examples += f"等{len(first_rows)}张工作表"
+        locations = f"（可从{examples}查起）" if examples else ""
+        notices.insert(0, f"输入错误 {count('input_error_rows')} 行{locations}。请按相应行的说明或自动备注修正原输入，再重新评价。")
     return {
         27: "EquipEffi批量评价输出区；原始输入工作簿未覆盖。",
         28: template_version or "未知",
@@ -656,7 +684,7 @@ def _batch_summary_values(batch_summary: dict | None,
         30: "、".join(evaluated_sheets) or "无",
         31: "、".join(unprocessed) or "无",
         32: statistic,
-        33: warning,
+        33: " ".join(notices),
         34: _BATCH_OUTPUT_MARKER,
     }
 
@@ -838,7 +866,10 @@ class UnifiedResultWorkbookWriter:
             # Empty outcome maps are meaningful: the application passes each
             # connected sheet, including an entirely blank one, so stale output
             # values can be removed from the new workbook.
-            selected[name] = outcomes
+            selected[name] = {
+                row: _located_input_error(outcome, name, contract)
+                for row, outcome in outcomes.items()
+            }
 
         with ZipFile(source) as archive:
             entries = [(info, archive.read(info.filename))

@@ -1,6 +1,7 @@
 """Unified V6 through V6.5 workbook input adapter."""
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
 from typing import Any
@@ -79,6 +80,19 @@ def _cell(row: list[Any], column: str) -> Any:
 
 def _is_blank(values: dict[str, Any]) -> bool:
     return not any(value not in (None, "") for value in values.values())
+
+
+def _power_input_error(value: Any, address: str, label: str) -> str | None:
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return None
+    try:
+        power = Decimal(text)
+    except InvalidOperation:
+        power = None
+    if power is not None and power.is_finite() and power > 0:
+        return None
+    return f"{address}（{label}）请填写大于 0 的有限数值，单位 kW。"
 
 
 def _transformer_values(row: list[Any]) -> dict[str, Any]:
@@ -470,6 +484,13 @@ class MotorWorkbookReader:
                     "I",
                     f"I{row_number}（已停用字段）在V6.3中必须留空；"
                     "若该值是旧版效率口径信息，请改用V6.2模板导入后再整理。"))
+            if (category not in {"OTHER_CATEGORY", "UNCERTAIN_CATEGORY"}
+                    and not any(column == "J" for column, _message in source_errors)):
+                problem = _power_input_error(values["rated_output_power_kw"], f"J{row_number}", "额定输出功率")
+                if problem:
+                    source_errors.append(("J", problem))
+                    if source_values is None:
+                        source_values = dict(values)
             for column, _message in source_errors:
                 for key in key_for_column(column):
                     if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} or key in values:
@@ -572,7 +593,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
 
 class CompressorWorkbookReader:
     def read(self, source, *, template_identity=None):
-        from ...domain.devices.compressor.input_contract import CATEGORIES, REVISION
+        from ...domain.devices.compressor.input_contract import CATEGORIES, CONTRACT, REVISION
         validation = validate_v6_template(source, check_pump_sheet=False)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
@@ -587,9 +608,11 @@ class CompressorWorkbookReader:
         for n, raw in enumerate(grid[3:], 4):
             inputs = {col: _cell(raw, col) for col in ("B","C","D","E","F","G","H","I","J","K","P","Q")}
             errors = []
-            for col, value in inputs.items():
+            invalid_cells = set()
+            for col in inputs:
                 meta = metadata.get(f"{col}{n}")
                 if meta and (meta.has_formula or meta.cell_type == "e" or meta.is_date or meta.is_percentage):
+                    invalid_cells.add(col)
                     errors.append(f"{col}{n}请填写固定输入值，不接受公式、错误、日期或百分比格式。")
             if not any(v not in (None, "") for v in inputs.values()) and not errors:
                 blank += 1
@@ -600,7 +623,14 @@ class CompressorWorkbookReader:
                 category_id=category.category_id if category else inputs["F"], volume_flow_m3_min=inputs["H"],
                 rated_discharge_pressure_mpa=inputs["I"], specific_power_kw_per_m3_min=inputs["K"],
                 photo=inputs["P"], user_note=inputs["Q"], input_contract_revision=REVISION)
-            values["rated_input_power_kw" if portable else "rated_motor_output_power_kw"] = inputs["G"]
+            power_key = "rated_input_power_kw" if portable else "rated_motor_output_power_kw"
+            values[power_key] = inputs["G"]
+            if "G" not in invalid_cells and (category is None or category.table_no is not None):
+                fields = CONTRACT.visible_fields(category.category_id) if category else ()
+                label = next((field.label for field in fields if field.field_id == power_key), "额定功率")
+                problem = _power_input_error(inputs["G"], f"G{n}", label)
+                if problem:
+                    errors.append(problem)
             if portable:
                 if inputs["J"] not in (None, ""):errors.append(f"J{n}直联便携类别不填写冷却方式。")
             else:
