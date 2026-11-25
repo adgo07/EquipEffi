@@ -108,4 +108,3 @@ class InputCorrectionMatrix(unittest.TestCase):
             with closing(load_workbook(corrected.result_workbook, data_only=True)) as result:
                 for sheet, _, out, _, grade, _ in expected:
                     self.assertEqual(result[sheet][out].value, grade, (sheet, out))
-
