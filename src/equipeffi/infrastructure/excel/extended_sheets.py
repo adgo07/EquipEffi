@@ -3,6 +3,11 @@ from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkb
 from .boiler_sheet_contract import column_letter
 from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
 
+_LEGACY_PUMP_FIELDS = (
+    ("head_at_rated_flow", "额定流量下扬程", "m"),
+    ("grade3_efficiency_allowance", "产品标准规定的三级效率扣减值", "百分点"),
+)
+
 STANDARD_SHEETS = {"GB 28381-2026": "鼓风机", "GB 32030-2022": "潜水电泵",
                    "GB/T 36561-2018": "热处理设备", "GB 19577-2024": "热泵和冷水机组",
                    "GB 29541-2013": "热泵热水机", "GB 37479-2019": "风管送风式空调",
@@ -49,6 +54,8 @@ def read_extended(book, name, contract, profiles, identity):
     if len(grid) < 3 or list(grid[2][:len(fields)]) != [header(f) for f in fields]:
         raise OOXMLReadError(f"{name}列名或单位与模板不一致")
     inputs = [(i,f) for i,f in enumerate(fields) if f["role"] == "input"]
+    legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
+                      if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}
     metadata = book.cell_metadata(name, columns={f["column"] for _,f in inputs})
     by_label = {profiles[k]["label"]: k for k in contract["profiles"]}
     rows = []
@@ -78,12 +85,12 @@ def read_extended(book, name, contract, profiles, identity):
         else:
             errors.append("请从本表选择设备类别。")
         source_values = dict(values)
-        if legacy and (rated_head := entries.get(("head_at_rated_flow", "额定流量下扬程", "m"))):
-            source_values["legacy_head_at_rated_flow"] = rated_head
-        if legacy:
-            allowance = entries.get(("grade3_efficiency_allowance", "产品标准规定的三级效率扣减值", "百分点"))
-            if allowance is not None:
-                source_values["legacy_grade3_efficiency_allowance"] = allowance
+        legacy_cells = [
+            dict(cell=f"{legacy_columns[field]}{number}", label=field[1], unit=field[2], value=entries[field])
+            for field in _LEGACY_PUMP_FIELDS if field in legacy_columns and field in entries
+        ]
+        if legacy_cells:
+            source_values["legacy_input_cells"] = legacy_cells
         rows.append(BatchSourceRow(number, values, tuple(errors), source_values))
     return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)
 

@@ -235,7 +235,9 @@ def evaluate_product_energy(values):
     limit = read_number(values, "benchmark", "同单位综合工艺能耗基准值", strictly_positive=True)
     conclusion = "符合" if measured <= limit else "不符合"
     reason = f"实际单位产品能耗与按 {reference} 确定的同单位基准值比较。"
-    return result(conclusion, reason, "7.2", reference, thresholds={"综合工艺能耗基准值": f"≤{labelled_value(limit)}"})
+    metric = "综合工艺能耗基准值"
+    return result(conclusion, reason, "7.2", reference,
+                  thresholds={metric: f"≤{labelled_value(limit)}"}, exact_thresholds={metric: str(limit)})
 
 
 @indicator("7.3，表10", "GB/T 30839.4", "GB/T 10066.4")

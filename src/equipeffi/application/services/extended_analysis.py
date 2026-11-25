@@ -59,6 +59,8 @@ class ExtendedAnalysisService:
         source = result.get("references") or {}
         refs = dict(source) if isinstance(source, dict) else {"sources": list(source)}
         refs.update(self.packs.get(values["category_id"], {}))
+        if "exact_thresholds" in result:
+            refs["exact_thresholds"] = result["exact_thresholds"]
         if "numeric_profile" in result:
             refs.setdefault("numeric_profile_id", result["numeric_profile"])
         refs.update(standard_code=code, standard_year=code[-4:], profile=values["category_id"])
@@ -75,7 +77,7 @@ class ExtendedAnalysisService:
             explanation += " 限值：" + display(limits)
         return ExtendedResult(code, conclusion, explanation, status, grade,
                               result.get("thresholds") or {}, refs, details={k: v for k, v in result.items()
-                              if k not in {"conclusion","reason","status","grade","references","thresholds"}})
+                              if k not in {"conclusion","reason","status","grade","references","thresholds","exact_thresholds"}})
 
     def analyze_and_record(self, request):
         result = self.evaluate(request)

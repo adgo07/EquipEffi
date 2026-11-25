@@ -253,6 +253,9 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
                 conclusion=outcome.conclusion,
                 grade=outcome.grade,
             )
+            legacy_cells = (row.source_values or {}).get("legacy_input_cells")
+            if legacy_cells:
+                evidence["legacy_input_cells"] = legacy_cells
             row_evidence.append(evidence)
         return outcome
 
@@ -350,6 +353,8 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
                 evidence.update(provenance_index=references.index(reference), sources=facts.get("sources", []))
                 if "exact_thresholds" in facts:
                     evidence["exact_thresholds"] = facts["exact_thresholds"]
+                elif result.thresholds:
+                    evidence["thresholds"] = result.thresholds
         messages = tuple(message for message in (
             result.explanation, *basis_formatter(result.trace))
             if message)
