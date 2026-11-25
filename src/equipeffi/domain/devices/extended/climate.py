@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import json
 from decimal import Context, Decimal, ROUND_HALF_UP
 from functools import partial
-from importlib import resources
+from .reference_data import load_standard_data
 
 from ...evaluation.decimal_math import decimal
 
 
-_DATA_PATH = resources.files("equipeffi").joinpath("resources", "standards", "climate_candidate.json")
-TABLES = json.loads(_DATA_PATH.read_text(encoding="utf-8"))
+TABLES, _ = load_standard_data("climate_candidate.json")
 STANDARDS = {
     "unitary_ac": ("GB 19576-2019", "单元式空气调节机"),
     "duct_ac": ("GB 37479-2019", "风管送风式空调机组"),

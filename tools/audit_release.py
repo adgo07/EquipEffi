@@ -78,6 +78,9 @@ _EXTENDED_STANDARDS = frozenset({
 })
 _EXTENDED_RESOURCES = frozenset({
     "resources/standards/air_water_candidate.json",
+    "resources/standards/extended_rule_fingerprints.json",
+    "resources/standards/jbt10608_2017_guarantee_points.json",
+    "resources/standards/gbt25409_2025_small_pump_points.json",
     "resources/standards/climate_candidate.json",
     "resources/standards/gbt36561_2018_chapter7.json",
 })

@@ -72,10 +72,14 @@ def read_extended(book, name, contract, profiles, identity):
                   "device_name": entries.get(("device_name","设备名称",""),"")}
         if key:
             for k,l,u,_ in profiles[key]["fields"]:
-                source_label = "额定流量下扬程" if legacy and k == "head_at_rated_flow" else l
-                values[k] = entries.get((k, source_label, u), "")
+                # An old rated-flow measurement does not establish head at the
+                # prescribed flow. Keep the original in the source snapshot.
+                values[k] = entries.get((k, l, u), "")
         else:
             errors.append("请从本表选择设备类别。")
-        rows.append(BatchSourceRow(number, values, tuple(errors), dict(values)))
+        source_values = dict(values)
+        if legacy and (rated_head := entries.get(("head_at_rated_flow", "额定流量下扬程", "m"))):
+            source_values["legacy_head_at_rated_flow"] = rated_head
+        rows.append(BatchSourceRow(number, values, tuple(errors), source_values))
     return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)
 

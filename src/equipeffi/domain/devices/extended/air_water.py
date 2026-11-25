@@ -5,9 +5,12 @@ from bisect import bisect_left
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from functools import lru_cache, partial
-from hashlib import sha256
-from importlib.resources import files
-import json
+from .reference_data import load_standard_data, rule_identity
+
+from .mixed_submersible import RESOURCE as MIXED_GUARANTEE_POINTS
+from .mixed_submersible import resolve_mixed_basis
+from .small_pump_points import RESOURCE as SMALL_GUARANTEE_POINTS
+from .small_pump_points import lookup_small_pump_efficiency, small_pump_input_conflict
 
 
 _OTHER = "其他类别"
@@ -23,11 +26,8 @@ class InvalidInput(ValueError):
     """The submitted value cannot represent the requested quantity."""
 
 
-@lru_cache(maxsize=1)
 def _reference():
-    path = files("equipeffi").joinpath("resources", "standards", "air_water_candidate.json")
-    data = path.read_bytes().replace(b"\r\n", b"\n")
-    return json.loads(data.decode("utf-8")), sha256(data).hexdigest()
+    return load_standard_data("air_water_candidate.json")
 
 
 def _choice(values, key, label, choices):
@@ -85,8 +85,6 @@ def _result(conclusion, reason, references=(), thresholds=(), *, status=None):
         "reason": reason,
         "references": {
             "sources": tuple(references),
-            "rule_version": "air-water-candidate.v1",
-            "calculator_version": "air-water-candidate.v1",
             "numeric_profile_id": "EQUIPEFFI_AIR_WATER_EXACT_RATIO_V1",
             "pack_sha256": pack_hash,
             "source_sha256": dict(resource["source_sha256"]),
@@ -123,13 +121,15 @@ def _grade(metric, limits, reason, references, *, lower_is_better=False):
     return _result("未达3级", reason, references, limits)
 
 
-def _evaluate(evaluator, values):
+def _evaluate(evaluator, standard, values):
     try:
-        return evaluator(values)
+        result = evaluator(values)
     except MissingInput as error:
-        return _unavailable(str(error))
+        result = _unavailable(str(error))
     except InvalidInput as error:
-        return _result("无法判定", str(error), status="INVALID_INPUT")
+        result = _result("无法判定", str(error), status="INVALID_INPUT")
+    result["references"].update(rule_identity(standard))
+    return result
 
 
 def _field(key, label, unit="", choices=()):
@@ -358,6 +358,10 @@ _PUMP_WELL = _field("specified_pump_efficiency", "井用泵规定点效率（未
 _PUMP_HEAD = _field("specified_head", "规定扬程", "m")
 _PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "规定流量下扬程", "m")
 _PUMP_BASIS_VERSION = _field("basis_standard_version", "规定效率资料引用版次")
+_PUMP_MODEL = _field("pump_model", "产品型号")
+_PUMP_FLOW = _field("specified_flow", "规定流量", "m³/h")
+_PUMP_MIXED_ANGLE = _field("mixed_blade_angle", "导叶式叶片安放角", "°")
+_PUMP_THRUST_BEARING = _field("thrust_disc_sliding_bearing", "带推力盘的滑动轴承", choices=("否", "是"))
 _PUMP_GRADE1_REPORT_LABEL = "一级保证点流量与扬程验收"
 _PUMP_GRADE23_REPORT_LABEL = "二、三级保证点流量与扬程验收"
 _PUMP_REPORT_FAILED = "未通过"
@@ -512,6 +516,38 @@ def _pump_variant(number):
     return _field("pump_variant", "结构型式", choices=(*_PUMP_VARIANTS[number], _UNKNOWN))
 
 
+def _pump_basis_result(outcome, source, note=""):
+    if source is not None:
+        filename, digest = source
+        outcome["references"]["source_sha256"][filename] = digest
+    if note:
+        outcome["reason"] = note + outcome["reason"]
+    return outcome
+
+
+def _small_pump_basis(values, references):
+    conflict = small_pump_input_conflict(values)
+    if conflict:
+        return None, conflict, references, None
+    report = _number(values, _PUMP_BASE, optional=True, percentage=True)
+    point = lookup_small_pump_efficiency(values)
+    if point is None:
+        if report is None:
+            return None, "请提供经核实的规定机组效率，或补充可唯一对应产品标准表的型号和规定点资料。", references, None
+        return report, "", (*references, "用户资料的规定机组效率"), None
+
+    source = (SMALL_GUARANTEE_POINTS, point.pack_sha256)
+    references += point.references
+    base = point.corrected_efficiency
+    if base is None:
+        if report is None:
+            return None, "请确认设备是否采用带推力盘的滑动轴承，或提供资料中的规定机组效率。", references, source
+        return report, "", (*references, "用户资料的规定机组效率"), source
+    if report is not None and report != base:
+        return None, "资料规定机组效率与产品标准表及适用的轴承修正值不一致，请核对。", references, source
+    return base, "", references, source
+
+
 def _submersible(values, *, number):
     variant = _get_choice(values, _pump_variant(number))
     if variant == _UNKNOWN:
@@ -535,19 +571,39 @@ def _submersible(values, *, number):
         refs += (f"用户资料引用版次：{supplied_version}",)
         if not supplied or not supplied <= _pump_basis_tokens(expected_versions):
             return _unavailable(f"规定效率资料引用版次与本方法所用的{expected_versions}不一致，请按适用版次确认规定效率。", refs)
+    basis_source = None
+    basis_note = ""
     if number == 4:
         motor = _number(values, _PUMP_MOTOR, percentage=True)
         pump = _number(values, _PUMP_WELL, percentage=True)
         base = motor * pump / 100
         delta = None
+    elif number == 6:
+        mixed_basis = resolve_mixed_basis(
+            variant=variant,
+            power=power,
+            model=values.get(_PUMP_MODEL[0], "").strip(),
+            flow=_number(values, _PUMP_FLOW, optional=True),
+            head=_number(values, _PUMP_HEAD, optional=True),
+            angle=_number(values, _PUMP_MIXED_ANGLE, optional=True, signed=True) if variant == "导叶式" else None,
+            reported=_number(values, _PUMP_BASE, optional=True, percentage=True),
+        )
+        refs += mixed_basis.sources
+        if mixed_basis.pack_sha256:
+            basis_source = (MIXED_GUARANTEE_POINTS, mixed_basis.pack_sha256)
+        if mixed_basis.value is None:
+            return _pump_basis_result(_unavailable(mixed_basis.reason, refs), basis_source)
+        base = mixed_basis.value
+        basis_note = mixed_basis.reason
+        delta = None
+    elif number == 1:
+        base, basis_reason, refs, basis_source = _small_pump_basis(values, refs)
+        if base is None:
+            return _pump_basis_result(_unavailable(basis_reason, refs), basis_source)
+        delta = _small_pump_allowance(values, base)
     else:
         base = _number(values, _PUMP_BASE, percentage=True)
-        if number in (2, 3):
-            delta = base * _PUMP_GRADE3_RELATIVE_DROP
-        elif number == 1:
-            delta = _small_pump_allowance(values, base)
-        else:
-            delta = None
+        delta = base * _PUMP_GRADE3_RELATIVE_DROP
     limits = [
         None if value is None else (
             base + Fraction(value) if grade < 3 else None if delta is None else base - delta
@@ -561,11 +617,18 @@ def _submersible(values, *, number):
         refs += ("5.4.4 式(2)", "EQP-STD-GB32030-001")
     elif number == 6:
         refs += (f"5.5.3；{_PUMP_TEST_METHOD} 表7二级效率系数", "EQP-STD-GB32030-001")
-    return _submersible_grade_with_acceptance(values, number, power, metric, limits, refs)
+    outcome = _submersible_grade_with_acceptance(values, number, power, metric, limits, refs)
+    return _pump_basis_result(outcome, basis_source, basis_note)
+
+
+def _visible_pump_fields(values, keys):
+    if _PUMP_MIXED_ANGLE[0] in keys and values.get("pump_variant") != "导叶式":
+        return tuple(key for key in keys if key != _PUMP_MIXED_ANGLE[0])
+    return keys
 
 
 def _profile(standard, label, fields, evaluator):
-    return {"standard": standard, "label": label, "fields": fields, "evaluate": partial(_evaluate, evaluator)}
+    return {"standard": standard, "label": label, "fields": fields, "evaluate": partial(_evaluate, evaluator, standard)}
 
 
 PROFILES = {
@@ -607,11 +670,15 @@ for _number_pump, _key, _label in (
     if _number_pump in (2, 3):
         _fields += (_PUMP_HEAD, _PUMP_HEAD_AT_RATED)
     else:
+        if _number_pump in (1, 6):
+            _fields += (_PUMP_MODEL, _PUMP_FLOW, _PUMP_HEAD)
         if _number_pump == 1:
-            _fields += (_PUMP_MOTOR,)
+            _fields += (_PUMP_MOTOR, _PUMP_THRUST_BEARING)
+        if _number_pump == 6:
+            _fields += (_PUMP_MIXED_ANGLE,)
         _fields += _pump_report_fields(_number_pump)
     PROFILES[_key] = _profile("GB 32030-2022", _label, (
         _pump_variant(_number_pump), _PUMP_POWER, _PUMP_EFF, *_fields, _PUMP_BASIS_VERSION,
     ), partial(_submersible, number=_number_pump))
     _visible_keys = tuple(key for key, *_ in PROFILES[_key]["fields"] if key != _PUMP_DELTA[0])
-    PROFILES[_key]["visible_fields"] = lambda _values, keys=_visible_keys: keys
+    PROFILES[_key]["visible_fields"] = partial(_visible_pump_fields, keys=_visible_keys)

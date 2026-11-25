@@ -10301,8 +10301,8 @@
       "input_compatibility": "ACCEPTED",
       "legacy_import_compatibility": false,
       "filename": "设备能效分析空白模板_重构版V6_9.xlsx",
-      "asset_sha256": "F37D3FED75A5CCDC89730867F2A2C1BD9FD81BF9AFC39BCDB92C5F6F5971CFD0",
-      "asset_size_bytes": 144427,
+      "asset_sha256": "2F5A8A6C0189135CB80E79CAD9250FD2EC4F4E1B057EC84A52107187FA35C366",
+      "asset_size_bytes": 144989,
       "source_filename": "设备能效分析空白模板_重构版V6_7.xlsx",
       "source_sha256": "EBAEF4E0E7FD87F65127549B39EFF2E446990F76D5CB79F6E0AF06D9D552AABF",
       "source_size_bytes": 369566,
@@ -11657,62 +11657,90 @@
             },
             {
               "column": "I",
-              "label": "电动机额定效率保证值（未扣容差）",
-              "unit": "%",
-              "field_id": "rated_motor_efficiency",
+              "label": "产品型号",
+              "unit": "",
+              "field_id": "pump_model",
               "role": "input"
             },
             {
               "column": "J",
-              "label": "一级保证点流量与扬程验收",
-              "unit": "",
-              "field_id": "hydraulic_acceptance_grade1",
+              "label": "规定流量",
+              "unit": "m³/h",
+              "field_id": "specified_flow",
               "role": "input"
             },
             {
               "column": "K",
-              "label": "二、三级保证点流量与扬程验收",
-              "unit": "",
-              "field_id": "hydraulic_acceptance_grade23",
-              "role": "input"
-            },
-            {
-              "column": "L",
-              "label": "规定效率资料引用版次",
-              "unit": "",
-              "field_id": "basis_standard_version",
-              "role": "input"
-            },
-            {
-              "column": "M",
               "label": "规定扬程",
               "unit": "m",
               "field_id": "specified_head",
               "role": "input"
             },
             {
+              "column": "L",
+              "label": "电动机额定效率保证值（未扣容差）",
+              "unit": "%",
+              "field_id": "rated_motor_efficiency",
+              "role": "input"
+            },
+            {
+              "column": "M",
+              "label": "带推力盘的滑动轴承",
+              "unit": "",
+              "field_id": "thrust_disc_sliding_bearing",
+              "role": "input"
+            },
+            {
               "column": "N",
+              "label": "一级保证点流量与扬程验收",
+              "unit": "",
+              "field_id": "hydraulic_acceptance_grade1",
+              "role": "input"
+            },
+            {
+              "column": "O",
+              "label": "二、三级保证点流量与扬程验收",
+              "unit": "",
+              "field_id": "hydraulic_acceptance_grade23",
+              "role": "input"
+            },
+            {
+              "column": "P",
+              "label": "规定效率资料引用版次",
+              "unit": "",
+              "field_id": "basis_standard_version",
+              "role": "input"
+            },
+            {
+              "column": "Q",
               "label": "规定流量下扬程",
               "unit": "m",
               "field_id": "head_at_rated_flow",
               "role": "input"
             },
             {
-              "column": "O",
+              "column": "R",
               "label": "井用泵规定点效率（未扣容差）",
               "unit": "%",
               "field_id": "specified_pump_efficiency",
               "role": "input"
             },
             {
-              "column": "P",
+              "column": "S",
+              "label": "导叶式叶片安放角",
+              "unit": "°",
+              "field_id": "mixed_blade_angle",
+              "role": "input"
+            },
+            {
+              "column": "T",
               "label": "评价结论",
               "unit": "",
               "field_id": "conclusion",
               "role": "result"
             },
             {
-              "column": "Q",
+              "column": "U",
               "label": "评价说明",
               "unit": "",
               "field_id": "reason",

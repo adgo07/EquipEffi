@@ -1,0 +1,54 @@
+"""读取随软件交付的已核对表格，保留实际用于计算的资源哈希。"""
+from functools import lru_cache
+from hashlib import sha256
+from importlib.resources import files
+import json
+
+
+# Hashes are of the release resource bytes; checkout line endings are pinned.
+EXPECTED_SHA256 = {
+    "air_water_candidate.json": "daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04",
+    "climate_candidate.json": "4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4",
+    "gbt36561_2018_chapter7.json": "4e0580cee726a7ab4719bfe303233013dc074709e5b0e258fdfc85acd9562f56",
+    "jbt10608_2017_guarantee_points.json": "c650359767c1eb9355f1390af2881ac909d15c36c53382d72b125e1aaba4f6fd",
+    "gbt25409_2025_small_pump_points.json": "9a53d3136862eb6b0f321a76f8767af30262e099e6b8da11374d3fb9ca733668",
+}
+
+
+def decode_standard_data(filename, data):
+    digest = sha256(data).hexdigest()
+    if digest != EXPECTED_SHA256[filename]:
+        raise ValueError(f"标准表资源完整性检查失败：{filename}")
+    return json.loads(data), digest
+
+
+@lru_cache(maxsize=None)
+def load_standard_data(filename):
+    data = files("equipeffi").joinpath("resources", "standards", filename).read_bytes()
+    return decode_standard_data(filename, data)
+
+
+EXTENDED_CALCULATOR_VERSIONS = {
+    "GB 19761-2020": "gb19761-2020.v2",
+    "GB 28381-2026": "gb28381-2026.v1",
+    "GB 32030-2022": "gb32030-2022.v3",
+    "GB 19576-2019": "gb19576-2019.v2",
+    "GB 37479-2019": "gb37479-2019.v1",
+    "GB 21454-2021": "gb21454-2021.v1",
+    "GB 29541-2013": "gb29541-2013.v1",
+    "GB 19577-2024": "gb19577-2024.v2",
+    "GB/T 36561-2018": "gbt36561-2018-chapter7.v2",
+}
+
+
+@lru_cache(maxsize=1)
+def _fingerprints():
+    data = files("equipeffi").joinpath("resources", "standards", "extended_rule_fingerprints.json").read_bytes()
+    return json.loads(data)
+
+
+def rule_identity(standard):
+    digest = _fingerprints()[standard]["sha256"]
+    revision = EXTENDED_CALCULATOR_VERSIONS[standard]
+    return {"rule_version": revision, "calculator_version": f"{revision}+{digest[:12]}",
+            "calculator_sha256": digest}

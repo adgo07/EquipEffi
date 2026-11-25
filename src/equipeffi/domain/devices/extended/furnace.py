@@ -3,17 +3,13 @@
 from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
 from fractions import Fraction
 from functools import wraps
-from importlib.resources import files
-import json
+from .reference_data import load_standard_data
 import re
 
 
 STANDARD = "GB/T 36561-2018"
 NUMERIC_PROFILE = "EQUIPEFFI_FURNACE_EXACT_RATIONAL_V1"
-SOURCE = json.loads(
-    files("equipeffi").joinpath("resources", "standards", "gbt36561_2018_chapter7.json")
-    .read_text(encoding="utf-8")
-)
+SOURCE, _ = load_standard_data("gbt36561_2018_chapter7.json")
 SOURCE_REFERENCE = "GB/T 36561—2018"
 GRADES = ("一等", "二等", "三等")
 ELECTRIC = "电加热"

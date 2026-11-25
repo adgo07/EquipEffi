@@ -69,7 +69,9 @@ class AllStandardBatchMatrix(unittest.TestCase):
                     key = "submersible_large"
                     inputs = dict(pump_variant="离心式", rated_power=50, specified_unit_efficiency=60,
                                   specified_head=10, head_at_rated_flow=10, pump_unit_efficiency=63)
-                    grade = "1级"
+                    # V6.8 labelled the measurement at rated flow, with no
+                    # evidence that it was taken at the prescribed flow.
+                    grade = "无法判定" if version == "V6.8" else "1级"
                 profile = self.extended.profiles[key]
                 entry = next(s for s in template.entry["sheets"] if key in s.get("profiles", ()))
                 name = entry["sheet_name"]
@@ -83,7 +85,7 @@ class AllStandardBatchMatrix(unittest.TestCase):
                         value = inputs.get(fid)
                     if value is not None:
                         workbook[name][field["column"] + "4"] = value
-                # The legacy head label uses the same measurement and units.
+                # The old document retains its own label and original value.
                 if key == "submersible_large":
                     for f in entry["fields"]:
                         if f["field_id"] == "head_at_rated_flow":
@@ -105,4 +107,3 @@ class AllStandardBatchMatrix(unittest.TestCase):
         record = self.batch.open_batch_record(run.batch_record_id)
         self.assertEqual((record.template_version, record.standard_code), (version, "MULTI"))
         self.assertEqual(record.source_workbook_sha256.lower(), digest.hex())
-

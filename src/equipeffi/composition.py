@@ -155,20 +155,18 @@ def create_boiler_analysis_service(*, paths=None, with_persistence: bool = True)
 
 
 def create_extended_analysis_service(*, paths=None, with_persistence=True):
-    from .application.services.extended_analysis import EXTENDED_CALCULATOR_VERSIONS, ExtendedAnalysisService
+    from .application.services.extended_analysis import ExtendedAnalysisService
     from .domain.devices.extended import air_water, climate, furnace
-    from hashlib import sha256
-    from importlib.resources import files
+    from .domain.devices.extended.reference_data import load_standard_data, rule_identity
     profiles = {}
     packs = {}
     for family, filename in ((air_water, "air_water_candidate.json"), (climate, "climate_candidate.json"),
                              (furnace, "gbt36561_2018_chapter7.json")):
-        digest = sha256(files("equipeffi").joinpath("resources", "standards", filename).read_bytes()).hexdigest()
+        _, digest = load_standard_data(filename)
         for key, profile in family.PROFILES.items():
-            version = EXTENDED_CALCULATOR_VERSIONS[profile["standard"]]
             packs[key] = {
                 "canonical_version": filename, "pack_sha256": digest,
-                "calculator_version": version, "rule_version": version,
+                **rule_identity(profile["standard"]),
             }
         if profiles.keys() & family.PROFILES.keys():
             raise ValueError("扩展设备类别标识重复")

@@ -48,3 +48,6 @@ src/equipeffi/resources/standards/gb24500_2020_candidate.json text eol=lf
 src/equipeffi/resources/standards/air_water_candidate.json text eol=lf
 src/equipeffi/resources/standards/climate_candidate.json text eol=lf
 src/equipeffi/resources/standards/gbt36561_2018_chapter7.json text eol=lf
+src/equipeffi/resources/standards/jbt10608_2017_guarantee_points.json text eol=lf
+src/equipeffi/resources/standards/gbt25409_2025_small_pump_points.json text eol=lf
+src/equipeffi/resources/standards/extended_rule_fingerprints.json text eol=lf
