@@ -154,7 +154,19 @@ def create_boiler_analysis_service(*, paths=None, with_persistence: bool = True)
                                      pack_sha256=digest, app_version=__version__)
 
 
-def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None = None):
+def create_extended_analysis_service(*, paths=None, with_persistence=True):
+    from .application.services.extended_analysis import ExtendedAnalysisService
+    from .domain.devices.extended import air_water, climate, furnace
+    profiles = {}
+    for family in (air_water, climate, furnace):
+        if profiles.keys() & family.PROFILES.keys():
+            raise ValueError("扩展设备类别标识重复")
+        profiles.update(family.PROFILES)
+    records = create_records_runtime(paths=paths)[1] if with_persistence else None
+    return ExtendedAnalysisService(profiles, records)
+
+
+def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None = None, extended=None):
     """创建正式 Excel 批量评价服务，与单台分析复用同一个分析服务。"""
 
     from .application.services.workbook_evaluation_service import WorkbookEvaluationService
@@ -179,6 +191,14 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         from .infrastructure.excel.template_resource import V67_TEMPLATE_IDENTITY, V67BoilerTemplateResource
         template_identity = V67_TEMPLATE_IDENTITY
         template_resource = V67BoilerTemplateResource()
+    sheet_devices = {}
+    if extended is not None and enabled:
+        from .infrastructure.excel.template_resource import V68ExtendedTemplateResource
+        template_resource = V68ExtendedTemplateResource()
+        template_identity = template_resource.identity
+        for sheet in template_resource.entry["sheets"]:
+            if sheet["contract_revision"] == "extended-input.v1":
+                sheet_devices[sheet["sheet_name"]] = (sheet["sheet_id"], sheet["standard"], sheet["sheet_id"])
     # 载体端口在装配层注入：Application 只认识 Protocol，不认识 Excel。
     return WorkbookEvaluationService(
         analysis,
@@ -186,7 +206,8 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         motor=create_motor_analysis_service(with_persistence=False) if enabled else None,
         compressor=create_compressor_analysis_service(with_persistence=False),
         boiler=create_boiler_analysis_service(with_persistence=False),
-        reader=UnifiedWorkbookReader(),
+        extended=extended, extended_sheets=sheet_devices,
+        reader=UnifiedWorkbookReader(extended_profiles=extended.profiles if extended else None),
         writer=UnifiedResultWorkbookWriter(),
         batch_repository=SqliteBatchRecordRepository(paths.records_db),
         template_identity=template_identity,
@@ -209,12 +230,13 @@ def launch_qt(*, paths=None) -> int:
     transformer = create_transformer_analysis_service(paths=resolved)
     motor = create_motor_analysis_service(paths=resolved) if motor_candidate_enabled() else None
     # 批量评价复用同一个正式分析服务。
-    batch = create_batch_evaluation_service(paths=resolved)
+    extended = create_extended_analysis_service(paths=resolved)
+    batch = create_batch_evaluation_service(paths=resolved, extended=extended)
     previous = install_exception_hook(logger)
     try:
         return run(service, logger, analysis, batch=batch,
                    transformer=transformer, motor=motor, compressor=create_compressor_analysis_service(paths=resolved), boiler=create_boiler_analysis_service(paths=resolved),
-                   data_location=resolved.root,
+                   extended=extended, data_location=resolved.root,
                    external_launch_context=external_launch_environment)
     finally:
         sys.excepthook = previous

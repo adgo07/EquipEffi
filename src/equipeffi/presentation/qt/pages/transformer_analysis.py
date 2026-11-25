@@ -377,7 +377,7 @@ class DeviceAnalysisPage(QWidget):
     """在泵和变压器页面间切换；默认保留原有泵流程。"""
 
     def __init__(self, pump_page: QWidget, transformer_page: TransformerAnalysisPage,
-                 parent: QWidget | None = None, *, motor_page=None, compressor_page=None, boiler_page=None):
+                 parent: QWidget | None = None, *, motor_page=None, compressor_page=None, boiler_page=None, extended_page=None):
         super().__init__(parent)
         self.pump_page = pump_page
         self.transformer_page = transformer_page
@@ -422,11 +422,23 @@ class DeviceAnalysisPage(QWidget):
         layout.addWidget(self.pages, 1)
         self._device_pages = {"centrifugal_pump": pump_page, "transformer": transformer_page,
                               "motor_lv": motor_page, "compressor": compressor_page, "boiler": boiler_page}
+        self.extended_codes = set()
+        self.extended_page = extended_page
+        if extended_page is not None:
+            self.pages.addWidget(extended_page)
+            for item in extended_page.service.standard_overviews():
+                code = item["standard_code"]
+                self.extended_codes.add(code)
+                self.device_selector.addItem(item["name"], code)
+                self._device_pages[code] = extended_page
         self.device_selector.currentIndexChanged.connect(self._select_device_page)
         self.device_selector.setCurrentIndex(0)
 
     def _select_device_page(self, *_):
-        widget = self._device_pages.get(self.device_selector.currentData())
+        selected = self.device_selector.currentData()
+        if selected in self.extended_codes:
+            self.extended_page.select_standard(selected)
+        widget = self._device_pages.get(selected)
         if widget is not None:
             self.pages.setCurrentWidget(widget)
 
@@ -438,6 +450,8 @@ class DeviceAnalysisPage(QWidget):
         if standard_code in {"GB 18613-2020", "GB 30254-2024", PMSM_STANDARD} and self.motor_page is not None:
             self.device_selector.setCurrentIndex(2)
             self.motor_page.select_standard(standard_code)
+        elif standard_code in self.extended_codes:
+            self.device_selector.setCurrentIndex(self.device_selector.findData(standard_code))
         elif standard_code == "GB 24500-2020" and self.boiler_page is not None:
             self.device_selector.setCurrentIndex(self.device_selector.findData("boiler"))
         elif standard_code == "GB 19153-2019" and self.compressor_page is not None:

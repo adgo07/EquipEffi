@@ -1315,6 +1315,8 @@ def validate_v6_template(path: Path, *, check_pump_sheet: bool = True
             path, check_pump_sheet=check_pump_sheet)
     if version == "V6.4":
         return V64MotorTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
+    if version == "V6.8":
+        return V68ExtendedTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.7":
         return V67BoilerTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.6":
@@ -1604,7 +1606,7 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
         from dataclasses import replace
         from ...domain.devices.boiler.input_contract import CONTRACT, REVISION
         from .boiler_sheet_contract import COLUMNS, column_letter
-        base = self._validate_compressor(path, check_pump_sheet, V67_TEMPLATE_ENTRY)
+        base = self._validate_compressor(path, check_pump_sheet, getattr(self, "entry", V67_TEMPLATE_ENTRY))
         if not base.is_valid:
             return base
         candidate = Path(path) if path is not None else self.template_path
@@ -1676,3 +1678,13 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
             if match and int(match[2]) >= 4 and cell.find(f"{ns}f") is not None and match[1] in "MNPS":
                 issues.append("锅炉数据区含退役公式")
         return replace(base, is_valid=not issues, issues=tuple(issues), message="V6.7模板结构检查通过" if not issues else "V6.7不兼容："+"；".join(issues))
+
+
+class V68ExtendedTemplateResource(V67BoilerTemplateResource):
+    def __init__(self, resource_dir=None):
+        self.entry = next(e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.8")
+        super().__init__(resource_dir, template_name=self.entry["filename"])
+
+    @property
+    def identity(self):
+        return {key: self.entry[key] for key in V67_TEMPLATE_IDENTITY}

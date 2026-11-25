@@ -17,7 +17,7 @@ class BoilerWorkbookReader:
         validation = validate_v6_template(Path(source), check_pump_sheet=False)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
-        if validation.identity.get("template_version") != "V6.7":
+        if validation.identity.get("template_version") not in {"V6.7", "V6.8"}:
             raise OOXMLReadError("旧锅炉字段语义不同，请使用V6.7模板重新填写。")
         with OOXMLWorkbook(source) as book:
             grid = book.rows("工业锅炉")

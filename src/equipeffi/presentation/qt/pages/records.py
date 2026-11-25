@@ -625,6 +625,15 @@ class RecordsPage(QWidget):
 
         if is_product_motor_record(getattr(snapshot, "device_type", ""), input_snapshot):
             return self._show_motor_record(snapshot, result, input_snapshot)
+        if getattr(snapshot, "device_type", "") == "extended":
+            self.detail.setText("\n".join([snapshot.standard_code, snapshot.product_category,
+                                           snapshot.as_of, snapshot.ui_conclusion, result.get("explanation", "")]))
+            lines = [f"{label}（{unit}）：{input_snapshot[key]}" if unit else f"{label}：{input_snapshot[key]}"
+                     for key, label, unit in result.get("fields", ()) if input_snapshot.get(key) not in ("", None)]
+            self.inputs_detail.setText("\n".join(lines))
+            self.lists.setCurrentIndex(0)
+            self._enter_detail("单台分析记录")
+            return self.detail.text()
         if getattr(snapshot, "device_type", "") == "boiler" and input_snapshot.get("input_contract_revision") == "boiler-input.v1":
             return self._show_boiler_record(snapshot, result, input_snapshot)
         if getattr(snapshot, "device_type", "") == "compressor" and input_snapshot.get("input_contract_revision") == "compressor-input.v1":

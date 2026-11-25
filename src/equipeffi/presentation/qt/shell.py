@@ -25,7 +25,7 @@ from .style import STYLE, brand, icon
 
 class MainWindow(QMainWindow):
     def __init__(self, settings: SettingsService, analysis=None, *,
-                 batch=None, transformer=None, motor=None, compressor=None, boiler=None, workspace_id: str | None = None, app_version: str = "",
+                 batch=None, transformer=None, motor=None, compressor=None, boiler=None, extended=None, workspace_id: str | None = None, app_version: str = "",
                  data_location=None, external_launch_context=None):
         super().__init__()
         self.settings = settings
@@ -101,7 +101,7 @@ class MainWindow(QMainWindow):
         if self.home_page is not None and batch is None:
             self.home_page.task_buttons[2].setEnabled(False)
             self.home_page.task_buttons[2].setToolTip("当前构建未装配表格导入服务。")
-        self.standards_page = (StandardsPage(analysis, self, transformer=transformer, motor=motor, compressor=compressor, boiler=boiler)
+        self.standards_page = (StandardsPage(analysis, self, transformer=transformer, motor=motor, compressor=compressor, boiler=boiler, extended=extended)
                                if analysis is not None else None)
         # Phase 7：普通流程没有草稿概念，分析页不接收 workspace_id。
         self.analysis_page = AnalysisPage(analysis, navigator=self) if analysis is not None else None
@@ -113,9 +113,11 @@ class MainWindow(QMainWindow):
         self.compressor_analysis_page = CompressorAnalysisPage(compressor, navigator=self) if compressor is not None else None
         from .pages.boiler_analysis import BoilerAnalysisPage
         self.boiler_analysis_page = BoilerAnalysisPage(boiler, navigator=self) if boiler is not None else None
+        from .pages.extended_analysis import ExtendedAnalysisPage
+        self.extended_page = ExtendedAnalysisPage(extended, self) if extended is not None else None
         self.device_analysis_page = (
             DeviceAnalysisPage(self.analysis_page, self.transformer_analysis_page,
-                               motor_page=self.motor_analysis_page, compressor_page=self.compressor_analysis_page, boiler_page=self.boiler_analysis_page)
+                               motor_page=self.motor_analysis_page, compressor_page=self.compressor_analysis_page, boiler_page=self.boiler_analysis_page, extended_page=self.extended_page)
             if self.analysis_page is not None and self.transformer_analysis_page is not None
             else None)
         # Phase 8：批量评价页只在装配了批量服务时构建（Excel 仍是 adapter 表面）。
@@ -223,6 +225,8 @@ class MainWindow(QMainWindow):
                 available.add("GB 24500-2020")
             if self.compressor_analysis_page is not None:
                 available.add(self.compressor_analysis_page.service.standard_overview()["standard_code"])
+            if self.extended_page is not None:
+                available.update(p["standard"] for p in self.extended_page.service.profiles.values())
             if standard_code not in available:
                 # 未知或未装配的标准不允许沿用上次设备。
                 self._show_page("标准库")

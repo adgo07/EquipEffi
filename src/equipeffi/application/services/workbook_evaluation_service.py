@@ -52,11 +52,12 @@ class WorkbookEvaluationSummary(BatchEvaluationSummary):
 class WorkbookEvaluationService(PumpBatchEvaluationService):
     """保留泵逐行评价行为；变压器通过独立的同核应用服务评价。"""
 
-    def __init__(self, analysis, transformer, *, motor=None, compressor=None, boiler=None, **kwargs):
+    def __init__(self, analysis, transformer, *, motor=None, compressor=None, boiler=None, extended=None, extended_sheets=None, **kwargs):
         super().__init__(analysis, **kwargs)
         self.transformer = transformer
         self.motor = motor
         self.compressor = compressor
+        self.extended = extended
         self.boiler = boiler
         self._devices = {
             "离心泵": ("centrifugal_pump", "GB 19762-2025", "离心泵"),
@@ -65,6 +66,8 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
             "空压机": ("compressor", "GB 19153-2019", "compressor"),
             "电动机": ("motor", "GB 18613-2020", "motor_lv"),
         }
+
+        self._devices.update(extended_sheets or {})
 
     def evaluate_workbook(self, source: Path, *, destination: Path | None = None,
                           as_of: date | None = None, persist: bool = True):
@@ -99,7 +102,11 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
                 elif name == "电动机":
                     rows[row.row_number] = self._motor_row(row, as_of, summary, references, pmsm_evidence)
                 else:
-                    raise ValueError(f"未登记的批量处理设备：{name}")
+                    from .extended_analysis import ExtendedRequest
+                    if self.extended is None or name not in self._devices:
+                        raise ValueError(f"未登记的批量处理设备：{name}")
+                    rows[row.row_number] = self._device_row(row, as_of, summary, references,
+                                                            self.extended, ExtendedRequest, lambda trace: [])
             by_sheet[name] = rows
             for issue in summary.issues:
                 issue.sheet_name = name

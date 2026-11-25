@@ -1,0 +1,71 @@
+"""新增设备工作表的列来自同一应用字段定义。"""
+from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkbook
+from .boiler_sheet_contract import column_letter
+from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
+
+STANDARD_SHEETS = {"GB 28381-2026": "鼓风机", "GB 32030-2022": "潜水电泵",
+                   "GB/T 36561-2018": "热处理设备", "GB 19577-2024": "热泵和冷水机组",
+                   "GB 29541-2013": "热泵热水机", "GB 37479-2019": "风管送风式空调",
+                   "GB 19576-2019": "单元式空调", "GB 21454-2021": "多联式空调"}
+
+
+def profile_sheet(key, profile):
+    if profile["standard"] == "GB 19761-2020":
+        return "轴流通风机" if "axial" in key else "离心通风机"
+    return STANDARD_SHEETS[profile["standard"]]
+
+
+def sheet_fields(profiles):
+    columns = [("device_name", "设备名称", ""), ("quantity", "数量", "台"), ("category_id", "类别", "")]
+    for profile in profiles.values():
+        for key, label, unit, _ in profile["fields"]:
+            if (key, label, unit) not in columns:
+                columns.append((key, label, unit))
+    columns += [("conclusion", "评价结论", ""), ("reason", "评价说明", "")]
+    return [dict(column=column_letter(i), label=label, unit=unit, field_id=key,
+                 role="result" if key in ("conclusion", "reason") else "input")
+            for i, (key, label, unit) in enumerate(columns, 1)]
+
+
+def header(field):
+    return field["label"] + (f"（{field['unit']}）" if field["unit"] else "")
+
+
+def read_extended(book, name, contract, profiles, identity):
+    fields = contract["fields"]
+    applicable = {k: p for k,p in profiles.items() if profile_sheet(k,p) == name}
+    if list(applicable) != contract["profiles"] or sheet_fields(applicable) != fields:
+        raise OOXMLReadError(f"{name}模板字段与评价输入约定不一致")
+    grid = book.rows(name)
+    if len(grid) < 3 or list(grid[2][:len(fields)]) != [header(f) for f in fields]:
+        raise OOXMLReadError(f"{name}列名或单位与模板不一致")
+    inputs = [(i,f) for i,f in enumerate(fields) if f["role"] == "input"]
+    metadata = book.cell_metadata(name, columns={f["column"] for _,f in inputs})
+    by_label = {profiles[k]["label"]: k for k in contract["profiles"]}
+    rows = []
+    for number, raw in enumerate(grid[3:],4):
+        entries = {}
+        errors = []
+        for i,f in inputs:
+            value = raw[i] if i < len(raw) else ""
+            cell = metadata.get(f"{f['column']}{number}")
+            if cell and (cell.has_formula or cell.cell_type == "e" or cell.is_date or cell.is_percentage):
+                errors.append(f"{f['label']}请填写固定值并使用表头单位")
+            if cell and cell.cell_type in ("","n") and cell.raw_value and not cell.has_formula:
+                value = cell.raw_value
+            if value not in (None, ""):
+                entries[(f["field_id"], f["label"], f["unit"])] = value
+        if not entries and not errors:
+            continue
+        label = entries.get(("category_id","类别",""), "")
+        key = by_label.get(label)
+        values = {"category_id": key or label, "quantity": entries.get(("quantity","数量","台"),""),
+                  "device_name": entries.get(("device_name","设备名称",""),"")}
+        if key:
+            for k,l,u,_ in profiles[key]["fields"]:
+                values[k] = entries.get((k,l,u),"")
+        else:
+            errors.append("请从本表选择设备类别。")
+        rows.append(BatchSourceRow(number, values, tuple(errors), dict(values)))
+    return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)
+

@@ -39,10 +39,9 @@ def _runtime_status() -> dict[str, object]:
         template["template_version"] = V61_TEMPLATE_IDENTITY["template_version"]
         resource = V61TransformerTemplateResource()
         if motor_enabled:
-            from .infrastructure.excel.template_resource import V67_TEMPLATE_IDENTITY, V67BoilerTemplateResource
-            template.update(template_id=V67_TEMPLATE_IDENTITY["template_id"],
-                            template_version=V67_TEMPLATE_IDENTITY["template_version"])
-            resource = V67BoilerTemplateResource()
+            from .infrastructure.excel.template_resource import V68ExtendedTemplateResource
+            resource = V68ExtendedTemplateResource()
+            template.update(template_id=resource.identity["template_id"], template_version=resource.identity["template_version"])
         validation = resource.validate()
         template["available"] = validation.is_valid
         template["issues"] = list(validation.issues)
@@ -122,7 +121,16 @@ def _runtime_status() -> dict[str, object]:
     except Exception as exc:
         boiler["error"] = f"{type(exc).__name__}: {exc}"
 
+    extended = {"available": False}
+    try:
+        from .composition import create_extended_analysis_service
+        candidate = create_extended_analysis_service(with_persistence=False)
+        extended["standards"] = [row["standard_code"] for row in candidate.standard_overviews()]
+        extended["available"] = len(extended["standards"]) == 9
+    except Exception as exc:
+        extended["error"] = f"{type(exc).__name__}: {exc}"
     ready = (
+        extended["available"] and
         bool(desktop["available"])
         and bool(template["available"])
         and all(bool(profile["available"]) for profile in profiles.values())
@@ -140,6 +148,7 @@ def _runtime_status() -> dict[str, object]:
         "motor": motor,
         "compressor": compressor,
         "boiler": boiler,
+        "extended": extended,
     }
 
 

@@ -165,6 +165,7 @@ class DistributionAssetAuditTests(unittest.TestCase):
             (package / "resources" / "templates" / "设备能效分析空白模板_重构版V6_5.xlsx").write_bytes(b"v65")
             (package / "resources" / "templates" / "设备能效分析空白模板_重构版V6_6.xlsx").write_bytes(b"v66")
             (package / "resources" / "templates" / "设备能效分析空白模板_重构版V6_7.xlsx").write_bytes(b"v67")
+            (package / "resources" / "templates" / "设备能效分析空白模板_重构版V6_8.xlsx").write_bytes(b"v68")
             (package / "resources" / "knowledge" / "README.md").write_text("draft", encoding="utf-8")
             output = build_zipapp(root, root / "dist" / "test.pyz")
             with zipfile.ZipFile(output) as archive:
@@ -173,6 +174,7 @@ class DistributionAssetAuditTests(unittest.TestCase):
         self.assertIn("equipeffi/resources/standards/gb19153_2019_candidate.json", names)
         self.assertIn("equipeffi/resources/standards/gb24500_2020_candidate.json", names)
         self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_7.xlsx", names)
+        self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_8.xlsx", names)
         self.assertIn("equipeffi/resources/templates/设备能效分析空白模板_重构版V6_6.xlsx", names)
         self.assertIn("equipeffi/resources/standards/gb20052_2024_v21.json", names)
         self.assertIn("equipeffi/resources/standards/gb18613_2020.json", names)
