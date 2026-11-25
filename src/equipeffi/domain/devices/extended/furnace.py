@@ -366,6 +366,8 @@ def principal_factor(values, formula, process):
         return Fraction(factor)
     if isinstance(factor, dict):
         material = read_choice(values, "material", "工件材质", factor)
+        if factor[material] is None:
+            raise EvaluationProblem(f"表A.11该工艺的合金钢系数格为空白（{ISSUE_PREFIX}013）。")
         return Fraction(factor[material])
     if formula == "A.4":
         hours = read_number(values, "hold_time", "退火保温时间", strictly_positive=True)
