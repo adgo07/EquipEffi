@@ -53,3 +53,33 @@ class SmallPumpMotorGuarantees(unittest.TestCase):
         ):
             with self.subTest(flags=flags):
                 self.assertIsNone(lookup_small_pump_motor_efficiency(flags))
+
+class SmallPumpMotorApplication(unittest.TestCase):
+    def test_third_grade_from_verified_motor_guarantee_and_manual_cross_check(self):
+        from datetime import date
+
+        from equipeffi.application.services.extended_analysis import ExtendedRequest
+        from equipeffi.composition import create_extended_analysis_service
+
+        application = create_extended_analysis_service(with_persistence=False)
+        values = {
+            "category_id": "submersible_small", "pump_variant": "QX和Q", "rated_power": "0.55",
+            "pump_model": "QX15-7-0.55", "basis_standard_version": "GB/T 25409-2025",
+            "thrust_disc_sliding_bearing": "否", "hydraulic_acceptance_grade23": "2B",
+            "pump_unit_efficiency": "46", "small_pump_motor_basis": "三相异步（按型号和表点）",
+        }
+
+        def evaluate(overrides):
+            return application.evaluate(ExtendedRequest(values | overrides, date(2026, 11, 25)))
+
+        correct = evaluate({})
+        # Table 1 row 14 base 49.2%; Table 5 dry 2-pole 75.5%. §5.2.2 gives
+        # an exact third-grade limit of about 45.78244082%, with 2B acceptance.
+        self.assertEqual(correct.ui_conclusion, "3级")
+        self.assertIn("表5 PDF19", " ".join(correct.references["sources"]))
+        self.assertEqual(evaluate({"pump_unit_efficiency": "45.78"}).ui_conclusion, "未达3级")
+        self.assertEqual(evaluate({"rated_motor_efficiency": "75.5"}).ui_conclusion, "3级")
+        conflict = evaluate({"rated_motor_efficiency": "76"})
+        self.assertEqual(conflict.evaluation_status, "INSUFFICIENT_DATA")
+        self.assertIn("报告中的电动机效率保证值与表列保证值不一致", conflict.explanation)
+        self.assertEqual(evaluate({"small_pump_motor_basis": ""}).evaluation_status, "INSUFFICIENT_DATA")

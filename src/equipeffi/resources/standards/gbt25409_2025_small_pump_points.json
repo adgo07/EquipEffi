@@ -2111,7 +2111,7 @@
         "head_m": "42",
         "stages": 7,
         "power_kw": "0.75",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "24.8",
           "QXN": null,
@@ -2127,7 +2127,7 @@
         "head_m": "30",
         "stages": 2,
         "power_kw": "0.75",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "23.5",
           "QXN": null,
@@ -2143,7 +2143,7 @@
         "head_m": "21",
         "stages": 2,
         "power_kw": "0.75",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "36.2",
           "QXN": null,
@@ -2159,7 +2159,7 @@
         "head_m": "51",
         "stages": 3,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "24.0",
           "QXN": null,
@@ -2175,7 +2175,7 @@
         "head_m": "34",
         "stages": 2,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "34.8",
           "QXN": null,
@@ -2191,7 +2191,7 @@
         "head_m": "42",
         "stages": 4,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "38.8",
           "QXN": null,
@@ -2207,7 +2207,7 @@
         "head_m": "26",
         "stages": 2,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "43.0",
           "QXN": null,
@@ -2223,7 +2223,7 @@
         "head_m": "30",
         "stages": 2,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "41.8",
           "QXN": "39.8",
@@ -2239,7 +2239,7 @@
         "head_m": "32",
         "stages": 3,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "44.0",
           "QXN": "42.1",
@@ -2255,7 +2255,7 @@
         "head_m": "22",
         "stages": 2,
         "power_kw": "1.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "47.2",
           "QXN": "45.6",
@@ -2271,7 +2271,7 @@
         "head_m": "85",
         "stages": 5,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "24.7",
           "QXN": "21.4",
@@ -2287,7 +2287,7 @@
         "head_m": "50",
         "stages": 2,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "31.8",
           "QXN": "28.9",
@@ -2303,7 +2303,7 @@
         "head_m": "60",
         "stages": 6,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "40.5",
           "QXN": "38.1",
@@ -2319,7 +2319,7 @@
         "head_m": "36",
         "stages": 2,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "41.6",
           "QXN": "39.4",
@@ -2335,7 +2335,7 @@
         "head_m": "40",
         "stages": 3,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "44.3",
           "QXN": "42.0",
@@ -2351,7 +2351,7 @@
         "head_m": "36",
         "stages": 3,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "46.5",
           "QXN": "44.6",
@@ -2367,7 +2367,7 @@
         "head_m": "28",
         "stages": 2,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "47.5",
           "QXN": "45.7",
@@ -2383,7 +2383,7 @@
         "head_m": "30",
         "stages": 3,
         "power_kw": "2.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": "48.8",
           "QXN": "47.0",
@@ -2399,7 +2399,7 @@
         "head_m": "102",
         "stages": 6,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "21.9",
@@ -2415,7 +2415,7 @@
         "head_m": "85",
         "stages": 5,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "31.0",
@@ -2431,7 +2431,7 @@
         "head_m": "45",
         "stages": 3,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "41.7",
@@ -2447,7 +2447,7 @@
         "head_m": "51",
         "stages": 3,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "40.6",
@@ -2463,7 +2463,7 @@
         "head_m": "54",
         "stages": 3,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "40.1",
@@ -2479,7 +2479,7 @@
         "head_m": "40",
         "stages": 2,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "44.0",
@@ -2495,7 +2495,7 @@
         "head_m": "42",
         "stages": 3,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "46.5",
@@ -2511,7 +2511,7 @@
         "head_m": "30",
         "stages": 2,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "48.9",
@@ -2527,7 +2527,7 @@
         "head_m": "26",
         "stages": 2,
         "power_kw": "3",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "50.8",
@@ -2543,7 +2543,7 @@
         "head_m": "119",
         "stages": 7,
         "power_kw": "3.7",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "21.7",
@@ -2559,7 +2559,7 @@
         "head_m": "102",
         "stages": 6,
         "power_kw": "3.7",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "30.8",
@@ -2575,7 +2575,7 @@
         "head_m": "56",
         "stages": 2,
         "power_kw": "3.7",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "35.4",
@@ -2591,7 +2591,7 @@
         "head_m": "36",
         "stages": 2,
         "power_kw": "3.7",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.5",
@@ -2607,7 +2607,7 @@
         "head_m": "26",
         "stages": 2,
         "power_kw": "3.7",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "51.3",
@@ -2623,7 +2623,7 @@
         "head_m": "119",
         "stages": 7,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "31.5",
@@ -2639,7 +2639,7 @@
         "head_m": "60",
         "stages": 2,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "35.4",
@@ -2655,7 +2655,7 @@
         "head_m": "68",
         "stages": 4,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "41.3",
@@ -2671,7 +2671,7 @@
         "head_m": "48",
         "stages": 2,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "43.2",
@@ -2687,7 +2687,7 @@
         "head_m": "52",
         "stages": 3,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "46.1",
@@ -2703,7 +2703,7 @@
         "head_m": "42",
         "stages": 3,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "50.0",
@@ -2719,7 +2719,7 @@
         "head_m": "40",
         "stages": 4,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "50.3",
@@ -2735,7 +2735,7 @@
         "head_m": "34",
         "stages": 2,
         "power_kw": "4",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "51.0",
@@ -2751,7 +2751,7 @@
         "head_m": "136",
         "stages": 8,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "32.0",
@@ -2767,7 +2767,7 @@
         "head_m": "153",
         "stages": 9,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "32.0",
@@ -2783,7 +2783,7 @@
         "head_m": "78",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "37.6",
@@ -2799,7 +2799,7 @@
         "head_m": "84",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "36.8",
@@ -2815,7 +2815,7 @@
         "head_m": "84",
         "stages": 4,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "40.0",
@@ -2831,7 +2831,7 @@
         "head_m": "90",
         "stages": 5,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "41.5",
@@ -2847,7 +2847,7 @@
         "head_m": "66",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "44.7",
@@ -2863,7 +2863,7 @@
         "head_m": "70",
         "stages": 4,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "46.7",
@@ -2879,7 +2879,7 @@
         "head_m": "72",
         "stages": 4,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "46.5",
@@ -2895,7 +2895,7 @@
         "head_m": "48",
         "stages": 2,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.2",
@@ -2911,7 +2911,7 @@
         "head_m": "51",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "49.7",
@@ -2927,7 +2927,7 @@
         "head_m": "56",
         "stages": 4,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "50.8",
@@ -2943,7 +2943,7 @@
         "head_m": "42",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "52.4",
@@ -2959,7 +2959,7 @@
         "head_m": "45",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "52.3",
@@ -2975,7 +2975,7 @@
         "head_m": "46",
         "stages": 2,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "50.1",
@@ -2991,7 +2991,7 @@
         "head_m": "36",
         "stages": 2,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "52.9",
@@ -3007,7 +3007,7 @@
         "head_m": "36",
         "stages": 3,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.2",
@@ -3023,7 +3023,7 @@
         "head_m": "30",
         "stages": 2,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "54.4",
@@ -3039,7 +3039,7 @@
         "head_m": "24",
         "stages": 2,
         "power_kw": "5.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "55.3",
@@ -3055,7 +3055,7 @@
         "head_m": "170",
         "stages": 10,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "32.5",
@@ -3071,7 +3071,7 @@
         "head_m": "102",
         "stages": 3,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "35.0",
@@ -3087,7 +3087,7 @@
         "head_m": "110",
         "stages": 3,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "34.1",
@@ -3103,7 +3103,7 @@
         "head_m": "110",
         "stages": 4,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "37.5",
@@ -3119,7 +3119,7 @@
         "head_m": "126",
         "stages": 7,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "42.1",
@@ -3135,7 +3135,7 @@
         "head_m": "145",
         "stages": 8,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "42.0",
@@ -3151,7 +3151,7 @@
         "head_m": "95",
         "stages": 4,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "44.6",
@@ -3167,7 +3167,7 @@
         "head_m": "95",
         "stages": 5,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "46.6",
@@ -3183,7 +3183,7 @@
         "head_m": "84",
         "stages": 4,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.9",
@@ -3199,7 +3199,7 @@
         "head_m": "70",
         "stages": 5,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "51.5",
@@ -3215,7 +3215,7 @@
         "head_m": "72",
         "stages": 3,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "46.8",
@@ -3231,7 +3231,7 @@
         "head_m": "75",
         "stages": 5,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "51.1",
@@ -3247,7 +3247,7 @@
         "head_m": "56",
         "stages": 4,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.1",
@@ -3263,7 +3263,7 @@
         "head_m": "58",
         "stages": 2,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "48.8",
@@ -3279,7 +3279,7 @@
         "head_m": "60",
         "stages": 2,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "48.5",
@@ -3295,7 +3295,7 @@
         "head_m": "62",
         "stages": 4,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.0",
@@ -3311,7 +3311,7 @@
         "head_m": "48",
         "stages": 3,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.9",
@@ -3327,7 +3327,7 @@
         "head_m": "48",
         "stages": 4,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.9",
@@ -3343,7 +3343,7 @@
         "head_m": "30",
         "stages": 2,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "56.1",
@@ -3359,7 +3359,7 @@
         "head_m": "36",
         "stages": 3,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "56.1",
@@ -3375,7 +3375,7 @@
         "head_m": "22",
         "stages": 2,
         "power_kw": "7.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "56.4",
@@ -3391,7 +3391,7 @@
         "head_m": "165",
         "stages": 9,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "42.3",
@@ -3407,7 +3407,7 @@
         "head_m": "114",
         "stages": 6,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.0",
@@ -3423,7 +3423,7 @@
         "head_m": "115",
         "stages": 8,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "49.0",
@@ -3439,7 +3439,7 @@
         "head_m": "90",
         "stages": 5,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "50.4",
@@ -3455,7 +3455,7 @@
         "head_m": "98",
         "stages": 7,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "51.9",
@@ -3471,7 +3471,7 @@
         "head_m": "70",
         "stages": 5,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.5",
@@ -3487,7 +3487,7 @@
         "head_m": "75",
         "stages": 5,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.5",
@@ -3503,7 +3503,7 @@
         "head_m": "52",
         "stages": 4,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "55.6",
@@ -3519,7 +3519,7 @@
         "head_m": "30",
         "stages": 2,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "57.6",
@@ -3535,7 +3535,7 @@
         "head_m": "26",
         "stages": 2,
         "power_kw": "9.2",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "57.8",
@@ -3551,7 +3551,7 @@
         "head_m": "165",
         "stages": 6,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "38.2",
@@ -3567,7 +3567,7 @@
         "head_m": "185",
         "stages": 10,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "42.6",
@@ -3583,7 +3583,7 @@
         "head_m": "135",
         "stages": 7,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.2",
@@ -3599,7 +3599,7 @@
         "head_m": "142",
         "stages": 6,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "45.4",
@@ -3615,7 +3615,7 @@
         "head_m": "126",
         "stages": 6,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "48.7",
@@ -3631,7 +3631,7 @@
         "head_m": "99",
         "stages": 3,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "45.7",
@@ -3647,7 +3647,7 @@
         "head_m": "112",
         "stages": 8,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "52.3",
@@ -3663,7 +3663,7 @@
         "head_m": "84",
         "stages": 6,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "54.0",
@@ -3679,7 +3679,7 @@
         "head_m": "90",
         "stages": 3,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "49.3",
@@ -3695,7 +3695,7 @@
         "head_m": "90",
         "stages": 4,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "51.8",
@@ -3711,7 +3711,7 @@
         "head_m": "56",
         "stages": 2,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "54.4",
@@ -3727,7 +3727,7 @@
         "head_m": "63",
         "stages": 3,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "55.9",
@@ -3743,7 +3743,7 @@
         "head_m": "65",
         "stages": 5,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "56.1",
@@ -3759,7 +3759,7 @@
         "head_m": "45",
         "stages": 3,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "57.0",
@@ -3775,7 +3775,7 @@
         "head_m": "42",
         "stages": 2,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "58.1",
@@ -3791,7 +3791,7 @@
         "head_m": "33",
         "stages": 3,
         "power_kw": "11",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "57.3",
@@ -3807,7 +3807,7 @@
         "head_m": "220",
         "stages": 8,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "38.6",
@@ -3823,7 +3823,7 @@
         "head_m": "200",
         "stages": 8,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "45.4",
@@ -3839,7 +3839,7 @@
         "head_m": "120",
         "stages": 5,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "49.2",
@@ -3855,7 +3855,7 @@
         "head_m": "120",
         "stages": 4,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "49.8",
@@ -3871,7 +3871,7 @@
         "head_m": "84",
         "stages": 3,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "55.0",
@@ -3887,7 +3887,7 @@
         "head_m": "70",
         "stages": 2,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "55.5",
@@ -3903,7 +3903,7 @@
         "head_m": "52",
         "stages": 2,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "58.4",
@@ -3919,7 +3919,7 @@
         "head_m": "60",
         "stages": 3,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "58.8",
@@ -3935,7 +3935,7 @@
         "head_m": "33",
         "stages": 2,
         "power_kw": "15",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "60.2",
@@ -3951,7 +3951,7 @@
         "head_m": "150",
         "stages": 5,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.5",
@@ -3967,7 +3967,7 @@
         "head_m": "135",
         "stages": 4,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "49.2",
@@ -3983,7 +3983,7 @@
         "head_m": "95",
         "stages": 3,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "54.7",
@@ -3999,7 +3999,7 @@
         "head_m": "100",
         "stages": 4,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "56.2",
@@ -4015,7 +4015,7 @@
         "head_m": "58",
         "stages": 2,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "58.5",
@@ -4031,7 +4031,7 @@
         "head_m": "69",
         "stages": 3,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "59.2",
@@ -4047,7 +4047,7 @@
         "head_m": "44",
         "stages": 2,
         "power_kw": "18.5",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "60.8",
@@ -4063,7 +4063,7 @@
         "head_m": "175",
         "stages": 6,
         "power_kw": "22",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "48.0",
@@ -4079,7 +4079,7 @@
         "head_m": "164",
         "stages": 4,
         "power_kw": "22",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "47.4",
@@ -4095,7 +4095,7 @@
         "head_m": "110",
         "stages": 4,
         "power_kw": "22",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "55.8",
@@ -4111,7 +4111,7 @@
         "head_m": "115",
         "stages": 3,
         "power_kw": "22",
-        "motor_poles": null,
+        "motor_poles": 2,
         "efficiency_percent": {
           "QD": null,
           "QXN": "53.2",
@@ -4119,7 +4119,219 @@
           "QY": "51.4",
           "QS": "51.3"
         }
+      },
+      {
+        "number": 127,
+        "pdf_page": 18,
+        "flow_m3_h": "40",
+        "head_m": "115",
+        "stages": 4,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.5",
+          "Q": "60.5",
+          "QY": "53.5",
+          "QS": "53.3"
+        }
+      },
+      {
+        "number": 128,
+        "pdf_page": 18,
+        "flow_m3_h": "60",
+        "head_m": "90",
+        "stages": 3,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "58.7",
+          "Q": "63.7",
+          "QY": "56.2",
+          "QS": "56.1"
+        }
+      },
+      {
+        "number": 129,
+        "pdf_page": 18,
+        "flow_m3_h": "65",
+        "head_m": "84",
+        "stages": 4,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "59.5",
+          "Q": "64.5",
+          "QY": "57.0",
+          "QS": "56.8"
+        }
+      },
+      {
+        "number": 130,
+        "pdf_page": 18,
+        "flow_m3_h": "100",
+        "head_m": "52",
+        "stages": 2,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "61.1",
+          "Q": "66.1",
+          "QY": "58.4",
+          "QS": "58.2"
+        }
       }
     ]
+  },
+  "motor_tables": {
+    "5": {
+      "pdf_page": 19,
+      "power_kw": {
+        "0.55": {
+          "oil_2": "58.0",
+          "water_2": "56.0",
+          "dry_2": "75.5",
+          "dry_4": "73.5"
+        },
+        "0.75": {
+          "oil_2": "66.1",
+          "water_2": "62.0",
+          "dry_2": "77.4",
+          "dry_4": "79.6"
+        },
+        "1.1": {
+          "oil_2": "68.9",
+          "water_2": "64.9",
+          "dry_2": "79.6",
+          "dry_4": "81.4"
+        },
+        "1.5": {
+          "oil_2": "72.2",
+          "water_2": "67.2",
+          "dry_2": "81.3",
+          "dry_4": "82.8"
+        },
+        "1.8": {
+          "oil_2": "73.0",
+          "water_2": "68.0",
+          "dry_2": "82.2",
+          "dry_4": "83.5"
+        },
+        "2.2": {
+          "oil_2": "73.8",
+          "water_2": "69.3",
+          "dry_2": "83.2",
+          "dry_4": "84.3"
+        },
+        "3": {
+          "oil_2": "75.9",
+          "water_2": "70.9",
+          "dry_2": "84.6",
+          "dry_4": "85.5"
+        },
+        "3.7": {
+          "oil_2": "76.3",
+          "water_2": "73.0",
+          "dry_2": "84.2",
+          "dry_4": "86.0"
+        },
+        "4": {
+          "oil_2": "76.7",
+          "water_2": "73.9",
+          "dry_2": "85.8",
+          "dry_4": "86.6"
+        },
+        "5.5": {
+          "oil_2": "78.0",
+          "water_2": "76.0",
+          "dry_2": "87.0",
+          "dry_4": "87.7"
+        },
+        "7.5": {
+          "oil_2": "78.9",
+          "water_2": "77.4",
+          "dry_2": "88.1",
+          "dry_4": "88.7"
+        },
+        "9.2": {
+          "oil_2": "79.3",
+          "water_2": "78.3",
+          "dry_2": "88.7",
+          "dry_4": "89.0"
+        },
+        "11": {
+          "oil_2": "79.6",
+          "water_2": "78.6",
+          "dry_2": "89.4",
+          "dry_4": "89.8"
+        },
+        "15": {
+          "oil_2": "80.2",
+          "water_2": "79.2",
+          "dry_2": "90.3",
+          "dry_4": "90.6"
+        },
+        "18.5": {
+          "oil_2": "81.1",
+          "water_2": "80.1",
+          "dry_2": "90.9",
+          "dry_4": "91.2"
+        },
+        "22": {
+          "oil_2": "80.9",
+          "water_2": "80.7",
+          "dry_2": "91.3",
+          "dry_4": "91.6"
+        }
+      }
+    },
+    "6": {
+      "pdf_page": 20,
+      "power_kw": {
+        "0.12": {
+          "dry_2": "59.0",
+          "dry_4": "56.0"
+        },
+        "0.18": {
+          "dry_2": "63.0",
+          "dry_4": "58.0"
+        },
+        "0.25": {
+          "dry_2": "65.0",
+          "dry_4": "60.5"
+        },
+        "0.37": {
+          "dry_2": "66.0",
+          "dry_4": "65.0"
+        },
+        "0.55": {
+          "dry_2": "69.0",
+          "dry_4": "69.0"
+        },
+        "0.75": {
+          "dry_2": "71.1",
+          "dry_4": "71.0"
+        },
+        "1.1": {
+          "dry_2": "74.0",
+          "dry_4": "74.0"
+        },
+        "1.5": {
+          "dry_2": "76.0",
+          "dry_4": "76.0"
+        },
+        "1.8": {
+          "dry_2": "77.4",
+          "dry_4": null
+        },
+        "2.2": {
+          "dry_2": "78.5",
+          "dry_4": null
+        }
+      }
+    }
   }
 }

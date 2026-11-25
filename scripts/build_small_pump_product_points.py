@@ -1,4 +1,4 @@
-"""Derive machine-readable Tables 1–4 from an exact GB/T 25409—2025 source PDF."""
+"""Derive machine-readable Tables 1–6 from an exact GB/T 25409—2025 source PDF."""
 
 from argparse import ArgumentParser
 from decimal import Decimal
@@ -13,7 +13,7 @@ OUTPUT = Path(__file__).resolve().parents[1] / "src/equipeffi/resources/standard
 SECTIONS = (
     (9, 0, 1), (10, 0, 1), (11, 0, 1), (12, 0, 1),
     (12, 1, 2), (13, 0, 3),
-    (14, 0, 4), (15, 0, 4), (16, 0, 4), (17, 0, 4),
+    (14, 0, 4), (15, 0, 4), (16, 0, 4), (17, 0, 4), (18, 0, 4),
 )
 POWER_BANDS = {
     # Pdfplumber breaks some horizontal lines on these two tables.
@@ -23,7 +23,7 @@ POWER_BANDS = {
     3: ((1, "1.5"), (3, "2.2"), (5, "3.0"), (8, "4.0"), (13, "5.5"), (17, "7.5"),
         (22, "11"), (26, "15"), (29, "18.5"), (33, "22")),
 }
-EXPECTED_LAST = {1: 77, 2: 23, 3: 33, 4: 126}
+EXPECTED_LAST = {1: 77, 2: 23, 3: 33, 4: 130}
 MODELS = {
     1: ("QDX", "QX", "Q", "QY", "QS"),
     2: ("QXN", "QX", "Q", "QY", "QS"),
@@ -71,7 +71,7 @@ def extract_ruled_rows(table, page_number, table_number):
             previous_power = cells[offset - 1]
         stages = int(cells[3]) if table_number == 4 else 1
         yield record(number, page_number, previous_flow, cells[2], stages, previous_power,
-                     None if table_number == 4 else (4 if "*" in cells[0] else 2),
+                     4 if "*" in cells[0] else 2,
                      cells[offset:], table_number)
 
 
@@ -111,6 +111,32 @@ def extract_words_by_row(page, table, page_number, table_number):
         )
 
 
+def extract_motor_guarantees(pdf):
+    specifications = (
+        (5, 19, ("充油式", "充水式", "干式"), {1: "oil_2", 4: "water_2", 7: "dry_2", 10: "dry_4"}, 16),
+        (6, 20, ("干式",), {1: "dry_2", 4: "dry_4"}, 10),
+    )
+    tables = {}
+    for number, page, types, columns, count in specifications:
+        cells = pdf.pages[page - 1].extract_tables()[0]
+        observed_types = tuple(value for value in cells[0][1:] if value)
+        if observed_types != types or any("效率" not in cells[2][index] for index in columns):
+            raise ValueError(f"Unexpected motor efficiency header on PDF page {page}")
+        rows = {}
+        for source in cells[3:]:
+            if source[0].startswith("注"):
+                continue
+            value = numeric_text(source[0])
+            if value in rows:
+                raise ValueError(f"Duplicate motor power {value!r} on PDF page {page}")
+            rows[value] = {branch: None if source[index] == "—" else numeric_text(source[index])
+                           for index, branch in columns.items()}
+        if len(rows) != count:
+            raise ValueError(f"Unexpected motor guarantee row count on PDF page {page}")
+        tables[number] = {"pdf_page": page, "power_kw": rows}
+    return tables
+
+
 def build(source):
     import pdfplumber
 
@@ -126,10 +152,12 @@ def build(source):
             else:
                 rows = extract_ruled_rows(table, page_number, number)
             tables[number].extend(rows)
+        motor_tables = extract_motor_guarantees(pdf)
     for number, rows in tables.items():
         if [row["number"] for row in rows] != list(range(1, EXPECTED_LAST[number] + 1)):
             raise ValueError(f"Missing, reordered or duplicate sequence number in Table {number}.")
-    return {"standard": "GB/T 25409-2025", "source_sha256": SOURCE_SHA256, "tables": tables}
+    return {"standard": "GB/T 25409-2025", "source_sha256": SOURCE_SHA256,
+            "tables": tables, "motor_tables": motor_tables}
 
 
 def main():

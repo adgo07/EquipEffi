@@ -89,7 +89,7 @@ class SmallPumpProductPoints(unittest.TestCase):
         confirmed = lookup_small_pump_efficiency(inputs | {"thrust_disc_sliding_bearing": "是"})
         self.assertEqual(confirmed.efficiency, Fraction("51.01"))
         self.assertEqual(confirmed.corrected_efficiency, Fraction("49.01"))
-        self.assertEqual(confirmed.pack_sha256, "9a53d3136862eb6b0f321a76f8767af30262e099e6b8da11374d3fb9ca733668")
+        self.assertEqual(confirmed.pack_sha256, "b5ef3fb4e1309cfbe6a7c77f6de60bfdc16603bffc0a996aa000f7b4e1adebf6")
         self.assertIn("4.3.4", " ".join(confirmed.references))
         absent = lookup_small_pump_efficiency(inputs)
         self.assertEqual(absent.efficiency, Fraction("51.01"))
