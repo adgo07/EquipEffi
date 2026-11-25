@@ -354,7 +354,11 @@ _PUMP_DELTA = _field("grade3_efficiency_allowance", "产品标准规定的三级
 _PUMP_MOTOR = _field("rated_motor_efficiency", "电动机额定效率保证值（未扣容差）", "%")
 _PUMP_WELL = _field("specified_pump_efficiency", "井用泵规定点效率（未扣容差）", "%")
 _PUMP_HEAD = _field("specified_head", "规定扬程", "m")
-_PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "额定流量下扬程", "m")
+_PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "规定流量下扬程", "m")
+_PUMP_BASIS_VERSION = _field("basis_standard_version", "规定效率资料引用版次")
+_PUMP_GRADE1_REPORT_LABEL = "一级保证点流量与扬程验收"
+_PUMP_GRADE23_REPORT_LABEL = "二、三级保证点流量与扬程验收"
+_PUMP_REPORT_FAILED = "未通过"
 _PUMP_VARIANTS = {
     1: ("QDX和QD", "QX和Q", "QY", "QS", "QXR", "QXL", "其他"),
     2: ("离心式", "轴流式", "混流式（蜗壳）", "混流式（导叶）"),
@@ -363,13 +367,109 @@ _PUMP_VARIANTS = {
     6: ("蜗壳式", "导叶式"),
 }
 _PUMP_REFERENCES = {
-    1: "5.1、表1、GB/T 25409",
+    1: "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
     2: "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
     3: "5.3、表3；GB/T 24674-2021 5.2.4、5.2.6",
-    4: "5.4、表4、GB/T 2818、GB/T 2816",
-    6: "5.5、表6、JB/T 10608",
+    4: "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+    6: "5.5、表6；JB/T 10608-2017 3.3、4.2.2",
+}
+_PUMP_BASIS_VERSIONS = {
+    1: ("GB/T 25409-2025",),
+    2: ("JB/T 11916-2025",),
+    3: ("GB/T 24674-2021",),
+    4: ("GB/T 2816-2014", "GB/T 2818-2014"),
+    6: ("JB/T 10608-2017",),
+}
+_PUMP_PENDING_GRADE3 = {
+    1: "三级限值需提供适用规定效率资料的电动机额定效率保证值。",
+    4: "井用潜水电泵三级效率容差的符号口径待核实。",
+    6: "混流潜水电泵三级效率容差的符号口径待核实。",
 }
 _PUMP_GRADE3_RELATIVE_DROP = Fraction("0.045")
+_PUMP_TEST_METHOD = "GB/T 12785-2014"
+
+
+def _pump_basis_tokens(text):
+    text = text.translate(str.maketrans("—–－、，；;", "---,,,,"))
+    return {"".join(part.upper().split()) for part in text.split(",") if part.strip()}
+
+
+def _pump_report_fields(number):
+    grade1 = ("1B", "1U") if number == 4 else ("1B",)
+    grade23 = ("2B", "2U") if number == 4 else ("2B",)
+    return (
+        _field("hydraulic_acceptance_grade1", _PUMP_GRADE1_REPORT_LABEL, choices=(*grade1, _PUMP_REPORT_FAILED)),
+        _field("hydraulic_acceptance_grade23", _PUMP_GRADE23_REPORT_LABEL, choices=(*grade23, _PUMP_REPORT_FAILED)),
+    )
+
+
+def _submersible_grade_with_acceptance(values, number, power, metric, limits, references):
+    if limits[2] is not None and metric < limits[2]:
+        return _result("未达3级", "机组效率低于三级限定值。", references, limits)
+
+    grade1_field, grade23_field = _pump_report_fields(number)
+    if number == 4:
+        expected = {
+            grade: grades[0]
+            for grade, interval, grades in _reference()[0]["submersible"]["5"]["rows"]
+            if _in_interval(power, interval)
+        }
+        references += ("5.4.5、表5",)
+    else:
+        sections = {1: "5.1.4", 6: "5.5.4"}
+        expected = {1: "1B", 2: "2B", 3: "2B"}
+        references += (sections[number],)
+    references += (f"{_PUMP_TEST_METHOD} 表7；适用报告验收等级 {expected[1]}、{expected[2]}",)
+
+    attained = [grade for grade, limit in enumerate(limits, 1) if limit is not None and metric >= limit]
+    efficiency = f"机组效率达到{attained[0]}级效率限值。" if attained else ""
+    reasons = []
+    missing = False
+    for grade in attained:
+        field = grade1_field if grade == 1 else grade23_field
+        reported = _pump_report_choice(values, field)
+        required = expected[grade]
+        if reported == required:
+            reason = "".join((efficiency, *dict.fromkeys(reasons), f"保证点流量和扬程验收符合{required}。"))
+            return _result(f"{grade}级", reason, references, limits)
+        if reported == _PUMP_REPORT_FAILED:
+            reasons.append(f"报告显示保证点流量或扬程未通过{required}验收。")
+        else:
+            missing = True
+            reasons.append(f"缺少保证点流量和扬程通过{required}的报告结论。")
+
+    if limits[2] is None:
+        required = expected[3]
+        if _pump_report_choice(values, grade23_field) == _PUMP_REPORT_FAILED:
+            reasons.append(f"报告显示保证点流量或扬程未通过{required}验收。")
+        else:
+            missing = True
+            reasons.append(_PUMP_PENDING_GRADE3[number])
+            if _pump_report_choice(values, grade23_field) != required:
+                reasons.append(f"缺少保证点流量和扬程通过{required}的报告结论。")
+    reason = "".join((efficiency, *dict.fromkeys(reasons)))
+    if missing:
+        return _unavailable(reason, references, limits)
+    return _result("未达3级", reason, references, limits)
+
+
+def _pump_report_choice(values, field):
+    if not values.get(field[0], "").strip():
+        return ""
+    return _get_choice(values, field)
+
+
+def _small_pump_allowance(values, base):
+    motor = _number(values, _PUMP_MOTOR, optional=True, percentage=True)
+    if motor is None:
+        return None
+    motor /= 100
+    if motor <= Fraction("0.02"):
+        raise InvalidInput("电动机额定效率保证值不在小型潜水电泵三级公式的有效范围内。")
+    relative_drop = Fraction("0.1003") / (motor - Fraction("0.02")) - Fraction("0.067")
+    if relative_drop >= 1:
+        raise InvalidInput("电动机额定效率保证值计算出的三级扣减不得达到规定电泵效率。")
+    return base * relative_drop
 
 
 def _submersible_grade_with_head(values, number, variant, metric, limits, references):
@@ -379,15 +479,16 @@ def _submersible_grade_with_head(values, number, variant, metric, limits, refere
         (grade for grade, limit in enumerate(limits[:2], 1) if limit is not None and metric >= limit),
         None,
     )
+    efficiency = f"机组效率达到{higher_grade or 3}级效率限值。"
     pending_axial = number == 2 and variant == "轴流式"
     axial_reason = "大中型轴流泵三级的规定流量下扬程条件与产品标准的规定扬程下流量条件尚待确认。"
     if pending_axial and higher_grade is None:
-        return _unavailable(axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
+        return _unavailable(efficiency + axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
 
     head = _number(values, _PUMP_HEAD, optional=True)
     at_specified_flow = _number(values, _PUMP_HEAD_AT_RATED, optional=True)
     if head is None or at_specified_flow is None:
-        return _unavailable("请提供规定扬程及规定流量工况下的实测扬程。", references, limits)
+        return _unavailable(efficiency + "缺少资料中的规定扬程或规定流量工况下的试验扬程。", references, limits)
     if number == 2:
         higher_ratio = Fraction("0.98") if variant == "离心式" else Fraction("0.96")
         grade3_ratio = Fraction("0.94") if variant == "离心式" else Fraction("0.90")
@@ -395,12 +496,14 @@ def _submersible_grade_with_head(values, number, variant, metric, limits, refere
         higher_ratio = Fraction("0.94") if variant == "轴流式" else Fraction("0.97")
         grade3_ratio = Fraction("0.90") if variant == "轴流式" else Fraction("0.94")
     if higher_grade is not None and at_specified_flow >= head * higher_ratio:
-        return _result(f"{higher_grade}级", "按机组效率及规定流量下的扬程判级。", references, limits)
+        return _result(f"{higher_grade}级", efficiency + "规定流量下的扬程达到相应等级要求。", references, limits)
+    if higher_grade is not None:
+        efficiency += "规定流量下的扬程低于一、二级要求。"
     if pending_axial:
-        return _unavailable(axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
+        return _unavailable(efficiency + axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
     if at_specified_flow >= head * grade3_ratio:
-        return _result("3级", "机组效率及规定流量下的扬程达到三级要求。", references, limits)
-    return _result("未达3级", "规定流量下的实测扬程低于三级要求。", references, limits)
+        return _result("3级", efficiency + "规定流量下的扬程达到三级要求。", references, limits)
+    return _result("未达3级", efficiency + "规定流量下的试验扬程低于三级要求。", references, limits)
 
 
 def _pump_variant(number):
@@ -419,10 +522,17 @@ def _submersible(values, *, number):
         for row_no, (grade, interval, deltas) in enumerate(source["rows"], 6)
         if _in_interval(power, interval)
     ]
-    refs = (_PUMP_REFERENCES[number],)
+    refs = (_PUMP_REFERENCES[number], f"第2章、第7章；{_PUMP_TEST_METHOD}")
     if not matches:
         return _unavailable("所选类型和额定功率未命中本产品族的表格区间。", refs)
     refs += (f"表{number}，列{chr(ord('F') + column)}，第{', '.join(str(row) for _, _, row in matches)}行",)
+    supplied_version = values.get(_PUMP_BASIS_VERSION[0], "").strip()
+    if supplied_version:
+        expected_versions = "、".join(_PUMP_BASIS_VERSIONS[number])
+        supplied = _pump_basis_tokens(supplied_version)
+        refs += (f"用户资料引用版次：{supplied_version}",)
+        if not supplied or not supplied <= _pump_basis_tokens(expected_versions):
+            return _unavailable(f"规定效率资料引用版次与本方法所用的{expected_versions}不一致，请按适用版次确认规定效率。", refs)
     if number == 4:
         motor = _number(values, _PUMP_MOTOR, percentage=True)
         pump = _number(values, _PUMP_WELL, percentage=True)
@@ -432,10 +542,10 @@ def _submersible(values, *, number):
         base = _number(values, _PUMP_BASE, percentage=True)
         if number in (2, 3):
             delta = base * _PUMP_GRADE3_RELATIVE_DROP
+        elif number == 1:
+            delta = _small_pump_allowance(values, base)
         else:
-            delta = _number(values, _PUMP_DELTA, optional=True, zero=True, percentage=True)
-        if delta is not None and delta >= base:
-            raise InvalidInput("三级效率扣减值应小于规定机组效率。")
+            delta = None
     limits = [
         None if value is None else (
             base + Fraction(value) if grade < 3 else None if delta is None else base - delta
@@ -446,16 +556,10 @@ def _submersible(values, *, number):
     if number in (2, 3):
         return _submersible_grade_with_head(values, number, variant, metric, limits, refs)
     if number == 4:
-        reason = "井用潜水电泵三级效率容差的符号口径待核实。"
-        refs += ("EQP-STD-GB32030-001", "5.4.4式(2)")
-    elif delta is None:
-        reason = "请提供适用产品标准规定的三级效率扣减值。"
-    else:
-        reason = "按机组效率与适用限值比较。"
-    outcome = _grade(metric, limits, reason, refs)
-    if outcome["conclusion"] in ("1级", "2级"):
-        outcome["reason"] = "按机组效率与适用限值比较。"
-    return outcome
+        refs += ("5.4.4 式(2)", "EQP-STD-GB32030-001")
+    elif number == 6:
+        refs += (f"5.5.3；{_PUMP_TEST_METHOD} 表7二级效率系数", "EQP-STD-GB32030-001")
+    return _submersible_grade_with_acceptance(values, number, power, metric, limits, refs)
 
 
 def _profile(standard, label, fields, evaluator):
@@ -500,11 +604,12 @@ for _number_pump, _key, _label in (
     _fields = (_PUMP_MOTOR, _PUMP_WELL) if _number_pump == 4 else (_PUMP_BASE, _PUMP_DELTA)
     if _number_pump in (2, 3):
         _fields += (_PUMP_HEAD, _PUMP_HEAD_AT_RATED)
+    else:
+        if _number_pump == 1:
+            _fields += (_PUMP_MOTOR,)
+        _fields += _pump_report_fields(_number_pump)
     PROFILES[_key] = _profile("GB 32030-2022", _label, (
-        _pump_variant(_number_pump), _PUMP_POWER, _PUMP_EFF, *_fields,
+        _pump_variant(_number_pump), _PUMP_POWER, _PUMP_EFF, *_fields, _PUMP_BASIS_VERSION,
     ), partial(_submersible, number=_number_pump))
-    if _number_pump in (2, 3):
-        _visible_keys = tuple(
-            key for key, *_ in PROFILES[_key]["fields"] if key != _PUMP_DELTA[0]
-        )
-        PROFILES[_key]["visible_fields"] = lambda _values, keys=_visible_keys: keys
+    _visible_keys = tuple(key for key, *_ in PROFILES[_key]["fields"] if key != _PUMP_DELTA[0])
+    PROFILES[_key]["visible_fields"] = lambda _values, keys=_visible_keys: keys

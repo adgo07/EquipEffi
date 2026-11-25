@@ -101,7 +101,7 @@ class AirWaterCandidateTests(unittest.TestCase):
 
     def test_pump_added_percentage_points_and_power_endpoint(self):
         values = dict(pump_variant="QXR", specified_unit_efficiency=60, grade3_efficiency_allowance=2,
-                      pump_unit_efficiency=61.5)
+                      pump_unit_efficiency=61.5, hydraulic_acceptance_grade1="1B", hydraulic_acceptance_grade23="2B")
         self.assertEqual(evaluate("submersible_small", rated_power=3, **values)["conclusion"], "1级")
         self.assertEqual(evaluate("submersible_small", rated_power="3.00001", **values)["conclusion"], "2级")
         self.assertEqual(evaluate("submersible_small", rated_power=23, **values)["status"], "INSUFFICIENT_DATA")
@@ -166,8 +166,8 @@ class AirWaterCandidateTests(unittest.TestCase):
 
     def test_well_grade_three_sign_is_undetermined(self):
         values = dict(pump_variant="充水式", rated_power=10, rated_motor_efficiency=90, specified_pump_efficiency=80)
-        good = evaluate("submersible_well", pump_unit_efficiency=74, **values)
-        pending = evaluate("submersible_well", pump_unit_efficiency=71, **values)
+        good = evaluate("submersible_well", pump_unit_efficiency=74, hydraulic_acceptance_grade1="1B", **values)
+        pending = evaluate("submersible_well", pump_unit_efficiency=71, hydraulic_acceptance_grade23="2B", **values)
         self.assertEqual(good["conclusion"], "1级")
         self.assertEqual(pending["references"]["exact_thresholds"][0], "74")
         self.assertEqual(pending["status"], "INSUFFICIENT_DATA")
