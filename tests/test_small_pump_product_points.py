@@ -3,7 +3,10 @@
 from fractions import Fraction
 import unittest
 
-from equipeffi.domain.devices.extended.small_pump_points import lookup_small_pump_efficiency
+from equipeffi.domain.devices.extended.small_pump_points import (
+    lookup_small_pump_efficiency,
+    small_pump_input_conflict,
+)
 
 
 class SmallPumpProductPoints(unittest.TestCase):
@@ -80,7 +83,18 @@ class SmallPumpProductPoints(unittest.TestCase):
         confirmed = lookup_small_pump_efficiency(inputs | {"thrust_disc_sliding_bearing": "是"})
         self.assertEqual(confirmed.efficiency, Fraction("51.01"))
         self.assertEqual(confirmed.corrected_efficiency, Fraction("49.01"))
+        self.assertEqual(confirmed.pack_sha256, "8621e9b47263e71498be45858a2b90d4b21c4f1e6e1e75dc74a586c7cd1415f5")
         self.assertIn("4.3.4", " ".join(confirmed.references))
         absent = lookup_small_pump_efficiency(inputs)
         self.assertEqual(absent.efficiency, Fraction("51.01"))
         self.assertIsNone(absent.corrected_efficiency)
+
+
+    def test_conflict_distinguishes_explicit_mismatch_from_no_table_match(self):
+        baseline = dict(pump_model="QX15-7-0.55", pump_variant="QX和Q")
+        self.assertIsNone(small_pump_input_conflict(baseline | {"specified_flow": "15.0"}))
+        self.assertIn("额定功率", small_pump_input_conflict(baseline | {"rated_power": "0.75"}))
+        self.assertIn("规定流量", small_pump_input_conflict(baseline | {"specified_flow": "15.01"}))
+        self.assertIn("规定扬程", small_pump_input_conflict(baseline | {"specified_head": "7.01"}))
+        self.assertIn("型式", small_pump_input_conflict(baseline | {"pump_variant": "QXR"}))
+        self.assertIsNone(small_pump_input_conflict(baseline | {"pump_model": "现场型号-无完整标记"}))

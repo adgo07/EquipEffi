@@ -1,0 +1,4125 @@
+{
+  "standard": "GB/T 25409-2025",
+  "source_sha256": "0ecf6dce7d65c18f94a5b1acb1d51381e3cd29fd160f87fd4030e62daf3c598f",
+  "tables": {
+    "1": [
+      {
+        "number": 1,
+        "pdf_page": 9,
+        "flow_m3_h": "1.5",
+        "head_m": "12",
+        "stages": 1,
+        "power_kw": "0.25",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "14.6",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 2,
+        "pdf_page": 9,
+        "flow_m3_h": "3",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "0.25",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "26.6",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 3,
+        "pdf_page": 9,
+        "flow_m3_h": "6",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "0.25",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "36.7",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 4,
+        "pdf_page": 9,
+        "flow_m3_h": "10",
+        "head_m": "4.5",
+        "stages": 1,
+        "power_kw": "0.25",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "40.1",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 5,
+        "pdf_page": 9,
+        "flow_m3_h": "1.5",
+        "head_m": "16",
+        "stages": 1,
+        "power_kw": "0.37",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "12.6",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 6,
+        "pdf_page": 9,
+        "flow_m3_h": "3",
+        "head_m": "14",
+        "stages": 1,
+        "power_kw": "0.37",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "24.1",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 7,
+        "pdf_page": 9,
+        "flow_m3_h": "6",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "0.37",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "35.6",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 8,
+        "pdf_page": 9,
+        "flow_m3_h": "10",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "0.37",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "40.7",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 9,
+        "pdf_page": 9,
+        "flow_m3_h": "15",
+        "head_m": "5",
+        "stages": 1,
+        "power_kw": "0.37",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "42.9",
+          "QX": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 10,
+        "pdf_page": 9,
+        "flow_m3_h": "1.5",
+        "head_m": "20",
+        "stages": 1,
+        "power_kw": "0.55",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "11.5",
+          "QX": "12.8",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 11,
+        "pdf_page": 9,
+        "flow_m3_h": "3",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "0.55",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "23.0",
+          "QX": "25.3",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 12,
+        "pdf_page": 9,
+        "flow_m3_h": "6",
+        "head_m": "14",
+        "stages": 1,
+        "power_kw": "0.55",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "34.8",
+          "QX": "38.2",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 13,
+        "pdf_page": 9,
+        "flow_m3_h": "10",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "0.55",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "41.9",
+          "QX": "46.0",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 14,
+        "pdf_page": 9,
+        "flow_m3_h": "15",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "0.55",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "44.9",
+          "QX": "49.2",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 15,
+        "pdf_page": 9,
+        "flow_m3_h": "25",
+        "head_m": "4.5",
+        "stages": 1,
+        "power_kw": "0.55",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "45.8",
+          "QX": "50.3",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 16,
+        "pdf_page": 10,
+        "flow_m3_h": "1.5",
+        "head_m": "32",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "7.8",
+          "QX": "8.6",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 17,
+        "pdf_page": 10,
+        "flow_m3_h": "3",
+        "head_m": "24",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "21.2",
+          "QX": "23.2",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 18,
+        "pdf_page": 10,
+        "flow_m3_h": "6",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "33.6",
+          "QX": "36.8",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 19,
+        "pdf_page": 10,
+        "flow_m3_h": "10",
+        "head_m": "13",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "41.9",
+          "QX": "45.8",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 20,
+        "pdf_page": 10,
+        "flow_m3_h": "15",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "46.2",
+          "QX": "50.5",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 21,
+        "pdf_page": 10,
+        "flow_m3_h": "25",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "48.4",
+          "QX": "52.9",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 22,
+        "pdf_page": 10,
+        "flow_m3_h": "40",
+        "head_m": "3.5",
+        "stages": 1,
+        "power_kw": "0.75",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "50.9",
+          "QX": "55.6",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 23,
+        "pdf_page": 10,
+        "flow_m3_h": "3",
+        "head_m": "30",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "20.3",
+          "QX": "22.0",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 24,
+        "pdf_page": 10,
+        "flow_m3_h": "6",
+        "head_m": "24",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "32.3",
+          "QX": "34.8",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 25,
+        "pdf_page": 10,
+        "flow_m3_h": "10",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "41.2",
+          "QX": "44.5",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 26,
+        "pdf_page": 10,
+        "flow_m3_h": "15",
+        "head_m": "14",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "47.0",
+          "QX": "50.7",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 27,
+        "pdf_page": 10,
+        "flow_m3_h": "25",
+        "head_m": "9",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "51.0",
+          "QX": "54.9",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 28,
+        "pdf_page": 10,
+        "flow_m3_h": "40",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "51.2",
+          "QX": "55.2",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 29,
+        "pdf_page": 10,
+        "flow_m3_h": "6",
+        "head_m": "32",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "30.3",
+          "QX": "32.5",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 30,
+        "pdf_page": 10,
+        "flow_m3_h": "10",
+        "head_m": "24",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "39.8",
+          "QX": "42.7",
+          "Q": "41.1",
+          "QY": "36.3",
+          "QS": "33.7"
+        }
+      },
+      {
+        "number": 31,
+        "pdf_page": 10,
+        "flow_m3_h": "15",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "47.0",
+          "QX": "50.4",
+          "Q": "48.8",
+          "QY": "43.2",
+          "QS": "40.1"
+        }
+      },
+      {
+        "number": 32,
+        "pdf_page": 10,
+        "flow_m3_h": "20",
+        "head_m": "14",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "51.0",
+          "QX": "54.6",
+          "Q": "52.7",
+          "QY": "46.6",
+          "QS": "43.3"
+        }
+      },
+      {
+        "number": 33,
+        "pdf_page": 10,
+        "flow_m3_h": "25",
+        "head_m": "12",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "52.4",
+          "QX": "56.1",
+          "Q": "54.4",
+          "QY": "48.1",
+          "QS": "44.7"
+        }
+      },
+      {
+        "number": 34,
+        "pdf_page": 10,
+        "flow_m3_h": "40",
+        "head_m": "8",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "54.0",
+          "QX": "57.9",
+          "Q": "55.9",
+          "QY": "49.4",
+          "QS": "45.9"
+        }
+      },
+      {
+        "number": 35,
+        "pdf_page": 10,
+        "flow_m3_h": "50",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "53.5",
+          "QX": "57.4",
+          "Q": "55.4",
+          "QY": "49.1",
+          "QS": "45.6"
+        }
+      },
+      {
+        "number": 36,
+        "pdf_page": 10,
+        "flow_m3_h": "10",
+        "head_m": "30",
+        "stages": 1,
+        "power_kw": "1.8",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "38.3",
+          "QX": "40.7",
+          "Q": "39.1",
+          "QY": "34.6",
+          "QS": "32.1"
+        }
+      },
+      {
+        "number": 37,
+        "pdf_page": 10,
+        "flow_m3_h": "15",
+        "head_m": "22",
+        "stages": 1,
+        "power_kw": "1.8",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "46.2",
+          "QX": "49.1",
+          "Q": "47.6",
+          "QY": "42.1",
+          "QS": "39.1"
+        }
+      },
+      {
+        "number": 38,
+        "pdf_page": 10,
+        "flow_m3_h": "25",
+        "head_m": "16",
+        "stages": 1,
+        "power_kw": "1.8",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "53.2",
+          "QX": "56.5",
+          "Q": "54.7",
+          "QY": "48.4",
+          "QS": "45.0"
+        }
+      },
+      {
+        "number": 39,
+        "pdf_page": 10,
+        "flow_m3_h": "40",
+        "head_m": "12",
+        "stages": 1,
+        "power_kw": "1.8",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "55.7",
+          "QX": "59.2",
+          "Q": "57.1",
+          "QY": "50.5",
+          "QS": "47.0"
+        }
+      },
+      {
+        "number": 40,
+        "pdf_page": 10,
+        "flow_m3_h": "10",
+        "head_m": "34",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "37.4",
+          "QX": "39.9",
+          "Q": "38.2",
+          "QY": "33.7",
+          "QS": "31.6"
+        }
+      },
+      {
+        "number": 41,
+        "pdf_page": 10,
+        "flow_m3_h": "15",
+        "head_m": "26",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "45.4",
+          "QX": "48.4",
+          "Q": "46.8",
+          "QY": "41.3",
+          "QS": "38.7"
+        }
+      },
+      {
+        "number": 42,
+        "pdf_page": 10,
+        "flow_m3_h": "20",
+        "head_m": "22",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "50.1",
+          "QX": "53.3",
+          "Q": "51.4",
+          "QY": "45.4",
+          "QS": "42.5"
+        }
+      },
+      {
+        "number": 43,
+        "pdf_page": 10,
+        "flow_m3_h": "25",
+        "head_m": "17",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "53.5",
+          "QX": "57.0",
+          "Q": "55.1",
+          "QY": "48.7",
+          "QS": "45.7"
+        }
+      },
+      {
+        "number": 44,
+        "pdf_page": 10,
+        "flow_m3_h": "40",
+        "head_m": "12",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "56.2",
+          "QX": "59.9",
+          "Q": "57.8",
+          "QY": "51.1",
+          "QS": "47.9"
+        }
+      },
+      {
+        "number": 45,
+        "pdf_page": 11,
+        "flow_m3_h": "15",
+        "head_m": "36",
+        "stages": 1,
+        "power_kw": "3",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": "40.7",
+          "QX": "45.7",
+          "Q": "44.1",
+          "QY": "39.4",
+          "QS": "36.7"
+        }
+      },
+      {
+        "number": 46,
+        "pdf_page": 11,
+        "flow_m3_h": "20",
+        "head_m": "28",
+        "stages": 1,
+        "power_kw": "3",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "52.1",
+          "Q": "50.0",
+          "QY": "44.7",
+          "QS": "41.7"
+        }
+      },
+      {
+        "number": 47,
+        "pdf_page": 11,
+        "flow_m3_h": "25",
+        "head_m": "26",
+        "stages": 1,
+        "power_kw": "3",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "55.4",
+          "Q": "53.5",
+          "QY": "47.8",
+          "QS": "44.6"
+        }
+      },
+      {
+        "number": 48,
+        "pdf_page": 11,
+        "flow_m3_h": "40",
+        "head_m": "16",
+        "stages": 1,
+        "power_kw": "3",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "60.9",
+          "Q": "58.8",
+          "QY": "52.6",
+          "QS": "49.1"
+        }
+      },
+      {
+        "number": 49,
+        "pdf_page": 11,
+        "flow_m3_h": "65",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "3",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "61.8",
+          "Q": "59.6",
+          "QY": "53.4",
+          "QS": "49.7"
+        }
+      },
+      {
+        "number": 50,
+        "pdf_page": 11,
+        "flow_m3_h": "25",
+        "head_m": "32",
+        "stages": 1,
+        "power_kw": "4",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "54.2",
+          "Q": "52.4",
+          "QY": "46.6",
+          "QS": "44.9"
+        }
+      },
+      {
+        "number": 51,
+        "pdf_page": 11,
+        "flow_m3_h": "40",
+        "head_m": "21",
+        "stages": 1,
+        "power_kw": "4",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "61.7",
+          "Q": "59.5",
+          "QY": "53.0",
+          "QS": "51.01"
+        }
+      },
+      {
+        "number": 52,
+        "pdf_page": 11,
+        "flow_m3_h": "50",
+        "head_m": "15",
+        "stages": 1,
+        "power_kw": "4",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "62.8",
+          "Q": "60.7",
+          "QY": "54.1",
+          "QS": "52.1"
+        }
+      },
+      {
+        "number": 53,
+        "pdf_page": 11,
+        "flow_m3_h": "65",
+        "head_m": "13",
+        "stages": 1,
+        "power_kw": "4",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "63.9",
+          "Q": "61.7",
+          "QY": "55.0",
+          "QS": "53.0"
+        }
+      },
+      {
+        "number": 54,
+        "pdf_page": 11,
+        "flow_m3_h": "25",
+        "head_m": "40",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "52.9",
+          "Q": "51.0",
+          "QY": "45.6",
+          "QS": "44.4"
+        }
+      },
+      {
+        "number": 55,
+        "pdf_page": 11,
+        "flow_m3_h": "40",
+        "head_m": "28",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "61.1",
+          "Q": "58.9",
+          "QY": "52.6",
+          "QS": "51.2"
+        }
+      },
+      {
+        "number": 56,
+        "pdf_page": 11,
+        "flow_m3_h": "65",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "64.8",
+          "Q": "62.6",
+          "QY": "56.0",
+          "QS": "54.5"
+        }
+      },
+      {
+        "number": 57,
+        "pdf_page": 11,
+        "flow_m3_h": "100",
+        "head_m": "13",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "65.0",
+          "Q": "62.8",
+          "QY": "56.2",
+          "QS": "54.7"
+        }
+      },
+      {
+        "number": 58,
+        "pdf_page": 11,
+        "flow_m3_h": "40",
+        "head_m": "38",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "59.6",
+          "Q": "57.4",
+          "QY": "51.2",
+          "QS": "50.2"
+        }
+      },
+      {
+        "number": 59,
+        "pdf_page": 11,
+        "flow_m3_h": "50",
+        "head_m": "30",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "63.3",
+          "Q": "61.2",
+          "QY": "54.7",
+          "QS": "53.6"
+        }
+      },
+      {
+        "number": 60,
+        "pdf_page": 11,
+        "flow_m3_h": "65",
+        "head_m": "25",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "65.6",
+          "Q": "63.4",
+          "QY": "56.6",
+          "QS": "55.5"
+        }
+      },
+      {
+        "number": 61,
+        "pdf_page": 11,
+        "flow_m3_h": "80",
+        "head_m": "20",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "66.3",
+          "Q": "64.1",
+          "QY": "57.3",
+          "QS": "56.2"
+        }
+      },
+      {
+        "number": 62,
+        "pdf_page": 11,
+        "flow_m3_h": "100",
+        "head_m": "17",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "67.2",
+          "Q": "65.0",
+          "QY": "58.1",
+          "QS": "56.9"
+        }
+      },
+      {
+        "number": 63,
+        "pdf_page": 11,
+        "flow_m3_h": "40",
+        "head_m": "53",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "57.4",
+          "Q": "55.1",
+          "QY": "48.9",
+          "QS": "48.3"
+        }
+      },
+      {
+        "number": 64,
+        "pdf_page": 11,
+        "flow_m3_h": "65",
+        "head_m": "37",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "65.2",
+          "Q": "63.0",
+          "QY": "55.9",
+          "QS": "55.2"
+        }
+      },
+      {
+        "number": 65,
+        "pdf_page": 11,
+        "flow_m3_h": "100",
+        "head_m": "25",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "68.2",
+          "Q": "66.0",
+          "QY": "58.6",
+          "QS": "57.8"
+        }
+      },
+      {
+        "number": 66,
+        "pdf_page": 11,
+        "flow_m3_h": "160",
+        "head_m": "15",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "67.7",
+          "Q": "65.3",
+          "QY": "57.9",
+          "QS": "57.4"
+        }
+      },
+      {
+        "number": 67,
+        "pdf_page": 11,
+        "flow_m3_h": "200",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "70.7",
+          "Q": "68.1",
+          "QY": "60.4",
+          "QS": "59.7"
+        }
+      },
+      {
+        "number": 68,
+        "pdf_page": 11,
+        "flow_m3_h": "50",
+        "head_m": "60",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "59.2",
+          "Q": "57.1",
+          "QY": "50.5",
+          "QS": "49.9"
+        }
+      },
+      {
+        "number": 69,
+        "pdf_page": 11,
+        "flow_m3_h": "100",
+        "head_m": "36",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "68.9",
+          "Q": "66.7",
+          "QY": "59.0",
+          "QS": "58.3"
+        }
+      },
+      {
+        "number": 70,
+        "pdf_page": 11,
+        "flow_m3_h": "160",
+        "head_m": "23",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "70.7",
+          "Q": "68.2",
+          "QY": "60.4",
+          "QS": "59.7"
+        }
+      },
+      {
+        "number": 71,
+        "pdf_page": 11,
+        "flow_m3_h": "80",
+        "head_m": "50",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "66.1",
+          "Q": "63.8",
+          "QY": "56.8",
+          "QS": "56.1"
+        }
+      },
+      {
+        "number": 72,
+        "pdf_page": 11,
+        "flow_m3_h": "160",
+        "head_m": "28",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "71.2",
+          "Q": "68.7",
+          "QY": "61.2",
+          "QS": "60.4"
+        }
+      },
+      {
+        "number": 73,
+        "pdf_page": 11,
+        "flow_m3_h": "200",
+        "head_m": "22",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "70.9",
+          "Q": "68.2",
+          "QY": "60.7",
+          "QS": "59.9"
+        }
+      },
+      {
+        "number": 74,
+        "pdf_page": 11,
+        "flow_m3_h": "300",
+        "head_m": "12",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "72.5",
+          "Q": "69.7",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 75,
+        "pdf_page": 12,
+        "flow_m3_h": "100",
+        "head_m": "50",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "68.2",
+          "Q": "65.9",
+          "QY": "58.2",
+          "QS": "58.1"
+        }
+      },
+      {
+        "number": 76,
+        "pdf_page": 12,
+        "flow_m3_h": "150",
+        "head_m": "35",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "71.4",
+          "Q": "68.9",
+          "QY": "60.9",
+          "QS": "60.7"
+        }
+      },
+      {
+        "number": 77,
+        "pdf_page": 12,
+        "flow_m3_h": "200",
+        "head_m": "25",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QDX": null,
+          "QX": "72.1",
+          "Q": "69.4",
+          "QY": "61.3",
+          "QS": "61.2"
+        }
+      }
+    ],
+    "2": [
+      {
+        "number": 1,
+        "pdf_page": 12,
+        "flow_m3_h": "40",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "1.1",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "53.0",
+          "QX": "57.1",
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 2,
+        "pdf_page": 12,
+        "flow_m3_h": "50",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "55.3",
+          "QX": "59.2",
+          "Q": "57.3",
+          "QY": "50.7",
+          "QS": "47.1"
+        }
+      },
+      {
+        "number": 3,
+        "pdf_page": 12,
+        "flow_m3_h": "65",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "1.8",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "57.6",
+          "QX": "61.1",
+          "Q": "59.1",
+          "QY": "52.3",
+          "QS": "48.6"
+        }
+      },
+      {
+        "number": 4,
+        "pdf_page": 12,
+        "flow_m3_h": "65",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "58.1",
+          "QX": "61.9",
+          "Q": "59.8",
+          "QY": "52.9",
+          "QS": "49.6"
+        }
+      },
+      {
+        "number": 5,
+        "pdf_page": 12,
+        "flow_m3_h": "80",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "58.7",
+          "QX": "62.6",
+          "Q": "60.5",
+          "QY": "53.5",
+          "QS": "50.1"
+        }
+      },
+      {
+        "number": 6,
+        "pdf_page": 12,
+        "flow_m3_h": "65",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "3.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "62.6",
+          "Q": "60.4",
+          "QY": "54.1",
+          "QS": "50.4"
+        }
+      },
+      {
+        "number": 7,
+        "pdf_page": 12,
+        "flow_m3_h": "100",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "3.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "64.5",
+          "Q": "62.4",
+          "QY": "55.8",
+          "QS": "52.0"
+        }
+      },
+      {
+        "number": 8,
+        "pdf_page": 12,
+        "flow_m3_h": "100",
+        "head_m": "9",
+        "stages": 1,
+        "power_kw": "4.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "65.4",
+          "Q": "63.3",
+          "QY": "56.4",
+          "QS": "54.3"
+        }
+      },
+      {
+        "number": 9,
+        "pdf_page": 12,
+        "flow_m3_h": "250",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "4.0",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "62.4",
+          "QX": null,
+          "Q": "67.7",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 10,
+        "pdf_page": 12,
+        "flow_m3_h": "100",
+        "head_m": "13",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "66.0",
+          "Q": "63.8",
+          "QY": "57.0",
+          "QS": "55.5"
+        }
+      },
+      {
+        "number": 11,
+        "pdf_page": 12,
+        "flow_m3_h": "250",
+        "head_m": "5",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "63.4",
+          "QX": null,
+          "Q": "67.3",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 12,
+        "pdf_page": 12,
+        "flow_m3_h": "300",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "63.4",
+          "QX": null,
+          "Q": "67.5",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 13,
+        "pdf_page": 12,
+        "flow_m3_h": "160",
+        "head_m": "11",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "69.0",
+          "Q": "66.6",
+          "QY": "59.5",
+          "QS": "58.3"
+        }
+      },
+      {
+        "number": 14,
+        "pdf_page": 12,
+        "flow_m3_h": "400",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "64.7",
+          "QX": null,
+          "Q": "68.8",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 15,
+        "pdf_page": 12,
+        "flow_m3_h": "160",
+        "head_m": "15",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "69.9",
+          "Q": "67.4",
+          "QY": "59.8",
+          "QS": "59.1"
+        }
+      },
+      {
+        "number": 16,
+        "pdf_page": 12,
+        "flow_m3_h": "250",
+        "head_m": "14",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "72.3",
+          "Q": "69.4",
+          "QY": "61.5",
+          "QS": "60.7"
+        }
+      },
+      {
+        "number": 17,
+        "pdf_page": 12,
+        "flow_m3_h": "350",
+        "head_m": "9",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "73.2",
+          "Q": "70.5",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 18,
+        "pdf_page": 12,
+        "flow_m3_h": "500",
+        "head_m": "7.5",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "67.3",
+          "QX": null,
+          "Q": "71.6",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 19,
+        "pdf_page": 12,
+        "flow_m3_h": "250",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "72.7",
+          "Q": "69.8",
+          "QY": "62.1",
+          "QS": "61.3"
+        }
+      },
+      {
+        "number": 20,
+        "pdf_page": 12,
+        "flow_m3_h": "600",
+        "head_m": "7.5",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "68.5",
+          "QX": null,
+          "Q": "72.8",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 21,
+        "pdf_page": 12,
+        "flow_m3_h": "300",
+        "head_m": "18",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "73.4",
+          "Q": "70.6",
+          "QY": "62.4",
+          "QS": "62.3"
+        }
+      },
+      {
+        "number": 22,
+        "pdf_page": 12,
+        "flow_m3_h": "500",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": null,
+          "QX": "74.3",
+          "Q": "71.6",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 23,
+        "pdf_page": 12,
+        "flow_m3_h": "800",
+        "head_m": "7.0",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "69.2",
+          "QX": null,
+          "Q": "73.7",
+          "QY": null,
+          "QS": null
+        }
+      }
+    ],
+    "3": [
+      {
+        "number": 1,
+        "pdf_page": 13,
+        "flow_m3_h": "100",
+        "head_m": "3",
+        "stages": 1,
+        "power_kw": "1.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "52.3",
+          "Q": "54.3",
+          "QY": "50.7",
+          "QS": "47.1"
+        }
+      },
+      {
+        "number": 2,
+        "pdf_page": 13,
+        "flow_m3_h": "100",
+        "head_m": "4.5",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "53.7",
+          "Q": "55.7",
+          "QY": "51.9",
+          "QS": "48.6"
+        }
+      },
+      {
+        "number": 3,
+        "pdf_page": 13,
+        "flow_m3_h": "160",
+        "head_m": "3",
+        "stages": 1,
+        "power_kw": "2.2",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "55.0",
+          "Q": "57.0",
+          "QY": "53.0",
+          "QS": "49.6"
+        }
+      },
+      {
+        "number": 4,
+        "pdf_page": 13,
+        "flow_m3_h": "100",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "3.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "54.5",
+          "Q": "56.5",
+          "QY": "53.2",
+          "QS": "49.5"
+        }
+      },
+      {
+        "number": 5,
+        "pdf_page": 13,
+        "flow_m3_h": "160",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "3.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "56.3",
+          "Q": "58.3",
+          "QY": "54.8",
+          "QS": "51.0"
+        }
+      },
+      {
+        "number": 6,
+        "pdf_page": 13,
+        "flow_m3_h": "160",
+        "head_m": "5.5",
+        "stages": 1,
+        "power_kw": "4.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "57.2",
+          "Q": "59.2",
+          "QY": "55.4",
+          "QS": "53.3"
+        }
+      },
+      {
+        "number": 7,
+        "pdf_page": 13,
+        "flow_m3_h": "200",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "4.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "58.0",
+          "Q": "60.0",
+          "QY": "56.1",
+          "QS": "54.0"
+        }
+      },
+      {
+        "number": 8,
+        "pdf_page": 13,
+        "flow_m3_h": "250",
+        "head_m": "3.5",
+        "stages": 1,
+        "power_kw": "4.0",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "58.3",
+          "Q": "60.3",
+          "QY": "56.4",
+          "QS": "54.3"
+        }
+      },
+      {
+        "number": 9,
+        "pdf_page": 13,
+        "flow_m3_h": "160",
+        "head_m": "8",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "57.8",
+          "Q": "59.8",
+          "QY": "56.1",
+          "QS": "54.6"
+        }
+      },
+      {
+        "number": 10,
+        "pdf_page": 13,
+        "flow_m3_h": "200",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "58.9",
+          "Q": "60.9",
+          "QY": "57.1",
+          "QS": "55.6"
+        }
+      },
+      {
+        "number": 11,
+        "pdf_page": 13,
+        "flow_m3_h": "250",
+        "head_m": "5",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "59.6",
+          "Q": "61.6",
+          "QY": "57.7",
+          "QS": "56.2"
+        }
+      },
+      {
+        "number": 12,
+        "pdf_page": 13,
+        "flow_m3_h": "300",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "60.5",
+          "Q": "62.5",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 13,
+        "pdf_page": 13,
+        "flow_m3_h": "400",
+        "head_m": "3",
+        "stages": 1,
+        "power_kw": "5.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "61.3",
+          "Q": "63.3",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 14,
+        "pdf_page": 13,
+        "flow_m3_h": "200",
+        "head_m": "9",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "59.6",
+          "Q": "61.6",
+          "QY": "57.7",
+          "QS": "56.5"
+        }
+      },
+      {
+        "number": 15,
+        "pdf_page": 13,
+        "flow_m3_h": "250",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "60.5",
+          "Q": "62.5",
+          "QY": "58.4",
+          "QS": "57.3"
+        }
+      },
+      {
+        "number": 16,
+        "pdf_page": 13,
+        "flow_m3_h": "350",
+        "head_m": "5",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "61.0",
+          "Q": "63.0",
+          "QY": "58.9",
+          "QS": "57.8"
+        }
+      },
+      {
+        "number": 17,
+        "pdf_page": 13,
+        "flow_m3_h": "400",
+        "head_m": "4",
+        "stages": 1,
+        "power_kw": "7.5",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "62.1",
+          "Q": "64.1",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 18,
+        "pdf_page": 13,
+        "flow_m3_h": "250",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "61.4",
+          "Q": "63.4",
+          "QY": "58.9",
+          "QS": "58.2"
+        }
+      },
+      {
+        "number": 19,
+        "pdf_page": 13,
+        "flow_m3_h": "450",
+        "head_m": "6",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "62.6",
+          "Q": "64.6",
+          "QY": "60.0",
+          "QS": "59.2"
+        }
+      },
+      {
+        "number": 20,
+        "pdf_page": 13,
+        "flow_m3_h": "500",
+        "head_m": "5",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "63.3",
+          "Q": "65.3",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 21,
+        "pdf_page": 13,
+        "flow_m3_h": "600",
+        "head_m": "4.5",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "63.6",
+          "Q": "65.6",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 22,
+        "pdf_page": 13,
+        "flow_m3_h": "800",
+        "head_m": "3.5",
+        "stages": 1,
+        "power_kw": "11",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "64.0",
+          "Q": "66.0",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 23,
+        "pdf_page": 13,
+        "flow_m3_h": "400",
+        "head_m": "8",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "63.3",
+          "Q": "65.3",
+          "QY": "60.5",
+          "QS": "59.7"
+        }
+      },
+      {
+        "number": 24,
+        "pdf_page": 13,
+        "flow_m3_h": "500",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "63.6",
+          "Q": "65.6",
+          "QY": "60.7",
+          "QS": "59.9"
+        }
+      },
+      {
+        "number": 25,
+        "pdf_page": 13,
+        "flow_m3_h": "800",
+        "head_m": "4.5",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "64.8",
+          "Q": "66.8",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 26,
+        "pdf_page": 13,
+        "flow_m3_h": "1000",
+        "head_m": "3.5",
+        "stages": 1,
+        "power_kw": "15",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "64.0",
+          "Q": "66.0",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 27,
+        "pdf_page": 13,
+        "flow_m3_h": "400",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "63.8",
+          "Q": "65.8",
+          "QY": "61.2",
+          "QS": "60.4"
+        }
+      },
+      {
+        "number": 28,
+        "pdf_page": 13,
+        "flow_m3_h": "500",
+        "head_m": "8",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "64.3",
+          "Q": "66.3",
+          "QY": "61.5",
+          "QS": "60.7"
+        }
+      },
+      {
+        "number": 29,
+        "pdf_page": 13,
+        "flow_m3_h": "600",
+        "head_m": "7.5",
+        "stages": 1,
+        "power_kw": "18.5",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "64.2",
+          "Q": "66.2",
+          "QY": "61.6",
+          "QS": "60.8"
+        }
+      },
+      {
+        "number": 30,
+        "pdf_page": 13,
+        "flow_m3_h": "500",
+        "head_m": "10",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "64.5",
+          "Q": "66.5",
+          "QY": "61.3",
+          "QS": "61.2"
+        }
+      },
+      {
+        "number": 31,
+        "pdf_page": 13,
+        "flow_m3_h": "600",
+        "head_m": "8.5",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 2,
+        "efficiency_percent": {
+          "QXN": "64.7",
+          "Q": "66.7",
+          "QY": "61.6",
+          "QS": "61.4"
+        }
+      },
+      {
+        "number": 32,
+        "pdf_page": 13,
+        "flow_m3_h": "800",
+        "head_m": "7",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "65.6",
+          "Q": "67.6",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 33,
+        "pdf_page": 13,
+        "flow_m3_h": "1000",
+        "head_m": "5",
+        "stages": 1,
+        "power_kw": "22",
+        "motor_poles": 4,
+        "efficiency_percent": {
+          "QXN": "66.2",
+          "Q": "68.2",
+          "QY": null,
+          "QS": null
+        }
+      }
+    ],
+    "4": [
+      {
+        "number": 1,
+        "pdf_page": 14,
+        "flow_m3_h": "2",
+        "head_m": "42",
+        "stages": 7,
+        "power_kw": "0.75",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "24.8",
+          "QXN": null,
+          "Q": null,
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 2,
+        "pdf_page": 14,
+        "flow_m3_h": "3",
+        "head_m": "30",
+        "stages": 2,
+        "power_kw": "0.75",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "23.5",
+          "QXN": null,
+          "Q": "25.8",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 3,
+        "pdf_page": 14,
+        "flow_m3_h": "6",
+        "head_m": "21",
+        "stages": 2,
+        "power_kw": "0.75",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "36.2",
+          "QXN": null,
+          "Q": "39.6",
+          "QY": null,
+          "QS": null
+        }
+      },
+      {
+        "number": 4,
+        "pdf_page": 14,
+        "flow_m3_h": "3",
+        "head_m": "51",
+        "stages": 3,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "24.0",
+          "QXN": null,
+          "Q": "25.8",
+          "QY": "22.7",
+          "QS": null
+        }
+      },
+      {
+        "number": 5,
+        "pdf_page": 14,
+        "flow_m3_h": "6",
+        "head_m": "34",
+        "stages": 2,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "34.8",
+          "QXN": null,
+          "Q": "37.3",
+          "QY": "33.0",
+          "QS": null
+        }
+      },
+      {
+        "number": 6,
+        "pdf_page": 14,
+        "flow_m3_h": "6",
+        "head_m": "42",
+        "stages": 4,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "38.8",
+          "QXN": null,
+          "Q": "41.6",
+          "QY": "36.8",
+          "QS": null
+        }
+      },
+      {
+        "number": 7,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "26",
+        "stages": 2,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "43.0",
+          "QXN": null,
+          "Q": "46.1",
+          "QY": "40.7",
+          "QS": null
+        }
+      },
+      {
+        "number": 8,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "30",
+        "stages": 2,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "41.8",
+          "QXN": "39.8",
+          "Q": "44.8",
+          "QY": "39.6",
+          "QS": null
+        }
+      },
+      {
+        "number": 9,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "32",
+        "stages": 3,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "44.0",
+          "QXN": "42.1",
+          "Q": "47.1",
+          "QY": "41.7",
+          "QS": null
+        }
+      },
+      {
+        "number": 10,
+        "pdf_page": 14,
+        "flow_m3_h": "15",
+        "head_m": "22",
+        "stages": 2,
+        "power_kw": "1.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "47.2",
+          "QXN": "45.6",
+          "Q": "50.6",
+          "QY": "44.8",
+          "QS": null
+        }
+      },
+      {
+        "number": 11,
+        "pdf_page": 14,
+        "flow_m3_h": "3",
+        "head_m": "85",
+        "stages": 5,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "24.7",
+          "QXN": "21.4",
+          "Q": "26.4",
+          "QY": "23.3",
+          "QS": "21.7"
+        }
+      },
+      {
+        "number": 12,
+        "pdf_page": 14,
+        "flow_m3_h": "6",
+        "head_m": "50",
+        "stages": 2,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "31.8",
+          "QXN": "28.9",
+          "Q": "33.9",
+          "QY": "29.9",
+          "QS": "28.0"
+        }
+      },
+      {
+        "number": 13,
+        "pdf_page": 14,
+        "flow_m3_h": "6",
+        "head_m": "60",
+        "stages": 6,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "40.5",
+          "QXN": "38.1",
+          "Q": "43.1",
+          "QY": "38.1",
+          "QS": "35.7"
+        }
+      },
+      {
+        "number": 14,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "36",
+        "stages": 2,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "41.6",
+          "QXN": "39.4",
+          "Q": "44.4",
+          "QY": "39.2",
+          "QS": "36.7"
+        }
+      },
+      {
+        "number": 15,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "40",
+        "stages": 3,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "44.3",
+          "QXN": "42.0",
+          "Q": "47.0",
+          "QY": "41.5",
+          "QS": "38.9"
+        }
+      },
+      {
+        "number": 16,
+        "pdf_page": 14,
+        "flow_m3_h": "12",
+        "head_m": "36",
+        "stages": 3,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "46.5",
+          "QXN": "44.6",
+          "Q": "49.6",
+          "QY": "43.8",
+          "QS": "41.1"
+        }
+      },
+      {
+        "number": 17,
+        "pdf_page": 14,
+        "flow_m3_h": "15",
+        "head_m": "28",
+        "stages": 2,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "47.5",
+          "QXN": "45.7",
+          "Q": "50.7",
+          "QY": "44.8",
+          "QS": "41.9"
+        }
+      },
+      {
+        "number": 18,
+        "pdf_page": 14,
+        "flow_m3_h": "15",
+        "head_m": "30",
+        "stages": 3,
+        "power_kw": "2.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": "48.8",
+          "QXN": "47.0",
+          "Q": "52.0",
+          "QY": "46.0",
+          "QS": "43.1"
+        }
+      },
+      {
+        "number": 19,
+        "pdf_page": 14,
+        "flow_m3_h": "3",
+        "head_m": "102",
+        "stages": 6,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "21.9",
+          "Q": "26.9",
+          "QY": "24.0",
+          "QS": "22.3"
+        }
+      },
+      {
+        "number": 20,
+        "pdf_page": 14,
+        "flow_m3_h": "5",
+        "head_m": "85",
+        "stages": 5,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "31.0",
+          "Q": "36.0",
+          "QY": "32.1",
+          "QS": "29.9"
+        }
+      },
+      {
+        "number": 21,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "45",
+        "stages": 3,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "41.7",
+          "Q": "46.7",
+          "QY": "41.7",
+          "QS": "38.9"
+        }
+      },
+      {
+        "number": 22,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "51",
+        "stages": 3,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "40.6",
+          "Q": "45.6",
+          "QY": "40.8",
+          "QS": "38.0"
+        }
+      },
+      {
+        "number": 23,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "54",
+        "stages": 3,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "40.1",
+          "Q": "45.1",
+          "QY": "40.4",
+          "QS": "37.6"
+        }
+      },
+      {
+        "number": 24,
+        "pdf_page": 14,
+        "flow_m3_h": "15",
+        "head_m": "40",
+        "stages": 2,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "44.0",
+          "Q": "49.0",
+          "QY": "43.8",
+          "QS": "40.8"
+        }
+      },
+      {
+        "number": 25,
+        "pdf_page": 14,
+        "flow_m3_h": "15",
+        "head_m": "42",
+        "stages": 3,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "46.5",
+          "Q": "51.5",
+          "QY": "46.1",
+          "QS": "42.9"
+        }
+      },
+      {
+        "number": 26,
+        "pdf_page": 14,
+        "flow_m3_h": "20",
+        "head_m": "30",
+        "stages": 2,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "48.9",
+          "Q": "53.9",
+          "QY": "48.2",
+          "QS": "44.9"
+        }
+      },
+      {
+        "number": 27,
+        "pdf_page": 14,
+        "flow_m3_h": "25",
+        "head_m": "26",
+        "stages": 2,
+        "power_kw": "3",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "50.8",
+          "Q": "55.8",
+          "QY": "49.9",
+          "QS": "46.5"
+        }
+      },
+      {
+        "number": 28,
+        "pdf_page": 14,
+        "flow_m3_h": "3",
+        "head_m": "119",
+        "stages": 7,
+        "power_kw": "3.7",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "21.7",
+          "Q": "26.7",
+          "QY": "24.1",
+          "QS": "23.0"
+        }
+      },
+      {
+        "number": 29,
+        "pdf_page": 14,
+        "flow_m3_h": "5",
+        "head_m": "102",
+        "stages": 6,
+        "power_kw": "3.7",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "30.8",
+          "Q": "35.8",
+          "QY": "32.3",
+          "QS": "30.8"
+        }
+      },
+      {
+        "number": 30,
+        "pdf_page": 14,
+        "flow_m3_h": "10",
+        "head_m": "56",
+        "stages": 2,
+        "power_kw": "3.7",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "35.4",
+          "Q": "40.4",
+          "QY": "36.4",
+          "QS": "34.8"
+        }
+      },
+      {
+        "number": 31,
+        "pdf_page": 14,
+        "flow_m3_h": "20",
+        "head_m": "36",
+        "stages": 2,
+        "power_kw": "3.7",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.5",
+          "Q": "52.5",
+          "QY": "47.5",
+          "QS": "45.3"
+        }
+      },
+      {
+        "number": 32,
+        "pdf_page": 14,
+        "flow_m3_h": "30",
+        "head_m": "26",
+        "stages": 2,
+        "power_kw": "3.7",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "51.3",
+          "Q": "56.3",
+          "QY": "50.8",
+          "QS": "48.6"
+        }
+      },
+      {
+        "number": 33,
+        "pdf_page": 15,
+        "flow_m3_h": "5",
+        "head_m": "119",
+        "stages": 7,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "31.5",
+          "Q": "36.5",
+          "QY": "32.5",
+          "QS": "31.2"
+        }
+      },
+      {
+        "number": 34,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "60",
+        "stages": 2,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "35.4",
+          "Q": "40.4",
+          "QY": "35.9",
+          "QS": "34.6"
+        }
+      },
+      {
+        "number": 35,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "68",
+        "stages": 4,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "41.3",
+          "Q": "46.3",
+          "QY": "41.2",
+          "QS": "39.6"
+        }
+      },
+      {
+        "number": 36,
+        "pdf_page": 15,
+        "flow_m3_h": "15",
+        "head_m": "48",
+        "stages": 2,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "43.2",
+          "Q": "48.2",
+          "QY": "42.9",
+          "QS": "41.3"
+        }
+      },
+      {
+        "number": 37,
+        "pdf_page": 15,
+        "flow_m3_h": "15",
+        "head_m": "52",
+        "stages": 3,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "46.1",
+          "Q": "51.1",
+          "QY": "45.5",
+          "QS": "43.8"
+        }
+      },
+      {
+        "number": 38,
+        "pdf_page": 15,
+        "flow_m3_h": "20",
+        "head_m": "42",
+        "stages": 3,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "50.0",
+          "Q": "50.0",
+          "QY": "49.0",
+          "QS": "47.1"
+        }
+      },
+      {
+        "number": 39,
+        "pdf_page": 15,
+        "flow_m3_h": "20",
+        "head_m": "40",
+        "stages": 4,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "50.3",
+          "Q": "55.3",
+          "QY": "49.3",
+          "QS": "47.4"
+        }
+      },
+      {
+        "number": 40,
+        "pdf_page": 15,
+        "flow_m3_h": "25",
+        "head_m": "34",
+        "stages": 2,
+        "power_kw": "4",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "51.0",
+          "Q": "56.0",
+          "QY": "49.9",
+          "QS": "48.1"
+        }
+      },
+      {
+        "number": 41,
+        "pdf_page": 15,
+        "flow_m3_h": "5",
+        "head_m": "136",
+        "stages": 8,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "32.0",
+          "Q": "37.0",
+          "QY": "33.0",
+          "QS": "32.2"
+        }
+      },
+      {
+        "number": 42,
+        "pdf_page": 15,
+        "flow_m3_h": "5",
+        "head_m": "153",
+        "stages": 9,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "32.0",
+          "Q": "37.0",
+          "QY": "33.0",
+          "QS": "32.2"
+        }
+      },
+      {
+        "number": 43,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "78",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "37.6",
+          "Q": "42.6",
+          "QY": "38.1",
+          "QS": "37.1"
+        }
+      },
+      {
+        "number": 44,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "84",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "36.8",
+          "Q": "41.8",
+          "QY": "37.3",
+          "QS": "36.3"
+        }
+      },
+      {
+        "number": 45,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "84",
+        "stages": 4,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "40.0",
+          "Q": "45.0",
+          "QY": "40.2",
+          "QS": "39.1"
+        }
+      },
+      {
+        "number": 46,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "90",
+        "stages": 5,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "41.5",
+          "Q": "46.5",
+          "QY": "41.5",
+          "QS": "40.4"
+        }
+      },
+      {
+        "number": 47,
+        "pdf_page": 15,
+        "flow_m3_h": "15",
+        "head_m": "66",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "44.7",
+          "Q": "49.6",
+          "QY": "44.3",
+          "QS": "43.1"
+        }
+      },
+      {
+        "number": 48,
+        "pdf_page": 15,
+        "flow_m3_h": "15",
+        "head_m": "70",
+        "stages": 4,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "46.7",
+          "Q": "51.7",
+          "QY": "46.2",
+          "QS": "45.0"
+        }
+      },
+      {
+        "number": 49,
+        "pdf_page": 15,
+        "flow_m3_h": "15",
+        "head_m": "72",
+        "stages": 4,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "46.5",
+          "Q": "51.5",
+          "QY": "46.0",
+          "QS": "44.8"
+        }
+      },
+      {
+        "number": 50,
+        "pdf_page": 15,
+        "flow_m3_h": "20",
+        "head_m": "48",
+        "stages": 2,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.2",
+          "Q": "52.2",
+          "QY": "46.6",
+          "QS": "45.4"
+        }
+      },
+      {
+        "number": 51,
+        "pdf_page": 15,
+        "flow_m3_h": "20",
+        "head_m": "51",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "49.7",
+          "Q": "54.7",
+          "QY": "48.9",
+          "QS": "47.6"
+        }
+      },
+      {
+        "number": 52,
+        "pdf_page": 15,
+        "flow_m3_h": "20",
+        "head_m": "56",
+        "stages": 4,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "50.8",
+          "Q": "55.8",
+          "QY": "49.8",
+          "QS": "48.5"
+        }
+      },
+      {
+        "number": 53,
+        "pdf_page": 15,
+        "flow_m3_h": "25",
+        "head_m": "42",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "52.4",
+          "Q": "57.4",
+          "QY": "51.3",
+          "QS": "50.0"
+        }
+      },
+      {
+        "number": 54,
+        "pdf_page": 15,
+        "flow_m3_h": "25",
+        "head_m": "45",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "52.3",
+          "Q": "57.3",
+          "QY": "51.2",
+          "QS": "49.9"
+        }
+      },
+      {
+        "number": 55,
+        "pdf_page": 15,
+        "flow_m3_h": "25",
+        "head_m": "46",
+        "stages": 2,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "50.1",
+          "Q": "55.1",
+          "QY": "49.3",
+          "QS": "48.0"
+        }
+      },
+      {
+        "number": 56,
+        "pdf_page": 15,
+        "flow_m3_h": "30",
+        "head_m": "36",
+        "stages": 2,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "52.9",
+          "Q": "57.9",
+          "QY": "51.8",
+          "QS": "50.4"
+        }
+      },
+      {
+        "number": 57,
+        "pdf_page": 15,
+        "flow_m3_h": "30",
+        "head_m": "36",
+        "stages": 3,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.2",
+          "Q": "58.2",
+          "QY": "52.0",
+          "QS": "50.6"
+        }
+      },
+      {
+        "number": 58,
+        "pdf_page": 15,
+        "flow_m3_h": "40",
+        "head_m": "30",
+        "stages": 2,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "54.4",
+          "Q": "59.4",
+          "QY": "53.1",
+          "QS": "51.7"
+        }
+      },
+      {
+        "number": 59,
+        "pdf_page": 15,
+        "flow_m3_h": "50",
+        "head_m": "24",
+        "stages": 2,
+        "power_kw": "5.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.3",
+          "Q": "60.3",
+          "QY": "53.9",
+          "QS": "52.5"
+        }
+      },
+      {
+        "number": 60,
+        "pdf_page": 15,
+        "flow_m3_h": "5",
+        "head_m": "170",
+        "stages": 10,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "32.5",
+          "Q": "37.5",
+          "QY": "33.4",
+          "QS": "32.8"
+        }
+      },
+      {
+        "number": 61,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "102",
+        "stages": 3,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "35.0",
+          "Q": "40.0",
+          "QY": "35.7",
+          "QS": "35.0"
+        }
+      },
+      {
+        "number": 62,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "110",
+        "stages": 3,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "34.1",
+          "Q": "39.1",
+          "QY": "34.9",
+          "QS": "34.2"
+        }
+      },
+      {
+        "number": 63,
+        "pdf_page": 15,
+        "flow_m3_h": "10",
+        "head_m": "110",
+        "stages": 4,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "37.5",
+          "Q": "42.5",
+          "QY": "37.9",
+          "QS": "37.2"
+        }
+      },
+      {
+        "number": 64,
+        "pdf_page": 16,
+        "flow_m3_h": "10",
+        "head_m": "126",
+        "stages": 7,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "42.1",
+          "Q": "47.1",
+          "QY": "42.0",
+          "QS": "41.2"
+        }
+      },
+      {
+        "number": 65,
+        "pdf_page": 16,
+        "flow_m3_h": "10",
+        "head_m": "145",
+        "stages": 8,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "42.0",
+          "Q": "47.0",
+          "QY": "42.0",
+          "QS": "41.1"
+        }
+      },
+      {
+        "number": 66,
+        "pdf_page": 16,
+        "flow_m3_h": "15",
+        "head_m": "95",
+        "stages": 4,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "44.6",
+          "Q": "49.6",
+          "QY": "44.2",
+          "QS": "43.4"
+        }
+      },
+      {
+        "number": 67,
+        "pdf_page": 16,
+        "flow_m3_h": "15",
+        "head_m": "95",
+        "stages": 5,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "46.6",
+          "Q": "51.6",
+          "QY": "46.1",
+          "QS": "45.2"
+        }
+      },
+      {
+        "number": 68,
+        "pdf_page": 16,
+        "flow_m3_h": "18",
+        "head_m": "84",
+        "stages": 4,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.9",
+          "Q": "52.9",
+          "QY": "47.2",
+          "QS": "46.3"
+        }
+      },
+      {
+        "number": 69,
+        "pdf_page": 16,
+        "flow_m3_h": "20",
+        "head_m": "70",
+        "stages": 5,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "51.5",
+          "Q": "56.5",
+          "QY": "50.4",
+          "QS": "49.4"
+        }
+      },
+      {
+        "number": 70,
+        "pdf_page": 16,
+        "flow_m3_h": "20",
+        "head_m": "72",
+        "stages": 3,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "46.8",
+          "Q": "52.8",
+          "QY": "47.2",
+          "QS": "46.2"
+        }
+      },
+      {
+        "number": 71,
+        "pdf_page": 16,
+        "flow_m3_h": "20",
+        "head_m": "75",
+        "stages": 5,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "51.1",
+          "Q": "56.1",
+          "QY": "50.1",
+          "QS": "49.1"
+        }
+      },
+      {
+        "number": 72,
+        "pdf_page": 16,
+        "flow_m3_h": "25",
+        "head_m": "56",
+        "stages": 4,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.1",
+          "Q": "58.1",
+          "QY": "51.9",
+          "QS": "50.9"
+        }
+      },
+      {
+        "number": 73,
+        "pdf_page": 16,
+        "flow_m3_h": "25",
+        "head_m": "58",
+        "stages": 2,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "48.8",
+          "Q": "53.8",
+          "QY": "48.0",
+          "QS": "47.0"
+        }
+      },
+      {
+        "number": 74,
+        "pdf_page": 16,
+        "flow_m3_h": "25",
+        "head_m": "60",
+        "stages": 2,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "48.5",
+          "Q": "53.5",
+          "QY": "47.7",
+          "QS": "46.8"
+        }
+      },
+      {
+        "number": 75,
+        "pdf_page": 16,
+        "flow_m3_h": "25",
+        "head_m": "62",
+        "stages": 4,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.0",
+          "Q": "58.0",
+          "QY": "51.7",
+          "QS": "50.7"
+        }
+      },
+      {
+        "number": 76,
+        "pdf_page": 16,
+        "flow_m3_h": "30",
+        "head_m": "48",
+        "stages": 3,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.9",
+          "Q": "58.9",
+          "QY": "52.6",
+          "QS": "51.6"
+        }
+      },
+      {
+        "number": 77,
+        "pdf_page": 16,
+        "flow_m3_h": "30",
+        "head_m": "48",
+        "stages": 4,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.9",
+          "Q": "58.9",
+          "QY": "52.6",
+          "QS": "51.6"
+        }
+      },
+      {
+        "number": 78,
+        "pdf_page": 16,
+        "flow_m3_h": "50",
+        "head_m": "30",
+        "stages": 2,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "56.1",
+          "Q": "61.1",
+          "QY": "54.5",
+          "QS": "53.5"
+        }
+      },
+      {
+        "number": 79,
+        "pdf_page": 16,
+        "flow_m3_h": "50",
+        "head_m": "36",
+        "stages": 3,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "56.1",
+          "Q": "61.1",
+          "QY": "54.5",
+          "QS": "53.5"
+        }
+      },
+      {
+        "number": 80,
+        "pdf_page": 16,
+        "flow_m3_h": "80",
+        "head_m": "22",
+        "stages": 2,
+        "power_kw": "7.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "56.4",
+          "Q": "61.4",
+          "QY": "54.8",
+          "QS": "53.8"
+        }
+      },
+      {
+        "number": 81,
+        "pdf_page": 16,
+        "flow_m3_h": "10",
+        "head_m": "165",
+        "stages": 9,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "42.3",
+          "Q": "47.3",
+          "QY": "42.1",
+          "QS": "41.5"
+        }
+      },
+      {
+        "number": 82,
+        "pdf_page": 16,
+        "flow_m3_h": "15",
+        "head_m": "114",
+        "stages": 6,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.0",
+          "Q": "52.0",
+          "QY": "46.3",
+          "QS": "45.7"
+        }
+      },
+      {
+        "number": 83,
+        "pdf_page": 16,
+        "flow_m3_h": "15",
+        "head_m": "115",
+        "stages": 8,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "49.0",
+          "Q": "54.0",
+          "QY": "48.1",
+          "QS": "47.4"
+        }
+      },
+      {
+        "number": 84,
+        "pdf_page": 16,
+        "flow_m3_h": "20",
+        "head_m": "90",
+        "stages": 5,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "50.4",
+          "Q": "55.4",
+          "QY": "49.4",
+          "QS": "48.8"
+        }
+      },
+      {
+        "number": 85,
+        "pdf_page": 16,
+        "flow_m3_h": "20",
+        "head_m": "98",
+        "stages": 7,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "51.9",
+          "Q": "56.9",
+          "QY": "50.7",
+          "QS": "50.0"
+        }
+      },
+      {
+        "number": 86,
+        "pdf_page": 16,
+        "flow_m3_h": "25",
+        "head_m": "70",
+        "stages": 5,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.5",
+          "Q": "58.5",
+          "QY": "52.2",
+          "QS": "51.5"
+        }
+      },
+      {
+        "number": 87,
+        "pdf_page": 16,
+        "flow_m3_h": "25",
+        "head_m": "75",
+        "stages": 5,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.5",
+          "Q": "58.5",
+          "QY": "52.1",
+          "QS": "51.4"
+        }
+      },
+      {
+        "number": 88,
+        "pdf_page": 16,
+        "flow_m3_h": "40",
+        "head_m": "52",
+        "stages": 4,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.6",
+          "Q": "60.6",
+          "QY": "54.0",
+          "QS": "53.3"
+        }
+      },
+      {
+        "number": 89,
+        "pdf_page": 16,
+        "flow_m3_h": "65",
+        "head_m": "30",
+        "stages": 2,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "57.6",
+          "Q": "62.6",
+          "QY": "55.8",
+          "QS": "55.1"
+        }
+      },
+      {
+        "number": 90,
+        "pdf_page": 16,
+        "flow_m3_h": "80",
+        "head_m": "26",
+        "stages": 2,
+        "power_kw": "9.2",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "57.8",
+          "Q": "62.78",
+          "QY": "56.0",
+          "QS": "55.3"
+        }
+      },
+      {
+        "number": 91,
+        "pdf_page": 16,
+        "flow_m3_h": "10",
+        "head_m": "165",
+        "stages": 6,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "38.2",
+          "Q": "43.2",
+          "QY": "38.3",
+          "QS": "37.8"
+        }
+      },
+      {
+        "number": 92,
+        "pdf_page": 16,
+        "flow_m3_h": "10",
+        "head_m": "185",
+        "stages": 10,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "42.6",
+          "Q": "47.6",
+          "QY": "42.2",
+          "QS": "41.6"
+        }
+      },
+      {
+        "number": 93,
+        "pdf_page": 16,
+        "flow_m3_h": "15",
+        "head_m": "135",
+        "stages": 7,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.2",
+          "Q": "52.2",
+          "QY": "46.3",
+          "QS": "45.7"
+        }
+      },
+      {
+        "number": 94,
+        "pdf_page": 16,
+        "flow_m3_h": "15",
+        "head_m": "142",
+        "stages": 6,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "45.4",
+          "Q": "50.4",
+          "QY": "44.7",
+          "QS": "44.1"
+        }
+      },
+      {
+        "number": 95,
+        "pdf_page": 16,
+        "flow_m3_h": "18",
+        "head_m": "126",
+        "stages": 6,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "48.7",
+          "Q": "53.7",
+          "QY": "47.6",
+          "QS": "47.0"
+        }
+      },
+      {
+        "number": 96,
+        "pdf_page": 17,
+        "flow_m3_h": "20",
+        "head_m": "99",
+        "stages": 3,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "45.7",
+          "Q": "50.7",
+          "QY": "45.0",
+          "QS": "44.4"
+        }
+      },
+      {
+        "number": 97,
+        "pdf_page": 17,
+        "flow_m3_h": "20",
+        "head_m": "112",
+        "stages": 8,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "52.3",
+          "Q": "57.3",
+          "QY": "50.9",
+          "QS": "50.2"
+        }
+      },
+      {
+        "number": 98,
+        "pdf_page": 17,
+        "flow_m3_h": "25",
+        "head_m": "84",
+        "stages": 6,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "54.0",
+          "Q": "59.0",
+          "QY": "52.4",
+          "QS": "51.7"
+        }
+      },
+      {
+        "number": 99,
+        "pdf_page": 17,
+        "flow_m3_h": "25",
+        "head_m": "90",
+        "stages": 3,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "49.3",
+          "Q": "54.3",
+          "QY": "48.2",
+          "QS": "47.5"
+        }
+      },
+      {
+        "number": 100,
+        "pdf_page": 17,
+        "flow_m3_h": "25",
+        "head_m": "90",
+        "stages": 4,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "51.8",
+          "Q": "56.8",
+          "QY": "50.4",
+          "QS": "49.8"
+        }
+      },
+      {
+        "number": 101,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "56",
+        "stages": 2,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "54.4",
+          "Q": "59.4",
+          "QY": "52.7",
+          "QS": "52.0"
+        }
+      },
+      {
+        "number": 102,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "63",
+        "stages": 3,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.9",
+          "Q": "60.9",
+          "QY": "54.1",
+          "QS": "53.4"
+        }
+      },
+      {
+        "number": 103,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "65",
+        "stages": 5,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "56.1",
+          "Q": "61.1",
+          "QY": "54.2",
+          "QS": "53.5"
+        }
+      },
+      {
+        "number": 104,
+        "pdf_page": 17,
+        "flow_m3_h": "50",
+        "head_m": "45",
+        "stages": 3,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "57.0",
+          "Q": "62.0",
+          "QY": "55.0",
+          "QS": "54.3"
+        }
+      },
+      {
+        "number": 105,
+        "pdf_page": 17,
+        "flow_m3_h": "65",
+        "head_m": "42",
+        "stages": 2,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "58.1",
+          "Q": "63.1",
+          "QY": "56.1",
+          "QS": "55.3"
+        }
+      },
+      {
+        "number": 106,
+        "pdf_page": 17,
+        "flow_m3_h": "80",
+        "head_m": "33",
+        "stages": 3,
+        "power_kw": "11",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "57.3",
+          "Q": "62.3",
+          "QY": "55.3",
+          "QS": "54.6"
+        }
+      },
+      {
+        "number": 107,
+        "pdf_page": 17,
+        "flow_m3_h": "10",
+        "head_m": "220",
+        "stages": 8,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "38.6",
+          "Q": "43.6",
+          "QY": "38.5",
+          "QS": "38.0"
+        }
+      },
+      {
+        "number": 108,
+        "pdf_page": 17,
+        "flow_m3_h": "15",
+        "head_m": "200",
+        "stages": 8,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "45.4",
+          "Q": "50.4",
+          "QY": "44.6",
+          "QS": "44.0"
+        }
+      },
+      {
+        "number": 109,
+        "pdf_page": 17,
+        "flow_m3_h": "20",
+        "head_m": "120",
+        "stages": 5,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "49.2",
+          "Q": "54.2",
+          "QY": "48.0",
+          "QS": "47.3"
+        }
+      },
+      {
+        "number": 110,
+        "pdf_page": 17,
+        "flow_m3_h": "25",
+        "head_m": "120",
+        "stages": 4,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "49.8",
+          "Q": "54.8",
+          "QY": "48.5",
+          "QS": "47.9"
+        }
+      },
+      {
+        "number": 111,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "84",
+        "stages": 3,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.0",
+          "Q": "60.0",
+          "QY": "53.1",
+          "QS": "52.4"
+        }
+      },
+      {
+        "number": 112,
+        "pdf_page": 17,
+        "flow_m3_h": "50",
+        "head_m": "70",
+        "stages": 2,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.5",
+          "Q": "60.5",
+          "QY": "53.5",
+          "QS": "52.9"
+        }
+      },
+      {
+        "number": 113,
+        "pdf_page": 17,
+        "flow_m3_h": "60",
+        "head_m": "52",
+        "stages": 2,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "58.4",
+          "Q": "63.4",
+          "QY": "56.1",
+          "QS": "55.4"
+        }
+      },
+      {
+        "number": 114,
+        "pdf_page": 17,
+        "flow_m3_h": "65",
+        "head_m": "60",
+        "stages": 3,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "58.8",
+          "Q": "63.8",
+          "QY": "56.5",
+          "QS": "55.8"
+        }
+      },
+      {
+        "number": 115,
+        "pdf_page": 17,
+        "flow_m3_h": "100",
+        "head_m": "33",
+        "stages": 2,
+        "power_kw": "15",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "60.2",
+          "Q": "65.2",
+          "QY": "57.8",
+          "QS": "57.0"
+        }
+      },
+      {
+        "number": 116,
+        "pdf_page": 17,
+        "flow_m3_h": "20",
+        "head_m": "150",
+        "stages": 5,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.5",
+          "Q": "52.5",
+          "QY": "46.7",
+          "QS": "46.1"
+        }
+      },
+      {
+        "number": 117,
+        "pdf_page": 17,
+        "flow_m3_h": "25",
+        "head_m": "135",
+        "stages": 4,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "49.2",
+          "Q": "54.2",
+          "QY": "48.2",
+          "QS": "47.6"
+        }
+      },
+      {
+        "number": 118,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "95",
+        "stages": 3,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "54.7",
+          "Q": "59.7",
+          "QY": "53.1",
+          "QS": "52.4"
+        }
+      },
+      {
+        "number": 119,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "100",
+        "stages": 4,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "56.2",
+          "Q": "61.2",
+          "QY": "54.4",
+          "QS": "53.7"
+        }
+      },
+      {
+        "number": 120,
+        "pdf_page": 17,
+        "flow_m3_h": "60",
+        "head_m": "58",
+        "stages": 2,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "58.5",
+          "Q": "63.5",
+          "QY": "56.5",
+          "QS": "55.8"
+        }
+      },
+      {
+        "number": 121,
+        "pdf_page": 17,
+        "flow_m3_h": "65",
+        "head_m": "69",
+        "stages": 3,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "59.2",
+          "Q": "64.2",
+          "QY": "57.1",
+          "QS": "56.4"
+        }
+      },
+      {
+        "number": 122,
+        "pdf_page": 17,
+        "flow_m3_h": "100",
+        "head_m": "44",
+        "stages": 2,
+        "power_kw": "18.5",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "60.8",
+          "Q": "65.8",
+          "QY": "58.5",
+          "QS": "57.8"
+        }
+      },
+      {
+        "number": 123,
+        "pdf_page": 17,
+        "flow_m3_h": "20",
+        "head_m": "175",
+        "stages": 6,
+        "power_kw": "22",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "48.0",
+          "Q": "53.0",
+          "QY": "46.8",
+          "QS": "46.7"
+        }
+      },
+      {
+        "number": 124,
+        "pdf_page": 17,
+        "flow_m3_h": "25",
+        "head_m": "164",
+        "stages": 4,
+        "power_kw": "22",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "47.4",
+          "Q": "52.4",
+          "QY": "46.3",
+          "QS": "46.1"
+        }
+      },
+      {
+        "number": 125,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "110",
+        "stages": 4,
+        "power_kw": "22",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "55.8",
+          "Q": "60.8",
+          "QY": "53.7",
+          "QS": "53.6"
+        }
+      },
+      {
+        "number": 126,
+        "pdf_page": 17,
+        "flow_m3_h": "40",
+        "head_m": "115",
+        "stages": 3,
+        "power_kw": "22",
+        "motor_poles": null,
+        "efficiency_percent": {
+          "QD": null,
+          "QXN": "53.2",
+          "Q": "58.2",
+          "QY": "51.4",
+          "QS": "51.3"
+        }
+      }
+    ]
+  }
+}
