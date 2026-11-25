@@ -11,3 +11,9 @@
 |`docs/standards/gb24500_2020/STANDARD_MAPPING.md`|`454d1547e21b9e959c1b43116820950adfa6e082dca1222e5092f11f3777bdee`|`454d1547e21b9e959c1b43116820950adfa6e082dca1222e5092f11f3777bdee`|
 |`platform-lock.json`|`87a8786f9d630609204b240a496f92bdcbc75904ffc2db71f6f318b596e2c3f4`|`b45cb389605c367f8f6bde528da4d01616a1e5151b6631f13bd1440882175d53`|
 |`src/equipeffi/resources/standards/gb20052_2024_v21.json`|`04bba0c1b8e2bf00ff7c3a4b92cfacc7607939548deedfe768b5046289026a8f`|`04bba0c1b8e2bf00ff7c3a4b92cfacc7607939548deedfe768b5046289026a8f`|
+
+## 2026-11-25 通风机、鼓风机和潜水电泵候选派生资产（LF）
+
+|资源|修改前SHA256|当前SHA256|
+|---|---|---|
+|`src/equipeffi/resources/standards/air_water_candidate.json`|新增派生资产|`daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04`|
