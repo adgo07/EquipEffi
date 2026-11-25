@@ -36,6 +36,7 @@ _CAPACITY_FIELDS = {
     "heating_capacity_kw": ("名义制热量", "kW"),
 }
 _STATIC_PRESSURE = "static_pressure_pa"
+_DESIGN_CONDITIONS = ("在规定名义工况范围内", "超出规定名义工况范围", "不确定")
 
 
 class _InputProblem(Exception):
@@ -106,6 +107,10 @@ def _water_heater_row(values):
 
 
 def _check_static_pressure(profile, values, category):
+    special_unitary = profile == "unitary_ac" and not category.startswith("普通")
+    supplied = values.get(_STATIC_PRESSURE, "")
+    if special_unitary and isinstance(supplied, str) and not supplied.strip():
+        return
     pressure = _number(values, _STATIC_PRESSURE, "室内机静压", allow_zero=True)
     if profile == "duct_ac" and pressure == 0:
         raise _InputProblem("OUT_OF_STANDARD_SCOPE", "风管送风式空调的室内机静压须大于0 Pa。")
@@ -137,6 +142,8 @@ def _references(profile, row=None, issues=()):
     ref = {"sources": [standard]}
     if row:
         ref["sources"] = [f"{standard} {row['table']} 第{row['row']}源行"]
+        if profile == "heat_pump_chiller" and row["table"] == "表6":
+            ref["sources"].append(f"{standard} 表6注")
     if issues:
         ref["sources"].extend(issues)
     if profile in _ROUNDING_ISSUES:
@@ -165,6 +172,8 @@ def _check_pending(profile, row, category, values):
                     "INSUFFICIENT_DATA", "水冷单冷机组的判级指标待确认。", "EQP-STD-GB21454-001",
                 )
     if profile == "heat_pump_chiller":
+        if table == "表6":
+            _check_table_six_condition(row, values)
         if category.startswith("饱和蒸汽"):
             raise _InputProblem(
                 "INSUFFICIENT_DATA", "蒸汽型机组的耗量单位及限定值比较口径待确认。",
@@ -175,6 +184,19 @@ def _check_pending(profile, row, category, values):
                 "INSUFFICIENT_DATA", "该机组的多指标组合及等级判定口径待确认。",
                 "EQP-STD-GB19577-002",
             )
+
+
+def _check_table_six_condition(row, values):
+    # An existing selection with an explicit GB/T 25861 H code identifies
+    # a nominal test point. The circulating-water type has no such code.
+    supplied = values.get("design_condition", "")
+    if row["row"] < 11 and isinstance(supplied, str) and not supplied.strip():
+        return
+    condition = _choice(values, "design_condition", "设计工况", _DESIGN_CONDITIONS)
+    if condition == "超出规定名义工况范围":
+        raise _InputProblem("OUT_OF_STANDARD_SCOPE", "设计工况超出规定的名义工况范围，表6不作为能效考核依据。")
+    if condition == "不确定":
+        raise _InputProblem("INSUFFICIENT_DATA", "请按适用产品标准和检验资料确认设计工况是否在规定名义工况范围内。")
 
 
 def _metric_values(profile, row, values):
@@ -309,6 +331,8 @@ def _visible_fields(profile, values):
     if profile in {"unitary_ac", "duct_ac"}:
         fields.append(_STATIC_PRESSURE)
     first_row = TABLES[profile][category][0]
+    if profile == "heat_pump_chiller" and first_row["table"] == "表6":
+        fields.append("design_condition")
     if profile == "multi_split_ac" and first_row["table"] == "表3":
         fields.append("water_cooling_mode")
     if first_row["capacity"]:
@@ -357,6 +381,7 @@ PROFILES["heat_pump_water_heater"]["fields"] = (
 PROFILES["heat_pump_chiller"]["fields"] = (
     _category_field("heat_pump_chiller"), _capacity_field("cooling_capacity_kw"),
     _capacity_field("heating_capacity_kw"),
+    ("design_condition", "设计工况", "", _DESIGN_CONDITIONS),
     ("labelled_metric", "所属型式的标称能效指标", "", ()),
     ("measured_metric", "所属型式的实测能效指标", "", ()),
 )

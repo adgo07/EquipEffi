@@ -290,10 +290,22 @@ def evaluate_idle_loss(values):
         raise EvaluationProblem(f"表12注1规定温度修正系数 {factor}，修正对象尚待明确（{ISSUE_PREFIX}009）。")
     if temperature != 950:
         raise EvaluationProblem("该额定温度不触发表12注1修正，表12明示额定温度为950℃。", "OUT_OF_STANDARD_SCOPE")
-    power = read_number(values, "idle_power", "空炉损耗功率")
-    actual = power * 100 / rated
+    has_power = bool(str(values.get("idle_power", "")).strip())
+    has_ratio = bool(str(values.get("idle_loss_ratio_percent", "")).strip())
+    if not has_power and not has_ratio:
+        raise EvaluationProblem("请填写空炉损耗功率或检验报告中的空炉损耗功率比。")
+    if has_power:
+        power = read_number(values, "idle_power", "空炉损耗功率")
+        actual = power * 100 / rated
+        reason = f"实测空炉损耗功率与额定功率之比为 {labelled_value(actual)}%。"
+    if has_ratio:
+        reported = read_number(values, "idle_loss_ratio_percent", "空炉损耗功率比")
+        if has_power and reported != actual:
+            raise EvaluationProblem("检验报告比值与功率计算值不一致，请按有依据的口径择一填写。", "INVALID_INPUT")
+        actual = reported
+        reason = f"检验报告给出的空炉损耗功率比为 {labelled_value(actual)}%。"
     return result(
-        grade(actual, limits), f"实测空炉损耗功率与额定功率之比为 {labelled_value(actual)}%。",
+        grade(actual, limits), reason,
         "7.5，表12及续表", "GB/T 30839.4", "GB/T 10066.4", thresholds=formatted_limits(limits, "%"),
     )
 
@@ -529,7 +541,7 @@ def heatup_fields(values):
 def idle_fields(values):
     fields = ["furnace", "special_furnace"]
     if values.get("special_furnace") != "是":
-        fields.extend(("rated_power", "rated_temperature", "idle_power"))
+        fields.extend(("rated_power", "rated_temperature", "idle_loss_ratio_percent", "idle_power"))
     return fields
 
 
@@ -628,7 +640,9 @@ PROFILES = {
     "furnace_idle_loss": profile(
         "空炉损耗功率比", evaluate_idle_loss,
         field("furnace", "炉型", choices=SOURCE["table_12"]),
-        RATED_POWER, RATED_TEMPERATURE, field("idle_power", "空炉损耗功率", "kW"),
+        RATED_POWER, RATED_TEMPERATURE,
+        field("idle_loss_ratio_percent", "空炉损耗功率比（与损耗功率择一）", "%"),
+        field("idle_power", "空炉损耗功率", "kW"),
         field("special_furnace", "特大型或有特殊要求的电阻炉", choices=YES_NO),
     ),
     "furnace_equivalent_mass": profile(

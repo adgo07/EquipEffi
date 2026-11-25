@@ -168,7 +168,8 @@ class ClimateCandidateTests(unittest.TestCase):
         self.assertNotIn("with_pump", water_heater({**values, "heating_capacity_kw": "9.9"}))
         chiller = PROFILES["heat_pump_chiller"]["visible_fields"]
         self.assertEqual(
-            ["category", "labelled_metric", "measured_metric"], chiller({"category": "水源高温热泵 / H1a"}),
+            ["category", "design_condition", "labelled_metric", "measured_metric"],
+            chiller({"category": "水源高温热泵 / H1a"}),
         )
         self.assertEqual(
             ["category", "heating_capacity_kw"],

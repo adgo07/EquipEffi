@@ -141,6 +141,13 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
                         labelled_metric=labelled, measured_metric=labelled,
                     )
                     self.assertEqual(result.evaluation_status, expected)
+                    self.assertIn("GB 19577-2024 表6注", result.references["sources"])
+
+        no_h_code = self.evaluate(
+            "heat_pump_chiller", category="循环供水式热泵高温热水机组",
+            labelled_metric="4.10", measured_metric="4.10",
+        )
+        self.assertEqual(no_h_code.evaluation_status, "INSUFFICIENT_DATA")
 
     def test_furnace_tables_eight_to_eleven_distinct_outcomes(self):
         # Chapter 7.1.2–7.4, printed pp. 8–11. These are separate equipment indicators.
@@ -176,6 +183,8 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
         self.assertEqual(
             self.evaluate("furnace_idle_loss", **base, idle_loss_ratio_percent="20", idle_power="12").ui_conclusion, "一等",
         )
+        invalid_unit = self.evaluate("furnace_idle_loss", **base, idle_loss_ratio_percent="20%")
+        self.assertEqual(invalid_unit.evaluation_status, "INVALID_INPUT")
         mismatch = self.evaluate("furnace_idle_loss", **base, idle_loss_ratio_percent="20", idle_power="13")
         self.assertEqual(mismatch.evaluation_status, "INVALID_INPUT")
         self.assertEqual(self.evaluate("furnace_idle_loss", **base).evaluation_status, "INSUFFICIENT_DATA")
