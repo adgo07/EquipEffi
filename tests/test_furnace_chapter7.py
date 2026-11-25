@@ -188,6 +188,17 @@ class ChapterSevenTest(unittest.TestCase):
         self.assertEqual(appendix_mass("A.10", [dict(group, piece_weight="0.3", heated_fraction="50")]), 12)
         self.assertEqual(appendix_mass("A.10", [dict(group, piece_weight="0.30001", heated_fraction="49.99")]), 5)
 
+    def test_appendix_alloy_steel_blank_stays_local_to_table_a11(self):
+        group = dict(
+            qualified_mass="10", process="等温退火、球化退火", piece_size="300", material="合金钢",
+            loading_volume="50", loading_weight="30", workshop="工具、模具专业生产厂或热处理专业厂",
+        )
+        self.assertEqual(appendix_mass("A.7", [group]), 12)
+        self.assertEqual(appendix_mass("A.9", [dict(group, material="高碳钢")]), 12)
+        outcome = evaluate("equivalent_mass", furnace="罩式炉", **group)
+        self.assertEqual(outcome["status"], "INSUFFICIENT_DATA")
+        self.assertIn("013", outcome["reason"])
+
     def test_appendix_a3_energy_does_not_assert_grade(self):
         values = dict(electricity="100", unmetered_atmosphere="是", fuel_mode="按质量计量", fuel_heat="36000", fuel_quantity="2")
         outcome = evaluate("appendix_energy", **values)
