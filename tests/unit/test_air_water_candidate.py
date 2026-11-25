@@ -108,9 +108,10 @@ class AirWaterCandidateTests(unittest.TestCase):
 
     def test_pump_source_dash_keeps_grade_three(self):
         result = evaluate("submersible_sewage", pump_variant="旋流式", rated_power=101,
-                          specified_unit_efficiency=60, grade3_efficiency_allowance=2, pump_unit_efficiency=58)
+                          specified_unit_efficiency=60, pump_unit_efficiency=58,
+                          specified_head=10, head_at_rated_flow=9.4)
         self.assertEqual(result["conclusion"], "3级")
-        self.assertEqual(result["references"]["exact_thresholds"], (None, None, "58"))
+        self.assertEqual(result["references"]["exact_thresholds"], (None, None, "573/10"))
 
     def test_large_and_sewage_head_requirements(self):
         for profile, variant, head, below in (
@@ -126,6 +127,42 @@ class AirWaterCandidateTests(unittest.TestCase):
                 self.assertEqual(result["conclusion"], "3级")
                 result = evaluate(profile, **values)
                 self.assertEqual(result["status"], "INSUFFICIENT_DATA")
+
+    def test_pump_grade_three_derives_allowance_and_compares_applicable_head(self):
+        for profile, variant, boundary, below in (
+            ("submersible_large", "离心式", "9.4", "9.3999"),
+            ("submersible_large", "混流式（导叶）", "9", "8.9999"),
+            ("submersible_sewage", "旋流式", "9.4", "9.3999"),
+            ("submersible_sewage", "轴流式", "9", "8.9999"),
+        ):
+            with self.subTest(profile=profile, variant=variant):
+                values = dict(
+                    pump_variant=variant, rated_power=50, specified_unit_efficiency=60,
+                    pump_unit_efficiency="57.3", specified_head=10,
+                )
+                self.assertEqual(evaluate(profile, **values)["status"], "INSUFFICIENT_DATA")
+                for head, grade in ((boundary, "3级"), (below, "未达3级"), ("12", "3级")):
+                    result = evaluate(profile, head_at_rated_flow=head, grade3_efficiency_allowance="任意旧值", **values)
+                    self.assertEqual(result["conclusion"], grade)
+                    self.assertEqual(result["references"]["exact_thresholds"][2], "573/10")
+                values["pump_unit_efficiency"] = "57.2999999999"
+                self.assertEqual(evaluate(profile, **values)["conclusion"], "未达3级")
+                visible = PROFILES[profile]["visible_fields"]({})
+                self.assertIn("head_at_rated_flow", visible)
+                self.assertNotIn("grade3_efficiency_allowance", visible)
+
+    def test_large_axial_grade_three_head_and_flow_basis_is_pending(self):
+        values = dict(
+            pump_variant="轴流式", rated_power=50, specified_unit_efficiency=60,
+            specified_head=10, head_at_rated_flow="9.6",
+        )
+        self.assertEqual(evaluate("submersible_large", pump_unit_efficiency=90, **values)["conclusion"], "1级")
+        for efficiency, head in (("57.3", "9.6"), ("90", "9.5999")):
+            with self.subTest(efficiency=efficiency, head=head):
+                result = evaluate("submersible_large", pump_unit_efficiency=efficiency, **(values | {"head_at_rated_flow": head}))
+                self.assertEqual(result["status"], "INSUFFICIENT_DATA")
+                self.assertIn("EQP-STD-GB32030-002", result["references"]["sources"])
+                self.assertEqual(result["references"]["exact_thresholds"][2], "573/10")
 
     def test_well_grade_three_sign_is_undetermined(self):
         values = dict(pump_variant="充水式", rated_power=10, rated_motor_efficiency=90, specified_pump_efficiency=80)
