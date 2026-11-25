@@ -35,6 +35,7 @@ class ExtendedInputValidationTests(unittest.TestCase):
                 self.assertEqual(("INVALID_INPUT", "输入错误", None),
                                  (result.evaluation_status, result.ui_conclusion, result.grade))
                 self.assertIn(label, result.explanation)
+                self.assertIn(result.details.get("invalid_field"), facts)
 
     def test_applicable_optional_fields_cannot_hide_behind_a_successful_basis(self):
         result = self.evaluate(
@@ -44,7 +45,23 @@ class ExtendedInputValidationTests(unittest.TestCase):
             specified_flow="unknown",
         )
         self.assertEqual("INVALID_INPUT", result.evaluation_status)
+        self.assertEqual("specified_flow", result.details.get("invalid_field"))
         self.assertIn("规定流量", result.explanation)
+
+    def test_power_has_a_structured_correction_on_an_incomplete_or_complete_request(self):
+        for value in ("待核对", "-3"):
+            for facts in ({}, {"pump_variant": "QXR", "pump_unit_efficiency": "61.5",
+                               "specified_unit_efficiency": "60", "hydraulic_acceptance_grade1": "1B"}):
+                with self.subTest(value=value, facts=facts):
+                    request = ExtendedRequest(
+                        {"category_id": "submersible_small", "rated_power": value, **facts}, date(2026, 11, 25),
+                    )
+                    result, record_id = self.service.analyze_and_record(request)
+                    self.assertIsNone(record_id)
+                    self.assertEqual("INVALID_INPUT", result.evaluation_status)
+                    self.assertEqual("rated_power", result.details.get("invalid_field"))
+                    self.assertIn("有限数值", result.explanation)
+                    self.assertIn("大于 0", result.explanation)
 
     def test_inactive_fields_and_legacy_aliases_preserve_their_existing_semantics(self):
         result = self.evaluate(
@@ -52,6 +69,16 @@ class ExtendedInputValidationTests(unittest.TestCase):
             eer_min="—", water_cooling_mode="旧值",
         )
         self.assertEqual("1级", result.grade)
+        result = self.evaluate(
+            "axial_fan", fan_use="一般用途", inlet_box="否", diffuser="否", variable_pitch="是",
+            reversible="否", fan_efficiency="89.5", hub_ratio="旧值", size_number="旧值",
+        )
+        self.assertEqual("1级", result.grade)
+        result = self.evaluate(
+            "furnace_comparable_electric", furnace="传送式连续炉",
+            reported_consumption="330", electricity="未抄表",
+        )
+        self.assertEqual("一等", result.grade)
         result = self.evaluate("heat_pump_chiller", category="舒适型/水冷式（表2满负荷通道）",
                                cooling_capacity_kw="300", labelled_metric="5.30", measured_metric="5.30")
         self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)

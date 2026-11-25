@@ -31,6 +31,7 @@ from .well_submersible import resolve_well_pump_efficiency
 _OTHER = "其他类别"
 _UNKNOWN = "不确定类别"
 _YES_NO = ("是", "否")
+_SIGNED_FIELDS = {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle"}
 
 
 class MissingInput(ValueError):
@@ -54,24 +55,41 @@ def _choice(values, key, label, choices):
     return value
 
 
-def _number(values, field, *, optional=False, signed=False, percentage=False, zero=False):
-    key, label, _, _ = field
+def _number(values, field, *, optional=False):
+    key, label, unit, _ = field
     raw = values.get(key, "").strip()
     if not raw:
         if optional:
             return None
         raise MissingInput(f"请填写{label}。")
+    signed = key in _SIGNED_FIELDS
+    requirement = f"{label}须为有限数值" + ("。" if signed else "，且大于 0。")
     try:
         number = Decimal(raw)
     except InvalidOperation:
-        raise InvalidInput(f"{label}应为有效数字。") from None
+        raise InvalidInput(requirement) from None
     if not number.is_finite() or abs(number.adjusted()) > 100 or len(number.as_tuple().digits) > 100:
-        raise InvalidInput(f"{label}应为有效有限数字。")
-    if not signed and (number < 0 or (not zero and number == 0)):
-        raise InvalidInput(f"{label}应{'大于或等于' if zero else '大于'}零。")
-    if percentage and number > 100:
+        raise InvalidInput(requirement)
+    if not signed and number <= 0:
+        raise InvalidInput(requirement)
+    if unit == "%" and number > 100:
         raise InvalidInput(f"{label}不能超过100%。")
-    return Fraction(number)
+    if key == "hub_ratio" and number >= 1:
+        raise InvalidInput("轮毂比应小于1。")
+    value = Fraction(number)
+    if key == "pump_sewage_stages" and value.denominator != 1:
+        raise InvalidInput("泵级数应填写正整数。")
+    return value
+
+
+def _validate_number(values, field):
+    if field[0] in {"pump_model", "basis_standard_version"}:
+        return None
+    try:
+        _number(values, field)
+    except InvalidInput as problem:
+        return str(problem)
+    return None
 
 
 def _in_interval(value, interval):
@@ -236,7 +254,7 @@ def _fan_centrifugal(values, *, external=False):
         return _unavailable("适用表格未给出该组合的效率限值。", (source,))
     if correction:
         limits = tuple(Fraction(limit) - delta for limit, delta in zip(limits, correction))
-    metric = _number(values, metric_field, percentage=True)
+    metric = _number(values, metric_field)
     reason = f"按{metric_field[1]}与适用限值比较。"
     refs = (source, "第4章a)", "5.3a)")
     return _grade(metric, limits, reason, refs)
@@ -257,8 +275,6 @@ def _fan_axial(values):
         if inlet_box or reversible or adjustable:
             return _unavailable("该轴流结构涉及多项效率条款，适用关系待确认。", ("EQP-STD-GB19761-001", "EQP-STD-GB19761-002"))
         hub = _number(values, _FAN_HUB)
-        if hub >= 1:
-            raise InvalidInput("轮毂比应小于1。")
         size = _number(values, _FAN_WHEEL)
         thresholds, source = _fan_row((3,), hub, 0, size)
         designated, _ = _fan_row((3,), Fraction("0.55"), 0, Fraction("10"))
@@ -266,7 +282,7 @@ def _fan_axial(values):
             return _unavailable("轴流扩散筒条款与设备自身表行的适用基准待确认。", ("EQP-STD-GB19761-002",))
         if not diffuser:
             thresholds = tuple(Fraction(limit) + 2 for limit in thresholds)
-    metric = _number(values, _FAN_EFF, percentage=True)
+    metric = _number(values, _FAN_EFF)
     return _grade(metric, thresholds, "按稳定工作区最高通风机效率与适用限值比较。", (source, "第4章b)", "5.3b)"))
 
 
@@ -342,7 +358,7 @@ def _blower(values, *, number):
         return _out(f"{flow_field[1]}超出所选鼓风机分支的适用范围。", ("第1章",))
     pressure = None
     if number <= 3:
-        gauge = _number(values, _BLOWER_PRESSURE, optional=True, signed=True)
+        gauge = _number(values, _BLOWER_PRESSURE, optional=True)
         ratio = _number(values, _BLOWER_RATIO, optional=True)
         if not ((gauge is not None and 30 <= gauge <= 200)
                 or (ratio is not None and Fraction("1.3") <= ratio <= 3)):
@@ -354,13 +370,13 @@ def _blower(values, *, number):
         pressure = _number(values, _BLOWER_RISE)
         if not pressure_axis[0] <= pressure <= pressure_axis[-1]:
             return _out("升压超出所选鼓风机分支的适用范围。", ("第1章",))
-        if number in (4, 5) and _number(values, _BLOWER_TEMPERATURE, signed=True) > 45:
+        if number in (4, 5) and _number(values, _BLOWER_TEMPERATURE) > 45:
             return _out("进口温度超过罗茨鼓风机适用范围的45℃。", ("第1章",))
         metric_field = _BLOWER_ENERGY
     limits, refs = _blower_limits(number, flow, pressure, flow_axis, pressure_axis, points)
     if any(limit is None for limit in limits):
         return _unavailable("该组合的表值或插值端点有空缺，无法确定能效限值。", (*refs, "EQP-STD-GB28381-005"), limits)
-    metric = _number(values, metric_field, percentage=number <= 3)
+    metric = _number(values, metric_field)
     return _grade(metric, limits, f"按{metric_field[1]}与适用限值比较。", refs, lower_is_better=number >= 4)
 
 
@@ -505,7 +521,7 @@ def _pump_report_choice(values, field):
 
 
 def _small_pump_allowance(values, base):
-    motor = _number(values, _PUMP_MOTOR, optional=True, percentage=True)
+    motor = _number(values, _PUMP_MOTOR, optional=True)
     guarantee = None
     if values.get(_PUMP_SMALL_MOTOR_BASIS[0], "").strip():
         _get_choice(values, _PUMP_SMALL_MOTOR_BASIS)
@@ -582,7 +598,7 @@ def _small_pump_basis(values, references):
     conflict = small_pump_input_conflict(values)
     if conflict:
         return None, conflict, references, ()
-    report = _number(values, _PUMP_BASE, optional=True, percentage=True)
+    report = _number(values, _PUMP_BASE, optional=True)
     point = lookup_small_pump_efficiency(values)
     if point is None:
         if report is not None:
@@ -652,15 +668,13 @@ def _product_table_basis(values, number, variant, power, references):
     else:
         filename = SEWAGE_PRODUCT_POINTS
         stages = _number(values, _PUMP_SEWAGE_STAGES)
-        if stages.denominator != 1:
-            raise InvalidInput("泵级数应填写正整数。")
         basis = lookup_sewage_basis(
             **conditions,
             variant=variant,
             head=_number(values, _PUMP_HEAD),
             stages=stages,
             has_cutter=_flag(values, _PUMP_SEWAGE_CUTTER),
-            blade_angle=_number(values, _PUMP_SEWAGE_ANGLE, optional=True, signed=True)
+            blade_angle=_number(values, _PUMP_SEWAGE_ANGLE, optional=True)
             if variant in ("轴流式", "混流式") else None,
         )
     source = (filename, basis.pack_sha256) if basis.pack_sha256 else None
@@ -694,14 +708,14 @@ def _submersible(values, *, number):
     extra_sources = ()
     basis_note = ""
     if number == 4:
-        motor = _number(values, _PUMP_MOTOR, percentage=True)
+        motor = _number(values, _PUMP_MOTOR)
         well_basis = resolve_well_pump_efficiency(
             model=values.get(_PUMP_MODEL[0], "").strip(),
             flow=_number(values, _PUMP_FLOW, optional=True),
             head=_number(values, _PUMP_HEAD, optional=True),
             power=power,
             speed=_number(values, _PUMP_RATED_SPEED, optional=True),
-            reported=_number(values, _PUMP_WELL, optional=True, percentage=True),
+            reported=_number(values, _PUMP_WELL, optional=True),
         )
         refs += (*well_basis.sources, "用户资料的GB/T 2818-2014电机额定效率保证值")
         if well_basis.pack_sha256:
@@ -718,8 +732,8 @@ def _submersible(values, *, number):
             model=values.get(_PUMP_MODEL[0], "").strip(),
             flow=_number(values, _PUMP_FLOW, optional=True),
             head=_number(values, _PUMP_HEAD, optional=True),
-            angle=_number(values, _PUMP_MIXED_ANGLE, optional=True, signed=True) if variant == "导叶式" else None,
-            reported=_number(values, _PUMP_BASE, optional=True, percentage=True),
+            angle=_number(values, _PUMP_MIXED_ANGLE, optional=True) if variant == "导叶式" else None,
+            reported=_number(values, _PUMP_BASE, optional=True),
         )
         refs += mixed_basis.sources
         if mixed_basis.pack_sha256:
@@ -746,7 +760,7 @@ def _submersible(values, *, number):
             if base is None:
                 return _pump_basis_result(_unavailable(reason, refs), basis_source)
         else:
-            base = _number(values, _PUMP_BASE, percentage=True)
+            base = _number(values, _PUMP_BASE)
         delta = base * _PUMP_GRADE3_RELATIVE_DROP
     limits = [
         None if value is None else (
@@ -754,7 +768,7 @@ def _submersible(values, *, number):
         )
         for grade, value, _ in matches
     ]
-    metric = _number(values, _PUMP_EFF, percentage=True)
+    metric = _number(values, _PUMP_EFF)
     if number in (2, 3):
         outcome = _submersible_grade_with_head(values, number, variant, metric, limits, refs)
         return _pump_basis_result(outcome, basis_source)
@@ -789,7 +803,27 @@ def _visible_pump_fields(values, keys, number):
 
 
 def _profile(standard, label, fields, evaluator):
-    return {"standard": standard, "label": label, "fields": fields, "evaluate": partial(_evaluate, evaluator, standard)}
+    return {"standard": standard, "label": label, "fields": fields,
+            "evaluate": partial(_evaluate, evaluator, standard), "validate_number": _validate_number}
+
+
+def _validate_axial_fields(values):
+    # The dedicated adjustable-blade route has fixed limits independent of
+    # size and hub ratio when all three other construction flags are negative.
+    if values["variable_pitch"] == "是" and all(values[key] == "否" for key in (
+        "inlet_box", "diffuser", "reversible",
+    )):
+        return values.keys() - {"hub_ratio", "size_number"}
+    return values
+
+
+def _validate_pump_fields(values, keys, number):
+    active = set(_visible_pump_fields(values, keys, number))
+    if number == 2 and values["pump_basis_source"] == _PUMP_TABLE_BASIS and (
+        values["pump_variant"] not in ("", "离心式") or values["pump_large_motor_kind"] == "其他"
+    ):
+        active.difference_update(field[0] for field in (*_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[number]))
+    return active
 
 
 PROFILES = {
@@ -803,6 +837,7 @@ PROFILES = {
         _FAN_AXIAL_USE, _FAN_BOX, _FAN_DIFFUSER, _FAN_VARIABLE, _FAN_REVERSIBLE, _FAN_WHEEL, _FAN_HUB, _FAN_EFF,
     ), _fan_axial),
 }
+PROFILES["axial_fan"]["validation_fields"] = _validate_axial_fields
 
 for _number_blower, _key, _label in (
     (1, "blower_mechanical", "机械支撑离心鼓风机"),
@@ -847,3 +882,4 @@ for _number_pump, _key, _label in (
     ), partial(_submersible, number=_number_pump))
     _visible_keys = tuple(key for key, *_ in PROFILES[_key]["fields"])
     PROFILES[_key]["visible_fields"] = partial(_visible_pump_fields, keys=_visible_keys, number=_number_pump)
+    PROFILES[_key]["validation_fields"] = partial(_validate_pump_fields, keys=_visible_keys, number=_number_pump)

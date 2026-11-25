@@ -2,7 +2,7 @@
 
 from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
 from fractions import Fraction
-from functools import wraps
+from functools import partial, wraps
 from .reference_data import load_standard_data
 import re
 
@@ -614,6 +614,40 @@ def appendix_energy_fields(values):
     return fields
 
 
+def _validation_fields(profile_id, values):
+    profile = PROFILES[profile_id]
+    visible = profile.get("visible_fields")
+    if visible is None or ("furnace" in values and not values["furnace"]):
+        active = set(values)
+    else:
+        active = set(visible(values))
+    if profile_id == "furnace_equivalent_mass" and not values["process"]:
+        formula = MASS_FORMULAS.get(values["furnace"])
+        for process in MASS_PROCESSES.get(formula, ()):
+            active.update(mass_fields(values | {"process": process}))
+    if values.get("reported_consumption"):
+        # A complete set of independent statistics can check a report.
+        # A partial alternate input path has no effect on that report.
+        keys = (("electricity", "equivalent_mass") if profile_id == "furnace_comparable_electric"
+                else ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass"))
+        if not all(values[key] for key in keys):
+            active.difference_update(keys)
+    return active
+
+
+def _validate_number(profile_id, values, field_definition):
+    key, label, _, _ = field_definition
+    nonnegative = key in {
+        "shell_rise", "door_rise", "idle_power", "idle_loss_ratio_percent", "loading_volume", "loading_weight",
+    } or (key == "electricity" and profile_id == "furnace_appendix_energy")
+    maximum = 100 if key in {"loading_volume", "loading_weight", "heated_fraction"} else None
+    try:
+        read_number(values, key, label, strictly_positive=not nonnegative, maximum=maximum)
+    except EvaluationProblem as problem:
+        return str(problem)
+    return None
+
+
 def profile(label, evaluator, *fields):
     return {"standard": STANDARD, "label": label, "fields": fields, "evaluate": evaluator}
 
@@ -702,3 +736,7 @@ for profile_id, visible_fields in {
     "furnace_appendix_energy": appendix_energy_fields,
 }.items():
     PROFILES[profile_id]["visible_fields"] = visible_fields
+
+for profile_id, specification in PROFILES.items():
+    specification["validation_fields"] = partial(_validation_fields, profile_id)
+    specification["validate_number"] = partial(_validate_number, profile_id)

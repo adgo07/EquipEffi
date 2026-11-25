@@ -25,6 +25,27 @@ def _user_conclusion(code, status, conclusion):
     return conclusion
 
 
+def _invalid_supplied_value(profile, inputs):
+    validate_number = profile.get("validate_number")
+    if validate_number is None:
+        return None
+    applicable = profile.get("validation_fields")
+    active = set(applicable(inputs)) if applicable else inputs
+    accepted_aliases = profile.get("accepted_aliases", {})
+    for field_definition in profile["fields"]:
+        key, label, _, choices = field_definition
+        if key not in active or not inputs[key]:
+            continue
+        if choices:
+            if inputs[key] not in choices and inputs[key] not in accepted_aliases.get(key, ()):
+                return key, f"{label}的选项无效。"
+        else:
+            problem = validate_number(inputs, field_definition)
+            if problem:
+                return key, problem
+    return None
+
+
 @dataclass
 class ExtendedRequest:
     values: dict
@@ -69,6 +90,12 @@ class ExtendedAnalysisService:
         conclusion = result["conclusion"]
         status = result.get("status") or {"无法判定": "INSUFFICIENT_DATA", "不在范围": "OUT_OF_STANDARD_SCOPE",
                                           "输入错误": "INVALID_INPUT"}.get(conclusion, "SUCCESS")
+        if status in ("SUCCESS", "INSUFFICIENT_DATA", "INVALID_INPUT"):
+            problem = _invalid_supplied_value(profile, inputs)
+            if problem:
+                key, reason = problem
+                status = "INVALID_INPUT"
+                result = {"reason": reason, "references": result.get("references"), "invalid_field": key}
         code = profile["standard"]
         conclusion = _user_conclusion(code, status, conclusion)
         source = result.get("references") or {}

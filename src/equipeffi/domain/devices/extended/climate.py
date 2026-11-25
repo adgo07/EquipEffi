@@ -69,7 +69,7 @@ def _choice(values, key, label, choices):
     return raw
 
 
-def _number(values, key, label, *, allow_zero=False):
+def _number(values, key, label):
     raw = values.get(key, "")
     if not isinstance(raw, str):
         raise _InputProblem("INVALID_INPUT", f"{label}应为十进制数值文本。")
@@ -79,10 +79,20 @@ def _number(values, key, label, *, allow_zero=False):
         value = decimal(raw)
     except ValueError as exc:
         raise _InputProblem("INVALID_INPUT", f"{label}应为有限数值。") from exc
+    allow_zero = key == _STATIC_PRESSURE
     if value < 0 or (not allow_zero and value == 0):
         limit = "非负" if allow_zero else "正"
         raise _InputProblem("INVALID_INPUT", f"{label}应为{limit}数。")
     return value
+
+
+def _validate_number(values, field):
+    key, label, _, _ = field
+    try:
+        _number(values, key, label)
+    except _InputProblem as problem:
+        return str(problem)
+    return None
 
 
 def _reported_precision(value, places, label, issue):
@@ -125,7 +135,7 @@ def _check_static_pressure(profile, values, category):
     if profile == "unitary_ac" and not supplied and values.get("cooling_capacity_w"):
         # The scope may already be excluded by the supplied ordinary-unit capacity.
         _match_row(profile, values, category)
-    pressure = _number(values, _STATIC_PRESSURE, "室内机静压", allow_zero=True)
+    pressure = _number(values, _STATIC_PRESSURE, "室内机静压")
     if profile == "duct_ac" and pressure == 0:
         raise _InputProblem("OUT_OF_STANDARD_SCOPE", "风管送风式空调的室内机静压须大于0 Pa。")
     if profile == "unitary_ac" and pressure > 0:
@@ -456,10 +466,56 @@ def _visible_fields(profile, values):
     return fields
 
 
+def _validation_fields(profile, values):
+    if profile == "heat_pump_water_heater":
+        if values["heat_source"] not in ("", "空气源"):
+            return ("heat_source",)
+        fields = ["heat_source", "unit_type", "heating_method", "heating_capacity_kw", "cop"]
+        if values["heating_method"] in ("", "循环加热"):
+            try:
+                heating = _number(values, "heating_capacity_kw", "额定制热量")
+            except _InputProblem:
+                heating = None
+            if heating is None or heating >= 10:
+                fields.append("with_pump")
+        return fields
+    category = values["category"]
+    _, source_category = _chiller_category(category) if profile == _CHILLER else (category, category)
+    if source_category not in TABLES[profile]:
+        return values
+    rows = TABLES[profile][source_category]
+    first = rows[0]
+    capacity = first["capacity"]
+    fields = ["category"]
+    if capacity:
+        fields.append(capacity)
+    if profile == _CHILLER:
+        if first["table"] == "表6":
+            fields.append("design_condition")
+        if not category.startswith("饱和蒸汽"):
+            fields.extend(key for _, pair in _chiller_metric_fields((first,), category) for key, _ in pair)
+        return fields
+    if profile in {"unitary_ac", "duct_ac"}:
+        fields.append(_STATIC_PRESSURE)
+    if profile == "multi_split_ac" and first["table"] == "表3":
+        fields.append("water_cooling_mode")
+        if values["water_cooling_mode"] == "单冷型":
+            return fields
+    if capacity and values[capacity]:
+        try:
+            rows = (_match_row(profile, values, source_category),)
+        except _InputProblem:
+            pass
+    fields.extend(_METRIC_KEYS[metric] for row in rows for metric in row["metrics"])
+    return fields
+
+
 PROFILES = {
     profile: {
         "standard": standard, "label": label, "evaluate": partial(_evaluate, profile),
         "visible_fields": partial(_visible_fields, profile),
+        "validation_fields": partial(_validation_fields, profile),
+        "validate_number": _validate_number,
     }
     for profile, (standard, label) in STANDARDS.items()
 }
@@ -492,3 +548,4 @@ PROFILES["heat_pump_chiller"]["fields"] = (
     *((key, label, "", ()) for pair in _CHILLER_REPORT_FIELDS for key, label in pair),
 )
 PROFILES["heat_pump_chiller"]["field_labels"] = lambda values: _chiller_display_fields(values)[1]
+PROFILES["heat_pump_chiller"]["accepted_aliases"] = {"category": _CHILLER_LEGACY}
