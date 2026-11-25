@@ -53,4 +53,3 @@ class InspectionTransformerSamples(unittest.TestCase):
                         self.assertEqual(values[17], "1级")
             finally:
                 output.close()
-
