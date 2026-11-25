@@ -73,7 +73,7 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
     def test_multi_split_tables_one_to_four(self):
         # §§4.2–4.5. A dash for EERmin over 14 kW is an exemption.
         for data, expected in (
-            (dict(category="风冷单冷", cooling_capacity_w="14000", seer="5.50", eer_min="3.60"), "无法判定"),
+            (dict(category="风冷单冷", cooling_capacity_w="14000", seer="5.50", eer_min="3.60"), "1级"),
             (dict(category="风冷单冷", cooling_capacity_w="14001", seer="5.10"), "1级"),
             (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.79"), "3级"),
             (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.795"), "无法判定"),

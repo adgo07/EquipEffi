@@ -118,9 +118,9 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
                 else:
                     facts = dict(category="低环境温度空气源", heating_capacity_w=capacity(r[0]))
                     limits = dict(hspf=r[1:4], cop_minus12=[r[4]] * 3, cop_minus20=[r[5]] * 3)
-                self.check_levels(p, table, index, facts, limits, pending=(table, index) == (1, 1))
+                self.check_levels(p, table, index, facts, limits)
 
-    def test_all_chiller_rows_including_provisional_combinations(self):
+    def test_all_chiller_rows_including_third_grade_floors(self):
         p = "heat_pump_chiller"
         for table, n in enumerate((12, 5, 6, 15, 4, 11, 10, 6), 1):
             rows = source_rows(p, table)
@@ -132,8 +132,6 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
                     first, last = kind.rsplit("、", 1)
                     names = [first, first[:first.rfind("/") + 1] + last]
                 for name in names:
-                    if table == 1 and kind in ("舒适型/水冷式", "舒适型/风冷式"):
-                        name += "（表1季节或部分负荷通道）"
                     if table == 2:
                         name += "（表2满负荷通道）"
                     if table == 3:
@@ -146,6 +144,14 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
                         name = "一体式冷水（热泵）机组 / " + name
                     key = "heating_capacity_kw" if table == 3 or "/单热型/" in kind else "cooling_capacity_kw"
                     facts = {"category": name, key: capacity(condition), "design_condition": "在规定名义工况范围内"}
-                    pending = r[8] is not None or kind.startswith("饱和蒸汽")
+                    if table == 2:
+                        primary, secondary = (r[5], r[6], r[9]), r[7]
+                    else:
+                        primary, secondary = r[5:8], r[9]
+                    if secondary is not None:
+                        facts.update(labelled_secondary_metric=secondary, measured_secondary_metric=secondary)
+                    if r[11] is not None:
+                        facts.update(labelled_tertiary_metric=r[11], measured_tertiary_metric=r[11])
                     self.check_levels(p, table, index, facts,
-                                      {"labelled_metric": r[5:8], "measured_metric": r[5:8]}, pending)
+                                      {"labelled_metric": primary, "measured_metric": primary},
+                                      pending=kind.startswith("饱和蒸汽"))

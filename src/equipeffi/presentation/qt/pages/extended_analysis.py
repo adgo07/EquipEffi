@@ -78,9 +78,13 @@ class ExtendedAnalysisPage(QWidget):
         profile = self.service.profiles.get(self.category.currentData(), {})
         visible = profile.get("visible_fields")
         if visible:
-            keys = set(visible(self.input_values()))
+            values = self.input_values()
+            keys = set(visible(values))
             for key, widget in self.widgets.items():
                 self.form.setRowVisible(widget, key in keys)
+            if field_labels := profile.get("field_labels"):
+                for key, label in field_labels(values).items():
+                    self.form.labelForField(self.widgets[key]).setText(label)
 
     def input_values(self):
         return {key: (w.currentData() or "") if isinstance(w, QComboBox) else w.text()

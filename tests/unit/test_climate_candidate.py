@@ -67,7 +67,7 @@ class ClimateCandidateTests(unittest.TestCase):
     def test_multi_split_requires_only_applicable_report_metrics(self):
         result = self.evaluate("multi_split_ac", category="风冷单冷", cooling_capacity_w="14000",
                                seer="5.50", eer_min="3.60")
-        self.assertEqual("INSUFFICIENT_DATA", result["status"])
+        self.assertEqual("1级", result["conclusion"])
         self.assertIn("EQP-STD-GB21454-001", result["references"]["sources"])
         result = self.evaluate("multi_split_ac", category="风冷单冷", cooling_capacity_w="14001",
                                seer="5.1")
@@ -110,7 +110,7 @@ class ClimateCandidateTests(unittest.TestCase):
         )
         self.assertIn("EQP-STD-GB19577-004", result["references"]["sources"])
 
-    def test_chiller_pending_routes_keep_source_values(self):
+    def test_chiller_incomplete_metrics_keep_source_values(self):
         for category, capacity, issue in (
             ("舒适型/水冷式（表1季节或部分负荷通道）", {"cooling_capacity_kw": "300"}, "002"),
             ("舒适型/水冷式（表2满负荷通道）", {"cooling_capacity_kw": "300"}, "002"),
@@ -123,14 +123,15 @@ class ClimateCandidateTests(unittest.TestCase):
                 self.assertIn(f"EQP-STD-GB19577-{issue}", result["references"]["sources"])
                 self.assertTrue(result["thresholds"])
         self.assertEqual(
-            {"COPc": ["5.30", "5.10", "4.20"], "IPLV": [None, None, "5.20"]},
+            {"表1": {"IPLV": ["6.00", "5.60", "5.20"], "COPc": [None, None, "4.20"]},
+             "表2": {"COPc": ["5.30", "5.10", "4.20"], "IPLV": [None, None, "5.20"]}},
             self.evaluate(
                 "heat_pump_chiller", category="舒适型/水冷式（表2满负荷通道）",
                 cooling_capacity_kw="300",
             )["thresholds"],
         )
         self.assertEqual(
-            "OUT_OF_STANDARD_SCOPE",
+            "INSUFFICIENT_DATA",
             self.evaluate(
                 "heat_pump_chiller", category="舒适型/风冷式（表2满负荷通道）", cooling_capacity_kw="50",
             )["status"],
@@ -172,7 +173,9 @@ class ClimateCandidateTests(unittest.TestCase):
             chiller({"category": "水源高温热泵 / H1a"}),
         )
         self.assertEqual(
-            ["category", "heating_capacity_kw"],
+            ["category", "heating_capacity_kw", "labelled_metric", "measured_metric",
+             "labelled_secondary_metric", "measured_secondary_metric",
+             "labelled_tertiary_metric", "measured_tertiary_metric"],
             chiller({"category": "低环境温度空气源 / 地板采暖型", "heating_capacity_kw": "35"}),
         )
 
