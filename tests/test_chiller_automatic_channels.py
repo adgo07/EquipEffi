@@ -170,6 +170,8 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
             page.widgets["heating_capacity_kw"].setText("35")
             self.assertTrue(page.form.isRowVisible(page.widgets["labelled_tertiary_metric"]))
             self.assertEqual("实测COPh", page.form.labelForField(page.widgets["measured_tertiary_metric"]).text())
+            self.assertEqual("", page.widgets["labelled_metric"].text())
+            self.assertEqual("", page.widgets["labelled_secondary_metric"].text())
 
     def test_excel_latest_channels_and_legacy_volume(self):
         with TemporaryDirectory() as directory:

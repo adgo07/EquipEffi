@@ -1,6 +1,7 @@
 """按当前设备类别显示字段。"""
 from datetime import date
 import logging
+from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
                                QLabel, QPushButton, QScrollArea)
 from ....application.services.extended_analysis import ExtendedRequest
@@ -84,7 +85,13 @@ class ExtendedAnalysisPage(QWidget):
                 self.form.setRowVisible(widget, key in keys)
             if field_labels := profile.get("field_labels"):
                 for key, label in field_labels(values).items():
-                    self.form.labelForField(self.widgets[key]).setText(label)
+                    widget = self.widgets[key]
+                    caption = self.form.labelForField(widget)
+                    if caption.text() != label:
+                        if isinstance(widget, QLineEdit):
+                            with QSignalBlocker(widget):
+                                widget.clear()
+                        caption.setText(label)
 
     def input_values(self):
         return {key: (w.currentData() or "") if isinstance(w, QComboBox) else w.text()
