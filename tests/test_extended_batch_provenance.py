@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from dataclasses import replace
+from fractions import Fraction
 from hashlib import sha256
 from importlib.resources import files
 from pathlib import Path
@@ -13,6 +14,7 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 from tests.test_extended_product_flow import CASES, EVALUATION_DATE
@@ -67,6 +69,8 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
         self.assertEqual(audit["sources"], list(expected.references.get("sources", ())))
         if "exact_thresholds" in expected.references:
             self.assertEqual(audit["exact_thresholds"], list(expected.references["exact_thresholds"]))
+        elif expected.thresholds:
+            self.assertEqual(audit["thresholds"], expected.thresholds)
         sheet = next(item for item in record.summary["sheets"] if item["sheet_name"] == sheet_name)
         refs = sheet["evaluation_provenance"][audit["provenance_index"]]
         for key in ("standard_code", "canonical_version", "pack_sha256", "calculator_version",
@@ -154,6 +158,52 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
                 sheet = entry["sheet_name"]
                 for row in record.summary["extended_row_evidence"][sheet]:
                     self.assertEqual(workbook[sheet][f"{column}{row['row']}"].value, row["conclusion"])
+
+    def test_v68_pump_legacy_cells_remain_traceable_without_affecting_grading(self):
+        template = V68ExtendedTemplateResource()
+        entry = next(s for s in template.entry["sheets"] if s["sheet_name"] == "潜水电泵")
+        columns = {item["field_id"]: item["column"] for item in entry["fields"]}
+        source = self.root / "legacy-v68.xlsx"
+        with closing(load_workbook(template.template_path)) as workbook:
+            sheet = workbook["潜水电泵"]
+            for row, efficiency in ((4, "57.3"), (5, "57.29999999999")):
+                inputs = dict(device_name="旧列设备", quantity=2, category_id="大中型潜水电泵",
+                              pump_variant="离心式", rated_power="30", specified_unit_efficiency="60",
+                              specified_head="10", head_at_rated_flow="9.4", pump_unit_efficiency=efficiency,
+                              grade3_efficiency_allowance="1.2500")
+                for key, value in inputs.items():
+                    sheet[f"{columns[key]}{row}"] = value
+            workbook.save(source)
+        result = self.batch.evaluate_workbook(source, as_of=EVALUATION_DATE)
+        self.assertEqual(result.batch_record_error, "")
+        stored = self.batch.open_batch_record(result.batch_record_id)
+        self.assertEqual(stored.template_version, "V6.8")
+        first, second = stored.summary["extended_row_evidence"]["潜水电泵"]
+        self.assertEqual((first["evaluation_status"], second["conclusion"]),
+                         ("INSUFFICIENT_DATA", "未达3级"))
+        for number, item in ((4, first), (5, second)):
+            self.assertEqual(item["exact_thresholds"], ["63", "123/2", "573/10"])
+            self.assertEqual(item["legacy_input_cells"], [
+                dict(cell=f"{columns['head_at_rated_flow']}{number}", label="额定流量下扬程",
+                     unit="m", value="9.4"),
+                dict(cell=f"{columns['grade3_efficiency_allowance']}{number}",
+                     label="产品标准规定的三级效率扣减值", unit="百分点", value="1.2500"),
+            ])
+
+    def test_product_energy_benchmark_preserves_more_than_display_precision(self):
+        category = "furnace_product_energy"
+        benchmark = "1.0000000000000000000000000001"
+        inputs = dict(furnace="真空热处理炉", heating="电加热", benchmark=benchmark,
+                      actual="1.0000000000000000000000000002")
+        source = self.root / "furnace-benchmark.xlsx"
+        with closing(load_workbook(self.batch.template_resource.template_path)) as workbook:
+            self.fill(workbook, category, 4, 1, inputs)
+            workbook.save(source)
+        result = self.batch.evaluate_workbook(source, as_of=EVALUATION_DATE)
+        stored = self.batch.open_batch_record(result.batch_record_id)
+        details, = stored.summary["extended_row_evidence"][self.sheets[category]["sheet_name"]]
+        self.assertEqual(details["conclusion"], "不符合")
+        self.assertEqual(Fraction(details["exact_thresholds"]["综合工艺能耗基准值"]), Fraction(benchmark))
 
     def test_two_fan_sheets_share_one_standard_and_distinct_row_sources(self):
         source = self.root / "fans.xlsx"
