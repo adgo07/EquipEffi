@@ -10301,8 +10301,8 @@
       "input_compatibility": "ACCEPTED",
       "legacy_import_compatibility": false,
       "filename": "设备能效分析空白模板_重构版V6_9.xlsx",
-      "asset_sha256": "2F5A8A6C0189135CB80E79CAD9250FD2EC4F4E1B057EC84A52107187FA35C366",
-      "asset_size_bytes": 144989,
+      "asset_sha256": "DCBD02F47C2A0C9A42C873E3DBD5F613634F6C5D9D40F61C5CB16395FA5D4567",
+      "asset_size_bytes": 147306,
       "source_filename": "设备能效分析空白模板_重构版V6_7.xlsx",
       "source_sha256": "EBAEF4E0E7FD87F65127549B39EFF2E446990F76D5CB79F6E0AF06D9D552AABF",
       "source_size_bytes": 369566,
@@ -11650,30 +11650,30 @@
             },
             {
               "column": "H",
-              "label": "产品标准规定的三级效率扣减值",
-              "unit": "百分点",
-              "field_id": "grade3_efficiency_allowance",
-              "role": "input"
-            },
-            {
-              "column": "I",
               "label": "产品型号",
               "unit": "",
               "field_id": "pump_model",
               "role": "input"
             },
             {
-              "column": "J",
+              "column": "I",
               "label": "规定流量",
               "unit": "m³/h",
               "field_id": "specified_flow",
               "role": "input"
             },
             {
-              "column": "K",
+              "column": "J",
               "label": "规定扬程",
               "unit": "m",
               "field_id": "specified_head",
+              "role": "input"
+            },
+            {
+              "column": "K",
+              "label": "电动机效率保证值查表依据",
+              "unit": "",
+              "field_id": "small_pump_motor_basis",
               "role": "input"
             },
             {
@@ -11720,27 +11720,125 @@
             },
             {
               "column": "R",
+              "label": "规定机组效率取得方式",
+              "unit": "",
+              "field_id": "pump_basis_source",
+              "role": "input"
+            },
+            {
+              "column": "S",
+              "label": "额定电压",
+              "unit": "V",
+              "field_id": "pump_supply_voltage",
+              "role": "input"
+            },
+            {
+              "column": "T",
+              "label": "额定频率",
+              "unit": "Hz",
+              "field_id": "pump_supply_frequency",
+              "role": "input"
+            },
+            {
+              "column": "U",
+              "label": "配套电机同步转速",
+              "unit": "r/min",
+              "field_id": "pump_motor_synchronous_speed",
+              "role": "input"
+            },
+            {
+              "column": "V",
+              "label": "配套电动机种类",
+              "unit": "",
+              "field_id": "pump_large_motor_kind",
+              "role": "input"
+            },
+            {
+              "column": "W",
+              "label": "离心泵水力结构",
+              "unit": "",
+              "field_id": "pump_large_construction",
+              "role": "input"
+            },
+            {
+              "column": "X",
+              "label": "电机充液方式",
+              "unit": "",
+              "field_id": "pump_large_motor_fill",
+              "role": "input"
+            },
+            {
+              "column": "Y",
+              "label": "离心泵比转速",
+              "unit": "",
+              "field_id": "pump_large_specific_speed",
+              "role": "input"
+            },
+            {
+              "column": "Z",
+              "label": "有无变频控制器",
+              "unit": "",
+              "field_id": "pump_large_vfd",
+              "role": "input"
+            },
+            {
+              "column": "AA",
+              "label": "有无冷却回路",
+              "unit": "",
+              "field_id": "pump_large_cooling_loop",
+              "role": "input"
+            },
+            {
+              "column": "AB",
+              "label": "泵级数",
+              "unit": "",
+              "field_id": "pump_sewage_stages",
+              "role": "input"
+            },
+            {
+              "column": "AC",
+              "label": "有无切割机构",
+              "unit": "",
+              "field_id": "pump_sewage_cutter",
+              "role": "input"
+            },
+            {
+              "column": "AD",
+              "label": "叶片安放角",
+              "unit": "°",
+              "field_id": "pump_sewage_blade_angle",
+              "role": "input"
+            },
+            {
+              "column": "AE",
               "label": "井用泵规定点效率（未扣容差）",
               "unit": "%",
               "field_id": "specified_pump_efficiency",
               "role": "input"
             },
             {
-              "column": "S",
+              "column": "AF",
+              "label": "水泵额定转速",
+              "unit": "r/min",
+              "field_id": "pump_rated_speed",
+              "role": "input"
+            },
+            {
+              "column": "AG",
               "label": "导叶式叶片安放角",
               "unit": "°",
               "field_id": "mixed_blade_angle",
               "role": "input"
             },
             {
-              "column": "T",
+              "column": "AH",
               "label": "评价结论",
               "unit": "",
               "field_id": "conclusion",
               "role": "result"
             },
             {
-              "column": "U",
+              "column": "AI",
               "label": "评价说明",
               "unit": "",
               "field_id": "reason",
@@ -12137,286 +12235,300 @@
             },
             {
               "column": "G",
+              "label": "报告可比单耗",
+              "unit": "kW·h/t",
+              "field_id": "reported_consumption",
+              "role": "input"
+            },
+            {
+              "column": "H",
               "label": "统计期总耗电量（按7.1.2边界）",
               "unit": "kW·h",
               "field_id": "electricity",
               "role": "input"
             },
             {
-              "column": "H",
+              "column": "I",
               "label": "合格工件总折合重量（按已确认口径）",
               "unit": "t",
               "field_id": "equivalent_mass",
               "role": "input"
             },
             {
-              "column": "I",
+              "column": "J",
+              "label": "报告可比单耗",
+              "unit": "kgce/t",
+              "field_id": "reported_consumption",
+              "role": "input"
+            },
+            {
+              "column": "K",
               "label": "燃料",
               "unit": "",
               "field_id": "fuel",
               "role": "input"
             },
             {
-              "column": "J",
+              "column": "L",
               "label": "体积低位发热值",
               "unit": "kJ/m³",
               "field_id": "fuel_heat",
               "role": "input"
             },
             {
-              "column": "K",
+              "column": "M",
               "label": "统计期燃料体积",
               "unit": "m³",
               "field_id": "fuel_volume",
               "role": "input"
             },
             {
-              "column": "L",
+              "column": "N",
               "label": "设备类别",
               "unit": "",
               "field_id": "furnace",
               "role": "input"
             },
             {
-              "column": "M",
+              "column": "O",
               "label": "加热方式",
               "unit": "",
               "field_id": "heating",
               "role": "input"
             },
             {
-              "column": "N",
+              "column": "P",
               "label": "实际单位产品能耗",
               "unit": "同基准",
               "field_id": "actual",
               "role": "input"
             },
             {
-              "column": "O",
+              "column": "Q",
               "label": "综合工艺能耗基准值",
               "unit": "同实际值",
               "field_id": "benchmark",
               "role": "input"
             },
             {
-              "column": "P",
+              "column": "R",
               "label": "炉壳温升",
               "unit": "℃",
               "field_id": "shell_rise",
               "role": "input"
             },
             {
-              "column": "Q",
+              "column": "S",
               "label": "炉门或炉盖温升",
               "unit": "℃",
               "field_id": "door_rise",
               "role": "input"
             },
             {
-              "column": "R",
+              "column": "T",
               "label": "有效加热容积",
               "unit": "m³",
               "field_id": "heated_volume",
               "role": "input"
             },
             {
-              "column": "S",
+              "column": "U",
               "label": "需供需商定的较大容积炉",
               "unit": "",
               "field_id": "large_volume",
               "role": "input"
             },
             {
-              "column": "T",
+              "column": "V",
               "label": "实测空炉升温时间",
               "unit": "h",
               "field_id": "heatup_time",
               "role": "input"
             },
             {
-              "column": "U",
+              "column": "W",
               "label": "空炉损耗功率比（与损耗功率择一）",
               "unit": "%",
               "field_id": "idle_loss_ratio_percent",
               "role": "input"
             },
             {
-              "column": "V",
+              "column": "X",
               "label": "空炉损耗功率",
               "unit": "kW",
               "field_id": "idle_power",
               "role": "input"
             },
             {
-              "column": "W",
+              "column": "Y",
               "label": "特大型或有特殊要求的电阻炉",
               "unit": "",
               "field_id": "special_furnace",
               "role": "input"
             },
             {
-              "column": "X",
+              "column": "Z",
               "label": "折算适用炉型",
               "unit": "",
               "field_id": "furnace",
               "role": "input"
             },
             {
-              "column": "Y",
+              "column": "AA",
               "label": "同类合格工件实际重量",
               "unit": "t",
               "field_id": "qualified_mass",
               "role": "input"
             },
             {
-              "column": "Z",
+              "column": "AB",
               "label": "工艺",
               "unit": "",
               "field_id": "process",
               "role": "input"
             },
             {
-              "column": "AA",
+              "column": "AC",
               "label": "工艺或回火温度",
               "unit": "℃",
               "field_id": "process_temperature",
               "role": "input"
             },
             {
-              "column": "AB",
+              "column": "AD",
               "label": "保温时间（去氢处理填h/100mm，其余填h）",
               "unit": "",
               "field_id": "hold_time",
               "role": "input"
             },
             {
-              "column": "AC",
+              "column": "AE",
               "label": "工件品种",
               "unit": "",
               "field_id": "workpiece_type",
               "role": "input"
             },
             {
-              "column": "AD",
+              "column": "AF",
               "label": "设备类型",
               "unit": "",
               "field_id": "equipment",
               "role": "input"
             },
             {
-              "column": "AE",
+              "column": "AG",
               "label": "工件材质",
               "unit": "",
               "field_id": "material",
               "role": "input"
             },
             {
-              "column": "AF",
+              "column": "AH",
               "label": "渗层深度",
               "unit": "mm",
               "field_id": "case_depth",
               "role": "input"
             },
             {
-              "column": "AG",
+              "column": "AI",
               "label": "工件单件重",
               "unit": "kg",
               "field_id": "piece_weight",
               "role": "input"
             },
             {
-              "column": "AH",
+              "column": "AJ",
               "label": "装载容积占比",
               "unit": "%",
               "field_id": "loading_volume",
               "role": "input"
             },
             {
-              "column": "AI",
+              "column": "AK",
               "label": "额定装载重量占比",
               "unit": "%",
               "field_id": "loading_weight",
               "role": "input"
             },
             {
-              "column": "AJ",
+              "column": "AL",
               "label": "车间类别",
               "unit": "",
               "field_id": "workshop",
               "role": "input"
             },
             {
-              "column": "AK",
+              "column": "AM",
               "label": "同炉完成前后清洗等辅助工序",
               "unit": "",
               "field_id": "auxiliary",
               "role": "input"
             },
             {
-              "column": "AL",
+              "column": "AN",
               "label": "计算工件尺寸",
               "unit": "mm",
               "field_id": "piece_size",
               "role": "input"
             },
             {
-              "column": "AM",
+              "column": "AO",
               "label": "大型锻件的第一热处理",
               "unit": "",
               "field_id": "first_large_forging_heat",
               "role": "input"
             },
             {
-              "column": "AN",
+              "column": "AP",
               "label": "加热部分重量占比",
               "unit": "%",
               "field_id": "heated_fraction",
               "role": "input"
             },
             {
-              "column": "AO",
+              "column": "AQ",
               "label": "统计期实测耗电量",
               "unit": "kW·h",
               "field_id": "electricity",
               "role": "input"
             },
             {
-              "column": "AP",
+              "column": "AR",
               "label": "气氛站供气且发生装置无法单独计量",
               "unit": "",
               "field_id": "unmetered_atmosphere",
               "role": "input"
             },
             {
-              "column": "AQ",
+              "column": "AS",
               "label": "燃料计量方式",
               "unit": "",
               "field_id": "fuel_mode",
               "role": "input"
             },
             {
-              "column": "AR",
+              "column": "AT",
               "label": "低位发热值",
               "unit": "kJ/m³或kJ/kg",
               "field_id": "fuel_heat",
               "role": "input"
             },
             {
-              "column": "AS",
+              "column": "AU",
               "label": "统计期燃料耗量",
               "unit": "m³或kg",
               "field_id": "fuel_quantity",
               "role": "input"
             },
             {
-              "column": "AT",
+              "column": "AV",
               "label": "评价结论",
               "unit": "",
               "field_id": "conclusion",
               "role": "result"
             },
             {
-              "column": "AU",
+              "column": "AW",
               "label": "评价说明",
               "unit": "",
               "field_id": "reason",

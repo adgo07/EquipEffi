@@ -23,8 +23,9 @@ def build_manifest():
             if family == "climate":
                 paths.append("domain/evaluation/decimal_math.py")
             if standard == "GB 32030-2022":
-                paths.extend(["domain/devices/extended/mixed_submersible.py",
-                              "domain/devices/extended/small_pump_points.py"])
+                for module in ("large_pump_points", "mixed_submersible", "sewage_pump_points",
+                               "small_pump_points", "well_submersible"):
+                    paths.append(f"domain/devices/extended/{module}.py")
             # Normalize only source line endings so the same code identifies
             # identically in a Windows worktree and in Linux CI.
             sources = {path: sha256((PACKAGE / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()

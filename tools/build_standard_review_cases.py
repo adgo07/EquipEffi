@@ -1,0 +1,140 @@
+"""为人工复验导出全设备输入工作簿和独立的逐行预期，回读软件结果逐格比对。"""
+import argparse
+from collections import Counter
+from contextlib import closing
+import csv
+from hashlib import sha256
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "src")]
+from openpyxl import load_workbook
+
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from tests.test_all_standard_batch_matrix import BASE_ROWS
+from tests.test_extended_product_flow import CASES
+from tests.test_large_sewage_pump_product_points import application_cases
+from tests.test_legacy_four_standard_boundary_workbook import LegacyFourStandardBoundaryWorkbook
+
+
+STANDARDS = ("GB 19762—2025", "GB 20052—2024", "GB 18613—2020", "GB 30254—2024", "GB 30253—2024",
+             "GB 19153—2019", "GB 24500—2020")
+MORE = (
+    ("unitary_ac", "通讯基站专用机按COP判级", "1级", dict(category="通讯基站", cop="3.20")),
+    ("unitary_ac", "普通水冷机刚高于14 kW", "3级",
+     dict(category="普通水冷", cooling_capacity_w="14000.01", static_pressure_pa=0, iplv=4)),
+    ("duct_ac", "水冷风管机恰14 kW", "3级", dict(category="风管送风机组 / 水冷式", static_pressure_pa=25,
+                                                cooling_capacity_w=14000, iplv="3.40")),
+    ("multi_split_ac", "低温机−20℃工况COP未达到表4底线", "低于能效限定值",
+     dict(category="低环境温度空气源", heating_capacity_w=18000, hspf="3.4", cop_minus12="2.20", cop_minus20="1.79")),
+    ("heat_pump_water_heater", "低温一次加热小于10 kW", "1级",
+     dict(heat_source="空气源", unit_type="低温型", heating_method="一次加热", heating_capacity_kw="9.99", cop="3.80")),
+    ("heat_pump_water_heater", "低温一次加热恰10 kW", "2级",
+     dict(heat_source="空气源", unit_type="低温型", heating_method="一次加热", heating_capacity_kw=10, cop="3.80")),
+    ("heat_pump_chiller", "明确超出表6名义工况", "不在范围",
+     dict(category="水源高温热泵 / H1a", design_condition="超出规定名义工况范围", labelled_metric=9, measured_metric=9)),
+    ("heat_pump_chiller", "无H码且资料未明确工况", "无法评价",
+     dict(category="循环供水式热泵高温热水机组", labelled_metric=9, measured_metric=9)),
+    ("furnace_idle_loss", "空炉损耗按报告20%和60 kW查表12", "一等",
+     dict(furnace="箱式炉", special_furnace="否", rated_temperature=950, rated_power=60, idle_loss_ratio_percent=20)),
+    ("furnace_comparable_electric", "表8传送式连续炉报告可比单耗刚越过二等", "三等",
+     dict(furnace="传送式连续炉", reported_consumption="390.0001")),
+    ("furnace_comparable_fuel", "表8辊底炉恰为60 kgce/t，两个区间均不含等号", "无法判定",
+     dict(furnace="辊底炉", reported_consumption=60)),
+    ("submersible_small", "小型泵型号查表并按电机保证值计算三级扣减", "未达3级",
+     dict(pump_variant="QX和Q", rated_power="0.55", pump_model="QX15-7-0.55", thrust_disc_sliding_bearing="否",
+          rated_motor_efficiency="75.5", hydraulic_acceptance_grade23="2B", pump_unit_efficiency=44)),
+    ("submersible_mixed", "蜗壳式混流泵按完整型号取保证效率", "1级",
+     dict(pump_variant="蜗壳式", rated_power=45, pump_model="350QHW1100-10-45",
+          hydraulic_acceptance_grade1="1B", pump_unit_efficiency=72)),
+    ("submersible_mixed", "导叶式混流泵按零度叶片及规定点查表", "1级",
+     dict(pump_variant="导叶式", rated_power=22, specified_flow=900, specified_head=5, mixed_blade_angle=0,
+          hydraulic_acceptance_grade1="1B", pump_unit_efficiency="64.5")),
+    ("submersible_large", "大中型三级57.30%的等号", "3级",
+     dict(pump_variant="离心式", rated_power=50, specified_unit_efficiency=60, specified_head=10,
+          head_at_rated_flow=10, pump_unit_efficiency="57.30")),
+    ("submersible_well", "井用同型号、同功率，额定转速2900 r/min", "1级",
+     dict(pump_variant="充水式", rated_power=140, rated_motor_efficiency=90, pump_unit_efficiency="70.5",
+          hydraulic_acceptance_grade1="1U", hydraulic_acceptance_grade23="2U",
+          pump_model="400QJ400-80", pump_rated_speed=2900)),
+    ("submersible_well", "井用同型号、同功率，额定转速1450 r/min", "2级",
+     dict(pump_variant="充水式", rated_power=140, rated_motor_efficiency=90, pump_unit_efficiency="70.5",
+          hydraulic_acceptance_grade1="1U", hydraulic_acceptance_grade23="2U",
+          pump_model="400QJ400-80", pump_rated_speed=1450)),
+    ("blower_mechanical", "透平鼓风机流量低于表首", "不在范围",
+     dict(medium_use="一般用途空气", inlet_flow="499.99", discharge_pressure=30, polytropic_efficiency="82.10")),
+)
+
+
+def build(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    source = directory / "全设备标准复验输入.xlsx"
+    keyfile = directory / "逐行预期.csv"
+    if source.exists() or keyfile.exists():
+        raise FileExistsError("请指定新的输出目录，保留已有复验文件。")
+    with TemporaryDirectory() as temp:
+        paths = AppDataPaths(Path(temp))
+        extended = create_extended_analysis_service(with_persistence=False)
+        batch = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=extended)
+        template = batch.template_resource
+        template.download_to(source)
+        key = []
+        counts = Counter()
+        with closing(load_workbook(source)) as book:
+            def insert(name, code, reason, column, expected, values):
+                counts[name] += 1
+                row = counts[name] + 3
+                for letter, value in values.items():
+                    book[name][f"{letter}{row}"] = value
+                key.append((code, name, row, f"{column}{row}", reason, expected))
+            mapping = {}
+            for code, (sheet, _, col, grade, values) in zip(STANDARDS, BASE_ROWS, strict=True):
+                insert(sheet, code, "源表等级代表值", col, grade, values | {"D": 1})
+                mapping[sheet] = code
+            for sheet, _, col, grade, values in LegacyFourStandardBoundaryWorkbook.cases():
+                insert(sheet, mapping[sheet], "容量、热值、压力或规定点边界", col, grade, values)
+            extra = [(p, extended.profiles[p]["label"] + "源表样例", expected, data) for _, p, data, expected in CASES]
+            for profile, inputs, _, _, _ in application_cases():
+                extra.append((profile, extended.profiles[profile]["label"] + "按产品标准原表求一级限值", "1级", inputs))
+            for profile, reason, expected, data in [*extra, *MORE]:
+                spec = extended.profiles[profile]
+                sheet = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
+                fields = {(k, label, unit) for k, label, unit, _ in spec["fields"]}
+                values = {}
+                for field in sheet["fields"]:
+                    fid, letter = field["field_id"], field["column"]
+                    if fid == "category_id":
+                        values[letter] = spec["label"]
+                    elif fid == "quantity":
+                        values[letter] = 1
+                    elif fid == "conclusion":
+                        col = letter
+                    elif fid == "device_name":
+                        values[letter] = reason
+                    elif (fid, field["label"], field["unit"]) in fields and fid in data:
+                        values[letter] = data[fid]
+                insert(sheet["sheet_name"], spec["standard"].replace("-", "—"), reason, col, expected, values)
+            book.save(source)
+        with keyfile.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("标准", "工作表", "输入行", "结果单元格", "用例", "独立预期"))
+            writer.writerows(key)
+        before = sha256(source.read_bytes()).digest()
+        run = batch.evaluate_workbook(source)
+        if run.batch_record_error or before != sha256(source.read_bytes()).digest():
+            raise RuntimeError("批次保存或原文件保护未通过")
+        with closing(load_workbook(run.result_workbook, read_only=True, data_only=True)) as result:
+            for standard, sheet, _, cell, reason, expected in key:
+                actual = result[sheet][cell].value
+                if actual != expected:
+                    raise ValueError((standard, sheet, cell, reason, expected, actual))
+        print(f"{len(set(k[0] for k in key))}项标准，{len(key)}行逐格通过。结果工作簿：{run.result_workbook}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    build(parser.parse_args().directory)

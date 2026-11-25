@@ -7,10 +7,22 @@ from fractions import Fraction
 from functools import lru_cache, partial
 from .reference_data import load_standard_data, rule_identity
 
+from .large_pump_points import RESOURCE as LARGE_PRODUCT_POINTS
+from .large_pump_points import derive_centrifugal_basis
+from .sewage_pump_points import RESOURCE as SEWAGE_PRODUCT_POINTS
+from .sewage_pump_points import lookup_sewage_basis
 from .mixed_submersible import RESOURCE as MIXED_GUARANTEE_POINTS
 from .mixed_submersible import resolve_mixed_basis
 from .small_pump_points import RESOURCE as SMALL_GUARANTEE_POINTS
-from .small_pump_points import lookup_small_pump_efficiency, small_pump_input_conflict
+from .small_pump_points import (
+    MOTOR_BASIS_CHOICES,
+    lookup_small_pump_efficiency,
+    lookup_small_pump_motor_efficiency,
+    small_pump_input_conflict,
+    small_pump_motor_input_conflict,
+)
+from .well_submersible import RESOURCE as WELL_GUARANTEE_POINTS
+from .well_submersible import resolve_well_pump_efficiency
 
 
 _OTHER = "其他类别"
@@ -352,16 +364,39 @@ def _blower(values, *, number):
 _PUMP_POWER = _field("rated_power", "额定功率", "kW")
 _PUMP_EFF = _field("pump_unit_efficiency", "潜水电泵机组效率", "%")
 _PUMP_BASE = _field("specified_unit_efficiency", "产品标准规定的机组效率（未扣容差）", "%")
-_PUMP_DELTA = _field("grade3_efficiency_allowance", "产品标准规定的三级效率扣减值", "百分点")
 _PUMP_MOTOR = _field("rated_motor_efficiency", "电动机额定效率保证值（未扣容差）", "%")
+_PUMP_SMALL_MOTOR_BASIS = _field("small_pump_motor_basis", "电动机效率保证值查表依据",
+                                choices=MOTOR_BASIS_CHOICES)
 _PUMP_WELL = _field("specified_pump_efficiency", "井用泵规定点效率（未扣容差）", "%")
 _PUMP_HEAD = _field("specified_head", "规定扬程", "m")
 _PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "规定流量下扬程", "m")
 _PUMP_BASIS_VERSION = _field("basis_standard_version", "规定效率资料引用版次")
 _PUMP_MODEL = _field("pump_model", "产品型号")
 _PUMP_FLOW = _field("specified_flow", "规定流量", "m³/h")
+_PUMP_RATED_SPEED = _field("pump_rated_speed", "水泵额定转速", "r/min")
 _PUMP_MIXED_ANGLE = _field("mixed_blade_angle", "导叶式叶片安放角", "°")
 _PUMP_THRUST_BEARING = _field("thrust_disc_sliding_bearing", "带推力盘的滑动轴承", choices=("否", "是"))
+_PUMP_TABLE_BASIS = "按产品标准表计算"
+_PUMP_BASIS_SOURCE = _field("pump_basis_source", "规定机组效率取得方式",
+                            choices=("按资料填写", _PUMP_TABLE_BASIS))
+_PUMP_SYNCHRONOUS_SPEED = _field("pump_motor_synchronous_speed", "配套电机同步转速", "r/min")
+_PUMP_SUPPLY_VOLTAGE = _field("pump_supply_voltage", "额定电压", "V")
+_PUMP_SUPPLY_FREQUENCY = _field("pump_supply_frequency", "额定频率", "Hz")
+_PUMP_LARGE_MOTOR_KIND = _field("pump_large_motor_kind", "配套电动机种类", choices=("低压三相异步", "其他"))
+_PUMP_LARGE_CONSTRUCTION = _field("pump_large_construction", "离心泵水力结构", choices=("蜗壳式", "导叶式"))
+_PUMP_LARGE_MOTOR_FILL = _field("pump_large_motor_fill", "电机充液方式", choices=("干式", "充油式", "充水式"))
+_PUMP_LARGE_SPECIFIC_SPEED = _field("pump_large_specific_speed", "离心泵比转速")
+_PUMP_LARGE_VFD = _field("pump_large_vfd", "有无变频控制器", choices=_YES_NO)
+_PUMP_LARGE_COOLING = _field("pump_large_cooling_loop", "有无冷却回路", choices=_YES_NO)
+_PUMP_SEWAGE_STAGES = _field("pump_sewage_stages", "泵级数")
+_PUMP_SEWAGE_CUTTER = _field("pump_sewage_cutter", "有无切割机构", choices=_YES_NO)
+_PUMP_SEWAGE_ANGLE = _field("pump_sewage_blade_angle", "叶片安放角", "°")
+_PUMP_POINT_FIELDS = {
+    2: (_PUMP_LARGE_MOTOR_KIND, _PUMP_LARGE_CONSTRUCTION, _PUMP_LARGE_MOTOR_FILL,
+        _PUMP_LARGE_SPECIFIC_SPEED, _PUMP_LARGE_VFD, _PUMP_THRUST_BEARING, _PUMP_LARGE_COOLING),
+    3: (_PUMP_SEWAGE_STAGES, _PUMP_SEWAGE_CUTTER, _PUMP_SEWAGE_ANGLE),
+}
+_PUMP_COMMON_POINT_FIELDS = (_PUMP_FLOW, _PUMP_SUPPLY_VOLTAGE, _PUMP_SUPPLY_FREQUENCY, _PUMP_SYNCHRONOUS_SPEED)
 _PUMP_GRADE1_REPORT_LABEL = "一级保证点流量与扬程验收"
 _PUMP_GRADE23_REPORT_LABEL = "二、三级保证点流量与扬程验收"
 _PUMP_REPORT_FAILED = "未通过"
@@ -387,7 +422,7 @@ _PUMP_BASIS_VERSIONS = {
     6: ("JB/T 10608-2017",),
 }
 _PUMP_PENDING_GRADE3 = {
-    1: "三级限值需提供适用规定效率资料的电动机额定效率保证值。",
+    1: "三级限值需提供电动机额定效率保证值，或按产品资料确认适用的电动机效率查表依据。",
     4: "井用潜水电泵三级效率容差的符号口径待核实。",
     6: "混流潜水电泵三级效率容差的符号口径待核实。",
 }
@@ -467,15 +502,27 @@ def _pump_report_choice(values, field):
 
 def _small_pump_allowance(values, base):
     motor = _number(values, _PUMP_MOTOR, optional=True, percentage=True)
+    guarantee = None
+    if values.get(_PUMP_SMALL_MOTOR_BASIS[0], "").strip():
+        _get_choice(values, _PUMP_SMALL_MOTOR_BASIS)
+        product_point = lookup_small_pump_efficiency(values)
+        conflict = small_pump_motor_input_conflict(values, product_point)
+        if conflict:
+            return None, None, conflict
+        guarantee = lookup_small_pump_motor_efficiency(values, product_point)
+        if guarantee is not None:
+            if motor is not None and motor != guarantee.efficiency:
+                return None, guarantee, "报告中的电动机效率保证值与表列保证值不一致，请核对。"
+            motor = guarantee.efficiency
     if motor is None:
-        return None
+        return None, None, ""
     motor /= 100
     if motor <= Fraction("0.02"):
         raise InvalidInput("电动机额定效率保证值不在小型潜水电泵三级公式的有效范围内。")
     relative_drop = Fraction("0.1003") / (motor - Fraction("0.02")) - Fraction("0.067")
     if relative_drop >= 1:
         raise InvalidInput("电动机额定效率保证值计算出的三级扣减不得达到规定电泵效率。")
-    return base * relative_drop
+    return base * relative_drop, guarantee, ""
 
 
 def _submersible_grade_with_head(values, number, variant, metric, limits, references):
@@ -548,6 +595,47 @@ def _small_pump_basis(values, references):
     return base, "", references, source
 
 
+def _product_table_basis(values, number, variant, power, references):
+    if number == 2 and (variant != "离心式" or _get_choice(values, _PUMP_LARGE_MOTOR_KIND) != "低压三相异步"):
+        return None, "大中型自动查表用于低压三相异步离心泵，请提供本设备的规定机组效率资料。", references, None
+    if _number(values, _PUMP_SUPPLY_FREQUENCY) != 50:
+        return None, "自动查表适用50 Hz规定点，请提供本设备的规定机组效率资料。", references, None
+
+    conditions = dict(
+        flow=_number(values, _PUMP_FLOW),
+        power=power,
+        speed=_number(values, _PUMP_SYNCHRONOUS_SPEED),
+        voltage=_number(values, _PUMP_SUPPLY_VOLTAGE),
+    )
+    if number == 2:
+        filename = LARGE_PRODUCT_POINTS
+        basis = derive_centrifugal_basis(
+            **conditions,
+            construction=_get_choice(values, _PUMP_LARGE_CONSTRUCTION),
+            motor_fill=_get_choice(values, _PUMP_LARGE_MOTOR_FILL),
+            specific_speed=_number(values, _PUMP_LARGE_SPECIFIC_SPEED),
+            has_vfd=_flag(values, _PUMP_LARGE_VFD),
+            has_thrust_bearing=_flag(values, _PUMP_THRUST_BEARING),
+            has_cooling_loop=_flag(values, _PUMP_LARGE_COOLING),
+        )
+    else:
+        filename = SEWAGE_PRODUCT_POINTS
+        stages = _number(values, _PUMP_SEWAGE_STAGES)
+        if stages.denominator != 1:
+            raise InvalidInput("泵级数应填写正整数。")
+        basis = lookup_sewage_basis(
+            **conditions,
+            variant=variant,
+            head=_number(values, _PUMP_HEAD),
+            stages=stages,
+            has_cutter=_flag(values, _PUMP_SEWAGE_CUTTER),
+            blade_angle=_number(values, _PUMP_SEWAGE_ANGLE, optional=True, signed=True)
+            if variant in ("轴流式", "混流式") else None,
+        )
+    source = (filename, basis.pack_sha256) if basis.pack_sha256 else None
+    return basis.value, basis.reason, (*references, *basis.sources), source
+
+
 def _submersible(values, *, number):
     variant = _get_choice(values, _pump_variant(number))
     if variant == _UNKNOWN:
@@ -575,8 +663,21 @@ def _submersible(values, *, number):
     basis_note = ""
     if number == 4:
         motor = _number(values, _PUMP_MOTOR, percentage=True)
-        pump = _number(values, _PUMP_WELL, percentage=True)
-        base = motor * pump / 100
+        well_basis = resolve_well_pump_efficiency(
+            model=values.get(_PUMP_MODEL[0], "").strip(),
+            flow=_number(values, _PUMP_FLOW, optional=True),
+            head=_number(values, _PUMP_HEAD, optional=True),
+            power=power,
+            speed=_number(values, _PUMP_RATED_SPEED, optional=True),
+            reported=_number(values, _PUMP_WELL, optional=True, percentage=True),
+        )
+        refs += (*well_basis.sources, "用户资料的GB/T 2818-2014电机额定效率保证值")
+        if well_basis.pack_sha256:
+            basis_source = (WELL_GUARANTEE_POINTS, well_basis.pack_sha256)
+        if well_basis.value is None:
+            return _pump_basis_result(_unavailable(well_basis.reason, refs), basis_source)
+        base = motor * well_basis.value / 100
+        basis_note = well_basis.reason
         delta = None
     elif number == 6:
         mixed_basis = resolve_mixed_basis(
@@ -600,9 +701,20 @@ def _submersible(values, *, number):
         base, basis_reason, refs, basis_source = _small_pump_basis(values, refs)
         if base is None:
             return _pump_basis_result(_unavailable(basis_reason, refs), basis_source)
-        delta = _small_pump_allowance(values, base)
+        delta, motor_point, motor_conflict = _small_pump_allowance(values, base)
+        if motor_point is not None:
+            refs = tuple(dict.fromkeys((*refs, *motor_point.references)))
+            basis_source = (SMALL_GUARANTEE_POINTS, motor_point.pack_sha256)
+        if motor_conflict:
+            return _pump_basis_result(_unavailable(motor_conflict, refs), basis_source)
     else:
-        base = _number(values, _PUMP_BASE, percentage=True)
+        mode = values.get(_PUMP_BASIS_SOURCE[0], "").strip()
+        if mode and _get_choice(values, _PUMP_BASIS_SOURCE) == _PUMP_TABLE_BASIS:
+            base, reason, refs, basis_source = _product_table_basis(values, number, variant, power, refs)
+            if base is None:
+                return _pump_basis_result(_unavailable(reason, refs), basis_source)
+        else:
+            base = _number(values, _PUMP_BASE, percentage=True)
         delta = base * _PUMP_GRADE3_RELATIVE_DROP
     limits = [
         None if value is None else (
@@ -612,7 +724,8 @@ def _submersible(values, *, number):
     ]
     metric = _number(values, _PUMP_EFF, percentage=True)
     if number in (2, 3):
-        return _submersible_grade_with_head(values, number, variant, metric, limits, refs)
+        outcome = _submersible_grade_with_head(values, number, variant, metric, limits, refs)
+        return _pump_basis_result(outcome, basis_source)
     if number == 4:
         refs += ("5.4.4 式(2)", "EQP-STD-GB32030-001")
     elif number == 6:
@@ -621,10 +734,20 @@ def _submersible(values, *, number):
     return _pump_basis_result(outcome, basis_source, basis_note)
 
 
-def _visible_pump_fields(values, keys):
-    if _PUMP_MIXED_ANGLE[0] in keys and values.get("pump_variant") != "导叶式":
-        return tuple(key for key in keys if key != _PUMP_MIXED_ANGLE[0])
-    return keys
+def _visible_pump_fields(values, keys, number):
+    hidden = set()
+    variant = values.get("pump_variant")
+    if number == 6 and variant != "导叶式":
+        hidden.add(_PUMP_MIXED_ANGLE[0])
+    if number in _PUMP_POINT_FIELDS:
+        automatic = values.get(_PUMP_BASIS_SOURCE[0]) == _PUMP_TABLE_BASIS
+        if automatic:
+            hidden.add(_PUMP_BASE[0])
+            if number == 3 and variant not in ("轴流式", "混流式"):
+                hidden.add(_PUMP_SEWAGE_ANGLE[0])
+        else:
+            hidden.update(field[0] for field in (*_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[number]))
+    return tuple(key for key in keys if key not in hidden)
 
 
 def _profile(standard, label, fields, evaluator):
@@ -666,19 +789,22 @@ for _number_pump, _key, _label in (
     (4, "submersible_well", "井用潜水电泵"),
     (6, "submersible_mixed", "混流潜水电泵"),
 ):
-    _fields = (_PUMP_MOTOR, _PUMP_WELL) if _number_pump == 4 else (_PUMP_BASE, _PUMP_DELTA)
+    _fields = (_PUMP_MOTOR, _PUMP_WELL) if _number_pump == 4 else (_PUMP_BASE,)
     if _number_pump in (2, 3):
-        _fields += (_PUMP_HEAD, _PUMP_HEAD_AT_RATED)
+        _fields += (_PUMP_HEAD, _PUMP_HEAD_AT_RATED, _PUMP_BASIS_SOURCE,
+                    *_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[_number_pump])
     else:
-        if _number_pump in (1, 6):
+        if _number_pump in (1, 4, 6):
             _fields += (_PUMP_MODEL, _PUMP_FLOW, _PUMP_HEAD)
         if _number_pump == 1:
-            _fields += (_PUMP_MOTOR, _PUMP_THRUST_BEARING)
+            _fields += (_PUMP_SMALL_MOTOR_BASIS, _PUMP_MOTOR, _PUMP_THRUST_BEARING)
         if _number_pump == 6:
             _fields += (_PUMP_MIXED_ANGLE,)
+        if _number_pump == 4:
+            _fields += (_PUMP_RATED_SPEED,)
         _fields += _pump_report_fields(_number_pump)
     PROFILES[_key] = _profile("GB 32030-2022", _label, (
         _pump_variant(_number_pump), _PUMP_POWER, _PUMP_EFF, *_fields, _PUMP_BASIS_VERSION,
     ), partial(_submersible, number=_number_pump))
-    _visible_keys = tuple(key for key, *_ in PROFILES[_key]["fields"] if key != _PUMP_DELTA[0])
-    PROFILES[_key]["visible_fields"] = partial(_visible_pump_fields, keys=_visible_keys)
+    _visible_keys = tuple(key for key, *_ in PROFILES[_key]["fields"])
+    PROFILES[_key]["visible_fields"] = partial(_visible_pump_fields, keys=_visible_keys, number=_number_pump)

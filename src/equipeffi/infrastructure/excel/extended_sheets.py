@@ -80,6 +80,10 @@ def read_extended(book, name, contract, profiles, identity):
         source_values = dict(values)
         if legacy and (rated_head := entries.get(("head_at_rated_flow", "额定流量下扬程", "m"))):
             source_values["legacy_head_at_rated_flow"] = rated_head
+        if legacy:
+            allowance = entries.get(("grade3_efficiency_allowance", "产品标准规定的三级效率扣减值", "百分点"))
+            if allowance is not None:
+                source_values["legacy_grade3_efficiency_allowance"] = allowance
         rows.append(BatchSourceRow(number, values, tuple(errors), source_values))
     return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)
 

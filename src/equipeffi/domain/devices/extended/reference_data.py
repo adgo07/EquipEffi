@@ -11,7 +11,10 @@ EXPECTED_SHA256 = {
     "climate_candidate.json": "4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4",
     "gbt36561_2018_chapter7.json": "4e0580cee726a7ab4719bfe303233013dc074709e5b0e258fdfc85acd9562f56",
     "jbt10608_2017_guarantee_points.json": "c650359767c1eb9355f1390af2881ac909d15c36c53382d72b125e1aaba4f6fd",
-    "gbt25409_2025_small_pump_points.json": "9a53d3136862eb6b0f321a76f8767af30262e099e6b8da11374d3fb9ca733668",
+    "gbt2816_2014_well_pump_points.json": "6c10aa700d6c27a9673a19be85d5abb92e3db5fe95df16b9a20aa2a1106b7d6c",
+    "jbt11916_2025_centrifugal_basis.json": "681d2c06aa7a5593ba5bbb9c9200048c20ee0c0e2de4c3b6ecd15c068605ad37",
+    "gbt24674_2021_sewage_pump_points.json": "8caf1ccebd830f811f6a0a7da263a914661346deb0d5d453f4993a62f77b5122",
+    "gbt25409_2025_small_pump_points.json": "b5ef3fb4e1309cfbe6a7c77f6de60bfdc16603bffc0a996aa000f7b4e1adebf6",
 }
 
 

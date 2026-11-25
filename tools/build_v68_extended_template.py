@@ -8,6 +8,7 @@ from pathlib import Path
 import posixpath
 import re
 import sys
+from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
@@ -320,6 +321,17 @@ def _check_retired_names(archive, replacements, retired):
             raise ValueError(f"工作簿仍有旧定义名称依赖：{path}")
 
 
+def _write_complete(path, data):
+    # Readers of the current resource must never see a truncated ZIP or JSON.
+    with NamedTemporaryFile(dir=path.parent, delete=False) as output:
+        candidate = Path(output.name)
+    try:
+        candidate.write_bytes(data)
+        candidate.replace(path)
+    finally:
+        candidate.unlink(missing_ok=True)
+
+
 def build(version="V6.8", *, route_guides=None):
     if version not in {"V6.8", "V6.9"}:
         raise ValueError("未知的全设备模板版本")
@@ -342,8 +354,8 @@ def build(version="V6.8", *, route_guides=None):
             raise ValueError("当前字段已变化；保留原 V6.8 文件，请生成新版本。")
     entry.update(asset_sha256=digest, asset_size_bytes=len(binary))
     content["templates"] = [e for e in content["templates"] if e["template_version"] != version] + [entry]
-    dest.write_bytes(binary)
-    manifest.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_complete(dest, binary)
+    _write_complete(manifest, (json.dumps(content, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
 
 
 def _render_parts(archive, source, filename, version, route_guides):

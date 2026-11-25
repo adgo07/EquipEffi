@@ -144,4 +144,3 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
                     pending = r[8] is not None or kind.startswith("饱和蒸汽")
                     self.check_levels(p, table, index, facts,
                                       {"labelled_metric": r[5:8], "measured_metric": r[5:8]}, pending)
-

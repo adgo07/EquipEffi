@@ -43,6 +43,30 @@ class ChapterSevenTest(unittest.TestCase):
                 )
                 self.assertEqual(outcome["conclusion"], grade)
 
+    def test_table8_reported_comparable_consumption_by_heating_method(self):
+        for metric, kind, reported, expected in (
+            ("electric", "传送式连续炉", "330", "一等"),
+            ("electric", "传送式连续炉", "390.00001", "三等"),
+            ("electric", "辊底炉", "300", "无法判定"),
+            ("fuel", "辊底炉", "60", "无法判定"),
+            ("fuel", "辊底炉", "59.9999", "一等"),
+        ):
+            with self.subTest(metric=metric, kind=kind, reported=reported):
+                result = evaluate("comparable_" + metric, furnace=kind, reported_consumption=reported)
+                self.assertEqual(result["conclusion"], expected)
+                self.assertIn("报告", result["reason"])
+        facts = dict(furnace="传送式连续炉", reported_consumption="330", electricity="660", equivalent_mass="2")
+        result = evaluate("comparable_electric", **facts)
+        self.assertEqual(result["conclusion"], "一等")
+        facts["equivalent_mass"] = "1"
+        self.assertEqual(evaluate("comparable_electric", **facts)["status"], "INVALID_INPUT")
+        facts.pop("equivalent_mass")
+        self.assertEqual(evaluate("comparable_electric", **facts)["conclusion"], "一等")
+        self.assertEqual(evaluate("comparable_electric", furnace="箱式炉", reported_consumption="330")["status"],
+                         "INSUFFICIENT_DATA")
+        self.assertEqual(evaluate("comparable_fuel", furnace="辊底炉", reported_consumption="-1")["status"],
+                         "INVALID_INPUT")
+
     def test_table8_strict_original_boundaries(self):
         for consumption, conclusion in (("299.9999", "一等"), ("300", "无法判定"), ("300.0001", "二等")):
             with self.subTest(consumption=consumption):

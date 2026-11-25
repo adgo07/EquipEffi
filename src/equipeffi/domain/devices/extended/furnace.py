@@ -160,12 +160,32 @@ def comparable_result(actual, limits, strict_first, unit, *references, **details
     return result(conclusion, reason, *references, thresholds=thresholds, **details)
 
 
+def reported_consumption(values):
+    if str(values.get("reported_consumption", "")).strip():
+        return read_number(values, "reported_consumption", "资料中的可比单耗", strictly_positive=True)
+    return None
+
+
+def comparable_assessment(reported, derived, limits, strict_first, unit, reference):
+    if reported is not None and derived is not None and reported != derived:
+        raise EvaluationProblem("报告可比单耗与所填统计量计算值不一致，请核对单位、统计范围和资料。",
+                                "INVALID_INPUT")
+    outcome = comparable_result(reported if reported is not None else derived, limits, strict_first, unit, reference)
+    if reported is not None:
+        outcome["reason"] = "按报告可比单耗评价。" + outcome["reason"]
+    return outcome
+
+
 @indicator("7.1.1～7.1.2，式(1)，表8")
 def evaluate_electric(values):
     limits, strict_first = comparable_limits(values, ELECTRIC)
-    energy = read_number(values, "electricity", "统计期总耗电量", strictly_positive=True)
-    mass = read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True)
-    return comparable_result(energy / mass, limits, strict_first, "kW·h/t", "7.1.1～7.1.2，式(1)，表8")
+    reported = reported_consumption(values)
+    derived = None
+    if reported is None or all(values.get(key) for key in ("electricity", "equivalent_mass")):
+        energy = read_number(values, "electricity", "统计期总耗电量", strictly_positive=True)
+        mass = read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True)
+        derived = energy / mass
+    return comparable_assessment(reported, derived, limits, strict_first, "kW·h/t", "7.1.1～7.1.2，式(1)，表8")
 
 
 def fuel_factor(fuel, heat):
@@ -186,15 +206,16 @@ def fuel_factor(fuel, heat):
 @indicator("7.1.1、7.1.3，式(2)，表8～9")
 def evaluate_fuel(values):
     limits, strict_first = comparable_limits(values, FUEL)
-    fuel = read_choice(values, "fuel", "燃料", FUEL_CHOICES)
-    heat = read_number(values, "fuel_heat", "体积低位发热值", strictly_positive=True)
-    quantity = read_number(values, "fuel_volume", "统计期燃料体积", strictly_positive=True)
-    mass = read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True)
-    factor = fuel_factor(fuel, heat)
-    return comparable_result(
-        heat * quantity * factor / (29308 * mass), limits, strict_first, "kgce/t",
-        "7.1.1、7.1.3，式(2)，表8～9",
-    )
+    reported = reported_consumption(values)
+    derived = None
+    if reported is None or all(values.get(key) for key in ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass")):
+        fuel = read_choice(values, "fuel", "燃料", FUEL_CHOICES)
+        heat = read_number(values, "fuel_heat", "体积低位发热值", strictly_positive=True)
+        quantity = read_number(values, "fuel_volume", "统计期燃料体积", strictly_positive=True)
+        mass = read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True)
+        factor = fuel_factor(fuel, heat)
+        derived = heat * quantity * factor / (29308 * mass)
+    return comparable_assessment(reported, derived, limits, strict_first, "kgce/t", "7.1.1、7.1.3，式(2)，表8")
 
 
 PRODUCT_ENERGY_KINDS = ("真空热处理炉", "感应加热设备", "其他已核实采用7.2的加热设备", "表8所列或路由未核实的炉型")
@@ -517,7 +538,7 @@ def evaluate_appendix_energy(values):
 
 def electric_fields(values):
     kind = values.get("furnace")
-    fields = ["furnace", "electricity", "equivalent_mass"]
+    fields = ["furnace", "reported_consumption", "electricity", "equivalent_mass"]
     if kind == "热处理电热浴炉":
         fields.append("rated_temperature")
     elif kind in SOURCE["table_8"] and kind not in FUEL_FURNACES and SOURCE["table_8"][kind][0][0] is not None:
@@ -604,11 +625,13 @@ PROFILES = {
     "furnace_comparable_electric": profile(
         "电加热炉可比单耗", evaluate_electric,
         field("furnace", "炉型", choices=SOURCE["table_8"]),
-        RATED_POWER, RATED_TEMPERATURE, ELECTRICITY, EQUIVALENT_MASS,
+        RATED_POWER, RATED_TEMPERATURE,
+        field("reported_consumption", "报告可比单耗", "kW·h/t"), ELECTRICITY, EQUIVALENT_MASS,
     ),
     "furnace_comparable_fuel": profile(
         "燃料加热炉可比单耗", evaluate_fuel,
         field("furnace", "炉型", choices=FUEL_FURNACES),
+        field("reported_consumption", "报告可比单耗", "kgce/t"),
         field("fuel", "燃料", choices=FUEL_CHOICES),
         field("fuel_heat", "体积低位发热值", "kJ/m³"),
         field("fuel_volume", "统计期燃料体积", "m³"),
