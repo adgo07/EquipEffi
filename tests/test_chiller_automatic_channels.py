@@ -66,17 +66,15 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
         self.assertEqual("1级", upper.grade)
         self.assertIn("GB 19577-2024 表2 第5源行", upper.references["sources"])
 
-    def test_both_reported_values_are_required_for_each_metric(self):
-        result = self.evaluate(
-            labelled_metric="6.00", measured_metric="5.60",
-            labelled_secondary_metric="5.30", measured_secondary_metric="5.10",
-        )
-        self.assertEqual("2级", result.grade)
-        missing = self.evaluate(
-            labelled_metric="6.00", measured_metric="6.00", labelled_secondary_metric="5.30",
-        )
+    def test_grades_use_rated_metrics_only(self):
+        rated = {"labelled_metric": "6.00", "labelled_secondary_metric": "5.30"}
+        for measured in ({}, {"measured_metric": "5.19", "measured_secondary_metric": "5.30"},
+                         {"measured_metric": "旧列备注", "measured_secondary_metric": ""}):
+            with self.subTest(measured=measured):
+                self.assertEqual("1级", self.evaluate(**rated, **measured).grade)
+        missing = self.evaluate(labelled_metric="6.00", measured_secondary_metric="5.30")
         self.assertEqual("INSUFFICIENT_DATA", missing.evaluation_status)
-        self.assertIn("实测COPc", missing.explanation)
+        self.assertIn("额定COPc", missing.explanation)
         precise = self.evaluate_report("5.2001", "5.30")
         self.assertEqual("INSUFFICIENT_DATA", precise.evaluation_status)
         self.assertIn("EQP-STD-GB19577-004", precise.references["sources"])
@@ -94,8 +92,8 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
         self.assertEqual(1, categories.count(AIR))
         self.assertNotIn(OLD_WATER_FULL_LOAD, categories)
         fields = spec["visible_fields"]({"category": WATER, "cooling_capacity_kw": "300"})
-        self.assertEqual({"category", "cooling_capacity_kw", "labelled_metric", "measured_metric",
-                          "labelled_secondary_metric", "measured_secondary_metric"}, set(fields))
+        self.assertEqual({"category", "cooling_capacity_kw", "labelled_metric",
+                          "labelled_secondary_metric"}, set(fields))
 
     def test_higher_grades_require_all_third_grade_floors(self):
         for seasonal, full_load in (("5.19", "5.30"), ("6.00", "4.19")):
@@ -123,13 +121,13 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                 self.assertEqual("1级", result.grade)
                 self.assertEqual(secondary, result.thresholds[metric][-1])
                 self.assertEqual("未达3级", self.evaluate(category, capacity, **(
-                    values | {"measured_secondary_metric": "1.0"}
+                    values | {"labelled_secondary_metric": "1.0"}
                 )).ui_conclusion)
                 if tertiary:
-                    missing = self.evaluate(category, capacity, **(values | {"measured_tertiary_metric": ""}))
+                    missing = self.evaluate(category, capacity, **(values | {"labelled_tertiary_metric": ""}))
                     self.assertEqual("INSUFFICIENT_DATA", missing.evaluation_status)
-                    self.assertIn("实测COPh", missing.explanation)
-                    failed = self.evaluate(category, capacity, **(values | {"measured_tertiary_metric": "2.29"}))
+                    self.assertIn("额定COPh", missing.explanation)
+                    failed = self.evaluate(category, capacity, **(values | {"labelled_tertiary_metric": "2.29"}))
                     self.assertEqual("未达3级", failed.ui_conclusion)
 
     def test_qt_names_the_active_report_metrics(self):
@@ -147,8 +145,8 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
             page.select_standard("GB 19577-2024")
             inputs = {
                 "category": WATER, "cooling_capacity_kw": "300",
-                "labelled_metric": "5.20", "measured_metric": "5.20",
-                "labelled_secondary_metric": "5.30", "measured_secondary_metric": "5.30",
+                "labelled_metric": "5.20",
+                "labelled_secondary_metric": "5.30",
             }
             for field, value in inputs.items():
                 widget = page.widgets[field]
@@ -158,8 +156,8 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                     widget.setCurrentIndex(widget.findData(value))
                 else:
                     widget.setText(value)
-            self.assertEqual("标称IPLV", page.form.labelForField(page.widgets["labelled_metric"]).text())
-            self.assertEqual("标称COPc", page.form.labelForField(page.widgets["labelled_secondary_metric"]).text())
+            self.assertEqual("额定IPLV", page.form.labelForField(page.widgets["labelled_metric"]).text())
+            self.assertEqual("额定COPc", page.form.labelForField(page.widgets["labelled_secondary_metric"]).text())
             self.assertFalse(page.form.isRowVisible(page.widgets["labelled_tertiary_metric"]))
             page.button.click()
             self.assertEqual("1级", page.result.text().splitlines()[0])
@@ -169,7 +167,7 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
             kind.setCurrentIndex(kind.findData("低环境温度空气源 / 地板采暖型"))
             page.widgets["heating_capacity_kw"].setText("35")
             self.assertTrue(page.form.isRowVisible(page.widgets["labelled_tertiary_metric"]))
-            self.assertEqual("实测COPh", page.form.labelForField(page.widgets["measured_tertiary_metric"]).text())
+            self.assertEqual("额定COPh", page.form.labelForField(page.widgets["labelled_tertiary_metric"]).text())
             self.assertEqual("", page.widgets["labelled_metric"].text())
             self.assertEqual("", page.widgets["labelled_secondary_metric"].text())
 

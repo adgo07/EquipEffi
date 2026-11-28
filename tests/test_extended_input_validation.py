@@ -26,8 +26,8 @@ class ExtendedInputValidationTests(unittest.TestCase):
             ("multi_split_ac", {"category": "风冷单冷", "seer": "NaN"}, "SEER"),
             ("heat_pump_water_heater", {"heat_source": "空气源", "heating_method": "循环加热",
                                        "heating_capacity_kw": "0"}, "制热量"),
-            ("heat_pump_chiller", {"category": "舒适型/水冷式", "measured_secondary_metric": "无记录"},
-             "实测附加指标1"),
+            ("heat_pump_chiller", {"category": "舒适型/水冷式", "labelled_secondary_metric": "无记录"},
+             "标称附加指标1"),
             ("furnace_idle_loss", {"rated_power": "-1"}, "额定功率"),
         ):
             with self.subTest(category=category, facts=facts):

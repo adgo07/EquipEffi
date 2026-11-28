@@ -1,0 +1,14 @@
+{
+  "standard": "GB 19577-2024",
+  "exe_sha256": "91225c44dd2aaf707bfe89f0968c7541ca2dcf7c53892f636da59fcbe417eef6",
+  "pid": 26612,
+  "record_id": "EQ-05f69baabb5d42b1bbd1eb168c45dfcd",
+  "inputs": {
+    "category": "舒适型/水冷式",
+    "category_id": "heat_pump_chiller",
+    "cooling_capacity_kw": "300",
+    "labelled_metric": "6.00",
+    "labelled_secondary_metric": "5.30"
+  },
+  "conclusion": "1级"
+}

@@ -54,7 +54,7 @@ CASES = (
         heating_capacity_kw="10", cop="4.20",
     ), "1级"),
     ("GB 19577-2024", "heat_pump_chiller", dict(
-        category="水源高温热泵 / H1a", labelled_metric="4.00", measured_metric="4.00",
+        category="水源高温热泵 / H1a", labelled_metric="4.00",
     ), "1级"),
 )
 DUCT = next(values for _, key, values, _ in CASES if key == "duct_ac")
@@ -96,7 +96,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
             "unitary_ac": ("seer",),
             "duct_ac": ("eer",),
             "multi_split_ac": ("apf",),
-            "heat_pump_chiller": ("labelled_metric", "measured_metric"),
+            "heat_pump_chiller": ("labelled_metric",),
         }
         for standard, category, values, _ in CASES:
             if category not in metrics:

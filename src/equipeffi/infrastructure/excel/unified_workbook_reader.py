@@ -521,8 +521,10 @@ class MotorWorkbookReader:
 
 
 def _populated_input_rows(source: Path, name: str, contract: dict) -> tuple[int, ...]:
+    from .extended_sheets import input_fields
+
     first_row = int(contract["header_row"]) + 1
-    columns = {field["column"] for field in contract["fields"] if field["role"] == "input"}
+    columns = {field["column"] for field in input_fields(contract)}
     with OOXMLWorkbook(source) as workbook:
         rows = workbook.rows(name)
         metadata = workbook.cell_metadata(name, columns=columns)

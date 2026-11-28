@@ -57,9 +57,9 @@ def _chiller_choices():
 
 
 _CHILLER_REPORT_FIELDS = (
-    (("labelled_metric", "所属型式的标称能效指标"), ("measured_metric", "所属型式的实测能效指标")),
-    (("labelled_secondary_metric", "标称附加指标1"), ("measured_secondary_metric", "实测附加指标1")),
-    (("labelled_tertiary_metric", "标称附加指标2"), ("measured_tertiary_metric", "实测附加指标2")),
+    ("labelled_metric", "所属型式的标称能效指标"),
+    ("labelled_secondary_metric", "标称附加指标1"),
+    ("labelled_tertiary_metric", "标称附加指标2"),
 )
 
 
@@ -242,13 +242,11 @@ def _chiller_metric_fields(rows, category):
 def _chiller_report_values(values, rows, category):
     places = 1 if rows[0]["table"] == "表7" else 2
     actual = {}
-    for metric, ((labelled, _), (measured, _)) in _chiller_metric_fields(rows, category):
-        pair = []
-        for key, label in ((labelled, f"标称{metric}"), (measured, f"实测{metric}")):
-            reading = _number(values, key, label)
-            _reported_precision(reading, places, label, "EQP-STD-GB19577-004")
-            pair.append(reading)
-        actual[metric] = min(pair)
+    for metric, (key, _) in _chiller_metric_fields(rows, category):
+        label = f"额定{metric}"
+        reading = _number(values, key, label)
+        _reported_precision(reading, places, label, "EQP-STD-GB19577-004")
+        actual[metric] = reading
     return actual
 
 
@@ -301,7 +299,7 @@ def _evaluate_chiller(values):
             outcomes = (f"{metrics}达到{rows[0]['table']}的{grade}级限值。" if grade is not None
                         else f"{metrics}未同时达到{rows[0]['table']}的能效限定值。")
         result = {"conclusion": f"{grade}级" if grade is not None else "低于能效限定值",
-                  "reason": f"按标称值与实测值共同判定。{outcomes}"}
+                  "reason": f"按额定指标判定。{outcomes}"}
     ref = _references(_CHILLER, rows[0] if rows else None)
     if len(rows) > 1:
         ref["sources"].extend(_references(_CHILLER, rows[1])["sources"])
@@ -447,9 +445,8 @@ def _chiller_display_fields(values):
     if category.startswith("饱和蒸汽"):
         return fields, {}
     labels = {
-        key: f"{label}{metric}"
-        for metric, ((labelled, _), (measured, _)) in _chiller_metric_fields(rows, category)
-        for key, label in ((labelled, "标称"), (measured, "实测"))
+        key: f"额定{metric}"
+        for metric, (key, _) in _chiller_metric_fields(rows, category)
     }
     return [*fields, *labels], labels
 
@@ -506,7 +503,7 @@ def _validation_fields(profile, values):
         if first["table"] == "表6":
             fields.append("design_condition")
         if not category.startswith("饱和蒸汽"):
-            fields.extend(key for _, pair in _chiller_metric_fields((first,), category) for key, _ in pair)
+            fields.extend(key for _, (key, _) in _chiller_metric_fields((first,), category))
         return fields
     if profile in {"unitary_ac", "duct_ac"}:
         fields.append(_STATIC_PRESSURE)
@@ -554,7 +551,7 @@ def _profile_fields(profile):
         ("category", "产品型式", "", _chiller_choices()), _capacity_field("cooling_capacity_kw"),
         _capacity_field("heating_capacity_kw"),
         ("design_condition", "设计工况", "", _DESIGN_CONDITIONS),
-        *((key, label, "", ()) for pair in _CHILLER_REPORT_FIELDS for key, label in pair),
+        *((key, label, "", ()) for key, label in _CHILLER_REPORT_FIELDS),
     )
 
 

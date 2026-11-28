@@ -28,7 +28,11 @@ class HvQtTests(unittest.TestCase):
             try:
                 page.category.setCurrentIndex(page.category.findData("gb30254_cage_induction"))
                 self.assertIn("GB 30254", page.standard_title.text())
-                self.assertNotIn("max_nameplate_speed_rpm", page.field_inputs)
+                self.assertIn("仅适用于连续工作制", page.scope_hint.text())
+                self.assertEqual(set(page.field_inputs), {
+                    "rated_voltage_v", "rated_frequency_hz", "cooling_method", "rated_output_power_kw",
+                    "poles", "rated_efficiency_pct", "user_note",
+                })
                 self.assertIsNone(page.field_inputs["cooling_method"].currentData())
                 for key, value in dict(rated_voltage_v="3000", rated_frequency_hz="50", cooling_method="IC01",
                     rated_output_power_kw="211", poles="2", rated_efficiency_pct="94.055").items():
@@ -37,7 +41,7 @@ class HvQtTests(unittest.TestCase):
                     else: widget.setText(value)
                 result = page.evaluate()
                 self.assertEqual(result.ui_conclusion, "1级")
-                self.assertEqual(result.support_status, "IMPLEMENTED")
+                self.assertEqual(result.support_status, "SUPPORTED")
                 self.assertEqual(page.last_record_status, "SAVED")
                 self.assertIn("94.06", page.thresholds_label.text())
                 self.assertIn("200～220 kW", page.explanation.text())
@@ -48,6 +52,7 @@ class HvQtTests(unittest.TestCase):
                 self.assertIn("94.06", text)
                 page.category.setCurrentIndex(0)
                 self.assertIn("GB 18613", page.standard_title.text())
+                self.assertEqual(page.scope_hint.text(), "")
                 self.assertTrue(page.stale_label.isHidden() is False)
                 self.assertEqual(page.field_inputs, {})
             finally:
@@ -64,7 +69,8 @@ class HvQtTests(unittest.TestCase):
             selector = DeviceAnalysisPage(QWidget(), TransformerAnalysisPage(transformer), motor_page=motor_page)
             try:
                 row = next(r for r in catalog._catalog if r["standard_code"] == "GB 30254-2024")
-                self.assertEqual(row["support"], "已实现，待验收")
+                self.assertEqual(row["support"], "正式支持")
+                self.assertIn("连续工作制", row["scope"])
                 self.assertTrue(selector.select_standard("GB 30254-2024"))
                 self.assertEqual(motor_page.category.currentData(), "gb30254_cage_induction")
                 self.assertTrue(selector.select_standard("GB 18613-2020"))

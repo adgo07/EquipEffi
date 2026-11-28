@@ -24,6 +24,7 @@ _REASONS = {
 class MotorHvAnalysisService(MotorAnalysisService):
     standard_code = HV_STANDARD
     standard_version = "2024"
+    support_status = "SUPPORTED"
     rule_profile = "motor_hv"
     ruleset_version = "GB30254-A.3/motor-hv-rule.v1"
 
@@ -93,13 +94,13 @@ class MotorHvAnalysisService(MotorAnalysisService):
             missing_fields=evaluated.missing_fields, invalid_fields=evaluated.invalid_fields,
             reason_codes=evaluated.reason_codes, trace=trace,
             raw_values=snapshot_value(normalized), references=refs,
-            standard_code=HV_STANDARD, support_status="IMPLEMENTED")
+            standard_code=HV_STANDARD, support_status=self.support_status)
 
     def standard_overview(self):
         return {"standard_code": HV_STANDARD, "name": "高压三相笼型异步电动机能效限定值及能效等级",
-            "edition": "2024", "effective_date": "2025-09-01", "support_status": "IMPLEMENTED",
-            "scope_text": "高压三相笼型异步电动机；表1至表6，50 Hz，3000/3300/6000/10000 V。",
-            "notes": "候选已实现，待独立验收；尚未正式支持。"}
+            "edition": "2024", "effective_date": "2025-09-01", "support_status": self.support_status,
+            "scope_text": "连续工作制的高压三相笼型异步电动机；50 Hz，3000/3300/6000/10000 V。",
+            "notes": "按额定效率评价。"}
 
 
 class MotorProductService:

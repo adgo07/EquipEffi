@@ -1729,6 +1729,83 @@ DEFAULT_V69_TEMPLATE = V69_TEMPLATE_IDENTITY["filename"]
 class V610ExtendedTemplateResource(V68ExtendedTemplateResource):
     version = "V6.10"
 
+    def download_to(self, destination: Path) -> Path:
+        """Add current filling guidance while keeping the packaged V6.10 intact."""
+        from .extended_sheets import download_header, is_retained_chiller_field
+
+        source = self.template_path.resolve()
+        target = destination.resolve()
+        if source == target:
+            raise TemplateResourceError("下载目标不能覆盖内置V6模板")
+        if not source.is_file():
+            raise TemplateResourceError(f"内置V6模板不存在：{source}")
+
+        chiller = next(sheet for sheet in self.entry["sheets"] if sheet["sheet_id"] == "heat_pump_chiller")
+        chiller_headers = {
+            f"{field['column']}3": download_header(chiller, field)
+            for field in chiller["fields"] if is_retained_chiller_field(chiller, field)
+        }
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".equipeffi-template-", dir=target.parent) as directory:
+            temporary = Path(directory) / target.name
+            with OOXMLWorkbook(source) as book, ZipFile(temporary, "w") as output:
+                notes = book.rows("模板说明")
+                notices = book.rows("注意事项")
+                changes = {
+                    "电动机": {"F2": "设备参数 · 高压电机适用于连续工作制（S1），M列填写铭牌额定效率"},
+                    chiller["sheet_name"]: {
+                        "A2": "第4行起填，数量为正整数，C列可留空。H、J、L列按型式填标称指标。I、K、M实测列为保留列，无需填写，不参与判级。",
+                        **chiller_headers,
+                    },
+                    "注意事项": {
+                        "H14": _motor_download_guidance(notices[13][7]),
+                        "H15": notices[14][7].replace("连续工作制", "连续工作制（S1）"),
+                        "H24": "按型式、工况及额定指标评价。实测列为保留列，无需填写，不参与判级。",
+                    },
+                    "模板说明": {
+                        "B21": _motor_download_guidance(notes[20][1]),
+                        "B23": "各工作表调用软件按相应标准评价。按各表指引填写指标，软件回填评价结论及说明。",
+                        "B46": notes[45][1].replace(
+                            "按机组型式填标称与实测指标。",
+                            "按机组型式在H、J、L列填标称指标。I、K、M实测列为保留列，无需填写，不参与判级。",
+                        ),
+                    },
+                }
+                replacements = {
+                    book._sheets[sheet]: _patch_download_text(book.archive.read(book._sheets[sheet]), cells)
+                    for sheet, cells in changes.items()
+                }
+                output.comment = book.archive.comment
+                for member in book.archive.infolist():
+                    contents = replacements.get(member.filename)
+                    output.writestr(member, contents if contents is not None else book.archive.read(member))
+            temporary.replace(target)
+        return target
+
+
+def _motor_download_guidance(text: str) -> str:
+    return text.replace(
+        "高压三相笼型异步电动机候选已实现，待验收；",
+        "高压三相笼型异步电动机适用于连续工作制（S1）；",
+    ).replace("M额定效率1～100", "M填铭牌额定效率1～100")
+
+
+def _patch_download_text(data: bytes, text_by_cell: dict[str, str]) -> bytes:
+    from .worksheet_patch import WorksheetPatch, cell_xml, outer_attributes, split_reference
+
+    worksheet = WorksheetPatch(data.decode("utf-8"))
+    edits = []
+    for reference, text in text_by_cell.items():
+        _, number = split_reference(reference)
+        cell = next((cell for cell in worksheet.rows[number].cells if cell.reference == reference), None)
+        if cell is None:
+            raise TemplateResourceError(f"内置V6.10模板缺少填写说明单元格：{reference}")
+        edits.append((cell.start, cell.end, cell_xml(
+            reference, cell.element.attribute_value("s"), ("inlineStr", text), cell.element.prefix,
+            extra=outer_attributes(cell.element),
+        )))
+    return worksheet.apply(edits).encode("utf-8")
+
 
 V610_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.10"), {})
 V610_TEMPLATE_IDENTITY = {key: V610_TEMPLATE_ENTRY.get(key, "") for key in V67_TEMPLATE_IDENTITY}

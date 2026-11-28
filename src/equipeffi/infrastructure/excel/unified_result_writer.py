@@ -101,15 +101,9 @@ def _result_columns(contract: dict) -> tuple[str, ...]:
 
 
 def _input_column_indexes(contract: dict) -> tuple[int, ...]:
-    indexes: list[int] = []
-    for field in contract["fields"]:
-        if field.get("role") != "input":
-            continue
-        value = 0
-        for char in str(field["column"]).upper():
-            value = value * 26 + ord(char) - ord("A") + 1
-        indexes.append(value - 1)
-    return tuple(indexes)
+    from .extended_sheets import input_fields
+
+    return tuple(column_number(field["column"]) - 1 for field in input_fields(contract))
 
 
 def _blank_input_rows(source: Path, sheet_name: str, contract: dict,

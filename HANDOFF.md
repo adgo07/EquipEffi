@@ -1,5 +1,9 @@
 # 锅炉Stage C交接
 
+## 2026-11-29 额定值评价与高压工作制提示
+
+高压电机按额定效率给出等级；连续工作制适用范围在 Qt 和 V6.10 下载副本中提示。冷水机组的每个适用指标均取额定值，以前的两值数据可继续导入。适用性和取值分别记录在[高压电机口径](docs/standards/gb30254_2024/OWNER_INTERPRETATION_20261129.md)和[冷水机组口径](docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。[独立复验](docs/standards/gb30254_2024/stage_d_20261129/README.md)及[关键资源哈希](BASELINE.md)可用于交接。
+
 ## 2026-11-28 全设备候选整合
 
 全设备分支 `88ba26d` 与主线 PR #50（`f872ee1`）的独立运行时、Qt 路由及批量一致性修复已整合。V6.10 模板为候选默认入口。暖通、风机、鼓风机和潜水泵沿用共享只读资源，按所选标准分别校验。当前状态见 [TASK_STATE.md](TASK_STATE.md)，最终 EXE、模板哈希、单台及批次结果见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)。

@@ -1,5 +1,10 @@
 # EquipEffi QA_BACKLOG
 
+### QA-CHILLER-RATED-001（CLOSED，2026-11-29）
+
+Owner 明确 GB 19577 只按额定指标评价。已核对 300 kW 反例、额定缺项、Qt、Excel 旧实测列、历史和报告字段。原版及导出 V6.10、旧记录逐字段一致性见[复核记录](docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。见 EQP-STD-GB19577-002。
+
+
 ### QA-ISOLATION-002：全设备候选独立装配与 V6.10 批量兼容（CLOSED，2026-11-28）
 
 全设备分支的暖通和风机／潜水泵标准共用资源文件。整合按所选标准分别校验表值和适用的来源标识。潜水泵的产品标准附表仅由 GB 32030—2022 装配。已复验邻接分区故障、16 项标准独立装配、单台历史及批量隔离。默认组合 70 行、48 行纠错前后两轮结果见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)。PR #50 的既有验收见 QA-ISOLATION-001。
@@ -41,7 +46,9 @@ Owner明确软件不负责实测，电机新评价采用额定效率，Qt删除�
 
 PR40已合并e596ee33，固定主线Windows Core 40886169616成功。本轮额定输入、V/kV边界、旧口径兼容及历史回归通过；Windows Qt自动流程核验380 V/71.43%单台与V6.3批量均为3级；解压EXE状态为三设备SUPPORTED/V6.3。按输入修复工程范围关闭；候选未正式发布，干净Windows、实际EXE交互截图及系统125%缩放限制仍见[收口记录](docs/governance/THREE_DEVICE_CANDIDATE_20261103.md)，不以本项关闭替代这些验证或Phase验收。
 
-### QA-HV-001：GB 30254 候选产品接入（OPEN，2026-11-28 独立验收未通过）
+### QA-HV-001：GB 30254 候选产品接入（CLOSED，2026-11-29）
+
+Owner 明确工作制只提示，设备适用性由使用者核对。依据该决定独立复验通过，证据见[六表、Qt 与 Excel 复验](docs/standards/gb30254_2024/stage_d_20261129/README.md)。以下为原口径下的历史验收。
 
 明确非连续工作制的 S2 设备被判 1 级或 2 级，错误可进入单台历史及 Excel。按 §1 和已批准映射 C22 应为不在范围。复现、范围与关闭条件见[独立验收记录](docs/standards/gb30254_2024/STAGE_D_ACCEPTANCE_20261128.md)。
 

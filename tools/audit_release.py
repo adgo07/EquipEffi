@@ -808,7 +808,7 @@ assert result.ui_conclusion == '3级'
 high = motor.evaluate(MotorAnalysisRequest(dict(category_id='gb30254_cage_induction',
     rated_voltage_v='3000', rated_frequency_hz='50', cooling_method='IC01',
     rated_output_power_kw='200', poles='2', rated_efficiency_pct='94')))
-assert high.standard_code == 'GB 30254-2024' and high.support_status == 'IMPLEMENTED'
+assert high.standard_code == 'GB 30254-2024' and high.support_status == 'SUPPORTED'
 assert high.evaluation_status == 'SUCCESS' and high.ui_conclusion == '1级'
 assert high.thresholds_display == {'grade_1': '94.0', 'grade_2': '93.1', 'grade_3': '92.3'}
 pmsm = motor.evaluate(MotorAnalysisRequest(dict(category_id='gb30253_lv_vfd', rated_voltage_v='380',
@@ -887,7 +887,7 @@ print(expected_output)
             and status_payload.get("motor", {}).get("support_status") == "SUPPORTED"
             and {item.get("standard_code"): item.get("support_status")
                  for item in status_payload.get("motor", {}).get("standards", ())} ==
-                {"GB 18613-2020": "SUPPORTED", "GB 30254-2024": "IMPLEMENTED", "GB 30253-2024": "IMPLEMENTED"}
+                {"GB 18613-2020": "SUPPORTED", "GB 30254-2024": "SUPPORTED", "GB 30253-2024": "IMPLEMENTED"}
             and status_payload.get("compressor", {}).get("available") is True
             and status_payload.get("compressor", {}).get("support_status") == "IMPLEMENTED"
             and status_payload.get("compressor", {}).get("standard_code") == "GB 19153-2019"
