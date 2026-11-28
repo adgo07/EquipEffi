@@ -21,14 +21,14 @@ def install_qt_message_handler(logger: logging.Logger):
 
 def run(settings: SettingsService, logger: logging.Logger, analysis=None,
         *, batch=None, transformer=None, motor=None, compressor=None, workspace_id: str | None = None, data_location=None,
-        external_launch_context=None) -> int:
+        external_launch_context=None, runtime=None) -> int:
     application = QApplication.instance() or QApplication([])
     previous = install_qt_message_handler(logger)
     try:
         window = MainWindow(settings, analysis, batch=batch,
                             transformer=transformer, motor=motor, compressor=compressor,
                             workspace_id=workspace_id, data_location=data_location,
-                            external_launch_context=external_launch_context)
+                            external_launch_context=external_launch_context, runtime=runtime)
         window.show()
         return application.exec()
     finally:

@@ -977,7 +977,8 @@ class SettingsCompositionWiringTests(ProductShellTestCase):
 
         captured: dict = {}
 
-        def fake_run(settings, logger, analysis, **kwargs):
+        def fake_run(settings, logger, *, runtime, **kwargs):
+            self.assertTrue(runtime.ready)
             captured.update(kwargs)
             return 0
 

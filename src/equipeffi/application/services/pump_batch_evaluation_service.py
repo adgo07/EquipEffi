@@ -28,17 +28,18 @@
 """
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Callable
-from uuid import uuid4
+from typing import Callable
 
-from ..ports.batch_workbook import BatchRowOutcome, BatchSourceRow
-from ..lifecycle import AnalysisError, BatchRecordSnapshot
+from ..ports.batch_workbook import BatchRowOutcome, BatchSourceRow, BatchSourceWorkbook
+from ..lifecycle import BatchRecordSnapshot
+from .batch_workbook_service import (
+    BatchEvaluationResult, BatchEvaluationSummary, BatchRowIssue, BatchWorkbookService,
+    _sha256_of, parse_quantity, source_snapshot,
+)
 from .centrifugal_pump_analysis_service import (
     CentrifugalPumpAnalysisService,
     PUMP_CATEGORIES,
@@ -59,39 +60,6 @@ INVALID_CONCLUSION = "输入错误"
 #: 正式 Application 表示"输入不合法"的业务状态；**不是**正式评价结论。
 INVALID_INPUT_STATUS = "INVALID_INPUT"
 EXECUTION_ERROR_CONCLUSION = "执行失败"
-
-
-def _sha256_of(path: Path) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest().upper()
-
-
-def parse_quantity(value: Any) -> tuple[Decimal | None, str | None]:
-    """解析并校验「数量」：必填、正整数、> 0（Owner 规则 8）。
-
-    Excel 的 Data Validation **只是辅助**，用户可以直接粘贴绕过它，因此软件
-    必须自己执行同一条规则。空白**不得**默认按 1 处理。
-
-    返回 ``(数量, None)`` 或 ``(None, 原因)``。
-    """
-
-    if value in (None, ""):
-        return None, "缺少数量"
-    text = str(value).strip()
-    try:
-        number = Decimal(text)
-    except (InvalidOperation, ValueError, TypeError):
-        return None, f"数量应为正整数（当前为「{text}」）"
-    if not number.is_finite():
-        return None, f"数量应为正整数（当前为「{text}」）"
-    if number != number.to_integral_value():
-        return None, f"数量应为正整数，不得为小数（当前为「{text}」）"
-    if number <= 0:
-        return None, f"数量应为大于 0 的正整数（当前为「{text}」）"
-    return number, None
 
 
 @dataclass
@@ -141,91 +109,6 @@ class _BatchProvenance:
                 setattr(self, attribute, references.get(key, ""))
 
 
-@dataclass
-class BatchRowIssue:
-    """需要关注的一行（输入错误 / 执行失败 / 未形成正式结论）。"""
-
-    row_number: int
-    kind: str          # INPUT_ERROR / EXECUTION_ERROR / UNEVALUATED
-    reason: str
-    quantity: int | None = None
-    sheet_name: str = ""
-
-    def as_dict(self) -> dict:
-        result = {"row": self.row_number, "kind": self.kind,
-                  "reason": self.reason, "quantity": self.quantity}
-        if self.sheet_name:
-            result["sheet_name"] = self.sheet_name
-        return result
-
-
-@dataclass
-class BatchEvaluationSummary:
-    """一次批量评价的可序列化总结（`batch_record.summary_json` 的内容）。
-
-    两个维度**分开**记录，不得混用：
-
-    ```text
-    行维度：data_row_count / concluded_rows / input_error_rows / execution_error_rows
-    数量维度（台）：total_quantity / evaluated_quantity / conclusion_quantities
-    ```
-    """
-
-    data_row_count: int = 0
-    total_quantity: int = 0
-    evaluated_quantity: int = 0
-    concluded_rows: int = 0
-    unevaluated_rows: int = 0
-    input_error_rows: int = 0
-    execution_error_rows: int = 0
-    #: 正式结论 → 台数（**数量加权**）。
-    conclusion_quantities: dict[str, int] = field(default_factory=dict)
-    #: 正式结论 → 行数（辅助口径）。
-    conclusion_rows: dict[str, int] = field(default_factory=dict)
-    #: 输入错误行的合法数量（**辅助信息**，不计入正式评价数量）。
-    input_error_quantity: int = 0
-    issues: list[BatchRowIssue] = field(default_factory=list)
-
-    def as_dict(self) -> dict:
-        return {
-            "data_row_count": self.data_row_count,
-            "total_quantity": self.total_quantity,
-            "evaluated_quantity": self.evaluated_quantity,
-            "concluded_rows": self.concluded_rows,
-            "unevaluated_rows": self.unevaluated_rows,
-            "input_error_rows": self.input_error_rows,
-            "execution_error_rows": self.execution_error_rows,
-            "conclusion_quantities": dict(sorted(self.conclusion_quantities.items())),
-            "conclusion_rows": dict(sorted(self.conclusion_rows.items())),
-            "input_error_quantity": self.input_error_quantity,
-            "issues": [issue.as_dict() for issue in self.issues],
-        }
-
-
-@dataclass
-class BatchEvaluationResult:
-    batch_record_id: str
-    source_workbook: str
-    source_workbook_sha256: str
-    result_workbook: str | None
-    result_workbook_sha256: str | None
-    outcomes: list[Any] = field(default_factory=list)
-    summary: BatchEvaluationSummary = field(default_factory=BatchEvaluationSummary)
-    evaluation_date: str = ""
-    #: 结果 Workbook 已生成但批次记录写入失败时，这里带可读原因（不得静默吞错）。
-    batch_record_error: str = ""
-
-    @property
-    def records_created(self) -> int:
-        """Excel 批量评价产生的**单台 Record** 数——恒为 0（Owner 规则 9）。"""
-
-        return 0
-
-    @property
-    def batch_record_saved(self) -> bool:
-        return not self.batch_record_error
-
-
 def _request_from_row(row: BatchSourceRow, *, as_of: date) -> PumpAnalysisRequest:
     """把 Excel 行投影成正式 Application 请求。
 
@@ -258,53 +141,25 @@ def _request_from_row(row: BatchSourceRow, *, as_of: date) -> PumpAnalysisReques
     )
 
 
-class PumpBatchEvaluationService:
+class PumpBatchEvaluationService(BatchWorkbookService):
     """把「离心泵」Sheet 的每一行交给正式 Application 评价。"""
 
     def __init__(self, analysis: CentrifugalPumpAnalysisService, *,
                  reader, writer, batch_repository=None,
-                 template_identity: dict[str, str] | None = None,
-                 template_resource=None,
-                 record_id_factory: Callable[[], str] | None = None,
-                 app_version: str = ""):
-        # 载体端口**必须**由装配层注入：Application 不认识 Excel / openpyxl。
+                 template_identity: dict[str, str] | None = None, template_resource=None,
+                 record_id_factory: Callable[[], str] | None = None, app_version: str = ""):
+        super().__init__(reader=reader, writer=writer, batch_repository=batch_repository,
+                         template_identity=template_identity, template_resource=template_resource,
+                         record_id_factory=record_id_factory, app_version=app_version)
         self.analysis = analysis
-        self.reader = reader
-        self.writer = writer
-        self.batch_repository = batch_repository
-        self.template_identity = dict(template_identity or {})
-        self.template_resource = template_resource
-        self.app_version = app_version
-        self._record_id_factory = record_id_factory or (
-            lambda: f"BATCH-{uuid4().hex[:12]}")
 
-    def list_batch_records(self, limit: int = 50, *, keyword: str = "") -> list[BatchRecordSnapshot]:
-        """只读列出最近批次摘要；limit 由调用方递增以继续访问更早记录。"""
-
-        if self.batch_repository is None:
-            return []
-        if keyword.strip():
-            return self.batch_repository.list_batch_records(limit=limit, keyword=keyword.strip())
-        return self.batch_repository.list_batch_records(limit=limit)
-
-    def open_batch_record(self, batch_record_id: str) -> BatchRecordSnapshot:
-        """按原样读取一条不可变批次快照，不重算、不改写历史。"""
-
-        if self.batch_repository is None:
-            raise AnalysisError("未装配批次记录仓储，无法打开历史批次")
-        snapshot = self.batch_repository.load_batch_record(batch_record_id)
-        if snapshot is None:
-            raise AnalysisError(f"批次记录不存在: {batch_record_id}")
-        return snapshot
-
-    # -- 空白模板一次输出 --------------------------------------------------
-
-    def export_blank_template(self, destination: Path) -> Path:
-        """一次操作输出正式空白模板（**不**询问任何行数 / 不逐 Sheet 配置容量）。"""
-
-        if self.template_resource is None:
-            raise RuntimeError("未装配正式模板资源，无法输出空白模板")
-        return Path(self.template_resource.download_to(Path(destination)))
+    def preflight_workbook(self, source: Path) -> BatchSourceWorkbook:
+        source = Path(source)
+        with source_snapshot(source) as (snapshot, _):
+            workbook = self.reader.read(snapshot)
+        if not workbook.rows:
+            raise ValueError("没有可评价数据，请填写离心泵Sheet。")
+        return replace(workbook, path=str(source))
 
     # -- 主流程 ------------------------------------------------------------
 
@@ -321,30 +176,24 @@ class PumpBatchEvaluationService:
 
         source = Path(source)
         as_of = as_of or date.today()
-        workbook = self.reader.read(source)
-        # ---- 批次作用域状态全部为**方法内局部变量**（Owner Phase 8 R1 / B4）----
-        # 绝不允许任何 batch-scoped state 存活在 service 实例上：
-        # 否则相邻批次会复用上一批的 first_result（Canonical / Numeric 引用），
-        # 把"上一批用过的规则"伪造成"本批也用过"。
-        summary = BatchEvaluationSummary(data_row_count=len(workbook.rows))
-        outcomes: dict[int, BatchRowOutcome] = {}
-        provenance = _BatchProvenance()
+        destination = self._output_destination(source, destination)
+        with source_snapshot(source) as (snapshot, source_sha):
+            workbook = self.reader.read(snapshot)
+            summary = BatchEvaluationSummary(data_row_count=len(workbook.rows))
+            outcomes: dict[int, BatchRowOutcome] = {}
+            provenance = _BatchProvenance()
 
-        for row in workbook.rows:
-            outcomes[row.row_number] = self._evaluate_row(
-                row, as_of=as_of, summary=summary, provenance=provenance)
+            for row in workbook.rows:
+                outcomes[row.row_number] = evaluate_pump_row(
+                    self.analysis, row, as_of=as_of, summary=summary, provenance=provenance)
 
-        # 默认输出名由载体端口给出（Application 不认识 Excel，因此不自己拼日期）。
-        if destination is None:
-            destination = Path(self.writer.default_destination(source))
-        # 结果文件写失败必须向上暴露：绝不能写一个"成功完成"的批次记录。
-        result_path = self.writer.write(source, outcomes, Path(destination))
+            result_path = self.writer.write(snapshot, outcomes, destination)
         result_sha = _sha256_of(result_path)
 
         result = BatchEvaluationResult(
             batch_record_id=self._record_id_factory(),
             source_workbook=str(source),
-            source_workbook_sha256=_sha256_of(source),
+            source_workbook_sha256=source_sha,
             result_workbook=str(result_path) if result_path else None,
             result_workbook_sha256=result_sha,
             outcomes=[outcomes[key] for key in sorted(outcomes)],
@@ -357,81 +206,6 @@ class PumpBatchEvaluationService:
             except Exception as error:  # noqa: BLE001 - 明确报告，不中断结果交付
                 result.batch_record_error = f"{type(error).__name__}: {error}"
         return result
-
-    def _evaluate_row(self, row: BatchSourceRow, *, as_of: date,
-                      summary: BatchEvaluationSummary,
-                      provenance: "_BatchProvenance") -> BatchRowOutcome:
-        quantity, quantity_error = parse_quantity(row.values.get("quantity"))
-
-        if quantity_error:
-            # 输入问题：不属于正式评价结论；按**行**单独统计。
-            summary.input_error_rows += 1
-            if quantity is not None:
-                summary.input_error_quantity += int(quantity)
-            summary.issues.append(BatchRowIssue(
-                row.row_number, "INPUT_ERROR", quantity_error,
-                int(quantity) if quantity is not None else None))
-            return BatchRowOutcome(
-                row_number=row.row_number, evaluated=False,
-                conclusion=INVALID_CONCLUSION, evaluation_status=None, grade=None,
-                messages=(quantity_error,), derived={},
-                quantity=int(quantity) if quantity is not None else 0,
-                is_input_error=True)
-
-        summary.total_quantity += int(quantity)
-
-        try:
-            request = _request_from_row(row, as_of=as_of)
-            evaluated = self.analysis.evaluate(request)
-        except Exception as error:  # noqa: BLE001 - 单行系统异常不得中断整批
-            # 系统执行失败：不属于正式评价结论，且不得伪装成业务结论。
-            summary.execution_error_rows += 1
-            summary.issues.append(BatchRowIssue(
-                row.row_number, "EXECUTION_ERROR",
-                f"系统执行失败：{type(error).__name__}: {error}", int(quantity)))
-            return BatchRowOutcome(
-                row_number=row.row_number, evaluated=False,
-                conclusion=EXECUTION_ERROR_CONCLUSION, evaluation_status=None,
-                grade=None,
-                messages=(f"系统执行失败：{type(error).__name__}: {error}",),
-                derived={}, quantity=int(quantity), is_execution_error=True)
-
-        provenance.observe(evaluated)
-        outcome = _outcome_from_result(row.row_number, evaluated, int(quantity))
-        snapshot = evaluated.as_snapshot()
-        status = snapshot.get("evaluation_status")
-
-        # `INVALID_INPUT` **不是**正式评价结论（Owner Phase 8 R1 / B2）：
-        # 数量本身合法时该行数量仍计入"提交设备总数量"，但**不得**计入
-        # evaluated_quantity，也**不得**进入任何正式结论数量。
-        if status == INVALID_INPUT_STATUS:
-            summary.input_error_rows += 1
-            summary.input_error_quantity += int(quantity)
-            reason = (str(snapshot.get("explanation") or "").strip()
-                      or "输入不合法，未形成正式评价结论")
-            summary.issues.append(BatchRowIssue(
-                row.row_number, "INPUT_ERROR", reason, int(quantity)))
-            return replace(
-                outcome, conclusion=INVALID_CONCLUSION, is_input_error=True,
-                messages=tuple(dict.fromkeys((*outcome.messages, reason))))
-
-        conclusion = user_conclusion_text(evaluated)
-        summary.conclusion_rows[conclusion] = (
-            summary.conclusion_rows.get(conclusion, 0) + 1)
-        summary.conclusion_quantities[conclusion] = (
-            summary.conclusion_quantities.get(conclusion, 0) + int(quantity))
-
-        if status:
-            summary.concluded_rows += 1
-            summary.evaluated_quantity += int(quantity)
-        else:
-            # `不确定类别` 与资料不足都**没有** `evaluation_status`：
-            # 计入未评价并进入"需要关注"，而不是被静默跳过。
-            summary.unevaluated_rows += 1
-            reason = str(snapshot.get("explanation") or "").strip() or conclusion
-            summary.issues.append(BatchRowIssue(
-                row.row_number, "UNEVALUATED", reason, int(quantity)))
-        return outcome
 
     # -- 持久化 ------------------------------------------------------------
 
@@ -517,6 +291,82 @@ class PumpBatchEvaluationService:
             schema_version=4,
             created_at_utc=datetime.now(timezone.utc).isoformat(),
         ))
+
+
+def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSourceRow, *,
+                      as_of: date, summary: BatchEvaluationSummary,
+                      provenance: _BatchProvenance) -> BatchRowOutcome:
+    quantity, quantity_error = parse_quantity(row.values.get("quantity"))
+
+    if quantity_error:
+        # 输入问题：不属于正式评价结论；按**行**单独统计。
+        summary.input_error_rows += 1
+        if quantity is not None:
+            summary.input_error_quantity += int(quantity)
+        summary.issues.append(BatchRowIssue(
+            row.row_number, "INPUT_ERROR", quantity_error,
+            int(quantity) if quantity is not None else None))
+        return BatchRowOutcome(
+            row_number=row.row_number, evaluated=False,
+            conclusion=INVALID_CONCLUSION, evaluation_status=None, grade=None,
+            messages=(quantity_error,), derived={},
+            quantity=int(quantity) if quantity is not None else 0,
+            is_input_error=True)
+
+    summary.total_quantity += int(quantity)
+
+    try:
+        request = _request_from_row(row, as_of=as_of)
+        evaluated = analysis.evaluate(request)
+    except Exception as error:  # noqa: BLE001 - 单行系统异常不得中断整批
+        # 系统执行失败：不属于正式评价结论，且不得伪装成业务结论。
+        summary.execution_error_rows += 1
+        summary.issues.append(BatchRowIssue(
+            row.row_number, "EXECUTION_ERROR",
+            f"系统执行失败：{type(error).__name__}: {error}", int(quantity)))
+        return BatchRowOutcome(
+            row_number=row.row_number, evaluated=False,
+            conclusion=EXECUTION_ERROR_CONCLUSION, evaluation_status=None,
+            grade=None,
+            messages=(f"系统执行失败：{type(error).__name__}: {error}",),
+            derived={}, quantity=int(quantity), is_execution_error=True)
+
+    provenance.observe(evaluated)
+    outcome = _outcome_from_result(row.row_number, evaluated, int(quantity))
+    snapshot = evaluated.as_snapshot()
+    status = snapshot.get("evaluation_status")
+
+    # `INVALID_INPUT` **不是**正式评价结论（Owner Phase 8 R1 / B2）：
+    # 数量本身合法时该行数量仍计入"提交设备总数量"，但**不得**计入
+    # evaluated_quantity，也**不得**进入任何正式结论数量。
+    if status == INVALID_INPUT_STATUS:
+        summary.input_error_rows += 1
+        summary.input_error_quantity += int(quantity)
+        reason = (str(snapshot.get("explanation") or "").strip()
+                  or "输入不合法，未形成正式评价结论")
+        summary.issues.append(BatchRowIssue(
+            row.row_number, "INPUT_ERROR", reason, int(quantity)))
+        return replace(
+            outcome, conclusion=INVALID_CONCLUSION, is_input_error=True,
+            messages=tuple(dict.fromkeys((*outcome.messages, reason))))
+
+    conclusion = user_conclusion_text(evaluated)
+    summary.conclusion_rows[conclusion] = (
+        summary.conclusion_rows.get(conclusion, 0) + 1)
+    summary.conclusion_quantities[conclusion] = (
+        summary.conclusion_quantities.get(conclusion, 0) + int(quantity))
+
+    if status:
+        summary.concluded_rows += 1
+        summary.evaluated_quantity += int(quantity)
+    else:
+        # `不确定类别` 与资料不足都**没有** `evaluation_status`：
+        # 计入未评价并进入"需要关注"，而不是被静默跳过。
+        summary.unevaluated_rows += 1
+        reason = str(snapshot.get("explanation") or "").strip() or conclusion
+        summary.issues.append(BatchRowIssue(
+            row.row_number, "UNEVALUATED", reason, int(quantity)))
+    return outcome
 
 
 def _version_references(result) -> dict[str, str]:

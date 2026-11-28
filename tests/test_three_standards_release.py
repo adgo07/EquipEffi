@@ -33,12 +33,15 @@ class ThreeStandardsReleaseTests(unittest.TestCase):
                 'equipeffi.presentation.qt.app.run', return_value=0) as run:
             self.assertEqual(launch_qt(paths=AppDataPaths(Path(directory))), 0)
             self.assertEqual(run.call_count, 1)
-            self.assertIsNotNone(run.call_args.args[2])
-            services = run.call_args.kwargs
-            self.assertEqual(services['transformer'].standard_overview()['support_status'], 'SUPPORTED')
-            self.assertEqual(services['motor'].standard_overview()['support_status'], 'SUPPORTED')
-            self.assertEqual(services['batch'].template_identity['template_version'], 'V6.6')
-            self.assertIsNotNone(services['batch'].motor)
+            runtime = run.call_args.kwargs['runtime']
+            batch = run.call_args.kwargs['batch']
+            self.assertIsNotNone(runtime.pump)
+            self.assertEqual(runtime.transformer.standard_overview()['support_status'], 'SUPPORTED')
+            self.assertEqual(runtime.motor.standard_overview()['support_status'], 'SUPPORTED')
+            self.assertEqual(batch.template_identity['template_version'], 'V6.6')
+            self.assertIs(batch.analysis, runtime.pump)
+            self.assertIs(batch.transformer, runtime.transformer)
+            self.assertIs(batch.motor, runtime.motor)
 
     def test_formal_singles_mixed_batch_reimport_and_old_snapshots(self):
         with tempfile.TemporaryDirectory() as directory:

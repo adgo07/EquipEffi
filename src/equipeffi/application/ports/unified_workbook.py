@@ -13,10 +13,13 @@ class UnifiedSourceWorkbook:
     template_identity: dict[str, str] = field(default_factory=dict)
     unprocessed_sheets: tuple[str, ...] = ()
     compatibility_messages: tuple[str, ...] = ()
+    unprocessed_rows: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
 
 class UnifiedWorkbookReader(Protocol):
     def read(self, source: Path) -> UnifiedSourceWorkbook: ...
+
+    def read_selected(self, source: Path, sheet_names: frozenset[str]) -> UnifiedSourceWorkbook: ...
 
 
 class UnifiedResultWriter(Protocol):

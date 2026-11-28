@@ -1,0 +1,73 @@
+"""Offline product analysis services and their effective standard capabilities."""
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .services.centrifugal_pump_analysis_service import CentrifugalPumpAnalysisService
+    from .services.compressor_analysis_service import CompressorAnalysisService
+    from .services.motor_product_service import MotorProductService
+    from .services.record_history_service import BatchRecordHistoryService, RecordHistoryService
+    from .services.transformer_analysis_service import TransformerAnalysisService
+
+
+def resolve_registered_code(code: str, registered: Iterable[str]) -> str:
+    def key(value: str) -> str:
+        return "".join(value.upper().split()).replace("—", "-").replace("–", "-")
+
+    normalized = key(code)
+    matches = [value for value in registered
+               if normalized in (key(value), key(value).rsplit("-", 1)[0])]
+    if len(matches) != 1:
+        raise ValueError(f"未登记的标准或需要明确版本：{code}")
+    return matches[0]
+
+
+@dataclass(frozen=True)
+class StandardCapability:
+    display_code: str
+    device: str
+    support_status: str
+    enabled: bool
+    available: bool
+    reason: str = ""
+    overview: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def standard_code(self) -> str:
+        return self.display_code.rsplit("-", 1)[0].replace(" ", "")
+
+    @property
+    def version(self) -> str:
+        return self.display_code.rsplit("-", 1)[1]
+
+
+@dataclass(frozen=True)
+class StandardRuntime:
+    capabilities: tuple[StandardCapability, ...]
+    records: RecordHistoryService
+    batch_records: BatchRecordHistoryService
+    pump: CentrifugalPumpAnalysisService | None
+    transformer: TransformerAnalysisService | None
+    motor: MotorProductService | None
+    compressor: CompressorAnalysisService | None
+    use_legacy_template: bool
+    _services: Mapping[str, Any] = field(repr=False)
+
+    def capability_for(self, code: str) -> StandardCapability:
+        registered = {item.display_code: item for item in self.capabilities}
+        return registered[resolve_registered_code(code, registered)]
+
+    def service_for(self, code: str):
+        """Return the registered analysis service or raise with its diagnostic."""
+        capability = self.capability_for(code)
+        if not capability.available:
+            raise RuntimeError(f"{capability.display_code} {capability.reason}")
+        return self._services[capability.display_code]
+
+    @property
+    def ready(self) -> bool:
+        enabled = [item for item in self.capabilities if item.enabled]
+        return bool(enabled) and all(item.available for item in enabled)

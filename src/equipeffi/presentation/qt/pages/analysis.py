@@ -544,8 +544,7 @@ class AnalysisPage(QWidget):
         # Phase 8 Owner 规则 7：Qt 与 Excel 的用户可见结论必须一致，
         # 因此共用 Application 的同一套结论文案。
         self.conclusion.setText(user_conclusion_text(result))
-        first = [f"设备类别：{result.product_category}",
-                 f"评价日期：{result.as_of.isoformat()}"]
+        first = [f"设备类别：{result.product_category}"]
         if result.missing_fields:
             first.append("缺失信息：" + "、".join(result.missing_fields))
         # 普通结果区只显示用户可读的中文说明；内部 `issue_codes` 是审计标识，

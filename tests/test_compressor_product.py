@@ -55,6 +55,19 @@ class CompressorProductTests(unittest.TestCase):
             with closing(sqlite3.connect(paths.records_db)) as c:
                 self.assertEqual(c.execute("select count(*) from record").fetchone()[0], 2)
 
+    def test_saved_device_name_is_searchable_in_single_record_history(self):
+        from equipeffi.application.lifecycle import RecordQuery
+
+        with tempfile.TemporaryDirectory() as directory:
+            paths = AppDataPaths(Path(directory))
+            service = create_compressor_analysis_service(paths=paths)
+            record = service.analyze_and_record(CompressorAnalysisRequest(
+                BASE | {"device_name": "巡检空压机X37"})).record
+            results = create_pump_analysis_service(paths=paths).search_records(
+                RecordQuery(keyword="X37"))
+            self.assertEqual([(row.record_id, row.display_name) for row in results.records],
+                             [(record.record_id, "巡检空压机X37")])
+
     def test_template_preservation_and_gate(self):
         old, new = V65MotorTemplateResource(), V66CompressorTemplateResource()
         self.assertTrue(new.validate().is_valid)

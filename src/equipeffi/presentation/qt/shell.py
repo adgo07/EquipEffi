@@ -11,10 +11,13 @@ from PySide6.QtWidgets import (QHBoxLayout, QVBoxLayout, QListWidget, QMainWindo
                               QStackedWidget, QWidget, QFrame, QLabel, QPushButton)
 
 from ...application.services.settings_service import SettingsService
+from ...application.standard_runtime import resolve_registered_code
 from .navigation import PAGES
 from .pages.analysis import AnalysisPage
 from .pages.batch import BatchPage
+from .pages.compressor_analysis import CompressorAnalysisPage
 from .pages.home import HomePage
+from .pages.motor_analysis import MotorAnalysisPage
 from .pages.records import RecordsPage
 from .pages.settings import SettingsPage
 from .pages.standards import StandardsPage
@@ -23,30 +26,38 @@ from .tokens import TOKENS
 from .style import STYLE, brand, icon
 
 
+# Runtime device id, public selector id, display label and presentation adapter.
+_ANALYSIS_ADAPTERS = {
+    "pump": ("centrifugal_pump", "离心泵", AnalysisPage),
+    "transformer": ("transformer", "变压器", TransformerAnalysisPage),
+    "motor": ("motor_lv", "电动机", MotorAnalysisPage),
+    "compressor": ("compressor", "空压机", CompressorAnalysisPage),
+}
+
+
 class MainWindow(QMainWindow):
     def __init__(self, settings: SettingsService, analysis=None, *,
                  batch=None, transformer=None, motor=None, compressor=None, workspace_id: str | None = None, app_version: str = "",
-                 data_location=None, external_launch_context=None):
+                 data_location=None, external_launch_context=None, runtime=None):
         super().__init__()
         self.settings = settings
         self.app_version = app_version or _app_version()
         # 用户在批量任务进行中请求关闭时，先拒绝销毁 QThread 所属页面；
         # 待线程真正 finished 后自动重试关闭。
         self._close_pending = False
-        self.setWindowTitle(
-            "设备能效分析工具 · 离心泵与电力变压器能效分析"
-            if transformer is not None
-            else "设备能效分析工具 · GB 19762—2025 离心泵能效分析")
-        if motor is not None:
-            self.setWindowTitle("设备能效分析工具 · 离心泵、变压器与电动机能效分析")
-        if compressor is not None:
-            devices = ["离心泵"]
-            if transformer is not None:
-                devices.append("变压器")
-            if motor is not None:
-                devices.append("电动机")
-            devices.append("空压机")
-            self.setWindowTitle("设备能效分析工具 · " + "、".join(devices) + "能效分析")
+        services = {"pump": analysis, "transformer": transformer, "motor": motor, "compressor": compressor}
+        capabilities = None
+        records = analysis
+        if runtime is not None:
+            services = {device: getattr(runtime, device) for device in _ANALYSIS_ADAPTERS}
+            capabilities = runtime.capabilities
+            records = runtime.records
+        devices = [label for device, (_, label, _) in _ANALYSIS_ADAPTERS.items()
+                   if services[device] is not None]
+        title = "设备能效分析工具"
+        if devices:
+            title += " · " + "、".join(devices) + "能效分析"
+        self.setWindowTitle(title)
         self.resize(1280, 800)
         self._settings_from_home = False
         self._first_show = True
@@ -93,27 +104,55 @@ class MainWindow(QMainWindow):
         sidebar_layout.addWidget(self.settings_button)
         self.pages = QStackedWidget()
 
-        # 所有页面都真实构建；analysis 为 None 时仍构建（用于仅设置/关于场景）。
-        self.home_page = (HomePage(analysis, self, transformer=transformer, motor=motor)
-                          if analysis is not None else None)
-        if self.home_page is not None and batch is None:
-            self.home_page.task_buttons[2].setEnabled(False)
-            self.home_page.task_buttons[2].setToolTip("当前构建未装配表格导入服务。")
-        self.standards_page = (StandardsPage(analysis, self, transformer=transformer, motor=motor, compressor=compressor)
-                               if analysis is not None else None)
-        # Phase 7：普通流程没有草稿概念，分析页不接收 workspace_id。
-        self.analysis_page = AnalysisPage(analysis, navigator=self) if analysis is not None else None
-        self.transformer_analysis_page = (
-            TransformerAnalysisPage(transformer, navigator=self) if transformer is not None else None)
-        from .pages.motor_analysis import MotorAnalysisPage
-        self.motor_analysis_page = MotorAnalysisPage(motor, navigator=self) if motor is not None else None
-        from .pages.compressor_analysis import CompressorAnalysisPage
-        self.compressor_analysis_page = CompressorAnalysisPage(compressor, navigator=self) if compressor is not None else None
-        self.device_analysis_page = (
-            DeviceAnalysisPage(self.analysis_page, self.transformer_analysis_page,
-                               motor_page=self.motor_analysis_page, compressor_page=self.compressor_analysis_page)
-            if self.analysis_page is not None and self.transformer_analysis_page is not None
-            else None)
+        enabled_devices = ({cap.device for cap in capabilities if cap.available and cap.enabled}
+                           if capabilities is not None else set(services))
+        analysis_widgets = {
+            device: factory(services[device], navigator=self)
+            for device, (_, _, factory) in _ANALYSIS_ADAPTERS.items()
+            if device in enabled_devices and services[device] is not None
+        }
+        self.analysis_page = analysis_widgets.get("pump")
+        self.transformer_analysis_page = analysis_widgets.get("transformer")
+        self.motor_analysis_page = analysis_widgets.get("motor")
+        self.compressor_analysis_page = analysis_widgets.get("compressor")
+        self._standard_reasons = {}
+        routes = {}
+        if capabilities is not None:
+            for capability in capabilities:
+                if capability.available and capability.enabled and capability.device in analysis_widgets:
+                    routes[capability.display_code] = capability.device
+                else:
+                    self._standard_reasons[capability.display_code] = (
+                        f"{capability.display_code} 标准数据当前不可用，请检查安装。"
+                        if capability.enabled else f"{capability.display_code} 当前尚未开放分析。"
+                    )
+        else:
+            for device in analysis_widgets:
+                service = services[device]
+                list_overviews = getattr(service, "standard_overviews", None)
+                overview = getattr(service, "standard_overview", None)
+                overviews = list_overviews() if list_overviews else (overview(),) if overview else ()
+                routes.update((item["standard_code"], device) for item in overviews)
+
+        self.device_analysis_page = None
+        standalone_analysis = None
+        if len(analysis_widgets) > 1 or (analysis_widgets and runtime is not None):
+            options = [(selector_id, label, analysis_widgets[device])
+                       for device, (selector_id, label, _) in _ANALYSIS_ADAPTERS.items()
+                       if device in analysis_widgets]
+            if runtime is None and "motor" not in analysis_widgets:
+                options.insert(2, ("motor_lv", "电动机（尚未开放）", None))
+            selector_routes = {code: _ANALYSIS_ADAPTERS[device][0] for code, device in routes.items()}
+            self.device_analysis_page = DeviceAnalysisPage(options=options, standard_routes=selector_routes)
+        elif analysis_widgets:
+            standalone_analysis = next(iter(analysis_widgets.values()))
+        self._analysis_routes = {code: analysis_widgets[device] for code, device in routes.items()}
+        self.home_page = HomePage(records, self, analysis_available=bool(analysis_widgets),
+                                  batch_available=batch is not None)
+        self.standards_page = StandardsPage(
+            services["pump"], self, transformer=services["transformer"], motor=services["motor"],
+            compressor=services["compressor"], capabilities=capabilities,
+        )
         # Phase 8：批量评价页只在装配了批量服务时构建（Excel 仍是 adapter 表面）。
         self.batch_page = (
             BatchPage(
@@ -124,17 +163,21 @@ class MainWindow(QMainWindow):
         if self.batch_page is not None:
             self.batch_page.background_idle.connect(self._finish_deferred_close)
         self.records_page = (
-            RecordsPage(analysis, navigator=self, batch=batch,
-                        transformer=transformer, motor=motor)
-            if analysis is not None else None)
-        self.settings_page = SettingsPage(settings, analysis, app_version=self.app_version,
-                                         data_location=data_location, navigator=self,
-                                         transformer=transformer, motor=motor, compressor=compressor)
+            RecordsPage(records, navigator=self, batch=batch,
+                        transformer=services["transformer"], motor=services["motor"],
+                        batch_history=runtime.batch_records if runtime is not None else None,
+                        generic_categories=runtime is not None, analysis_available=bool(analysis_widgets))
+            if records is not None else None)
+        self.settings_page = SettingsPage(
+            settings, services["pump"], app_version=self.app_version, data_location=data_location,
+            navigator=self, transformer=services["transformer"], motor=services["motor"],
+            compressor=services["compressor"], capabilities=capabilities,
+        )
 
         self._page_widgets = {
             "首页": self.home_page,
             "标准库": self.standards_page,
-            "新建分析": self.device_analysis_page or self.analysis_page,
+            "新建分析": self.device_analysis_page or standalone_analysis,
             "表格导入": self.batch_page,
             "分析记录": self.records_page,
             "设置": self.settings_page,
@@ -205,26 +248,25 @@ class MainWindow(QMainWindow):
         `workspace_id` 参数保留仅为兼容既有调用方，**不再**驱动任何草稿行为。
         """
 
-        if self.analysis_page is None:
-            return
         if standard_code is not None:
-            available = {self.analysis_page.service.standard_overview()["standard_code"]}
-            if self.transformer_analysis_page is not None:
-                available.add(self.transformer_analysis_page.service.standard_overview()["standard_code"])
-            if self.motor_analysis_page is not None:
-                motor_service = self.motor_analysis_page.service
-                overviews = getattr(motor_service, "standard_overviews", lambda: [motor_service.standard_overview()])()
-                available.update(overview["standard_code"] for overview in overviews)
-            if self.compressor_analysis_page is not None:
-                available.add(self.compressor_analysis_page.service.standard_overview()["standard_code"])
-            if standard_code not in available:
-                # 未知或未装配的标准不允许沿用上次设备。
+            try:
+                standard_code = resolve_registered_code(
+                    standard_code, self._analysis_routes.keys() | self._standard_reasons.keys())
+            except ValueError:
+                pass
+            if standard_code not in self._analysis_routes:
                 self._show_page("标准库")
-                if self.standards_page is not None:
-                    self.standards_page.show_list("该标准尚未开放分析，请从标准库选择已接入的标准。")
+                self.standards_page.show_list(self._standard_reasons.get(
+                    standard_code, "该标准尚未开放分析，请从标准库选择已接入的标准。"))
                 return
+        if self._page_widgets["新建分析"] is None:
+            return
         if self.device_analysis_page is not None:
             self.device_analysis_page.select_standard(standard_code)
+        else:
+            select_standard = getattr(self._page_widgets["新建分析"], "select_standard", None)
+            if select_standard is not None:
+                select_standard(standard_code)
         self._show_page("新建分析")
 
     def resizeEvent(self, event):

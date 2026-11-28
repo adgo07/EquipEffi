@@ -57,10 +57,13 @@ class ArchitectureBoundaryTests(unittest.TestCase):
         「批量评价」是正式一级页面，它必须调用该 Application 契约，且该契约
         自身只依赖 Protocol 端口（不 import Infrastructure），因此不破坏
         "Qt 不得触碰 Infrastructure / Domain" 的边界。
+        标准能力与历史查询使用设备无关的标准运行契约和 Lifecycle 模型。
         仍禁止导入 Domain、Infrastructure、presentation.api 与装配层。
         """
 
         allowed_application_prefixes = (
+            "equipeffi.application.lifecycle",
+            "equipeffi.application.standard_runtime",
             "equipeffi.application.services.settings_service",
             "equipeffi.application.services.centrifugal_pump_analysis_service",
             "equipeffi.application.services.pump_batch_evaluation_service",

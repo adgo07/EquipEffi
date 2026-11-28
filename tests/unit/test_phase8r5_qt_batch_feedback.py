@@ -191,7 +191,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
         self.assertFalse(self.page.open_folder_button.isEnabled())
         self.assertIn("批量评价失败", self.page.check_label.text())
         self.assertNotIn("正在批量评价", self.page.check_label.text())
-        self.assertIn("RuntimeError", self.page.summary_label.text())
+        self.assertNotIn("RuntimeError", self.page.summary_label.text())
 
     def test_open_uses_injected_launch_context_and_restores_after_failure(self):
         active = []

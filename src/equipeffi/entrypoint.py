@@ -8,11 +8,7 @@ import sys
 from typing import Sequence
 
 
-def _runtime_status() -> dict[str, object]:
-    """检查Qt、统一模板和设备实现，不创建窗口或用户数据库。"""
-
-    from .composition import motor_candidate_enabled
-    motor_enabled = motor_candidate_enabled()
+def _desktop_status() -> dict[str, object]:
     desktop: dict[str, object] = {"surface": "PySide6 Qt", "available": False}
     try:
         from PySide6 import QtWidgets
@@ -22,114 +18,75 @@ def _runtime_status() -> dict[str, object]:
             desktop["error"] = "PySide6.QtWidgets 缺少 QApplication"
     except Exception as exc:
         desktop["error"] = f"{type(exc).__name__}: {exc}"
+    return desktop
 
-    template: dict[str, object] = {
-        "template_id": "",
-        "template_version": "",
-        "available": False,
-        "issues": [],
-    }
+
+def _template_status(legacy: bool) -> dict[str, object]:
+    from .composition import create_template_resource
+
+    template = {"template_id": "", "template_version": "", "available": False, "issues": []}
     try:
-        from .infrastructure.excel.template_resource import (
-            V61_TEMPLATE_IDENTITY,
-            V61TransformerTemplateResource,
-        )
-
-        template["template_id"] = V61_TEMPLATE_IDENTITY["template_id"]
-        template["template_version"] = V61_TEMPLATE_IDENTITY["template_version"]
-        resource = V61TransformerTemplateResource()
-        if motor_enabled:
-            from .infrastructure.excel.template_resource import V66_TEMPLATE_IDENTITY, V66CompressorTemplateResource
-            template.update(template_id=V66_TEMPLATE_IDENTITY["template_id"],
-                            template_version=V66_TEMPLATE_IDENTITY["template_version"])
-            resource = V66CompressorTemplateResource()
+        identity, resource = create_template_resource(legacy=legacy)
+        template.update(identity)
         validation = resource.validate()
         template["available"] = validation.is_valid
-        template["issues"] = list(validation.issues)
-        if validation.missing_sheets:
-            template["issues"].extend(
-                f"缺少工作表：{sheet}" for sheet in validation.missing_sheets
-            )
+        template["issues"] = [*validation.issues,
+                              *(f"缺少工作表：{sheet}" for sheet in validation.missing_sheets)]
         if not validation.is_valid and not template["issues"]:
             template["issues"].append(validation.message)
     except Exception as exc:
         template["issues"] = [f"{type(exc).__name__}: {exc}"]
+    return template
 
-    profiles: dict[str, dict[str, object]] = {
-        name: {
-            "available": False,
-            "support_status": None,
-            "pack_id": None,
-        }
-        for name in ("pump_water", "pump_chemical")
+
+def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, object]:
+    """检查已选标准，按需检查 Qt 与统一模板。"""
+
+    from .composition import create_standard_runtime
+
+    def project(item):
+        result = dict(item.overview, standard_code=item.display_code, version=item.version,
+                      device=item.device, support_status=item.support_status,
+                      enabled=item.enabled, available=item.available, reason=item.reason)
+        if item.enabled and not item.available:
+            result["error"] = item.reason
+        return result
+
+    runtime = create_standard_runtime(with_persistence=False, standards=standards)
+    capabilities = [project(item) for item in runtime.capabilities]
+    pump = next(item for item in capabilities if item["device"] == "pump")
+    transformer = next(item for item in capabilities if item["device"] == "transformer")
+    compressor = next(item for item in capabilities if item["device"] == "compressor")
+    motor_standards = [item for item in capabilities if item["device"] == "motor" and item["enabled"]]
+    primary_motor = next((item for item in motor_standards if item["available"]), {})
+    motor = dict(primary_motor, enabled=bool(motor_standards), available=bool(primary_motor),
+                 standards=motor_standards)
+    if motor_standards and not motor["available"]:
+        motor["error"] = "、".join(item["error"] for item in motor_standards)
+
+    scopes = {scope["rule_profile"]: scope for scope in pump.get("scopes", ())}
+    profiles = {}
+    for name in ("pump_water", "pump_chemical"):
+        scope = scopes.get(name, {})
+        profile = {"available": bool(scope.get("pack_id")) and scope.get("support_status") == "SUPPORTED",
+                   "support_status": scope.get("support_status"), "pack_id": scope.get("pack_id")}
+        if "error" in pump:
+            profile["error"] = pump["error"]
+        profiles[name] = profile
+
+    status = {
+        "ready": runtime.ready,
+        "pump_profiles": profiles, "transformer": transformer, "motor": motor, "compressor": compressor,
     }
-    try:
-        from .composition import create_pump_analysis_service
-
-        overview = create_pump_analysis_service(with_persistence=False).standard_overview()
-        scopes = {
-            str(scope.get("rule_profile")): scope
-            for scope in overview.get("scopes", ())
-            if isinstance(scope, dict)
-        }
-        for name, profile in profiles.items():
-            scope = scopes.get(name, {})
-            profile["support_status"] = scope.get("support_status")
-            profile["pack_id"] = scope.get("pack_id")
-            profile["available"] = (
-                scope.get("support_status") == "SUPPORTED"
-                and bool(scope.get("pack_id"))
-            )
-    except Exception as exc:
-        for profile in profiles.values():
-            profile["error"] = f"{type(exc).__name__}: {exc}"
-
-    transformer = {"available": False, "support_status": "SUPPORTED"}
-    try:
-        from .composition import create_transformer_analysis_service
-        service = create_transformer_analysis_service(with_persistence=False)
-        transformer.update(service.standard_overview())
-        transformer["available"] = bool(service.input_contract.categories)
-    except Exception as exc:
-        transformer["error"] = f"{type(exc).__name__}: {exc}"
-
-    motor = {"enabled": motor_enabled, "available": False, "support_status": "SUPPORTED"}
-    if motor_enabled:
-        try:
-            from .composition import create_motor_analysis_service
-            service = create_motor_analysis_service(with_persistence=False)
-            motor.update(service.standard_overview())
-            motor["standards"] = service.standard_overviews()
-            motor["available"] = bool(service.input_contract.categories)
-        except Exception as exc:
-            motor["error"] = f"{type(exc).__name__}: {exc}"
-
-    compressor = {"available": False, "support_status": "IMPLEMENTED"}
-    try:
-        from .composition import create_compressor_analysis_service
-        service = create_compressor_analysis_service(with_persistence=False)
-        compressor.update(service.standard_overview())
-        compressor["available"] = bool(service.input_contract.categories)
-    except Exception as exc:
-        compressor["error"] = f"{type(exc).__name__}: {exc}"
-
-    ready = (
-        bool(desktop["available"])
-        and bool(template["available"])
-        and all(bool(profile["available"]) for profile in profiles.values())
-        and bool(transformer["available"])
-        and bool(compressor["available"])
-        and (not motor_enabled or bool(motor["available"]))
-    )
-    return {
-        "ready": ready,
-        "desktop": desktop,
-        "template": template,
-        "pump_profiles": profiles,
-        "transformer": transformer,
-        "motor": motor,
-        "compressor": compressor,
-    }
+    # 保持默认桌面发布诊断的字段契约；按标准或仅核心诊断提供完整能力列表。
+    if core_only or standards is not None:
+        status.update(core_ready=runtime.ready, standards=capabilities)
+    if not core_only:
+        desktop = _desktop_status()
+        template = _template_status(runtime.use_legacy_template)
+        status.update(desktop=desktop, template=template,
+                      ready=bool(runtime.ready and desktop["available"] and template["available"]))
+    return status
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -139,6 +96,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--motor-candidate", action="store_true",
                         help="兼容旧入口，启用GB18613电动机（本版本默认启用）")
+    parser.add_argument("--standard", action="append", metavar="标准号",
+                        help="只启用指定标准，例如 GB18613-2020。可重复指定。")
+    parser.add_argument("--core-only", action="store_true",
+                        help="与 --status 一起使用，仅检查单台分析标准")
     parser.add_argument("--qt", action="store_true", help="启动 PySide6 Qt 桌面程序")
     parser.add_argument("--gui", action="store_true", help="启动 PySide6 Qt 桌面程序（--qt 别名）")
     parser.add_argument("--status", action="store_true", help="无界面检查 Qt、统一模板和设备标准包可用性")
@@ -152,6 +113,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         import os
         os.environ["EQUIPEFFI_ENABLE_MOTOR_CANDIDATE"] = "1"
 
+    if args.core_only and not args.status:
+        parser.error("--core-only 只能与 --status 同时使用")
+    selection = {}
+    if args.standard is not None:
+        from .composition import resolve_standard_code
+
+        try:
+            selection["standards"] = tuple(resolve_standard_code(code) for code in args.standard)
+        except ValueError as exc:
+            parser.error(str(exc))
+
     if args.status_file is not None and not args.status:
         parser.error("--status-file 只能与 --status 同时使用")
 
@@ -160,9 +132,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("--qt/--gui 不能与 --status 同时使用")
         from .composition import launch_qt
 
-        return launch_qt()
+        return launch_qt(**selection)
     if args.status:
-        status = _runtime_status()
+        if args.core_only:
+            selection["core_only"] = True
+        status = _runtime_status(**selection)
         payload = json.dumps(status, ensure_ascii=False, indent=2)
         if args.status_file is not None:
             status_file = args.status_file.expanduser()
@@ -171,10 +145,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if sys.stdout is not None:
             print(payload)
         return 0 if status["ready"] else 1
-    if not argv or args.motor_candidate:
+    if not argv or args.motor_candidate or args.standard is not None:
         from .composition import launch_qt
 
-        return launch_qt()
+        return launch_qt(**selection)
     parser.error("请使用 --qt/--gui 启动桌面程序，或使用 --status 检查运行环境")
 
 

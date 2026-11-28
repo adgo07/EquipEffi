@@ -1,0 +1,169 @@
+"""Desktop navigation and immutable history with independently selected standards."""
+from datetime import date
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtWidgets import QApplication
+
+from equipeffi.application.lifecycle import BatchRecordSnapshot, RecordSnapshot
+from equipeffi import composition
+from equipeffi.composition import create_settings_runtime, create_standard_runtime
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
+from equipeffi.infrastructure.persistence.sqlite_records_repository import SqliteRecordRepository
+from equipeffi.infrastructure.runtime_logging import close_logging
+from equipeffi.presentation.qt.shell import MainWindow
+
+
+class QtStandardSelectionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.paths = AppDataPaths(Path(directory.name))
+        self.settings, logger = create_settings_runtime(paths=self.paths)
+        self.addCleanup(close_logging, logger)
+
+    def window(self, standard):
+        runtime = create_standard_runtime(paths=self.paths, standards=standard)
+        window = MainWindow(self.settings, runtime=runtime, data_location=self.paths.root)
+
+        def dispose():
+            window.close()
+            window.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+        self.addCleanup(dispose)
+        return window
+
+    def assert_only_standard(self, window, code, device):
+        self.assertIsNone(window.analysis_page)
+        self.assertNotIn("离心泵", window.windowTitle())
+        self.assertEqual([item["standard_code"] for item in window.standards_page._catalog], [code])
+        self.assertIn(code, window.settings_page.about.text())
+        self.assertNotIn("GB 19762", window.settings_page.about.text())
+        self.assertTrue(window.home_page.task_buttons[1].isEnabled())
+        self.assertTrue(window.home_page.task_buttons[3].isEnabled())
+        window.home_page.task_buttons[0].click()
+        window.standards_page.open_detail(0)
+        window.standards_page.start_button.click()
+        self.assertIs(window.pages.currentWidget(), window.device_analysis_page)
+        selector = window.device_analysis_page.device_selector
+        self.assertEqual(selector.count(), 1)
+        self.assertEqual(selector.currentData(), device)
+        window.open_analysis(standard_code="GB19762")
+        self.assertIs(window.pages.currentWidget(), window.standards_page)
+        self.assertIn("尚未开放", window.standards_page.list_status.text())
+
+    def test_transformer_only_saves_and_reopens_after_switch_to_motor_only(self):
+        window = self.window("GB20052")
+        self.assert_only_standard(window, "GB 20052-2024", "transformer")
+        window.open_analysis(standard_code="GB20052")
+        page = window.transformer_analysis_page
+        category = page.service.input_contract.categories[0]
+        page.category.setCurrentIndex(page.category.findData(category.category_id))
+        condition = page.service.input_contract.condition_options(category.category_id)[1]
+        page.field_inputs["standard_conditions"].setCurrentIndex(
+            page.field_inputs["standard_conditions"].findData(condition.condition_id))
+        for key, value in (("capacity_kva", "630"), ("no_load_loss_w", "100"), ("load_loss_w", "200")):
+            page.field_inputs[key].setText(value)
+        self.assertIsNotNone(page.evaluate())
+        self.assertNotIn("评价日期", page.summary.text())
+        self.assertIsNotNone(page.last_saved_record_id)
+
+        motor = self.window("GB18613")
+        self.assert_only_standard(motor, "GB 18613-2020", "motor_lv")
+        self.assertEqual(motor.home_page.records.item(0, 1).text(), "GB 20052-2024")
+        motor.open_records(record_id=page.last_saved_record_id)
+        self.assertIn("GB 20052-2024", motor.records_page.detail.text())
+        self.assertIn(date.today().isoformat(), motor.records_page.detail.text())
+        self.assertIn("额定容量", motor.records_page.inputs_detail.text())
+
+    def test_low_voltage_motor_only_evaluates_and_opens_its_record(self):
+        window = self.window("GB18613")
+        self.assert_only_standard(window, "GB 18613-2020", "motor_lv")
+        window.open_analysis(standard_code="GB18613")
+        page = window.motor_analysis_page
+        self.assertEqual(page.category.findData("gb30254_cage_induction"), -1)
+        page.category.setCurrentIndex(page.category.findData("three_phase_induction"))
+        for key, value in dict(rated_voltage_v="380", rated_frequency_hz="50",
+                               rated_output_power_kw="0.14", poles="4",
+                               rated_efficiency_pct="71.43").items():
+            page.field_inputs[key].setText(value)
+        self.assertIsNotNone(page.evaluate())
+        self.assertIsNotNone(page.last_saved_record_id)
+        window.open_records(record_id=page.last_saved_record_id)
+        self.assertIn("GB 18613-2020", window.records_page.detail.text())
+        self.assertIn("额定效率", window.records_page.detail.text())
+
+    def test_unavailable_standard_keeps_another_standard_open(self):
+        def missing(*_):
+            raise OSError("internal missing pack path")
+
+        with patch.dict(composition._STANDARD_FACTORIES, {"GB 19762-2025": ("pump", "SUPPORTED", missing)}):
+            window = self.window(("GB19762", "GB20052"))
+        window.open_analysis(standard_code="GB19762")
+        notice = window.standards_page.list_status.text()
+        self.assertIn("标准数据当前不可用", notice)
+        self.assertNotIn("internal", notice)
+        window.open_analysis(standard_code="GB20052")
+        self.assertIs(window.device_analysis_page.pages.currentWidget(), window.transformer_analysis_page)
+
+    def test_batch_history_is_accessible_without_import_service(self):
+        window = self.window(())
+        record = BatchRecordSnapshot(
+            batch_record_id="previous-batch", standard_code="GB 20052-2024", device_type="transformer",
+            sheet_name="变压器", evaluation_date="2026-11-01", source_workbook="/input/旧工作簿.xlsx",
+            source_workbook_sha256="a" * 64, source_file_name="旧工作簿.xlsx",
+            result_workbook="/output/旧结果.xlsx", result_workbook_sha256="b" * 64,
+            output_file_name="旧结果.xlsx", template_id="test-template", template_version="V6.1",
+            template_sha256="c" * 64, total_rows=1, evaluated_count=1, unevaluated_count=0,
+            invalid_count=0, data_row_count=1, total_quantity=1, evaluated_quantity=1, summary={},
+            app_version="test", canonical_version="test", numeric_profile_id="test",
+            schema_version=1, created_at_utc="2026-11-01T10:00:00+00:00",
+        )
+        SqliteBatchRecordRepository(self.paths.records_db).append_batch_record(record)
+        self.assertFalse(window.home_page.task_buttons[1].isEnabled())
+        self.assertFalse(window.home_page.task_buttons[2].isEnabled())
+        window.open_records()
+        page = window.records_page
+        self.assertTrue(page.batch_button.isEnabled())
+        page.batch_button.click()
+        self.assertEqual(page.batch_list.item(0, 0).text(), "旧工作簿.xlsx")
+        page.batch_list.cellWidget(0, 6).click()
+        self.assertIn("旧结果.xlsx", page.batch_detail.text())
+
+    def test_unknown_device_uses_generic_snapshot_view_and_display_name(self):
+        window = self.window("GB18613")
+        saved = "2026-11-01T10:00:00+00:00"
+        record = RecordSnapshot(
+            record_id="previous-device", workspace_id=None, standard_code="GB 00000-2000",
+            standard_version="2000", device_type="legacy_device", product_category="旧设备类别",
+            rule_profile=None, as_of="2026-11-01", evaluation_status="SUCCESS", grade="1",
+            ui_conclusion="1级", input_snapshot={"device_name": "旧型号 A1", "device_private_key": "hidden"},
+            result_snapshot={"evaluation_status": "SUCCESS", "grade": "1", "explanation": "旧记录说明"},
+            reference_snapshot={}, ruleset_version="test", calculator_version="test", numeric_profile_id="test",
+            canonical_version="test", canonical_package_hash="test", result_contract_version="test",
+            schema_version=1, created_at_utc=saved, finalized_at_utc=saved,
+        )
+        SqliteRecordRepository(self.paths.records_db).append_record(record)
+        window.home_page.refresh()
+        self.assertEqual(window.home_page.records.item(0, 0).text(), "旧型号 A1")
+        window.open_records()
+        page = window.records_page
+        page.search.setText("旧型号")
+        self.assertEqual(page.list.rowCount(), 1)
+        page.list.cellWidget(0, 5).click()
+        self.assertIn("旧记录说明", page.detail.text())
+        self.assertIn("评价日期：2026-11-01", page.detail.text())
+        self.assertIn("旧型号 A1", page.inputs_detail.text())
+        self.assertNotIn("device_private_key", page.inputs_detail.text())

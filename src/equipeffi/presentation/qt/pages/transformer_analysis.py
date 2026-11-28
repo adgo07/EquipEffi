@@ -14,7 +14,6 @@ from ....application.services.transformer_analysis_service import (
     TRANSFORMER_SCOPE_HINT,
     format_transformer_basis_lines,
 )
-from ....application.services.motor_analysis_service import PMSM_STANDARD
 from ..labels import format_metric, user_grade_text
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
@@ -326,7 +325,7 @@ class TransformerAnalysisPage(QWidget):
         category = (self._category_by_id.get(result.product_category)
                     or self._category_by_label.get(result.product_category))
         category_label = category.label if category else str(result.product_category or "—")
-        lines = [f"设备类别：{category_label}", f"评价日期：{result.as_of.isoformat()}"]
+        lines = [f"设备类别：{category_label}"]
         grade = user_grade_text(result.grade)
         if grade:
             lines.append(f"能效等级：{grade}")
@@ -374,50 +373,51 @@ class TransformerAnalysisPage(QWidget):
 
 
 class DeviceAnalysisPage(QWidget):
-    """在泵和变压器页面间切换；默认保留原有泵流程。"""
+    """切换已装配的设备分析页面。"""
 
-    def __init__(self, pump_page: QWidget, transformer_page: TransformerAnalysisPage,
-                 parent: QWidget | None = None, *, motor_page=None, compressor_page=None):
+    def __init__(self, pump_page=None, transformer_page=None, parent: QWidget | None = None, *,
+                 motor_page=None, compressor_page=None, options=None, standard_routes=None):
         super().__init__(parent)
-        self.pump_page = pump_page
-        self.transformer_page = transformer_page
+        if options is None:
+            options = [("centrifugal_pump", "离心泵", pump_page),
+                       ("transformer", "变压器", transformer_page),
+                       ("motor_lv", "电动机" if motor_page else "电动机（尚未开放）", motor_page)]
+            if compressor_page is not None:
+                options.append(("compressor", "空压机", compressor_page))
+            standard_routes = {"GB 19762-2025": "centrifugal_pump", "GB 20052-2024": "transformer"}
+            for selector_id, _, page in options:
+                service = getattr(page, "service", None)
+                if service is not None:
+                    all_overviews = getattr(service, "standard_overviews", None)
+                    overviews = all_overviews() if all_overviews else (service.standard_overview(),)
+                    standard_routes.update((item["standard_code"], selector_id) for item in overviews)
+        self._standard_routes = standard_routes or {}
+        self._device_pages = {}
         layout = QVBoxLayout(self)
         page_gutter(layout)
         layout.addWidget(heading("新建分析"))
-        for page in (pump_page, transformer_page, motor_page, compressor_page):
-            if page is not None and hasattr(page, "heading"):
-                page.heading.hide()
-                page.layout().setContentsMargins(0, 0, 0, 0)
-                page.removeEventFilter(page._page_gutter)
         selector_row = QHBoxLayout()
         selector_row.setSpacing(12)
         selector_row.addWidget(QLabel("分析设备"))
         self.device_selector = ChoiceComboBox()
         self.device_selector.setObjectName("analysisDeviceSelector")
         self.device_selector.setMaximumWidth(300)
-        self.device_selector.addItem("离心泵", "centrifugal_pump")
-        self.device_selector.addItem("变压器", "transformer")
         selector_row.addWidget(self.device_selector)
         selector_row.addStretch(1)
         layout.addLayout(selector_row)
         self.pages = QStackedWidget()
-        self.pages.addWidget(pump_page)
-        self.pages.addWidget(transformer_page)
-        self.motor_page = motor_page
-        if motor_page is not None:
-            self.device_selector.addItem("电动机", "motor_lv")
-            self.pages.addWidget(motor_page)
-        else:
-            self.device_selector.addItem("电动机（尚未开放）", "motor_lv")
-            self.device_selector.model().item(self.device_selector.count() - 1).setEnabled(False)
-            self.device_selector.setToolTip("当前配置未开放电动机分析。")
-        self.compressor_page = compressor_page
-        if compressor_page is not None:
-            self.device_selector.addItem("空压机", "compressor")
-            self.pages.addWidget(compressor_page)
+        for selector_id, label, page in options:
+            self.device_selector.addItem(label, selector_id)
+            if page is None:
+                self.device_selector.model().item(self.device_selector.count() - 1).setEnabled(False)
+                continue
+            self._device_pages[selector_id] = page
+            if hasattr(page, "heading"):
+                page.heading.hide()
+                page.layout().setContentsMargins(0, 0, 0, 0)
+                page.removeEventFilter(page._page_gutter)
+            self.pages.addWidget(page)
         layout.addWidget(self.pages, 1)
-        self._device_pages = {"centrifugal_pump": pump_page, "transformer": transformer_page,
-                              "motor_lv": motor_page, "compressor": compressor_page}
         self.device_selector.currentIndexChanged.connect(self._select_device_page)
         self.device_selector.setCurrentIndex(0)
 
@@ -428,18 +428,15 @@ class DeviceAnalysisPage(QWidget):
 
     def select_standard(self, standard_code: str | None) -> bool:
         if standard_code is None:
-            if self.motor_page is not None:
-                self.motor_page.select_standard(None)
-            return True
-        if standard_code in {"GB 18613-2020", "GB 30254-2024", PMSM_STANDARD} and self.motor_page is not None:
-            self.device_selector.setCurrentIndex(2)
-            self.motor_page.select_standard(standard_code)
-        elif standard_code == "GB 19153-2019" and self.compressor_page is not None:
-            self.device_selector.setCurrentIndex(self.device_selector.findData("compressor"))
-        elif standard_code == "GB 20052-2024":
-            self.device_selector.setCurrentIndex(1)
-        elif standard_code == "GB 19762-2025":
-            self.device_selector.setCurrentIndex(0)
+            pages = self._device_pages.values()
         else:
-            return False
+            selector_id = self._standard_routes.get(standard_code)
+            if selector_id not in self._device_pages:
+                return False
+            self.device_selector.setCurrentIndex(self.device_selector.findData(selector_id))
+            pages = (self._device_pages[selector_id],)
+        for page in pages:
+            select_standard = getattr(page, "select_standard", None)
+            if select_standard is not None:
+                select_standard(standard_code)
         return True
