@@ -210,6 +210,7 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         self.page.category.setCurrentIndex(self.page.category.findData("单级单吸清水离心泵"))
         request = self.page._collect_request()
         self.assertEqual(request.as_of, date.today())
+        self.assertIsNotNone(self.page.evaluate())
         labels = [w.text() for w in self.page.findChildren(QLabel)]
         self.assertNotIn("评价日期", "\n".join(labels))
 

@@ -1,9 +1,15 @@
 """正式产品运行时装配入口。"""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
+from types import MappingProxyType
+from typing import TYPE_CHECKING
 
-from .infrastructure.standards.json_repository import JsonStandardRepository
+from .application.services.record_history_service import BatchRecordHistoryService, RecordHistoryService
+from .application.standard_runtime import StandardCapability, StandardRuntime, resolve_registered_code
+if TYPE_CHECKING:
+    from .infrastructure.standards.json_repository import JsonStandardRepository
 
 
 def _default_project_root() -> Path:
@@ -20,6 +26,7 @@ def _default_project_root() -> Path:
 
 def _create_standard_repository(project_root: Path | None = None) -> JsonStandardRepository:
     """Create a fresh standard repository using the shared package-first rule."""
+    from .infrastructure.standards.json_repository import JsonStandardRepository
 
     root = Path(project_root).resolve() if project_root is not None else _default_project_root()
     package_manifest = Path(__file__).resolve().parent / "standard_manifest.json"
@@ -68,12 +75,7 @@ def create_records_runtime(*, paths=None):
     )
 
 
-def create_pump_analysis_service(*, paths=None, with_persistence: bool = True):
-    """装配统一 GB 19762 离心泵分析服务。
-
-    with_persistence=True 时接入 records.sqlite 的 Workspace / Record 仓储。
-    """
-
+def _build_pump(workspaces, records):
     from . import __version__
     from .application.services.centrifugal_pump_analysis_service import (
         CentrifugalPumpAnalysisService,
@@ -81,15 +83,10 @@ def create_pump_analysis_service(*, paths=None, with_persistence: bool = True):
 
     repository = _create_standard_repository()
 
-    workspaces = records = None
-    if with_persistence:
-        workspaces, records = create_records_runtime(paths=paths)
-    return CentrifugalPumpAnalysisService(
-        repository, workspaces, records, version=__version__
-    )
+    return CentrifugalPumpAnalysisService(repository, workspaces, records, version=__version__)
 
 
-def create_transformer_analysis_service(*, paths=None, with_persistence: bool = True):
+def _build_transformer(_workspaces, records):
     """GB20052正式同核入口；只读取派生包，不依赖标准原件。"""
     from . import __version__
     from .application.services.transformer_analysis_service import TransformerAnalysisService
@@ -97,9 +94,29 @@ def create_transformer_analysis_service(*, paths=None, with_persistence: bool = 
     from .infrastructure.standards.transformer_repository import load_transformer_pack
 
     pack, digest = load_transformer_pack()
-    records = create_records_runtime(paths=paths)[1] if with_persistence else None
     return TransformerAnalysisService(pack, TransformerCalculator(), records=records,
                                       pack_sha256=digest, app_version=__version__)
+
+
+def _build_motor_lv(_workspaces, records):
+    from . import __version__
+    from .application.services.motor_analysis_service import MotorAnalysisService
+    from .domain.devices.motor.calculator import Gb18613MotorCalculator
+    from .infrastructure.standards.motor_repository import load_motor_pack
+
+    pack, digest = load_motor_pack()
+    return MotorAnalysisService(pack, Gb18613MotorCalculator(), records=records,
+                                pack_sha256=digest, app_version=__version__)
+
+
+def _build_compressor(_workspaces, records):
+    from . import __version__
+    from .application.services.compressor_analysis_service import CompressorAnalysisService
+    from .domain.devices.compressor.calculator import Gb19153CompressorCalculator
+    from .infrastructure.standards.compressor_repository import load_compressor_pack
+    pack, digest = load_compressor_pack()
+    return CompressorAnalysisService(pack, Gb19153CompressorCalculator(), records=records,
+                                     pack_sha256=digest, app_version=__version__)
 
 
 def motor_candidate_enabled() -> bool:
@@ -108,101 +125,212 @@ def motor_candidate_enabled() -> bool:
     return os.environ.get("EQUIPEFFI_ENABLE_MOTOR_CANDIDATE", "1") == "1"
 
 
-def create_motor_analysis_service(*, paths=None, with_persistence: bool = True):
+def _build_motor_hv(_workspaces, records):
     from . import __version__
-    from .application.services.motor_analysis_service import MotorAnalysisService
-    from .domain.devices.motor.calculator import Gb18613MotorCalculator
-    from .infrastructure.standards.motor_repository import load_motor_pack
-
-    pack, digest = load_motor_pack()
-    records = create_records_runtime(paths=paths)[1] if with_persistence else None
-    from .application.services.motor_product_service import MotorHvAnalysisService, MotorProductService
-    from .application.services.motor_pmsm_analysis_service import MotorPmsmAnalysisService
+    from .application.services.motor_product_service import MotorHvAnalysisService
     from .domain.devices.motor_hv.calculator import Gb30254MotorCalculator
-    from .domain.devices.motor_pmsm.calculator import Gb30253MotorCalculator
     from .infrastructure.standards.motor_hv_repository import load_motor_hv_pack
+
+    pack, digest = load_motor_hv_pack()
+    return MotorHvAnalysisService(pack, Gb30254MotorCalculator(), records=records,
+                                  pack_sha256=digest, app_version=__version__)
+
+
+def _build_motor_pmsm(_workspaces, records):
+    from . import __version__
+    from .application.services.motor_pmsm_analysis_service import MotorPmsmAnalysisService
+    from .domain.devices.motor_pmsm.calculator import Gb30253MotorCalculator
     from .infrastructure.standards.motor_pmsm_repository import load_motor_pmsm_pack
-    hv_pack, hv_digest = load_motor_hv_pack()
-    return MotorProductService(
-        MotorAnalysisService(pack, Gb18613MotorCalculator(), records=records,
-                             pack_sha256=digest, app_version=__version__),
-        MotorHvAnalysisService(hv_pack, Gb30254MotorCalculator(), records=records,
-                               pack_sha256=hv_digest, app_version=__version__),
-        MotorPmsmAnalysisService(load_motor_pmsm_pack(), Gb30253MotorCalculator(), records=records,
-                                 app_version=__version__))
+
+    return MotorPmsmAnalysisService(load_motor_pmsm_pack(), Gb30253MotorCalculator(),
+                                    records=records, app_version=__version__)
+
+
+# Product registrations are independent of the raw data manifest. A pack in
+# the manifest does not by itself have a user-facing evaluation service.
+_PUMP = "GB 19762-2025"
+_TRANSFORMER = "GB 20052-2024"
+_MOTOR_LV = "GB 18613-2020"
+_MOTOR_HV = "GB 30254-2024"
+_MOTOR_PMSM = "GB 30253-2024"
+_COMPRESSOR = "GB 19153-2019"
+_MOTOR_STANDARDS = (_MOTOR_LV, _MOTOR_HV, _MOTOR_PMSM)
+_STANDARD_FACTORIES = {
+    _PUMP: ("pump", "SUPPORTED", _build_pump),
+    _TRANSFORMER: ("transformer", "SUPPORTED", _build_transformer),
+    _MOTOR_LV: ("motor", "SUPPORTED", _build_motor_lv),
+    _MOTOR_HV: ("motor", "IMPLEMENTED", _build_motor_hv),
+    _MOTOR_PMSM: ("motor", "IMPLEMENTED", _build_motor_pmsm),
+    _COMPRESSOR: ("compressor", "IMPLEMENTED", _build_compressor),
+}
+
+
+def resolve_standard_code(code: str) -> str:
+    return resolve_registered_code(code, _STANDARD_FACTORIES)
+
+
+def _motor_product(services):
+    if all(service is None for service in services):
+        return None
+    from .application.services.motor_product_service import MotorProductService
+
+    return MotorProductService(*services)
+
+
+def create_standard_runtime(*, paths=None, with_persistence: bool = True,
+                            standards: Iterable[str] | str | None = None,
+                            motor_candidate: bool | None = None) -> StandardRuntime:
+    """Load the selected product standards with no desktop or Excel imports.
+
+    Omit standards to use the established product defaults. An explicit
+    selection takes precedence over the legacy motor switch.
+    """
+    use_legacy_template = False
+    if standards is None:
+        motor_enabled = motor_candidate_enabled() if motor_candidate is None else motor_candidate
+        selected = {code for code in _STANDARD_FACTORIES
+                    if motor_enabled or code not in _MOTOR_STANDARDS}
+        use_legacy_template = not motor_enabled
+    else:
+        requested = (standards,) if isinstance(standards, str) else standards
+        selected = {resolve_standard_code(code) for code in requested}
+
+    workspaces = records = batch_records = None
+    if with_persistence:
+        from .infrastructure.persistence.app_data_paths import AppDataPaths
+        from .infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
+
+        paths = paths if paths is not None else AppDataPaths.default()
+        workspaces, records = create_records_runtime(paths=paths)
+        batch_records = SqliteBatchRecordRepository(paths.records_db)
+    services = {}
+    capabilities = []
+    for code, (device, support_status, build) in _STANDARD_FACTORIES.items():
+        if code not in selected:
+            capabilities.append(StandardCapability(
+                code, device, support_status, enabled=False, available=False, reason="当前未启用"))
+            continue
+        try:
+            service = build(workspaces, records)
+            overview = service.standard_overview()
+            if device == "pump":
+                scopes = overview["scopes"]
+                if not scopes or not all(scope.get("pack_id") and scope.get("support_status") == "SUPPORTED"
+                                         for scope in scopes):
+                    raise RuntimeError("离心泵标准包未通过支持状态检查")
+            elif not service.input_contract.categories:
+                raise RuntimeError("缺少已登记的设备类别")
+        except Exception as exc:
+            capabilities.append(StandardCapability(
+                code, device, support_status, enabled=True, available=False,
+                reason=f"{type(exc).__name__}: {exc}"))
+            continue
+        services[code] = service
+        capabilities.append(StandardCapability(
+            code, device, support_status, enabled=True, available=True, overview=overview))
+
+    return StandardRuntime(
+        capabilities=tuple(capabilities), records=RecordHistoryService(records),
+        batch_records=BatchRecordHistoryService(batch_records),
+        pump=services.get(_PUMP), transformer=services.get(_TRANSFORMER),
+        motor=_motor_product(tuple(services.get(code) for code in _MOTOR_STANDARDS)),
+        compressor=services.get(_COMPRESSOR),
+        use_legacy_template=use_legacy_template,
+        _services=MappingProxyType(services),
+    )
+
+
+def create_pump_analysis_service(*, paths=None, with_persistence: bool = True):
+    """装配统一 GB 19762 离心泵分析服务。"""
+    repositories = create_records_runtime(paths=paths) if with_persistence else (None, None)
+    return _build_pump(*repositories)
+
+
+def create_transformer_analysis_service(*, paths=None, with_persistence: bool = True):
+    """GB20052 正式同核入口，只读取派生包。"""
+    repositories = create_records_runtime(paths=paths) if with_persistence else (None, None)
+    return _build_transformer(*repositories)
+
+
+def create_motor_analysis_service(*, paths=None, with_persistence: bool = True,
+                                  standards: Iterable[str] | str | None = None):
+    requested = _MOTOR_STANDARDS if standards is None else standards
+    codes = (requested,) if isinstance(requested, str) else requested
+    selected = tuple(resolve_standard_code(code) for code in codes)
+    if not selected or any(code not in _MOTOR_STANDARDS for code in selected):
+        raise ValueError("请至少指定一个已登记的电动机标准")
+    runtime = create_standard_runtime(paths=paths, with_persistence=with_persistence,
+                                      standards=selected)
+    if runtime.motor is None:
+        details = "、".join(f"{item.display_code} {item.reason}"
+                           for item in runtime.capabilities if item.enabled)
+        raise RuntimeError(details)
+    return runtime.motor
 
 
 def create_compressor_analysis_service(*, paths=None, with_persistence: bool = True):
+    repositories = create_records_runtime(paths=paths) if with_persistence else (None, None)
+    return _build_compressor(*repositories)
+
+
+def create_template_resource(*, legacy: bool):
+    from .infrastructure.excel.template_resource import (
+        V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource,
+        V66_TEMPLATE_IDENTITY, V66CompressorTemplateResource,
+    )
+
+    if legacy:
+        return V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource()
+    return V66_TEMPLATE_IDENTITY, V66CompressorTemplateResource()
+
+
+def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None = None,
+                                    runtime: StandardRuntime | None = None,
+                                    standards: Iterable[str] | str | None = None):
+    """装配 Excel 批量入口，复用当前运行时的单台评价服务。"""
     from . import __version__
-    from .application.services.compressor_analysis_service import CompressorAnalysisService
-    from .domain.devices.compressor.calculator import Gb19153CompressorCalculator
-    from .infrastructure.standards.compressor_repository import load_compressor_pack
-    pack, digest = load_compressor_pack()
-    records = create_records_runtime(paths=paths)[1] if with_persistence else None
-    return CompressorAnalysisService(pack, Gb19153CompressorCalculator(), records=records,
-                                     pack_sha256=digest, app_version=__version__)
-
-
-def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None = None):
-    """创建正式 Excel 批量评价服务，与单台分析复用同一个分析服务。"""
-
     from .application.services.workbook_evaluation_service import WorkbookEvaluationService
-    from . import __version__
     from .infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
     from .infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
-    from .infrastructure.excel.template_resource import (
-        V61_TEMPLATE_IDENTITY,
-        V61TransformerTemplateResource,
-    )
     from .infrastructure.persistence.app_data_paths import AppDataPaths
-    from .infrastructure.persistence.sqlite_batch_record_repository import (
-        SqliteBatchRecordRepository,
-    )
+    from .infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
 
     paths = paths if paths is not None else AppDataPaths.default()
-    analysis = create_pump_analysis_service(paths=paths)
-    enabled = motor_candidate_enabled() if motor_candidate is None else motor_candidate
-    template_identity = V61_TEMPLATE_IDENTITY
-    template_resource = V61TransformerTemplateResource()
-    if enabled:
-        from .infrastructure.excel.template_resource import V66_TEMPLATE_IDENTITY, V66CompressorTemplateResource
-        template_identity = V66_TEMPLATE_IDENTITY
-        template_resource = V66CompressorTemplateResource()
-    # 载体端口在装配层注入：Application 只认识 Protocol，不认识 Excel。
+    if runtime is None:
+        runtime = create_standard_runtime(paths=paths, standards=standards, motor_candidate=motor_candidate)
+    template_identity, template_resource = create_template_resource(legacy=runtime.use_legacy_template)
+    selected = tuple(item.display_code for item in runtime.capabilities if item.enabled)
+    available = tuple(item.display_code for item in runtime.capabilities if item.available)
     return WorkbookEvaluationService(
-        analysis,
-        create_transformer_analysis_service(with_persistence=False),
-        motor=create_motor_analysis_service(with_persistence=False) if enabled else None,
-        compressor=create_compressor_analysis_service(with_persistence=False),
-        reader=UnifiedWorkbookReader(),
-        writer=UnifiedResultWorkbookWriter(),
+        runtime.pump, runtime.transformer, motor=runtime.motor, compressor=runtime.compressor,
+        reader=UnifiedWorkbookReader(), writer=UnifiedResultWorkbookWriter(),
         batch_repository=SqliteBatchRecordRepository(paths.records_db),
-        template_identity=template_identity,
-        template_resource=template_resource,
+        template_identity=template_identity, template_resource=template_resource,
+        selected_standard_codes=selected,
+        available_standard_codes=available,
+        reject_disabled_motor=runtime.use_legacy_template,
         app_version=__version__)
 
 
-def launch_qt(*, paths=None) -> int:
+def launch_qt(*, paths=None, standards: Iterable[str] | str | None = None) -> int:
+    import sys
+    from .infrastructure.external_launch import external_launch_environment
+    from .infrastructure.persistence.app_data_paths import AppDataPaths
     from .infrastructure.runtime_logging import close_logging, install_exception_hook
     from .presentation.qt.app import run
-    from .infrastructure.external_launch import external_launch_environment
-    import sys
 
-    from .infrastructure.persistence.app_data_paths import AppDataPaths
-
-    # 解析真实数据目录并传递给设置页。
     resolved = paths if paths is not None else AppDataPaths.default()
-    service, logger = create_settings_runtime(paths=resolved)
-    analysis = create_pump_analysis_service(paths=resolved)
-    transformer = create_transformer_analysis_service(paths=resolved)
-    motor = create_motor_analysis_service(paths=resolved) if motor_candidate_enabled() else None
-    # 批量评价复用同一个正式分析服务。
-    batch = create_batch_evaluation_service(paths=resolved)
+    settings, logger = create_settings_runtime(paths=resolved)
     previous = install_exception_hook(logger)
     try:
-        return run(service, logger, analysis, batch=batch,
-                   transformer=transformer, motor=motor, compressor=create_compressor_analysis_service(paths=resolved),
-                   data_location=resolved.root,
+        runtime = create_standard_runtime(paths=resolved, standards=standards)
+        batch = None
+        if any(item.available for item in runtime.capabilities):
+            try:
+                batch = create_batch_evaluation_service(paths=resolved, runtime=runtime)
+            except Exception:
+                logger.exception("批量评价入口无法启动")
+        return run(settings, logger, runtime=runtime, batch=batch, data_location=resolved.root,
                    external_launch_context=external_launch_environment)
     finally:
         sys.excepthook = previous

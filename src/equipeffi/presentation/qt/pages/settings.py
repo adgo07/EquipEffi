@@ -66,13 +66,15 @@ class SettingsPage(QWidget):
 
     def __init__(self, settings, service=None, *, app_version: str = "",
                  data_location: Path | None = None, navigator=None,
-                 transformer=None, motor=None, compressor=None, parent: QWidget | None = None):
+                 transformer=None, motor=None, compressor=None, capabilities=None,
+                 parent: QWidget | None = None):
         super().__init__(parent)
         self.settings = settings
         self.service = service
         self.transformer_service = transformer
         self.motor_service = motor
         self.compressor_service = compressor
+        self.capabilities = capabilities
         self.app_version = app_version
         self.data_location = data_location
         self.navigator = navigator
@@ -188,9 +190,20 @@ class SettingsPage(QWidget):
 
     # -- 数据 ---------------------------------------------------------------
 
-    def refresh(self) -> None:
+    def _standard_lines(self) -> list[str]:
+        if self.capabilities is not None:
+            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待验收"}
+            installed = []
+            for item in self.capabilities:
+                if not item.available:
+                    continue
+                state = status_labels.get(item.support_status, "尚未开放")
+                if not item.enabled:
+                    state += "，当前未启用"
+                installed.append(f"{item.display_code}（{state}）")
+            return ["当前已安装标准：", *installed] if installed else ["当前没有已安装的能效标准。"]
         overview = self.service.standard_overview() if self.service is not None else None
-        lines = [f"应用版本：{self.app_version or '—'}"]
+        lines = []
         if overview is None:
             lines.append("当前正式标准：—")
         elif self.transformer_service is None:
@@ -227,7 +240,10 @@ class SettingsPage(QWidget):
         if self.compressor_service is not None:
             compressor = self.compressor_service.standard_overview()
             lines.append(f"空压机：{compressor['standard_code']}（已实现，待验收）")
-        self.about.setText("\n".join(lines))
+        return lines
+
+    def refresh(self) -> None:
+        self.about.setText("\n".join([f"应用版本：{self.app_version or '—'}", *self._standard_lines()]))
 
         # 普通用户不得看到内部机器键名（last.directory / window.geometry /
         # window.state / log.level 等）。只展示业务中文名称与真实路径。

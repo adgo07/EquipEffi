@@ -157,7 +157,7 @@ class QtBatchBackgroundTests(unittest.TestCase):
         self.assertIsNone(self.page.last_result)
         # 失败提示由 `_show_error` 写入 summary_label
         self.assertIn("未能完成", self.page.summary_label.text())
-        self.assertIn("RuntimeError", self.page.summary_label.text())
+        self.assertNotIn("RuntimeError", self.page.summary_label.text())
 
     def test_no_background_thread_is_left_running(self):
         self.page.set_source(self.source)
@@ -237,6 +237,32 @@ class QtBatchBackgroundTests(unittest.TestCase):
                 page.wait_for_run(120000)
             window.close()
             self.app.processEvents()
+
+    def test_file_picker_preflights_in_background_and_shows_actionable_errors(self):
+        from unittest.mock import patch
+
+        entered, release = threading.Event(), threading.Event()
+
+        def preflight(source):
+            self.assertEqual(source, self.source)
+            entered.set()
+            release.wait(5)
+            raise ValueError("请使用已登记的工作簿模板")
+
+        with patch.object(self.batch, "preflight_workbook", side_effect=preflight), patch(
+            "equipeffi.presentation.qt.pages.batch.QFileDialog.getOpenFileName",
+            return_value=(str(self.source), ""),
+        ):
+            self.page._pick_source()
+            try:
+                self.assertTrue(entered.wait(2))
+                self.assertTrue(self.page.has_active_run())
+                self.assertFalse(self.page.run_button.isEnabled())
+                self.assertGreater(self._pump_events(0.15), 0)
+            finally:
+                release.set()
+                self.assertTrue(self.page.wait_for_run())
+        self.assertEqual(self.page.check_label.text(), "请使用已登记的工作簿模板")
 
     def test_missing_source_is_still_a_clear_error(self):
         self.page.source_edit.setText("")

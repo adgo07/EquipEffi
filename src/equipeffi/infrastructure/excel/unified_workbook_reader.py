@@ -499,17 +499,45 @@ class MotorWorkbookReader:
             template_identity=identity)
 
 
+def _populated_input_rows(source: Path, name: str, contract: dict) -> tuple[int, ...]:
+    first_row = int(contract["header_row"]) + 1
+    columns = {field["column"] for field in contract["fields"] if field["role"] == "input"}
+    with OOXMLWorkbook(source) as workbook:
+        rows = workbook.rows(name)
+        metadata = workbook.cell_metadata(name, columns=columns)
+    populated = {number for number, row in enumerate(rows[first_row - 1:], first_row)
+                 if any(_cell(row, column) not in ("", None) for column in columns)}
+    for address, cell in metadata.items():
+        row_number = int(address.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        if row_number >= first_row and (cell.has_formula or cell.cell_type == "e"):
+            populated.add(row_number)
+    return tuple(sorted(populated))
+
+
 class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
     """按模板Manifest同时读取已接通Sheet，并列明保留未处理Sheet。"""
 
     def __init__(self, *, pump_reader: V6PumpWorkbookReader | None = None,
                  transformer_reader: TransformerWorkbookReader | None = None,
                  motor_reader: MotorWorkbookReader | None = None):
-        self._pump_reader = pump_reader or V6PumpWorkbookReader()
-        self._transformer_reader = transformer_reader or TransformerWorkbookReader()
-        self._motor_reader = motor_reader or MotorWorkbookReader()
+        pump = pump_reader or V6PumpWorkbookReader()
+        transformer = transformer_reader or TransformerWorkbookReader()
+        motor = motor_reader or MotorWorkbookReader()
+        self._sheet_readers = {
+            "centrifugal_pump": lambda source, identity: pump.read(source),
+            "transformer": lambda source, identity: transformer.read(source, template_identity=identity),
+            "compressor": lambda source, identity: CompressorWorkbookReader().read(
+                source, template_identity=identity),
+            "motor": lambda source, identity: motor.read(source, template_identity=identity),
+        }
 
     def read(self, source: Path) -> UnifiedSourceWorkbook:
+        return self._read(source, selected=None)
+
+    def read_selected(self, source: Path, sheet_names: frozenset[str]) -> UnifiedSourceWorkbook:
+        return self._read(source, selected=sheet_names)
+
+    def _read(self, source: Path, selected: frozenset[str] | None) -> UnifiedSourceWorkbook:
         source = Path(source)
         validation = validate_v6_template(source, check_pump_sheet=False)
         if not validation.is_valid:
@@ -524,24 +552,25 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
 
         sheets: dict[str, BatchSourceWorkbook] = {}
         unprocessed: list[str] = []
+        unprocessed_rows: dict[str, tuple[int, ...]] = {}
         for sheet in entry.get("sheets", ()):
             name = str(sheet.get("sheet_name", ""))
-            if sheet.get("status") != "CONNECTED":
-                if (name in validation.sheet_names
-                        and sheet.get("sheet_id") not in _NON_DEVICE_SHEET_IDS):
+            sheet_id = sheet.get("sheet_id")
+            if sheet_id in _NON_DEVICE_SHEET_IDS:
+                continue
+            reader = self._sheet_readers.get(sheet_id)
+            if sheet.get("status") != "CONNECTED" or reader is None:
+                if name in validation.sheet_names:
                     unprocessed.append(name)
                 continue
-            if sheet.get("sheet_id") == "centrifugal_pump":
-                sheets[name] = self._pump_reader.read(source)
-            elif sheet.get("sheet_id") == "transformer":
-                sheets[name] = self._transformer_reader.read(
-                    source, template_identity=identity)
-            elif sheet.get("sheet_id") == "compressor":
-                sheets[name] = CompressorWorkbookReader().read(source, template_identity=identity)
-            elif sheet.get("sheet_id") == "motor":
-                sheets[name] = self._motor_reader.read(
-                    source, template_identity=identity)
-        if not sheets:
+            if selected is not None and name not in selected:
+                unprocessed.append(name)
+                rows = _populated_input_rows(source, name, sheet)
+                if rows:
+                    unprocessed_rows[name] = rows
+                continue
+            sheets[name] = reader(source, identity)
+        if not sheets and selected is None:
             raise OOXMLReadError("工作簿没有可评价的已接通Sheet")
         messages = ()
         if version != "V6.6" and "空压机" in unprocessed:
@@ -552,7 +581,8 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 messages = ("空压机尚未评价，请使用V6.6模板填写空压机数据。",)
         return UnifiedSourceWorkbook(
             path=str(source), sheets=sheets, template_identity=identity,
-            unprocessed_sheets=tuple(unprocessed), compatibility_messages=messages)
+            unprocessed_sheets=tuple(unprocessed), compatibility_messages=messages,
+            unprocessed_rows=unprocessed_rows)
 
 
 class CompressorWorkbookReader:

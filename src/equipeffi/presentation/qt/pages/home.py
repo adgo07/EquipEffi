@@ -60,9 +60,11 @@ class TaskCard(QPushButton):
 
 
 class HomePage(QWidget):
-    def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None):
+    def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
+                 analysis_available=True, batch_available=True):
         super().__init__(parent)
         self.service, self.navigator = service, navigator
+        self.analysis_available = analysis_available
         self._record_ids = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -104,6 +106,13 @@ class HomePage(QWidget):
             button = TaskCard(name, description, symbol, primary=not self.task_buttons)
             button.clicked.connect(action)
             self.task_buttons.append(button)
+        self.task_buttons[1].setEnabled(analysis_available)
+        if not analysis_available:
+            self.task_buttons[1].setToolTip("当前没有可用的设备能效标准。")
+        self.task_buttons[2].setEnabled(batch_available)
+        if not batch_available:
+            self.task_buttons[2].setToolTip("当前没有可用于批量评价的标准。")
+        self.task_buttons[3].setEnabled(service is not None)
         layout.addLayout(self.cards)
         self.recent_card = QFrame()
         self.recent_card.setObjectName("homeRecent")
@@ -116,6 +125,7 @@ class HomePage(QWidget):
         row.addWidget(recent_title)
         row.addStretch()
         all_records = QPushButton("查看全部")
+        all_records.setEnabled(service is not None)
         all_records.clicked.connect(lambda: navigator.open_records() if navigator else None)
         row.addWidget(all_records)
         recent.addLayout(row)
@@ -163,7 +173,7 @@ class HomePage(QWidget):
         self._record_ids = []
         self.new_analysis_button.hide()
         try:
-            records = self.service.list_records(limit=5)
+            records = self.service.list_records(limit=5) if self.service is not None else ()
         except Exception:
             logging.getLogger("equipeffi.qt.home").exception("最近分析记录读取失败")
             self.record_status.setText("暂时无法读取记录")
@@ -175,10 +185,11 @@ class HomePage(QWidget):
         self.records.setRowCount(len(records))
         self.records.fit_content_height = True
         self.record_status.setText("" if records else "暂无分析记录")
-        self.new_analysis_button.setVisible(not records)
+        self.new_analysis_button.setVisible(not records and self.analysis_available)
         for row, record in enumerate(records):
             values = getattr(record, "input_snapshot", None) or {}
-            name = values.get("project_name") or values.get("equipment_no") or record.product_category
+            name = (values.get("project_name") or values.get("equipment_no")
+                    or values.get("device_name") or record.product_category)
             conclusion = user_conclusion_from_snapshot(
                 {"grade": record.grade, "evaluation_status": record.evaluation_status}, record.ui_conclusion)
             self._record_ids.append(record.record_id)

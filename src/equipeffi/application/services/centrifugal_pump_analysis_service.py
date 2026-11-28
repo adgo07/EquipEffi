@@ -52,6 +52,7 @@ from ..result_projection import (
 )
 from .pump_release_gate import pump_release_support
 from .pump_calculator_version import PUMP_CALCULATOR_VERSION
+from .record_history_service import RecordHistoryService
 
 PUMP_PUBLIC_DEVICE_TYPE = "centrifugal_pump"
 GB19762_STANDARD_CODE = "GB 19762-2025"
@@ -647,6 +648,7 @@ class CentrifugalPumpAnalysisService:
         self._standards = standards
         self._workspaces = workspaces
         self._records = records
+        self._history = RecordHistoryService(records)
         self._version = version
 
     # -- 内部 ---------------------------------------------------------------
@@ -1411,40 +1413,16 @@ class CentrifugalPumpAnalysisService:
         return snapshot
 
     def list_records(self, limit: int = 200) -> list[RecordSnapshot]:
-        if self._records is None:
-            return []
-        return self._records.list_records(limit)
+        return self._history.list_records(limit)
 
     def search_records(self, query: RecordQuery | None = None) -> RecordPage:
-        """按条件在**存储层**筛选并分页历史记录（M2）。
-
-        筛选在 SQL 里完成，因此命中范围是**全部历史记录**，不受"最近 N 条"限制；
-        返回轻量投影 + 总数，列表不再加载快照 JSON。
-        """
-
-        effective = query or RecordQuery()
-        if self._records is None:
-            return RecordPage(records=(), total=0, offset=effective.offset,
-                              limit=effective.limit)
-        return self._records.search_records(effective)
+        return self._history.search_records(query)
 
     def record_categories(self) -> tuple[str, ...]:
-        """历史记录里**真实出现过**的设备类别（用于筛选项，不引入第二份目录）。"""
-
-        if self._records is None:
-            return ()
-        rows = self._records.distinct_values("product_category")
-        return tuple(sorted(value for value in rows if value))
+        return self._history.record_categories()
 
     def open_record(self, record_id: str) -> RecordSnapshot:
-        """Reopen：只读原快照，**不调用 evaluator**、不按今天日期重算。"""
-
-        if self._records is None:
-            raise AnalysisError("未装配 Record 仓储，无法打开历史记录")
-        snapshot = self._records.load_record(record_id)
-        if snapshot is None:
-            raise AnalysisError(f"正式记录不存在: {record_id}")
-        return snapshot
+        return self._history.open_record(record_id)
 
 
 def _utc_now() -> str:

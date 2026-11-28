@@ -1,7 +1,6 @@
 """一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -13,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from ...application.ports.batch_workbook import BatchRowOutcome
 from .pump_result_writer import (
     ResultWorkbookExistsError,
+    publish_result_workbook,
     ResultWorkbookWriteError,
     _as_number,
     _patch_prefix,
@@ -648,7 +648,7 @@ def _batch_summary_values(batch_summary: dict | None,
     )
     warning = ("以下Sheet未评价，内容保留原样：" + "、".join(unprocessed)
                if unprocessed else "无未评价Sheet。")
-    warning += " ".join(batch_summary.get("compatibility_messages", ()))
+    warning = " ".join((warning, *batch_summary.get("compatibility_messages", ())))
     return {
         27: "EquipEffi批量评价输出区；原始输入工作簿未覆盖。",
         28: template_version or "未知",
@@ -858,13 +858,15 @@ class UnifiedResultWorkbookWriter:
         by_part = {info.filename: data for info, data in entries}
         expected_by_part: dict[str, dict[str, str | None]] = {}
         expected_cleared_by_part: dict[str, tuple[str, ...]] = {}
+        unprocessed_rows = (batch_summary or {}).get("unprocessed_rows", {})
         for name, outcomes in selected.items():
             part = targets[name]
             source_xml = by_part[part].decode("utf-8")
             contract = sheet_contracts[name]
             outcome_rows = {int(number) for number in outcomes}
             blank_rows = _blank_input_rows(
-                source, name, contract, excluded_rows=outcome_rows)
+                source, name, contract,
+                excluded_rows=outcome_rows | set(unprocessed_rows.get(name, ())))
             if name == PUMP_SHEET:
                 result_xml = patch_pump_sheet_xml(source_xml, outcomes)
                 result_columns = _result_columns(contract)
@@ -937,12 +939,12 @@ class UnifiedResultWorkbookWriter:
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         self._commit(destination, entries, by_part, expected_by_part,
-                     expected_cleared_by_part)
+                     expected_cleared_by_part, overwrite=overwrite)
         return destination
 
     def _commit(self, destination: Path, entries, by_part: dict[str, bytes],
                 expected_by_part: dict[str, dict[str, str | None]],
-                expected_cleared_by_part: dict[str, tuple[str, ...]]) -> None:
+                expected_cleared_by_part: dict[str, tuple[str, ...]], *, overwrite: bool) -> None:
         temporary = destination.with_name(
             f".{destination.name}.{uuid.uuid4().hex}{_TEMP_SUFFIX}")
         original_by_name = {info.filename: data for info, data in entries}
@@ -965,14 +967,12 @@ class UnifiedResultWorkbookWriter:
                     assert_result_payloads(xml, expected)
                     _assert_result_cells_cleared(
                         xml, expected_cleared_by_part.get(part, ()))
-            os.replace(temporary, destination)
-        except BaseException:
+            publish_result_workbook(temporary, destination, overwrite=overwrite)
+        finally:
             try:
-                if temporary.exists():
-                    temporary.unlink()
+                temporary.unlink(missing_ok=True)
             except OSError:
                 pass
-            raise
 
 
 def compressor_cell_payloads(outcome):

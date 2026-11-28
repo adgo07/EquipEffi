@@ -1,5 +1,9 @@
 # 当前任务状态
 
+## 标准独立装配与批量一致性修复（2026-11-28）
+
+单标准离线、Windows 桌面路由、历史与 Excel 文件一致性的设计及复验证据见[本次验收记录](docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。QA 状态见 QA-ISOLATION-001。产品支持及发布范围沿用 V1_SCOPE.md。
+
 ## 当前任务：锅炉已确认分支接入设计（2026-11-17）
 
 Owner授权验收PR #46并在无阻塞问题时合并，随后设计锅炉。PR46小修Head `987e9562`完整Windows CI成功，已合并`66df7126`；[复核记录](docs/standards/gb19153_2019/PR46_REVIEW_20261117.md)明确原生交互、Excel/WPS及环境验证仍未完成，空压机继续IMPLEMENTED，QA-COMP-001保持OPEN。

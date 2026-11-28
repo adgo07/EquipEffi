@@ -14,15 +14,15 @@ M2 起**不再要求**用户先点一次独立的「导入检查」：选择文�
 刻意保持简单：**不**询问"泵多少行？变压器多少行？电机多少行？"，
 **不**逐 Sheet 扩容——模板本身承担统一容量机制（Excel Table + 语义式 Reader）。
 
-Excel 是**批量输入/输出载体**，不是业务计算引擎：本页把「离心泵」Sheet 逐行交给
-正式 Application 评价，把结果写入一个**新的**结果工作簿，
-并形成**一条**批次总结记录。
+页面通过 Application 检查所选工作簿，并将已装配标准的评价结果写入新工作簿。
+一次批量评价形成一条批次总结记录。
 """
 from __future__ import annotations
 
 import logging
 from pathlib import Path
 from contextlib import nullcontext
+from functools import partial
 
 from PySide6.QtCore import QObject, QThread, QUrl, Qt, Signal
 from PySide6.QtGui import QDesktopServices
@@ -37,10 +37,6 @@ from PySide6.QtWidgets import (
     QWidget, QScrollArea, QGridLayout, QProgressBar, QSizePolicy,
 )
 
-from ....application.services.pump_batch_evaluation_service import (
-    PUMP_DEVICE_TYPE,
-    PumpBatchEvaluationService,
-)
 from ..labels import user_facing_issue_kind
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
@@ -58,33 +54,35 @@ def _open_path(path: Path) -> bool:
         logging.getLogger("equipeffi.qt.batch").exception("打开路径失败：%s", path)
         return False
 
+def _file_error(error: Exception, fallback: str) -> str:
+    if isinstance(error, FileExistsError):
+        return "结果文件已存在，请选择新的输出文件名。"
+    if isinstance(error, PermissionError):
+        return "无法访问文件，请检查文件权限，或关闭占用工作簿的程序后重试。"
+    if isinstance(error, FileNotFoundError):
+        return "找不到文件，请重新选择工作簿。"
+    if isinstance(error, ValueError) and str(error):
+        return str(error)
+    return fallback
+
+
 class _BatchWorker(QObject):
-    """在**后台线程**执行整批评价（诊断 D05）。
-
-    大批量（实测 10,000 行可达约 9 分钟）此前在 Qt 主线程同步执行，界面在此期间
-    完全无法处理事件。这里把整批评价移到工作线程，主线程只负责显示状态与结果；
-    **不改动**任何计算、统计或数据库语义。
-    """
-
     finished = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, batch, source: Path, destination):
+    def __init__(self, operation, fallback):
         super().__init__()
-        self._batch = batch
-        self._source = source
-        self._destination = destination
+        self.operation = operation
+        self.fallback = fallback
 
     def run(self) -> None:
         try:
-            result = self._batch.evaluate_workbook(
-                self._source, destination=self._destination)
-        except Exception as error:  # noqa: BLE001 - 真实原因进日志，界面只提示
-            logging.getLogger("equipeffi.qt.batch").exception("批量评价失败")
-            self.failed.emit(type(error).__name__)
+            result = self.operation()
+        except Exception as error:
+            logging.getLogger("equipeffi.qt.batch").exception("工作簿处理失败")
+            self.failed.emit(_file_error(error, self.fallback))
             return
         self.finished.emit(result)
-
 
 
 class BatchPage(QWidget):
@@ -97,7 +95,7 @@ class BatchPage(QWidget):
     #: 已包含 `last.directory`），不新增设置 schema、不建最近文件系统。
     LAST_DIR_SETTING = "last.directory"
 
-    def __init__(self, batch: PumpBatchEvaluationService, navigator=None,
+    def __init__(self, batch, navigator=None,
                  settings=None, external_launch_context=None):
         super().__init__()
         self.batch = batch
@@ -109,7 +107,6 @@ class BatchPage(QWidget):
         #: 后台执行状态（None 表示空闲）
         self._thread = None
         self._worker = None
-        self._outcome_received = False
         self._build()
 
     # -- 构建 --------------------------------------------------------------
@@ -246,7 +243,7 @@ class BatchPage(QWidget):
             import logging
 
             logging.getLogger("equipeffi.qt.batch").exception("输出空白模板失败")
-            self.template_label.setText(f"输出失败：{type(error).__name__}")
+            self.template_label.setText(_file_error(error, "无法输出模板，请检查保存位置。"))
             return None
         self.template_label.setText(f"已输出空白模板：{target}")
         return str(target)
@@ -278,7 +275,7 @@ class BatchPage(QWidget):
             self, "选择要批量评价的工作簿", self._last_directory(),
             "Excel 工作簿 (*.xlsx)")
         if chosen:
-            self.set_source(chosen)
+            self.set_source(chosen, background=True)
 
     def _pick_target(self) -> None:
         chosen, _ = QFileDialog.getSaveFileName(
@@ -295,7 +292,7 @@ class BatchPage(QWidget):
         if shown and not self.target_edit.text().strip():
             self.target_edit.setText(str(self.default_target_name()))
 
-    def set_source(self, path: str | Path) -> None:
+    def set_source(self, path: str | Path, *, background: bool = False) -> None:
         """选中输入工作簿：**自动**轻检查并自动生成默认输出路径。
 
         M2：不再要求用户先点一次独立的「导入检查」；同一个检查在选中时自动执行，
@@ -313,7 +310,13 @@ class BatchPage(QWidget):
         # 输出路径**不在选中时预填**：留空即表示"自动生成"，运行时才计算。
         # 这样用户手动设置过的位置永远不会被静默覆盖。
         self._reset_quick_actions()
-        self.check_import()
+        if background:
+            self._start_worker(
+                partial(self.batch.preflight_workbook, Path(path)), self._render_preflight,
+                self._preflight_failed, "正在检查工作簿…", "无法读取工作簿，请检查模板和文件格式。",
+            )
+        else:
+            self.check_import()
 
     def resolve_target(self) -> Path | None:
         """本次实际写入的目标路径：用户指定优先，否则自动生成。
@@ -328,7 +331,7 @@ class BatchPage(QWidget):
         source = self.source_edit.text().strip()
         if not source:
             return Path("结果.xlsx")
-        return Path(self.batch.writer.default_destination(Path(source)))
+        return Path(self.batch.default_destination(Path(source)))
 
     def check_import(self):
         """轻检查：只读取并报告，不写任何文件、不产生批次记录。
@@ -345,15 +348,20 @@ class BatchPage(QWidget):
             self.check_label.setText("找不到该文件，请重新选择。")
             return None
         try:
-            workbook = self.batch.reader.read(Path(source))
+            workbook = self.batch.preflight_workbook(Path(source))
         except Exception as error:  # noqa: BLE001 - UI 只提示，真实原因进日志
             import logging
 
             logging.getLogger("equipeffi.qt.batch").exception("导入检查失败")
-            self.check_label.setText(
-                f"无法读取该工作簿（{type(error).__name__}）。"
-                "请确认选择的是软件输出的空白模板。")
+            self._preflight_failed(_file_error(error, "无法读取工作簿，请检查模板和文件格式。"))
             return None
+        self._render_preflight(workbook)
+        return workbook
+
+    def _preflight_failed(self, message):
+        self.check_label.setText(message)
+
+    def _render_preflight(self, workbook):
         self.last_check = workbook
         sheets = getattr(workbook, "sheets", None)
         if sheets is not None:
@@ -371,7 +379,6 @@ class BatchPage(QWidget):
             f"文件结构已读取：发现 {row_count} 行需要评价的数据"
             f"（另有 {skipped} 行完全空白，已跳过）。"
             "字段有效性与结论以批量评价结果为准。" + details)
-        return workbook
 
     # -- 完成后快捷操作 ----------------------------------------------------
 
@@ -461,7 +468,7 @@ class BatchPage(QWidget):
             import logging
 
             logging.getLogger("equipeffi.qt.batch").exception("批量评价失败")
-            self._show_error(f"{SYSTEM_FAILURE_TEXT}\n（{type(error).__name__}）")
+            self._show_error(_file_error(error, SYSTEM_FAILURE_TEXT))
             self.check_label.setText("批量评价失败。请查看下方提示，修正后重试。")
             return None
         self.last_result = result
@@ -485,18 +492,24 @@ class BatchPage(QWidget):
         target = self.resolve_target()
         self.last_result = None
         self._reset_quick_actions()
-        self._outcome_received = False
-        self._set_busy(True, "正在批量评价，请稍候…（大批量可能需要几分钟）")
         self.summary_label.setText("正在处理当前工作簿，请稍候。")
         self.conclusion_label.clear()
         self.issue_label.clear()
 
+        return self._start_worker(
+            partial(self.batch.evaluate_workbook, Path(source), destination=target),
+            self._on_finished, self._on_failed, "正在批量评价，请稍候…", SYSTEM_FAILURE_TEXT,
+        )
+
+    def _start_worker(self, operation, finished, failed, message, fallback):
+        self._set_busy(True, message)
+        self.run_button.setText(message)
         thread = QThread(self)
-        worker = _BatchWorker(self.batch, Path(source), target)
+        worker = _BatchWorker(operation, fallback)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
-        worker.finished.connect(self._on_finished)
-        worker.failed.connect(self._on_failed)
+        worker.finished.connect(finished)
+        worker.failed.connect(failed)
         worker.finished.connect(thread.quit)
         worker.failed.connect(thread.quit)
         thread.finished.connect(self._on_thread_finished)
@@ -522,12 +535,10 @@ class BatchPage(QWidget):
         available = bool(path is not None and path.exists())
         self.open_result_button.setEnabled(available)
         self.open_folder_button.setEnabled(available)
-        self._outcome_received = True
         self._set_busy(self._thread is not None, self._completion_message(result))
 
-    def _on_failed(self, error_name: str) -> None:
-        self._show_error(f"{SYSTEM_FAILURE_TEXT}\n（{error_name}）")
-        self._outcome_received = True
+    def _on_failed(self, message: str) -> None:
+        self._show_error(message)
         self._set_busy(
             self._thread is not None,
             "批量评价失败。请查看下方提示，修正后重试。",
@@ -536,8 +547,7 @@ class BatchPage(QWidget):
     def _on_thread_finished(self) -> None:
         self._thread = None
         self._worker = None
-        if self._outcome_received:
-            self._set_busy(False)
+        self._set_busy(False)
         self.background_idle.emit()
 
     def has_active_run(self) -> bool:
@@ -603,7 +613,7 @@ class BatchPage(QWidget):
             # 结果文件已生成但历史记录保存失败：必须明确告知，不得静默吞错。
             lines.append(
                 "结果文件已生成，但软件历史记录保存失败："
-                f"{result.batch_record_error}")
+                "请检查历史数据目录的可写权限和磁盘空间。")
         self.summary_label.setText("\n".join(lines))
 
         quantities = summary.conclusion_quantities

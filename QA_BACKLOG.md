@@ -1,5 +1,12 @@
 # EquipEffi QA_BACKLOG
 
+### QA-ISOLATION-001（CLOSED，2026-11-28）
+
+主线 ff071674 的复现涵盖批量读取后源文件变更导致输入、结果与哈希错配，目标文件并发创建后被覆盖，设备名称历史检索遗漏、Qt 同步导入预检及异常原因丢失、新建分析页显示日期。标准隔离检查另确认单标准装配依赖泵和完整电机家族。验收覆盖真实文件竞争、单标准桌面与离线应用、默认组合兼容、只读历史、Golden 和 Windows Core。现有标准解释、Numeric Profile、支持状态和数据库结构沿用。
+
+并发写入和单标准端到端复验见[修复验收记录](docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。发布和标准支持验收继续按各自登记项处理。
+
+
 ### QA-BOILER-001：锅炉已确认分支接入设计（OPEN，2026-11-17）
 
 Owner授权Stage B设计，明确有机热载体未决组合暂缓。四表78值与97%限定值已复用固定源哈希并回读79项一致；设计继承EQP-STD-GB24500-001/002已答部分。旧候选BoilerEvaluator以design_efficiency作比较值且电加热通过时映射三级，与已核验映射不符，分类KEEP/VERIFY，正式接入需独立规范输入与结果，不能沿用为真值；本轮未修改该旧实现。方案见[锅炉设计](docs/standards/gb24500_2020/INTEGRATION_DESIGN.md)，覆盖测试效率/条件设计效率、双结果、精确Profile、25列Excel和历史兼容。输入/模板方案待Owner确认；Stage C、SUPPORTED及发布均未执行。
