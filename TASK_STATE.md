@@ -2,7 +2,7 @@
 
 ## 2026-11-28 全设备候选与标准独立装配整合
 
-本轮将 16 项标准的 V6.10 Windows 候选与主线 PR #50（`f872ee1`）整合。默认装配全部 16 项，也可单独选择或组合选用。Qt、批量和离线诊断共用已选运行时。既有工作簿按原版本解释。产品范围及成熟度见 [V1_SCOPE.md](V1_SCOPE.md)，独立装配及批量复验见 [QA_BACKLOG.md](QA_BACKLOG.md)。
+本轮将 16 项标准的 V6.10 Windows 候选与主线 PR #50（`f872ee1`）整合。默认装配全部 16 项，也可单独选择或组合选用。Qt、批量和离线诊断共用已选运行时。既有工作簿按原版本解释。产品范围及成熟度见 [V1_SCOPE.md](V1_SCOPE.md)，16 项独立配置及默认组合已在同一 EXE 上复验，见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)；QA 状态见 [QA_BACKLOG.md](QA_BACKLOG.md)。
 
 PR #50 的既有验收证据见[标准独立装配与批量一致性复核](docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。全设备分支的历史证据见[统一审查看板](docs/governance/ALL_STANDARDS_REVIEW_20261125.md)和[V6.10 固定候选验证](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。
 

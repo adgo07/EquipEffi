@@ -2,7 +2,7 @@
 
 ## 2026-11-28 全设备候选整合
 
-全设备分支 `88ba26d` 与主线 PR #50（`f872ee1`）的独立运行时、Qt 路由及批量一致性修复已整合。V6.10 模板为候选默认入口。暖通、风机、鼓风机和潜水泵沿用共享只读资源，按所选标准分别校验。当前状态见 [TASK_STATE.md](TASK_STATE.md)，待复验项目见 [QA_BACKLOG.md](QA_BACKLOG.md)。
+全设备分支 `88ba26d` 与主线 PR #50（`f872ee1`）的独立运行时、Qt 路由及批量一致性修复已整合。V6.10 模板为候选默认入口。暖通、风机、鼓风机和潜水泵沿用共享只读资源，按所选标准分别校验。当前状态见 [TASK_STATE.md](TASK_STATE.md)，最终 EXE、模板哈希、单台及批次结果见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)。
 
 本轮隔离clone、分支codex/boiler-product-20261117，基于master ff071674；根checkout及设计worktree未修改。
 
