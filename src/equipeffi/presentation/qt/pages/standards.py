@@ -17,11 +17,13 @@ LIFECYCLE_STATE_LABELS = {
 
 
 class StandardsPage(QWidget):
-    def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None, compressor=None, boiler=None, extended=None):
+    def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
+                 compressor=None, boiler=None, extended=None, capabilities=None):
         super().__init__(parent)
         self.service, self.navigator = service, navigator
         self.services = [s for s in (service, transformer, motor, compressor, boiler, extended) if s is not None]
         self.motor_service = motor
+        self.capabilities = capabilities
         self.standard_code = None
         self._catalog = []
         self._visible = []
@@ -145,6 +147,11 @@ class StandardsPage(QWidget):
         self._filter()
 
     def _read_catalog(self):
+        if self.capabilities is not None:
+            return [
+                self._catalog_row(dict(cap.overview, analysis_enabled=cap.enabled))
+                for cap in self.capabilities if cap.available and cap.overview
+            ]
         catalog = []
         for service in self.services:
             overviews = getattr(service, "standard_overviews", lambda: [service.standard_overview()])()
@@ -208,7 +215,13 @@ class StandardsPage(QWidget):
                 self.table.selectRow(index)
         self.table.resizeRowsToContents()
         self.table.verticalScrollBar().setValue(scroll)
-        self.list_status.setText(f"共 {len(self._visible)} 项标准" if self._visible else "没有匹配的标准，请调整关键词或标准状态。")
+        if self._visible:
+            status = f"共 {len(self._visible)} 项标准"
+        elif not self._catalog:
+            status = "当前没有可用的设备能效标准。"
+        else:
+            status = "没有匹配的标准，请调整关键词或标准状态。"
+        self.list_status.setText(status)
 
         self.clear_filters_button.setVisible(not self._visible and bool(keyword or state))
 
@@ -275,7 +288,9 @@ class StandardsPage(QWidget):
             text = "当前元数据未提供标准要求摘要，请查阅标准原文。"
         self.section_labels[2].setText(text)
         self.stack.setCurrentIndex(1)
-        self.start_button.setEnabled(True)
+        self.start_button.setEnabled(item.get("analysis_enabled", True))
+        if not self.start_button.isEnabled():
+            self.feedback.setText("该标准尚未开放分析。")
         self.detail_scroll.verticalScrollBar().setValue(0)
 
     def _open_source(self):

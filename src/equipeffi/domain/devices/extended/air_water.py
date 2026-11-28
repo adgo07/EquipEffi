@@ -5,7 +5,7 @@ from bisect import bisect_left
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from functools import lru_cache, partial
-from .reference_data import load_standard_data, rule_identity
+from .reference_data import load_standard_data, load_standard_section, rule_identity
 
 from .large_pump_points import RESOURCE as LARGE_PRODUCT_POINTS
 from .large_pump_points import derive_centrifugal_basis
@@ -42,8 +42,28 @@ class InvalidInput(ValueError):
     """The submitted value cannot represent the requested quantity."""
 
 
+RESOURCE = "air_water_candidate.json"
+_SECTIONS = {
+    "GB 19761-2020": "fan",
+    "GB 28381-2026": "blower",
+    "GB 32030-2022": "submersible",
+}
+
+
 def _reference():
-    return load_standard_data("air_water_candidate.json")
+    return load_standard_data(RESOURCE)
+
+
+def _tables(section):
+    return load_standard_section(RESOURCE, section)[0]
+
+
+def standard_pack(standard):
+    if standard == "GB 32030-2022":
+        for resource in (LARGE_PRODUCT_POINTS, SEWAGE_PRODUCT_POINTS, MIXED_GUARANTEE_POINTS,
+                         SMALL_ANNEX_POINTS, SMALL_GUARANTEE_POINTS, WELL_GUARANTEE_POINTS):
+            load_standard_data(resource)
+    return load_standard_section(RESOURCE, _SECTIONS[standard])[1]
 
 
 def _choice(values, key, label, choices):
@@ -112,15 +132,13 @@ def _threshold_text(value):
 
 
 def _result(conclusion, reason, references=(), thresholds=(), *, status=None):
-    resource, pack_hash = _reference()
     outcome = {
         "conclusion": conclusion,
         "reason": reason,
         "references": {
             "sources": tuple(references),
             "numeric_profile_id": "EQUIPEFFI_AIR_WATER_EXACT_RATIO_V1",
-            "pack_sha256": pack_hash,
-            "source_sha256": dict(resource["source_sha256"]),
+            "source_sha256": {},
         },
     }
     if thresholds:
@@ -161,7 +179,11 @@ def _evaluate(evaluator, standard, values):
         result = _unavailable(str(error))
     except InvalidInput as error:
         result = _result("无法判定", str(error), status="INVALID_INPUT")
-    result["references"].update(rule_identity(standard))
+    _, pack_hash, source_hashes = load_standard_section(RESOURCE, _SECTIONS[standard])
+    refs = result["references"]
+    refs["pack_sha256"] = pack_hash
+    refs["source_sha256"].update(source_hashes)
+    refs.update(rule_identity(standard))
     return result
 
 
@@ -212,7 +234,7 @@ _FAN_REVERSIBLE = _field("reversible", "是否可逆转", choices=_YES_NO)
 
 def _fan_row(table_numbers, coefficient, speed, size):
     for table in table_numbers:
-        for coefficient_range, speed_range, size_range, thresholds, source in _reference()[0]["fan"][str(table)]:
+        for coefficient_range, speed_range, size_range, thresholds, source in _tables("fan")[str(table)]:
             if all(_in_interval(value, interval) for value, interval in (
                 (coefficient, coefficient_range), (speed, speed_range), (size, size_range),
             )):
@@ -317,7 +339,7 @@ def _interpolate(value, axis, indexes, limits):
 
 @lru_cache(maxsize=6)
 def _blower_table(number):
-    table = _reference()[0]["blower"][str(number)]
+    table = _tables("blower")[str(number)]
     flows = tuple(Fraction(flow) for flow in table["points"])
     return flows, tuple(Fraction(pressure) for pressure in table["pressures"]), tuple(table["points"].values())
 
@@ -472,7 +494,7 @@ def _submersible_grade_with_acceptance(values, number, power, metric, limits, re
     if number == 4:
         expected = {
             grade: grades[0]
-            for grade, interval, grades in _reference()[0]["submersible"]["5"]["rows"]
+            for grade, interval, grades in _tables("submersible")["5"]["rows"]
             if _in_interval(power, interval)
         }
         references += ("5.4.5、表5",)
@@ -685,7 +707,7 @@ def _submersible(values, *, number):
     variant = _get_choice(values, _pump_variant(number))
     if variant == _UNKNOWN:
         return _unavailable("请依据型号和适用的产品标准确认结构型式。", ("第4章",))
-    source = _reference()[0]["submersible"][str(number)]
+    source = _tables("submersible")[str(number)]
     column = source["branches"].index(variant)
     power = _number(values, _PUMP_POWER)
     matches = [

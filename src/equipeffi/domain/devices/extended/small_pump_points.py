@@ -11,9 +11,7 @@ from .reference_data import load_standard_data
 
 
 RESOURCE = "gbt25409_2025_small_pump_points.json"
-_DATA, PACK_SHA256 = load_standard_data(RESOURCE)
-STANDARD = _DATA["standard"]
-SOURCE_SHA256 = _DATA["source_sha256"]
+STANDARD = "GB/T 25409-2025"
 _DECIMAL = r"[0-9]+(?:\.[0-9]+)?"
 _MODEL = re.compile(
     rf"(?P<code>QDX|QXN|QD|QX|QY|QS|Q)(?P<flow>{_DECIMAL})-(?P<head>{_DECIMAL})"
@@ -137,7 +135,8 @@ def lookup_small_pump_annex_model(values: Mapping[str, str]) -> SmallPumpAnnexMo
     if parsed is None:
         return None
     code, table, stages, coordinates = parsed
-    for row in _DATA["tables"][str(table)]:
+    data, _ = load_standard_data(RESOURCE)
+    for row in data["tables"][str(table)]:
         point = tuple(Fraction(row[key]) for key in ("flow_m3_h", "head_m", "power_kw"))
         if stages == row["stages"] and coordinates == point:
             return None
@@ -168,9 +167,10 @@ def lookup_small_pump_efficiency(values: Mapping[str, str]) -> SmallPumpPoint | 
         stages = None
         candidate_tables = (1, 2, 3, 4)
 
+    data, pack_sha256 = load_standard_data(RESOURCE)
     matches = []
     for number in candidate_tables:
-        for row in _DATA["tables"][str(number)]:
+        for row in data["tables"][str(number)]:
             if code not in row["efficiency_percent"] or (stages is not None and stages != row["stages"]):
                 continue
             table_coordinates = tuple(Fraction(row[key]) for key in ("flow_m3_h", "head_m", "power_kw"))
@@ -191,7 +191,7 @@ def lookup_small_pump_efficiency(values: Mapping[str, str]) -> SmallPumpPoint | 
     elif bearing == "是":
         corrected = efficiency - 2
         references += (f"{STANDARD} 4.3.4 带推力盘的滑动轴承减2个百分点",)
-    return SmallPumpPoint(table, efficiency, corrected, references, row["motor_poles"], PACK_SHA256,
+    return SmallPumpPoint(table, efficiency, corrected, references, row["motor_poles"], pack_sha256,
                           code, Fraction(row["power_kw"]))
 
 
@@ -246,7 +246,8 @@ def lookup_small_pump_motor_efficiency(values: Mapping[str, str],
         power = _positive_number(model["power"])
     if power is None:
         return None
-    source = _DATA["motor_tables"][str(table)]
+    data, pack_sha256 = load_standard_data(RESOURCE)
+    source = data["motor_tables"][str(table)]
     for printed_power, options in source["power_kw"].items():
         if Fraction(printed_power) != power:
             continue
@@ -257,5 +258,5 @@ def lookup_small_pump_motor_efficiency(values: Mapping[str, str],
         references += (
             f"{STANDARD} 5.3.1 表{table} PDF{source['pdf_page']} {printed_power} kW {branch}保证值",
         )
-        return SmallPumpMotorGuarantee(table, Fraction(raw), references, PACK_SHA256, poles)
+        return SmallPumpMotorGuarantee(table, Fraction(raw), references, pack_sha256, poles)
     return None

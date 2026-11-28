@@ -95,4 +95,3 @@ def read_extended(book, name, contract, profiles, identity):
             source_values["legacy_input_cells"] = legacy_cells
         rows.append(BatchSourceRow(number, values, tuple(errors), source_values))
     return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)
-

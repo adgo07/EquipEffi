@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-import os
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -14,6 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from ...application.ports.batch_workbook import BatchRowOutcome
 from .pump_result_writer import (
     ResultWorkbookExistsError,
+    publish_result_workbook,
     ResultWorkbookWriteError,
     _as_number,
     _patch_prefix,
@@ -893,13 +893,15 @@ class UnifiedResultWorkbookWriter:
         by_part = {info.filename: data for info, data in entries}
         expected_by_part: dict[str, dict[str, str | None]] = {}
         expected_cleared_by_part: dict[str, tuple[str, ...]] = {}
+        unprocessed_rows = (batch_summary or {}).get("unprocessed_rows", {})
         for name, outcomes in selected.items():
             part = targets[name]
             source_xml = by_part[part].decode("utf-8")
             contract = sheet_contracts[name]
             outcome_rows = {int(number) for number in outcomes}
             blank_rows = _blank_input_rows(
-                source, name, contract, excluded_rows=outcome_rows)
+                source, name, contract,
+                excluded_rows=outcome_rows | set(unprocessed_rows.get(name, ())))
             if contract.get("contract_revision") == "extended-input.v1":
                 result_columns = _result_columns(contract)
                 patch = WorksheetPatch(source_xml)
@@ -989,12 +991,12 @@ class UnifiedResultWorkbookWriter:
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         self._commit(destination, entries, by_part, expected_by_part,
-                     expected_cleared_by_part)
+                     expected_cleared_by_part, overwrite=overwrite)
         return destination
 
     def _commit(self, destination: Path, entries, by_part: dict[str, bytes],
                 expected_by_part: dict[str, dict[str, str | None]],
-                expected_cleared_by_part: dict[str, tuple[str, ...]]) -> None:
+                expected_cleared_by_part: dict[str, tuple[str, ...]], *, overwrite: bool) -> None:
         temporary = destination.with_name(
             f".{destination.name}.{uuid.uuid4().hex}{_TEMP_SUFFIX}")
         original_by_name = {info.filename: data for info, data in entries}
@@ -1017,14 +1019,12 @@ class UnifiedResultWorkbookWriter:
                     assert_result_payloads(xml, expected)
                     _assert_result_cells_cleared(
                         xml, expected_cleared_by_part.get(part, ()))
-            os.replace(temporary, destination)
-        except BaseException:
+            publish_result_workbook(temporary, destination, overwrite=overwrite)
+        finally:
             try:
-                if temporary.exists():
-                    temporary.unlink()
+                temporary.unlink(missing_ok=True)
             except OSError:
                 pass
-            raise
 
 
 def compressor_cell_payloads(outcome):

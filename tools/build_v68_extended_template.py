@@ -420,4 +420,3 @@ def _render_parts(archive, source, filename, version, route_guides):
 
 if __name__ == "__main__":
     build()
-

@@ -80,6 +80,10 @@ class ExtendedAnalysisService:
                      effective_date=EFFECTIVE_DATES[code])
                 for code, labels in groups.items()]
 
+    def standard_overview(self):
+        overview, = self.standard_overviews()
+        return overview
+
     def evaluate(self, request):
         values = request.values
         profile = self.profiles.get(values.get("category_id"))

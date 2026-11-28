@@ -2,9 +2,12 @@
 from dataclasses import replace
 from copy import deepcopy
 from .motor_analysis_service import (
-    HV_STANDARD, PMSM_STANDARD, MotorAnalysisService, MotorAnalysisResult, is_pmsm_category, motor_correction_hint, snapshot_value,
+    HV_STANDARD, PMSM_STANDARD, STANDARD_CODE, MotorAnalysisService, MotorAnalysisResult,
+    is_pmsm_category, motor_correction_hint, snapshot_value,
 )
-from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
+from ...domain.devices.motor.product_input_contract import (
+    MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION, MotorProductInputContract,
+)
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID, HV_FIELDS
 
 
@@ -76,7 +79,8 @@ class MotorHvAnalysisService(MotorAnalysisService):
             explanation += " 缺少：" + "、".join(labels.get(key, key) for key in evaluated.missing_fields)
         if evaluated.invalid_fields:
             fields = {field.field_id: field for field in HV_FIELDS}
-            explanation += " " + "；".join(motor_correction_hint(fields.get(key)) for key in evaluated.invalid_fields) + "。"
+            explanation += " " + "；".join(motor_correction_hint(fields.get(key))
+                                           for key in evaluated.invalid_fields) + "。"
         if (evaluated.evaluation_status == "SUCCESS" and thresholds
                 and refs.get("method") == "LINEAR_INTERPOLATION"):
             explanation += "插值限值显示为两位小数，等级按未修约值比较。"
@@ -100,25 +104,49 @@ class MotorHvAnalysisService(MotorAnalysisService):
 
 class MotorProductService:
     def __init__(self, low_voltage, high_voltage, permanent_magnet):
-        self.low_voltage, self.high_voltage, self.permanent_magnet = low_voltage, high_voltage, permanent_magnet
+        self.low_voltage = low_voltage
+        self.high_voltage = high_voltage
+        self.permanent_magnet = permanent_magnet
+        self._services = {
+            code: service
+            for code, service in (
+                (STANDARD_CODE, low_voltage), (HV_STANDARD, high_voltage),
+                (PMSM_STANDARD, permanent_magnet),
+            )
+            if service is not None
+        }
+        primary = next(iter(self._services.values()))
+        self.app_version = primary.app_version
+        self._records = primary._records
         self.input_contract = MOTOR_PRODUCT_INPUT_CONTRACT
-        self.app_version = low_voltage.app_version
-        self._records = low_voltage._records
+        if len(self._services) < 3:
+            self.input_contract = MotorProductInputContract()
+            self.input_contract.categories = tuple(
+                item for item in MOTOR_PRODUCT_INPUT_CONTRACT.categories
+                if self._category_standard(item.category_id) in self._services
+            )
+
+    @staticmethod
+    def _category_standard(category):
+        if is_pmsm_category(category):
+            return PMSM_STANDARD
+        if category == HV_CATEGORY_ID:
+            return HV_STANDARD
+        return STANDARD_CODE
 
     def _route(self, request):
         category = request.values.get("category_id")
-        if is_pmsm_category(category) or request.standard_code == PMSM_STANDARD:
-            if request.standard_code not in (None, PMSM_STANDARD):
-                raise ValueError("明确选择的标准与永磁电动机类别不一致")
-            return self.permanent_magnet, replace(request, standard_code=PMSM_STANDARD)
-        high = category == HV_CATEGORY_ID
-        if request.standard_code == HV_STANDARD:
-            return self.high_voltage, request
-        if high:
-            if request.standard_code is not None:
-                raise ValueError("明确选择的标准与高压类别不一致")
-            return self.high_voltage, replace(request, standard_code=HV_STANDARD)
-        return self.low_voltage, request
+        declared = request.standard_code
+        implied = self._category_standard(category)
+        if implied == PMSM_STANDARD and declared not in (None, PMSM_STANDARD):
+            raise ValueError("明确选择的标准与永磁电动机类别不一致")
+        if implied == HV_STANDARD and declared not in (None, HV_STANDARD, PMSM_STANDARD):
+            raise ValueError("明确选择的标准与高压类别不一致")
+        standard = declared if declared is not None else implied
+        service = self._services.get(standard)
+        if service is None:
+            raise ValueError(f"电动机标准未启用或不可用：{standard}")
+        return service, replace(request, standard_code=standard)
 
     def evaluate(self, request):
         service, routed = self._route(request)
@@ -129,7 +157,7 @@ class MotorProductService:
         return service.analyze_and_record(routed)
 
     def standard_overview(self):
-        return self.low_voltage.standard_overview()
+        return next(iter(self._services.values())).standard_overview()
 
     def standard_overviews(self):
-        return [service.standard_overview() for service in (self.low_voltage, self.high_voltage, self.permanent_magnet)]
+        return [service.standard_overview() for service in self._services.values()]

@@ -1,22 +1,26 @@
 """统一工作簿编排：各专业服务评价，一次写出，一次追加批次记录。"""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
-from pathlib import Path
+from functools import partial
 import logging
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 from ..lifecycle import BatchRecordSnapshot
 from ..ports.batch_workbook import BatchRowOutcome
-from .pump_batch_evaluation_service import (
-    BatchEvaluationResult, BatchEvaluationSummary, BatchRowIssue,
-    PumpBatchEvaluationService, _BatchProvenance, _sha256_of, parse_quantity,
+from ..ports.unified_workbook import UnifiedSourceWorkbook
+from .batch_workbook_service import (
+    BatchEvaluationResult, BatchEvaluationSummary, BatchRowIssue, BatchWorkbookService,
+    _sha256_of, parse_quantity, source_snapshot,
 )
+from .pump_batch_evaluation_service import PUMP_STANDARD_CODE, _BatchProvenance, evaluate_pump_row
 from .transformer_analysis_service import TransformerAnalysisRequest, snapshot_value
 from .transformer_basis_formatter import format_transformer_basis_lines
 from .motor_analysis_service import HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category
 from .motor_pmsm_analysis_service import pmsm_input_units
+from ...domain.devices.motor.input_contract import MOTOR_CATEGORIES
 
 _PMSM_BATCH_IDENTITY = (
     "standard_id", "standard_code", "standard_year", "canonical_version", "canonical_package_hash", "pack_id",
@@ -45,153 +49,286 @@ class WorkbookEvaluationSummary(BatchEvaluationSummary):
     sheets: list[dict[str, Any]] = field(default_factory=list)
     unprocessed_sheets: tuple[str, ...] = ()
     compatibility_messages: tuple[str, ...] = ()
+    unprocessed_rows: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
     def as_dict(self):
         return super().as_dict() | {
             "schema_version": 2, "sheets": snapshot_value(self.sheets),
             "boiler_minimum_limit": getattr(self, "boiler_minimum_limit", {}),
             "unprocessed_sheets": list(self.unprocessed_sheets),
-            "compatibility_messages": list(self.compatibility_messages)}
+            "compatibility_messages": list(self.compatibility_messages),
+            "unprocessed_rows": {name: list(rows) for name, rows in self.unprocessed_rows.items()}}
 
 
-class WorkbookEvaluationService(PumpBatchEvaluationService):
-    """保留泵逐行评价行为；变压器通过独立的同核应用服务评价。"""
+_MOTOR_STANDARD = "GB 18613-2020"
+_MOTOR_DEVICE_TYPES = {_MOTOR_STANDARD: "motor_lv", HV_STANDARD: "motor_hv",
+                       PMSM_STANDARD: "motor_pmsm"}
+_LOW_VOLTAGE_CATEGORIES = frozenset(item.category_id for item in MOTOR_CATEGORIES)
 
-    def __init__(self, analysis, transformer, *, motor=None, compressor=None, boiler=None, extended=None, extended_sheets=None, **kwargs):
-        super().__init__(analysis, **kwargs)
+
+def _motor_standard(row):
+    category = (row.source_values or row.values).get("category_id")
+    if is_pmsm_category(category):
+        return PMSM_STANDARD
+    if category == HV_CATEGORY_ID:
+        return HV_STANDARD
+    return _MOTOR_STANDARD if category in _LOW_VOLTAGE_CATEGORIES else ""
+
+
+@dataclass(frozen=True)
+class _SheetRoute:
+    sheet_id: str
+    standard_devices: dict[str, str]
+    handler: Callable
+    service: Any
+    row_standard: Callable | None = None
+
+
+@dataclass
+class _SheetBatch:
+    summary: BatchEvaluationSummary
+    references: list[dict[str, Any]] = field(default_factory=list)
+    pump_provenance: _BatchProvenance = field(default_factory=_BatchProvenance)
+
+
+class WorkbookEvaluationService(BatchWorkbookService):
+    """通过已装配的标准服务评价统一模板中的工作表。"""
+
+    def __init__(self, analysis=None, transformer=None, *, motor=None, compressor=None,
+                 boiler=None, extended=None, extended_sheets=None,
+                 selected_standard_codes=None, available_standard_codes=None,
+                 reject_disabled_motor: bool = False, **kwargs):
+        super().__init__(**kwargs)
+        self.analysis = analysis
         self.transformer = transformer
         self.motor = motor
         self.compressor = compressor
-        self.extended = extended
         self.boiler = boiler
-        self._devices = {
-            "离心泵": ("centrifugal_pump", "GB 19762-2025", "离心泵"),
-            "变压器": ("transformer", "GB 20052-2024", "transformer"),
-            "工业锅炉": ("industrial_boiler", "GB 24500-2020", "boiler"),
-            "空压机": ("compressor", "GB 19153-2019", "compressor"),
-            "电动机": ("motor", "GB 18613-2020", "motor_lv"),
+        self.extended = extended
+        self._routes = {
+            "离心泵": _SheetRoute("centrifugal_pump", {PUMP_STANDARD_CODE: "离心泵"},
+                               self._pump_row, analysis),
+            "变压器": _SheetRoute("transformer", {"GB 20052-2024": "transformer"},
+                               lambda row, as_of, batch, _evidence: self._transformer_row(
+                                   row, as_of, batch.summary, batch.references), transformer),
+            "空压机": _SheetRoute("compressor", {"GB 19153-2019": "compressor"},
+                               self._compressor_row, compressor),
+            "工业锅炉": _SheetRoute("industrial_boiler", {"GB 24500-2020": "boiler"},
+                               self._boiler_row, boiler),
+            "电动机": _SheetRoute("motor", _MOTOR_DEVICE_TYPES, self._motor_row, motor, _motor_standard),
         }
+        self._routes.update({
+            name: _SheetRoute(sheet_id, {code: device}, self._extended_row, extended)
+            for name, (sheet_id, code, device) in (extended_sheets or {}).items()
+        })
+        self._reject_disabled_motor = reject_disabled_motor or (
+            selected_standard_codes is None and motor is None)
+        service_codes = {code for route in self._routes.values() if route.service is not None
+                         for code in route.standard_devices}
+        self._selected_codes = frozenset(service_codes if selected_standard_codes is None
+                                         else selected_standard_codes)
+        self._available_codes = self._selected_codes.intersection(service_codes)
+        if available_standard_codes is not None:
+            self._available_codes = self._available_codes.intersection(available_standard_codes)
 
-        self._devices.update(extended_sheets or {})
+    def preflight_workbook(self, source: Path) -> UnifiedSourceWorkbook:
+        source = Path(source)
+        with source_snapshot(source) as (snapshot, _):
+            workbook = self._read_workbook(snapshot)
+        return replace(workbook, path=str(source), sheets={
+            name: replace(sheet, path=str(source)) for name, sheet in workbook.sheets.items()
+        })
+
+    def _read_workbook(self, source: Path) -> UnifiedSourceWorkbook:
+        selected_sheets = frozenset(
+            name for name, route in self._routes.items()
+            if self._available_codes.intersection(route.standard_devices))
+        read_selected = getattr(self.reader, "read_selected", None)
+        workbook = (read_selected(source, selected_sheets) if read_selected is not None
+                    else self.reader.read(source))
+        workbook = self._selected_workbook(workbook)
+
+        if self._reject_disabled_motor and (
+                workbook.unprocessed_rows.get("电动机")
+                or getattr(workbook.sheets.get("电动机"), "rows", ())):
+            raise ValueError("本配置未启用电动机分析，不能评价电动机Sheet。")
+        if not any(sheet.rows for sheet in workbook.sheets.values()):
+            message = "没有可评价数据，请检查已启用标准对应Sheet中的输入。"
+            raise ValueError(" ".join((message, *workbook.compatibility_messages)))
+        return workbook
+
+    def _selected_workbook(self, workbook):
+        sheets = {}
+        skipped = dict(workbook.unprocessed_rows)
+        unprocessed = list(workbook.unprocessed_sheets)
+        messages = list(workbook.compatibility_messages)
+        for name, row_numbers in skipped.items():
+            route = self._routes.get(name)
+            reason = self._skip_reason(route and self._selected_codes.intersection(route.standard_devices))
+            messages.append(self._skipped_message(name, row_numbers, reason))
+        for name, sheet in workbook.sheets.items():
+            route = self._routes.get(name)
+            standard_codes = route.standard_devices if route else ()
+            available = self._available_codes.intersection(standard_codes)
+            if not available:
+                unprocessed.append(name)
+                if sheet.rows:
+                    skipped[name] = tuple(row.row_number for row in sheet.rows)
+                    reason = self._skip_reason(self._selected_codes.intersection(standard_codes))
+                    messages.append(self._skipped_message(name, skipped[name], reason))
+                continue
+            rows = []
+            skipped_by_standard = {}
+            for row in sheet.rows:
+                code = route.row_standard(row) if route.row_standard else ""
+                if code and code not in available:
+                    skipped_by_standard.setdefault(code, []).append(row.row_number)
+                else:
+                    rows.append(row)
+            if skipped_by_standard:
+                skipped[name] = tuple(sorted(
+                    number for numbers in skipped_by_standard.values() for number in numbers))
+                for code, numbers in skipped_by_standard.items():
+                    reason = f"{code} {self._skip_reason(self._selected_codes.intersection({code}))}"
+                    messages.append(self._skipped_message(name, numbers, reason))
+            if sheet.rows and not rows:
+                unprocessed.append(name)
+                continue
+            sheets[name] = replace(sheet, rows=tuple(rows))
+        return replace(workbook, sheets=sheets, unprocessed_sheets=tuple(unprocessed),
+                       compatibility_messages=tuple(messages), unprocessed_rows=skipped)
+
+    @staticmethod
+    def _skip_reason(selected_codes):
+        return "所选标准不可用" if selected_codes else "标准未选用"
+
+    @staticmethod
+    def _skipped_message(name, numbers, reason):
+        sample = "、".join(str(number) for number in numbers[:5])
+        if len(numbers) > 5:
+            sample += "等"
+        return f"「{name}」第 {sample} 行共 {len(numbers)} 行未评价（{reason}），原样保留。"
 
     def evaluate_workbook(self, source: Path, *, destination: Path | None = None,
                           as_of: date | None = None, persist: bool = True):
         source = Path(source)
+        destination = self._output_destination(source, destination)
         as_of = as_of or date.today()
-        workbook = self.reader.read(source)
-        if not any(sheet.rows for sheet in workbook.sheets.values()):
-            raise ValueError("没有可评价数据；未接通Sheet的内容未评价。" + " ".join(workbook.compatibility_messages))
-        if self.motor is None and getattr(workbook.sheets.get("电动机"), "rows", ()):
-            raise ValueError("本配置未启用电动机分析，不能评价电动机Sheet。")
-        total = WorkbookEvaluationSummary(unprocessed_sheets=workbook.unprocessed_sheets, compatibility_messages=workbook.compatibility_messages)
-        by_sheet = {}
-        pmsm_evidence = [] if persist and self.batch_repository is not None else None
+        persist_evidence = persist and self.batch_repository is not None
+        evidence = {"motor": [], "compressor": []} if persist_evidence else {}
         boiler_evidence = []
-        compressor_evidence = [] if persist and self.batch_repository is not None else None
-        extended_evidence = {} if persist and self.batch_repository is not None else None
-        for name, sheet in workbook.sheets.items():
-            summary = BatchEvaluationSummary(data_row_count=len(sheet.rows))
-            provenance = _BatchProvenance()
-            references: list[dict[str, Any]] = []
-            rows = {}
-            for row in sheet.rows:
-                if name == "离心泵":
-                    rows[row.row_number] = self._evaluate_row(
-                        row, as_of=as_of, summary=summary, provenance=provenance)
-                elif name == "变压器":
-                    rows[row.row_number] = self._transformer_row(
-                        row, as_of, summary, references)
-                elif name == "工业锅炉":
-                    rows[row.row_number] = self._boiler_row(row, as_of, summary, references, boiler_evidence)
-                elif name == "空压机":
-                    rows[row.row_number] = self._compressor_row(row, as_of, summary, references, compressor_evidence)
-                elif name == "电动机":
-                    rows[row.row_number] = self._motor_row(row, as_of, summary, references, pmsm_evidence)
-                else:
-                    if self.extended is None or name not in self._devices:
-                        raise ValueError(f"未登记的批量处理设备：{name}")
-                    sheet_evidence = extended_evidence.setdefault(name, []) if extended_evidence is not None else None
-                    rows[row.row_number] = self._extended_row(row, as_of, summary, references, sheet_evidence)
-            by_sheet[name] = rows
-            for issue in summary.issues:
-                issue.sheet_name = name
-            for key in ("data_row_count", "total_quantity", "evaluated_quantity",
-                        "concluded_rows", "unevaluated_rows", "input_error_rows",
-                        "execution_error_rows", "input_error_quantity"):
-                setattr(total, key, getattr(total, key) + getattr(summary, key))
-            for key in ("conclusion_quantities", "conclusion_rows"):
-                target = getattr(total, key)
-                for label, count in getattr(summary, key).items():
-                    target[label] = target.get(label, 0) + count
-            total.issues.extend(summary.issues)
-            if name == "离心泵" and provenance.evaluated:
-                references = [{
-                    "standard_code": provenance.standard_code or None,
-                    "standard_year": provenance.standard_year or None,
-                    "standard_version": None,
-                    "data_version": provenance.data_versions[0] if len(provenance.data_versions) == 1 else None,
-                    "data_versions": list(provenance.data_versions),
-                    "rule_profiles": list(provenance.rule_profiles),
-                    "ruleset_version": None,
-                    "result_contract_version": provenance.result_contract_version or None,
-                    "canonical_version": provenance.canonical_version,
-                    "canonical_package_hash": provenance.canonical_package_hash,
-                    "numeric_profile_id": provenance.numeric_profile_id,
-                    "calculator_version": provenance.calculator_version}]
-            total.sheets.append(summary.as_dict() | {
-                "sheet_name": name,
-                "sheet_id": self._devices[name][0],
-                "standard_code": self._devices[name][1],
-                "device_type": self._devices[name][2],
-                "template": sheet.template_identity,
-                "evaluation_provenance": references,
-            })
-            if name == "电动机":
-                from ...domain.devices.motor.input_contract import MOTOR_CATEGORIES
-                low_categories = {c.category_id for c in MOTOR_CATEGORIES}
-                requested_codes = []
-                for row in sheet.rows:
-                    category = (row.source_values or row.values).get("category_id")
-                    code = (PMSM_STANDARD if is_pmsm_category(category) else HV_STANDARD if category == HV_CATEGORY_ID
-                            else "GB 18613-2020" if category in low_categories else "")
-                    requested_codes.append(code)
-                codes = list(dict.fromkeys(code for code in requested_codes if code))
-                total.sheets[-1]["standard_code"] = codes[0] if len(codes) == 1 else "MULTI" if codes else ""
-                total.sheets[-1]["requested_standard_codes"] = codes
-                total.sheets[-1]["unidentified_category_rows"] = requested_codes.count("")
-                device_types = {HV_STANDARD: "motor_hv", "GB 18613-2020": "motor_lv", PMSM_STANDARD: "motor_pmsm"}
-                total.sheets[-1]["device_type"] = device_types[codes[0]] if len(codes) == 1 else "MULTI" if codes else "motor"
-        total.boiler_row_evidence = boiler_evidence
-        total.boiler_minimum_limit = {"rows": {}, "quantities": {}}
-        for item in boiler_evidence:
-            limit = item.get("minimum_limit")
-            if limit and not item.get("is_input_error") and not item.get("is_execution_error"):
-                label = "达到限定值" if limit["met"] else "未达到限定值"
-                for key, amount in (("rows", 1), ("quantities", item["quantity"])):
-                    target = total.boiler_minimum_limit[key]
-                    target[label] = target.get(label, 0) + amount
-        destination = destination or self.writer.default_destination(source)
-        result_path = self.writer.write(source, by_sheet, Path(destination),
-                                        batch_summary=total.as_dict())
+        extended_evidence = {}
+        with source_snapshot(source) as (snapshot, source_sha):
+            workbook = self._read_workbook(snapshot)
+            total = WorkbookEvaluationSummary(
+                unprocessed_sheets=workbook.unprocessed_sheets,
+                compatibility_messages=workbook.compatibility_messages,
+                unprocessed_rows=workbook.unprocessed_rows)
+            by_sheet = {}
+            for name, sheet in workbook.sheets.items():
+                route = self._routes[name]
+                batch = _SheetBatch(BatchEvaluationSummary(data_row_count=len(sheet.rows)))
+                row_evidence = evidence.get(route.sheet_id)
+                if route.sheet_id == "industrial_boiler":
+                    row_evidence = boiler_evidence
+                elif route.service is self.extended and persist_evidence and sheet.rows:
+                    row_evidence = extended_evidence.setdefault(name, [])
+                by_sheet[name] = {
+                    row.row_number: route.handler(row, as_of, batch, row_evidence)
+                    for row in sheet.rows
+                }
+                for issue in batch.summary.issues:
+                    issue.sheet_name = name
+                self._add_summary(total, batch.summary)
+                total.sheets.append(batch.summary.as_dict() | {
+                    "sheet_name": name,
+                    "sheet_id": route.sheet_id,
+                    "template": sheet.template_identity,
+                    "evaluation_provenance": batch.references or self._pump_references(batch.pump_provenance),
+                } | self._standard_summary(route, sheet.rows))
+            total.boiler_row_evidence = boiler_evidence
+            total.boiler_minimum_limit = self._boiler_summary(boiler_evidence)
+            result_path = self.writer.write(snapshot, by_sheet, destination, batch_summary=total.as_dict())
         result = BatchEvaluationResult(
             batch_record_id=self._record_id_factory(), source_workbook=str(source),
-            source_workbook_sha256=_sha256_of(source), result_workbook=str(result_path),
+            source_workbook_sha256=source_sha, result_workbook=str(result_path),
             result_workbook_sha256=_sha256_of(result_path), summary=total,
             evaluation_date=as_of.isoformat(),
             outcomes=[{"sheet_name": name, "outcome": outcome}
                       for name, rows in by_sheet.items() for outcome in rows.values()])
         if persist and self.batch_repository is not None:
             try:
-                self._persist_workbook(result, workbook.template_identity, pmsm_evidence, compressor_evidence,
-                                       extended_evidence)
+                self._persist_workbook(result, workbook.template_identity, evidence.get("motor"),
+                                       evidence.get("compressor"), extended_evidence)
             except Exception as error:
                 result.batch_record_error = f"{type(error).__name__}: {error}"
         return result
 
-    def _boiler_row(self, row, as_of, summary, references, row_evidence):
+    @staticmethod
+    def _add_summary(total, summary):
+        for key in ("data_row_count", "total_quantity", "evaluated_quantity",
+                    "concluded_rows", "unevaluated_rows", "input_error_rows",
+                    "execution_error_rows", "input_error_quantity"):
+            setattr(total, key, getattr(total, key) + getattr(summary, key))
+        for key in ("conclusion_quantities", "conclusion_rows"):
+            target = getattr(total, key)
+            for label, count in getattr(summary, key).items():
+                target[label] = target.get(label, 0) + count
+        total.issues.extend(summary.issues)
+
+    @staticmethod
+    def _standard_summary(route, rows):
+        if route.row_standard is None:
+            code, device = next(iter(route.standard_devices.items()))
+            return {"standard_code": code, "device_type": device}
+        requested_codes = [route.row_standard(row) for row in rows]
+        codes = list(dict.fromkeys(code for code in requested_codes if code))
+        if len(codes) == 1:
+            code, device = codes[0], route.standard_devices[codes[0]]
+        else:
+            code, device = ("MULTI", "MULTI") if codes else ("", route.sheet_id)
+        return {"standard_code": code, "requested_standard_codes": codes,
+                "unidentified_category_rows": requested_codes.count(""), "device_type": device}
+
+    @staticmethod
+    def _pump_references(provenance):
+        if not provenance.evaluated:
+            return []
+        return [{
+            "standard_code": provenance.standard_code or None,
+            "standard_year": provenance.standard_year or None,
+            "standard_version": None,
+            "data_version": provenance.data_versions[0] if len(provenance.data_versions) == 1 else None,
+            "data_versions": list(provenance.data_versions),
+            "rule_profiles": list(provenance.rule_profiles),
+            "ruleset_version": None,
+            "result_contract_version": provenance.result_contract_version or None,
+            "canonical_version": provenance.canonical_version,
+            "canonical_package_hash": provenance.canonical_package_hash,
+            "numeric_profile_id": provenance.numeric_profile_id,
+            "calculator_version": provenance.calculator_version,
+        }]
+
+    def _pump_row(self, row, as_of, batch, _evidence):
+        return evaluate_pump_row(self.analysis, row, as_of=as_of, summary=batch.summary,
+                                 provenance=batch.pump_provenance)
+
+    @staticmethod
+    def _boiler_summary(evidence):
+        summary = {"rows": {}, "quantities": {}}
+        for item in evidence:
+            limit = item.get("minimum_limit")
+            if limit and not item["is_input_error"] and not item["is_execution_error"]:
+                label = "达到限定值" if limit["met"] else "未达到限定值"
+                for key, amount in (("rows", 1), ("quantities", item["quantity"])):
+                    counts = summary[key]
+                    counts[label] = counts.get(label, 0) + amount
+        return summary
+
+    def _boiler_row(self, row, as_of, batch, row_evidence):
         from .boiler_analysis_service import BoilerAnalysisRequest
         evidence = {"row": row.row_number, "raw_input": snapshot_value(row.source_values or row.values)}
-        outcome = self._device_row(row, as_of, summary, references, self.boiler,
+        outcome = self._device_row(row, as_of, batch.summary, batch.references, self.boiler,
                                    BoilerAnalysisRequest, lambda trace: [], evidence=evidence)
         evidence.update(evaluation_status=outcome.evaluation_status, conclusion=outcome.conclusion,
             grade=outcome.grade, quantity=outcome.quantity, is_input_error=outcome.is_input_error,
@@ -201,10 +338,10 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
         outcome.derived["minimum_limit"] = evidence.get("minimum_limit", {})
         return outcome
 
-    def _compressor_row(self, row, as_of, summary, references, row_evidence=None):
+    def _compressor_row(self, row, as_of, batch, row_evidence):
         from .compressor_analysis_service import CompressorAnalysisRequest
         evidence = {"row": row.row_number, "raw_input": snapshot_value(row.source_values or row.values)} if row_evidence is not None else None
-        outcome = self._device_row(row, as_of, summary, references, self.compressor,
+        outcome = self._device_row(row, as_of, batch.summary, batch.references, self.compressor,
                                    CompressorAnalysisRequest, lambda trace: [], evidence=evidence)
         if evidence is not None:
             evidence.update(evaluation_status=outcome.evaluation_status, conclusion=outcome.conclusion,
@@ -217,7 +354,7 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
         return self._device_row(row, as_of, summary, references, self.transformer,
                                 TransformerAnalysisRequest, format_transformer_basis_lines)
 
-    def _motor_row(self, row, as_of, summary, references, pmsm_evidence=None):
+    def _motor_row(self, row, as_of, batch, pmsm_evidence):
         from .motor_analysis_service import MotorAnalysisRequest
         from .motor_basis_formatter import format_motor_basis_lines
         evidence = None
@@ -226,8 +363,11 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
         if pmsm_evidence is not None and is_pmsm_category(category):
             evidence = {"row": row.row_number, "category_id": category, "raw_input": snapshot_value(source),
                         "input_units": pmsm_input_units(category), "standard_code": PMSM_STANDARD}
-        outcome = self._device_row(row, as_of, summary, references, self.motor,
-                                   MotorAnalysisRequest, format_motor_basis_lines, evidence=evidence)
+        code = _motor_standard(row) or next(
+            code for code in _MOTOR_DEVICE_TYPES if code in self._available_codes)
+        request_type = partial(MotorAnalysisRequest, standard_code=code)
+        outcome = self._device_row(row, as_of, batch.summary, batch.references, self.motor,
+                                   request_type, format_motor_basis_lines, evidence=evidence)
         if evidence is not None:
             evidence.update(evaluation_status=outcome.evaluation_status, conclusion=outcome.conclusion,
                             grade=outcome.grade, quantity=outcome.quantity,
@@ -237,11 +377,11 @@ class WorkbookEvaluationService(PumpBatchEvaluationService):
             pmsm_evidence.append(evidence)
         return outcome
 
-    def _extended_row(self, row, as_of, summary, references, row_evidence):
+    def _extended_row(self, row, as_of, batch, row_evidence):
         from .extended_analysis import ExtendedRequest
 
         evidence = {} if row_evidence is not None else None
-        outcome = self._device_row(row, as_of, summary, references, self.extended,
+        outcome = self._device_row(row, as_of, batch.summary, batch.references, self.extended,
                                    ExtendedRequest, lambda trace: [], evidence=evidence, extended=True)
         if evidence is not None:
             category = row.values.get("category_id")

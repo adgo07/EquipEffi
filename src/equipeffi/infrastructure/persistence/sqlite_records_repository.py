@@ -245,9 +245,11 @@ class SqliteRecordRepository:
             clauses.append(
                 "(LOWER(record_id) LIKE ? OR LOWER(product_category) LIKE ?"
                 " OR LOWER(standard_code) LIKE ? OR LOWER(ui_conclusion) LIKE ?"
-                f" OR LOWER({_DISPLAY_NAME_SQL}) LIKE ?)"
+                " OR LOWER(json_extract(input_snapshot_json, '$.project_name')) LIKE ?"
+                " OR LOWER(json_extract(input_snapshot_json, '$.device_name')) LIKE ?"
+                " OR LOWER(json_extract(input_snapshot_json, '$.equipment_no')) LIKE ?)"
             )
-            params.extend([pattern] * 5)
+            params.extend([pattern] * 7)
 
         category = (query.product_category or "").strip()
         if category:
@@ -293,6 +295,7 @@ _RECORD_COLUMNS = (
 #: 列表仅传输标量投影；名称由SQLite从已保存输入提取，不装载完整快照对象。
 _DISPLAY_NAME_SQL = (
     "COALESCE(NULLIF(json_extract(input_snapshot_json, '$.project_name'), ''), "
+    "NULLIF(json_extract(input_snapshot_json, '$.device_name'), ''), "
     "NULLIF(json_extract(input_snapshot_json, '$.equipment_no'), ''), product_category)"
 )
 _SUMMARY_COLUMNS = (

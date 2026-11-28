@@ -47,3 +47,7 @@ Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，G
 V6.10 候选 `c127ea0` 的 `设备能效分析空白模板_重构版V6_10.xlsx` SHA-256 为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。
 
 V6.10 候选 `c127ea0` 的 `extended_rule_fingerprints.json` SHA-256 为 `5611932122d1bfe435ccc8f46862a140b29e480ee80a13090ecd82cee98bc410`。
+
+## 2026-11-28 全设备独立装配整合
+
+保留 V6.10 模板及原始运行表格文件。共享暖通、风机及潜水泵数据新增分区校验，随整合源码重新生成 `src/equipeffi/resources/standards/extended_rule_fingerprints.json`，SHA-256 为 `483de0bef2889b5bc9fb4e681a2d11bb459f36f97d7fd70daf517d3eb92f30aa`。

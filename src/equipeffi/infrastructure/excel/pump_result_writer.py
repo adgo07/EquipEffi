@@ -658,6 +658,22 @@ def _sheet_target(archive: ZipFile, sheet_name: str) -> str | None:
     return None
 
 
+def publish_result_workbook(temporary: Path, destination: Path, *, overwrite: bool) -> None:
+    """Publish a complete file atomically, with exclusive creation by default."""
+    if overwrite:
+        os.replace(temporary, destination)
+        return
+    try:
+        if os.name == "nt":
+            # Windows rename fails if the destination already exists.
+            os.rename(temporary, destination)
+        else:
+            os.link(temporary, destination)
+    except FileExistsError as error:
+        raise ResultWorkbookExistsError(
+            f"结果工作簿已存在，不得静默覆盖：{destination}") from error
+
+
 class PumpResultWorkbookWriter:
     """字节级复制 + 结果列定点补丁 + 原子提交。"""
 
@@ -706,12 +722,12 @@ class PumpResultWorkbookWriter:
             raise ResultWorkbookWriteError(
                 f"结果写回独立校验失败：{error}；拒绝产出结果工作簿") from error
 
-        self._commit(destination, entries, patched)
+        self._commit(destination, entries, patched, overwrite=overwrite)
         return destination
 
     # -- 原子提交 ----------------------------------------------------------
 
-    def _commit(self, destination: Path, entries, patched: list[bytes]) -> None:
+    def _commit(self, destination: Path, entries, patched: list[bytes], *, overwrite: bool) -> None:
         """先写临时文件并**重新打开复验**，全部通过后才替换目标。
 
         任何失败都清理半成品：目标路径绝不留下残缺 Workbook
@@ -736,14 +752,12 @@ class PumpResultWorkbookWriter:
                     raise ResultWorkbookWriteError("临时结果工作簿缺少目标 Sheet")
                 assert_unique_references(
                     archive.read(sheet_path).decode("utf-8"))
-            os.replace(temporary, destination)
-        except BaseException:
+            publish_result_workbook(temporary, destination, overwrite=overwrite)
+        finally:
             try:
-                if temporary.exists():
-                    temporary.unlink()
+                temporary.unlink(missing_ok=True)
             except OSError:
                 pass
-            raise
 
     def copy_verbatim(self, source: Path, destination: Path) -> Path:
         source, destination = Path(source), Path(destination)

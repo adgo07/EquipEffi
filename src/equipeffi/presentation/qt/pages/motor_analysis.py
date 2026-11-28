@@ -44,7 +44,8 @@ class MotorAnalysisPage(QWidget):
                 " · 已实现，待验收" if item.get("support_status") == "IMPLEMENTED" else "")
             for item in overviews
         }
-        title = QLabel(f"{overview['standard_code']}《{overview['name']}》")
+        self._default_standard = overview["standard_code"]
+        title = QLabel(self._standard_titles[self._default_standard])
         self.standard_title = title
         title.setWordWrap(True)
         outer.addWidget(title)
@@ -164,8 +165,9 @@ class MotorAnalysisPage(QWidget):
         self._mark_stale()
         pmsm = is_pmsm_category(category)
         standard = (PMSM_STANDARD if pmsm or self._pmsm_standard_selected else
-                    HV_STANDARD if category == HV_CATEGORY_ID else LV_STANDARD)
-        self.standard_title.setText(self._standard_titles.get(standard, standard))
+                    HV_STANDARD if category == HV_CATEGORY_ID else
+                    LV_STANDARD if category else self._default_standard)
+        self.standard_title.setText(self._standard_titles.get(standard, self._standard_titles[self._default_standard]))
         if not category:
             self.scope_hint.clear()
             self.fields_group.hide()

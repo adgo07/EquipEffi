@@ -125,4 +125,3 @@ class ExtendedAnalysisPage(QWidget):
             return
         self.result.setText(result.ui_conclusion + "\n" + result.explanation)
         self.record.setVisible(bool(self.record_id))
-

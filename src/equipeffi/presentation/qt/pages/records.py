@@ -17,9 +17,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QGridLayout, QButtonGroup, QSizePolicy, QLayout,
 )
 
-from ....application.services.centrifugal_pump_analysis_service import (
-    CentrifugalPumpAnalysisService,
-)
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
@@ -31,10 +28,11 @@ from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_ANALYSIS_DETAIL_METRIC_IDS,
     PUMP_LEVEL_LIMIT_METRIC_IDS,
     PUMP_METRIC_IDS,
+    PUMP_PUBLIC_DEVICE_TYPE,
     THRESHOLD_DISPLAY_NAMES,
-    RecordQuery,
     user_conclusion_from_snapshot,
 )
+from ....application.lifecycle import RecordQuery
 from ....application.services.transformer_analysis_service import (
     format_transformer_basis_lines,
     get_transformer_input_contract,
@@ -55,6 +53,8 @@ CONCLUSION_FILTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
 #: 每页条数（保持简单，不做复杂分页框架）。
 PAGE_SIZE = 100
 BATCH_RECORD_PAGE_SIZE = 50
+_LEGACY_STANDARD_DEVICE_TYPES = {"GB 19762-2025": PUMP_PUBLIC_DEVICE_TYPE}
+_MISSING_SNAPSHOT_VALUE = "该记录未保存此信息"
 
 
 def format_saved_time(value: str) -> str:
@@ -97,12 +97,14 @@ def _batch_sheet_label(sheet_name: str | None, sheets) -> str:
 class RecordsPage(QWidget):
     """正式记录历史页。"""
 
-    def __init__(self, service: CentrifugalPumpAnalysisService, navigator=None, *,
-                 batch=None, transformer=None, motor=None):
+    def __init__(self, service, navigator=None, *, batch=None, batch_history=None,
+                 transformer=None, motor=None, generic_categories=False, analysis_available=True):
         super().__init__()
         self.service = service
         self.transformer_service = transformer
         self.motor_service = motor
+        self.generic_categories = generic_categories
+        self.analysis_available = analysis_available
         from ....application.services.motor_analysis_service import get_motor_product_input_contract
         self.motor_contract = get_motor_product_input_contract()
         self.transformer_contract = (transformer.input_contract
@@ -112,7 +114,20 @@ class RecordsPage(QWidget):
             for item in getattr(self.transformer_contract, "categories", ())
         }
         self.navigator = navigator
-        self.batch_service = batch
+        self.batch_import_available = batch is not None
+        self.batch_service = batch_history if batch_history is not None else batch
+        self._record_renderers = {
+            PUMP_PUBLIC_DEVICE_TYPE: (self._show_pump_record, None),
+            "transformer": (self._show_transformer_record, None),
+            "motor_lv": (self._show_motor_record, None),
+            "motor_hv": (self._show_motor_record, None),
+            "motor_pmsm": (self._show_motor_record, lambda inputs: is_product_motor_record("motor_pmsm", inputs)),
+            "boiler": (self._show_boiler_record,
+                       lambda inputs: inputs.get("input_contract_revision") == "boiler-input.v1"),
+            "extended": (self._show_extended_record, None),
+            "compressor": (self._show_compressor_record,
+                           lambda inputs: inputs.get("input_contract_revision") == "compressor-input.v1"),
+        }
         #: 当前已加载的**投影**（跨页累积，用于列表显示）
         self._visible: list = []
         #: 符合条件的总数（由 SQL COUNT 给出，不是"已加载条数"）
@@ -369,7 +384,7 @@ class RecordsPage(QWidget):
         self.batch_list.resizeRowsToContents()
         self._set_empty_state(True,
             "没有符合筛选条件的批次记录。" if self.batch_search.text().strip() else "暂无批量评价记录。",
-            "清除筛选" if self.batch_search.text().strip() else "表格导入",
+            "清除筛选" if self.batch_search.text().strip() else "表格导入" if self.batch_import_available else "",
             visible=not self._batch_visible)
         if self._batch_has_more:
             self.batch_summary.setText(
@@ -460,7 +475,7 @@ class RecordsPage(QWidget):
             categories = []
         self.category_filter.blockSignals(True)
         self.category_filter.clear()
-        all_label = "全部类别" if self.transformer_service is not None else "全部泵型"
+        all_label = "全部类别" if self.generic_categories or self.transformer_service is not None else "全部泵型"
         self.category_filter.addItem(all_label, "")
         for category in categories:
             label = self._category_label(category)
@@ -543,7 +558,8 @@ class RecordsPage(QWidget):
                         or self.conclusion_filter.currentIndex() or self.date_filter.text().strip())
         self._set_empty_state(False,
             "没有符合筛选条件的分析记录。" if filtered else "暂无分析记录",
-            "清除筛选" if filtered else "新建分析", visible=not self._visible)
+            "清除筛选" if filtered else "新建分析" if self.analysis_available else "",
+            visible=not self._visible)
 
     def _set_empty_state(self, batch, text, action, *, visible=True):
         label = self.batch_empty_status if batch else self.empty_status
@@ -552,7 +568,7 @@ class RecordsPage(QWidget):
         button.setText(action)
         button.setEnabled(action in ("重试", "清除筛选") or bool(self.navigator))
         label.setVisible(visible)
-        button.setVisible(visible)
+        button.setVisible(visible and bool(action))
 
     def _empty_action(self):
         action = self.empty_action.text()
@@ -620,30 +636,39 @@ class RecordsPage(QWidget):
             self.inputs_detail.clear()
             self._enter_detail("记录无法读取")
             return self.detail.text()
-        result = snapshot.result_snapshot
-        input_snapshot = snapshot.input_snapshot
+        inputs = snapshot.input_snapshot or {}
+        device = getattr(snapshot, "device_type", "")
+        if device not in self._record_renderers:
+            code = (snapshot.standard_code or "").replace("—", "-")
+            device = _LEGACY_STANDARD_DEVICE_TYPES.get(code, device)
+        render, verifies = self._record_renderers.get(device, (self._show_generic_record, None))
+        if verifies is not None and not verifies(inputs):
+            render = self._show_generic_record
+        return render(snapshot, snapshot.result_snapshot or {}, inputs)
 
-        if is_product_motor_record(getattr(snapshot, "device_type", ""), input_snapshot):
-            return self._show_motor_record(snapshot, result, input_snapshot)
-        if getattr(snapshot, "device_type", "") == "extended":
-            self.detail.setText("\n".join([snapshot.standard_code, snapshot.product_category,
-                                           snapshot.as_of, snapshot.ui_conclusion, result.get("explanation", "")]))
-            lines = [f"{label}（{unit}）：{input_snapshot[key]}" if unit else f"{label}：{input_snapshot[key]}"
-                     for key, label, unit in result.get("fields", ()) if input_snapshot.get(key) not in ("", None)]
-            sources = snapshot.reference_snapshot.get("sources", ())
-            if sources:
-                lines.append("计算依据：" + "、".join(str(x) for x in sources))
-            self.inputs_detail.setText("\n".join(lines))
-            self.lists.setCurrentIndex(0)
-            self._enter_detail("单台分析记录")
-            return self.detail.text()
-        if getattr(snapshot, "device_type", "") == "boiler" and input_snapshot.get("input_contract_revision") == "boiler-input.v1":
-            return self._show_boiler_record(snapshot, result, input_snapshot)
-        if getattr(snapshot, "device_type", "") == "compressor" and input_snapshot.get("input_contract_revision") == "compressor-input.v1":
-            return self._show_compressor_record(snapshot, result, input_snapshot)
-        if getattr(snapshot, "device_type", "") == "transformer":
-            return self._show_transformer_record(snapshot, result, input_snapshot)
+    def _show_extended_record(self, snapshot, result, input_snapshot) -> str:
+        basic = [
+            f"采用标准：{snapshot.standard_code}",
+            f"设备类别：{snapshot.product_category}",
+            f"评价日期：{snapshot.as_of}",
+            f"评价结论：{snapshot.ui_conclusion}",
+        ]
+        explanation = result.get("explanation")
+        if explanation:
+            basic.append(explanation)
+        self.detail.setText("\n".join(basic))
+        fields = [f"{label}（{unit}）：{input_snapshot[key]}" if unit else f"{label}：{input_snapshot[key]}"
+                  for key, label, unit in result.get("fields", ())
+                  if input_snapshot.get(key) not in ("", None)]
+        sources = (snapshot.reference_snapshot or {}).get("sources", ())
+        if sources:
+            fields.append("计算依据：" + "、".join(str(source) for source in sources))
+        self.inputs_detail.setText("\n".join(fields) or _MISSING_SNAPSHOT_VALUE)
+        self.lists.setCurrentIndex(0)
+        self._enter_detail("单台分析记录")
+        return self.detail.text()
 
+    def _show_pump_record(self, snapshot, result, input_snapshot) -> str:
         # 业务详情：面向用户，不出现内部 rule / data id / profile 名。
         # 全部取自**不可变快照**，因此天然是"当时"的事实，不重算、不改写。
         lines = [
@@ -726,9 +751,31 @@ class RecordsPage(QWidget):
         lines.extend(self._basis_lines(snapshot, result))
         lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
-        self._display_record(snapshot, result)
+        self._display_record(snapshot, result, self._pump_record_details(snapshot, result, input_snapshot))
         self._render_technical(snapshot, result)
         return text
+
+    def _show_generic_record(self, snapshot, result, inputs):
+        """对没有专用展示的旧记录，仍可打开已保存的结论和可识别的输入。"""
+        absent = "未记录"
+        category = self._category_label(snapshot.product_category)
+        label = inputs.get("category_label") or category
+        basic = [f"采用标准：{snapshot.standard_code or absent}",
+                 f"设备类别：{label or absent}",
+                 f"评价日期：{snapshot.as_of or absent}",
+                 f"评价结论：{user_conclusion_from_snapshot(result, snapshot.ui_conclusion)}"]
+        if result.get("explanation"):
+            basic.append(f"判定说明：{result['explanation']}")
+        basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
+        input_lines = [f"{label}：{inputs[key]}" for key, label in (
+            ("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("device_name", "设备名称"),
+        ) if inputs.get(key)]
+        self.detail.setText("\n".join(basic))
+        self.inputs_detail.setText("保存时输入数据\n" + "\n".join(input_lines or ["该记录没有可显示的输入字段。"]))
+        self.single_button.setChecked(True)
+        self.lists.setCurrentIndex(0)
+        self._enter_detail("单台分析记录")
+        return self.detail.text()
 
     def _category_label(self, value: str) -> str:
         motor_labels = {item.category_id: item.label for item in getattr(self.motor_contract, "categories", ())}
@@ -834,7 +881,8 @@ class RecordsPage(QWidget):
         lines.extend(format_motor_basis_lines(result.get("trace", ())))
         lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
-        self._display_record(snapshot, result)
+        self._display_record(snapshot, result, self._motor_record_details(result, inputs, category),
+                             category_label=label, show_project=False)
         return text
 
     def _show_transformer_record(self, snapshot, result, input_snapshot) -> str:
@@ -902,7 +950,8 @@ class RecordsPage(QWidget):
         if snapshot.finalized_at_utc:
             lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
-        self._display_record(snapshot, result)
+        self._display_record(snapshot, result, self._transformer_record_details(result, values, category_id),
+                             category_label=category_label)
         return text
 
     def _condition_label(self, category_id: str, value) -> str:
@@ -916,20 +965,21 @@ class RecordsPage(QWidget):
             return option.label if option else "已记录"
         return "已记录"
 
-    def _display_record(self, snapshot, result):
-        """两个页签均只投影本条快照；字段契约仅提供名称与单位。"""
+    def _display_record(self, snapshot, result, details, *, category_label=None, show_project=True):
+        """将记录渲染器生成的内容放入共用的两个页签。"""
         inputs = snapshot.input_snapshot or {}
-        absent = "该记录未保存此信息"
+        absent = _MISSING_SNAPSHOT_VALUE
         category = inputs.get("category_id") or snapshot.product_category
-        device = getattr(snapshot, "device_type", "")
-        motor_record = is_product_motor_record(device, inputs)
+        metrics, input_lines, basis = details
         basic = [f"采用标准：{snapshot.standard_code or absent}",
-                 f"设备类别：{self._category_label(category)}",
+                 f"设备类别：{category_label or self._category_label(category)}",
                  f"评价日期：{snapshot.as_of or absent}",
                  f"评价结论：{user_conclusion_from_snapshot(result, snapshot.ui_conclusion)}"]
-        for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
-            if not motor_record:
+        if show_project:
+            for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
                 basic.append(f"{label}：{inputs.get(key) or absent}")
+        if inputs.get("device_name"):
+            basic.append(f"设备名称：{inputs['device_name']}")
         status = result.get("support_status")
         basic.append("保存时软件状态：" + ("已接入，尚待正式支持验收" if status == "IMPLEMENTED"
                      else support_status_text(status) if status else absent))
@@ -937,76 +987,7 @@ class RecordsPage(QWidget):
             basic.append(f"判定说明：{result['explanation']}")
         if result.get("missing_fields"):
             basic.append("本次存在缺失信息，详见输入数据。")
-        input_lines = []
-        basis = []
-        if device == "transformer" or motor_record:
-            contract = self.transformer_contract if device == "transformer" else self.motor_contract
-            if contract is None:
-                if device == "transformer":
-                    from ....application.services.transformer_analysis_service import get_transformer_input_contract
-                    contract = get_transformer_input_contract()
-                    self.transformer_contract = contract
-                else:
-                    from ....application.services.motor_analysis_service import get_motor_product_input_contract
-                    contract = get_motor_product_input_contract()
-            known = next((item for item in contract.categories if item.category_id == category), None)
-            if known:
-                basic[1] = f"设备类别：{known.label}"
-                display_fields = contract.snapshot_fields(category, inputs) if motor_record else contract.visible_fields(category)
-                for field in display_fields:
-                    value = inputs.get(field.field_id)
-                    if value not in (None, ""):
-                        if field.field_id == "standard_conditions":
-                            value = self._condition_label(category, value)
-                        elif motor_record:
-                            choices = dict(contract.options(category, field.field_id))
-                            if field.field_id == "efficiency_basis_status":
-                                choices["AS_DECLARED_BY_FIELD"] = "按字段要求填报"
-                            value = choices.get(value, value)
-                    unit = f"（{field.unit}）" if field.unit else ""
-                    input_lines.append(f"{field.label}{unit}：{value if value not in (None, '') else absent}")
-            if device == "transformer":
-                from .transformer_analysis import _THRESHOLD_LABELS
-                for key, label in _THRESHOLD_LABELS:
-                    if (result.get("thresholds") or {}).get(key) is not None:
-                        basic.append(f"{label}：{format_metric(result['thresholds'][key], name=key)} W")
-                for key, label in (("no_load_loss_w", "空载损耗"), ("load_loss_w", "负载损耗")):
-                    if inputs.get(key) is not None:
-                        basic.append(f"{label}：{inputs[key]} W")
-                basis = format_transformer_basis_lines(result.get("trace", ()))
-            else:
-                from ....application.services.motor_basis_formatter import format_motor_basis_lines
-                for key, threshold in (result.get("thresholds") or {}).items():
-                    if isinstance(threshold, dict) and threshold.get("state") == "AVAILABLE":
-                        basic.append(f"{key[-1]}级效率限值：{threshold.get('display_text', absent)}%")
-                    elif isinstance(threshold, dict) and threshold.get("state") == "NO_INDICATOR":
-                        basic.append(f"{key[-1]}级效率限值：—（标准无指标）")
-                if inputs.get("rated_efficiency_pct") is not None:
-                    basic.append(f"额定效率：{inputs['rated_efficiency_pct']}%")
-                elif inputs.get("measured_efficiency_pct") is not None:
-                    basic.append(f"实测效率：{inputs['measured_efficiency_pct']}%")
-                basis = format_motor_basis_lines(result.get("trace", ()))
-        else:
-            for key, label in (("QBEP", "流量 Q（m³/h）"), ("HBEP", "扬程 H（m）"),
-                               ("speed", "转速 n（r/min）"), ("efficiency", "泵效率 η（%）"),
-                               ("suction", "吸入方式"), ("stages", "级数")):
-                input_lines.append(f"{label}：{inputs.get(key) if inputs.get(key) not in (None, '') else absent}")
-            metrics = result.get("metrics_by_id") or {}
-            for metric_id in (PUMP_METRIC_IDS["actual_efficiency"], *PUMP_LEVEL_LIMIT_METRIC_IDS):
-                metric = metrics.get(metric_id)
-                if isinstance(metric, dict):
-                    basic.append(f"{metric.get('display_name', '效率')}：{format_metric(metric.get('value'), name=str(metric.get('display_name') or ''))}")
-            if not metrics:
-                for key, value in (result.get("thresholds") or {}).items():
-                    basic.append(f"{THRESHOLD_DISPLAY_NAMES.get(key, key)}：{format_metric(value, name=key)}")
-            basis = self._basis_lines(snapshot, result)
-            for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS:
-                metric = metrics.get(metric_id)
-                if isinstance(metric, dict):
-                    basis.append(f"{metric.get('display_name', '')}：{format_metric(metric.get('value'), name=str(metric.get('display_name') or ''))}")
-            if not any(metric_id in metrics for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS):
-                for key, value in ((result.get("calculation_trace") or {}).get("derived") or {}).items():
-                    basis.append(f"{key}：{format_metric(value, name=str(key))}")
+        basic.extend(metrics)
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc) if snapshot.finalized_at_utc else absent}")
         self.detail.setText("\n".join(basic))
         self.inputs_detail.setText("保存时输入数据\n" + "\n".join(input_lines or [absent])
@@ -1017,6 +998,83 @@ class RecordsPage(QWidget):
                 self.list.selectRow(row)
         self.lists.setCurrentIndex(0)
         self._enter_detail("单台分析记录")
+
+    def _transformer_record_details(self, result, inputs, category):
+        from .transformer_analysis import _THRESHOLD_LABELS
+
+        input_lines = []
+        if category in self._transformer_categories:
+            for field in self.transformer_contract.visible_fields(category):
+                value = inputs.get(field.field_id)
+                if field.field_id == "standard_conditions" and value not in (None, ""):
+                    value = self._condition_label(category, value)
+                input_lines.append(self._snapshot_field_line(field, value))
+        thresholds = result.get("thresholds") or {}
+        metrics = [f"{label}：{format_metric(thresholds[key], name=key)} W"
+                   for key, label in _THRESHOLD_LABELS if thresholds.get(key) is not None]
+        for key, label in (("no_load_loss_w", "空载损耗"), ("load_loss_w", "负载损耗")):
+            if inputs.get(key) is not None:
+                metrics.append(f"{label}：{inputs[key]} W")
+        return metrics, input_lines, format_transformer_basis_lines(result.get("trace", ()))
+
+    def _motor_record_details(self, result, inputs, category):
+        from ....application.services.motor_basis_formatter import format_motor_basis_lines
+
+        input_lines = []
+        if any(item.category_id == category for item in self.motor_contract.categories):
+            for field in self.motor_contract.snapshot_fields(category, inputs):
+                value = inputs.get(field.field_id)
+                if value not in (None, ""):
+                    choices = dict(self.motor_contract.options(category, field.field_id))
+                    if field.field_id == "efficiency_basis_status":
+                        choices["AS_DECLARED_BY_FIELD"] = "按字段要求填报"
+                    value = choices.get(value, value)
+                input_lines.append(self._snapshot_field_line(field, value))
+        metrics = []
+        for key, threshold in (result.get("thresholds") or {}).items():
+            if isinstance(threshold, dict) and threshold.get("state") == "AVAILABLE":
+                metrics.append(f"{key[-1]}级效率限值：{threshold.get('display_text', _MISSING_SNAPSHOT_VALUE)}%")
+            elif isinstance(threshold, dict) and threshold.get("state") == "NO_INDICATOR":
+                metrics.append(f"{key[-1]}级效率限值：—（标准无指标）")
+        if inputs.get("rated_efficiency_pct") is not None:
+            metrics.append(f"额定效率：{inputs['rated_efficiency_pct']}%")
+        elif inputs.get("measured_efficiency_pct") is not None:
+            metrics.append(f"实测效率：{inputs['measured_efficiency_pct']}%")
+        return metrics, input_lines, format_motor_basis_lines(result.get("trace", ()))
+
+    def _pump_record_details(self, snapshot, result, inputs):
+        input_lines = [
+            f"{label}：{inputs.get(key) if inputs.get(key) not in (None, '') else _MISSING_SNAPSHOT_VALUE}"
+            for key, label in (
+                ("QBEP", "流量 Q（m³/h）"), ("HBEP", "扬程 H（m）"), ("speed", "转速 n（r/min）"),
+                ("efficiency", "泵效率 η（%）"), ("suction", "吸入方式"), ("stages", "级数"),
+            )
+        ]
+        metrics = []
+        stored_metrics = result.get("metrics_by_id") or {}
+        for metric_id in (PUMP_METRIC_IDS["actual_efficiency"], *PUMP_LEVEL_LIMIT_METRIC_IDS):
+            metric = stored_metrics.get(metric_id)
+            if isinstance(metric, dict):
+                name = str(metric.get("display_name") or "效率")
+                metrics.append(f"{name}：{format_metric(metric.get('value'), name=name)}")
+        if not stored_metrics:
+            for key, value in (result.get("thresholds") or {}).items():
+                metrics.append(f"{THRESHOLD_DISPLAY_NAMES.get(key, key)}：{format_metric(value, name=key)}")
+        basis = self._basis_lines(snapshot, result)
+        for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS:
+            metric = stored_metrics.get(metric_id)
+            if isinstance(metric, dict):
+                name = str(metric.get("display_name") or "")
+                basis.append(f"{name}：{format_metric(metric.get('value'), name=name)}")
+        if not any(metric_id in stored_metrics for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS):
+            for key, value in ((result.get("calculation_trace") or {}).get("derived") or {}).items():
+                basis.append(f"{key}：{format_metric(value, name=str(key))}")
+        return metrics, input_lines, basis
+
+    @staticmethod
+    def _snapshot_field_line(field, value):
+        unit = f"（{field.unit}）" if field.unit else ""
+        return f"{field.label}{unit}：{value if value not in (None, '') else _MISSING_SNAPSHOT_VALUE}"
 
     @staticmethod
     def _batch_basis(snapshot, summary):

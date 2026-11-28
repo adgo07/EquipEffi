@@ -1,5 +1,9 @@
 # 锅炉Stage C交接
 
+## 2026-11-28 全设备候选整合
+
+全设备分支 `88ba26d` 与主线 PR #50（`f872ee1`）的独立运行时、Qt 路由及批量一致性修复已整合。V6.10 模板为候选默认入口。暖通、风机、鼓风机和潜水泵沿用共享只读资源，按所选标准分别校验。当前状态见 [TASK_STATE.md](TASK_STATE.md)，待复验项目见 [QA_BACKLOG.md](QA_BACKLOG.md)。
+
 本轮隔离clone、分支codex/boiler-product-20261117，基于master ff071674；根checkout及设计worktree未修改。
 
 Owner批准19列V6.7、统一被评价热效率、低热值生物质O设计输入；补充决定设计限定值>0、S可追加逐行来源标记。实现、测试、候选和限制见[锅炉实施记录](docs/standards/gb24500_2020/PRODUCT_INTEGRATION_20261117.md)，资源哈希见[BASELINE](BASELINE.md)。QA-BOILER-001继续OPEN。

@@ -32,6 +32,47 @@ def load_standard_data(filename):
     return decode_standard_data(filename, data)
 
 
+# Each section is checked separately so deployed standards sharing a file
+# still have independent integrity checks. Hashes cover the exact JSON values
+# and, for air/water, the original source identity for that section.
+_AIR_WATER_SOURCES = {
+    "fan": "gb19761_2020/data/table_values.json",
+    "blower": "gb28381_2026/table_values.json",
+    "submersible": "gb32030_2022/data/tables.json",
+}
+_SECTION_SHA256 = {
+    "fan": "afab123872b12187f72c58964320cfd3f6ec6547a6f12d34955c7dc2505dfb62",
+    "blower": "1a09a219065d40f490fa2544d3134649569ebc9bb3db164a907e844fc8c4520a",
+    "submersible": "c0a522039d36d5e4aae0b9763b80238907feb228d54b6736d22cb99a2c5497b7",
+    "unitary_ac": "b1ec8978bc59f7c10200b65dbf4a07202f312ec9dc4e8d4e2752fcef5c6e31b6",
+    "duct_ac": "79078486dcf57a807817ec202fa5de0ee159ce8708cfde339a030b1de2eb1194",
+    "multi_split_ac": "b443156375b032bd52bfd44779f6b34e9cb7501a0e187e9ce34c143514f3b094",
+    "heat_pump_water_heater": "a396586adbcefc3224f7617da33667abb419f188a99e8c6871540882f01e2453",
+    "heat_pump_chiller": "13a14a55a9da2d361b9bb9eae10883ec852870c8bb40af60bef263787efff059",
+}
+
+
+@lru_cache(maxsize=None)
+def _shared_data(filename):
+    data = files("equipeffi").joinpath("resources", "standards", filename).read_bytes()
+    return json.loads(data), sha256(data).hexdigest()
+
+
+@lru_cache(maxsize=None)
+def load_standard_section(filename, section):
+    data, digest = _shared_data(filename)
+    if section not in data:
+        raise ValueError(f"标准表资源缺少所选分区：{filename} / {section}")
+    tables = data[section]
+    source = _AIR_WATER_SOURCES.get(section)
+    source_hashes = {source: data.get("source_sha256", {}).get(source)} if source else {}
+    payload = [tables, source_hashes] if source else tables
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if sha256(encoded).hexdigest() != _SECTION_SHA256[section]:
+        raise ValueError(f"标准表资源分区完整性检查失败：{filename} / {section}")
+    return tables, digest, source_hashes
+
+
 EXTENDED_CALCULATOR_VERSIONS = {
     "GB 19761-2020": "gb19761-2020.v2",
     "GB 28381-2026": "gb28381-2026.v1",
