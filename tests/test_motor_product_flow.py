@@ -113,13 +113,15 @@ class MotorProductFlowTests(unittest.TestCase):
         with patch.dict(os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "1"}):
             self.assertTrue(motor_candidate_enabled())
 
-    def test_only_unconnected_sheet_does_not_create_successful_batch(self):
+    def test_only_unconnected_legacy_sheet_does_not_create_successful_batch(self):
+        from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource
+
         with tempfile.TemporaryDirectory() as directory:
             paths = AppDataPaths(Path(directory) / "data")
             batch = create_batch_evaluation_service(paths=paths)
             source = Path(directory) / "unsupported.xlsx"
             destination = Path(directory) / "result.xlsx"
-            batch.template_resource.download_to(source)
+            V67BoilerTemplateResource().download_to(source)
             workbook = load_workbook(source)
             workbook["热处理设备"]["B4"] = "保留未接通设备"
             workbook["热处理设备"]["D4"] = 1
@@ -162,8 +164,11 @@ class MotorProductFlowTests(unittest.TestCase):
             output.close()
             record = SqliteBatchRecordRepository(paths.records_db).load_batch_record(result.batch_record_id)
             self.assertEqual(record.standard_code, "MULTI")
-            self.assertEqual({sheet["sheet_name"] for sheet in record.summary["sheets"]},
-                             {"离心泵", "变压器", "电动机", "空压机", "工业锅炉"})
+            expected_sheets = {sheet["sheet_name"] for sheet in batch.template_resource.entry["sheets"]
+                               if sheet["status"] == "CONNECTED" and sheet.get("header_row")}
+            self.assertEqual({sheet["sheet_name"] for sheet in record.summary["sheets"]}, expected_sheets)
+            self.assertEqual({sheet["sheet_name"] for sheet in record.summary["sheets"] if sheet["data_row_count"]},
+                             {"离心泵", "变压器", "电动机"})
             compressor = next(sheet for sheet in record.summary["sheets"] if sheet["sheet_name"] == "空压机")
             self.assertEqual(compressor["data_row_count"], 0)
             self.assertEqual(compressor["total_quantity"], 0)
