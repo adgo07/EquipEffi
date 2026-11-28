@@ -192,6 +192,10 @@ class BatchPage(QWidget):
             label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             result_layout.addWidget(label)
+        self.open_source_button = QPushButton("打开输入工作簿")
+        self.open_source_button.clicked.connect(self.open_source_for_correction)
+        self.open_source_button.hide()
+        result_layout.addWidget(self.open_source_button, alignment=Qt.AlignmentFlag.AlignLeft)
         actions = QGridLayout()
         self.open_result_button = QPushButton("打开结果")
         self.open_result_button.clicked.connect(self.open_result)
@@ -386,6 +390,7 @@ class BatchPage(QWidget):
         self.open_result_button.setEnabled(False)
         self.open_folder_button.setEnabled(False)
         self.open_record_button.setEnabled(False)
+        self.open_source_button.hide()
 
     @staticmethod
     def _completion_message(result) -> str:
@@ -410,6 +415,13 @@ class BatchPage(QWidget):
         except Exception:
             logging.getLogger("equipeffi.qt.batch").exception("系统打开失败：%s", path)
             return False
+
+    def open_source_for_correction(self) -> bool:
+        path = Path(self.source_edit.text().strip())
+        if path.is_file() and self._try_open_path(path):
+            return True
+        self.check_label.setText("未能打开输入工作簿，请按文件选择栏中的路径手动打开。")
+        return False
 
     def open_result(self) -> bool:
         """用系统默认程序打开结果工作簿。"""
@@ -592,6 +604,7 @@ class BatchPage(QWidget):
     def _render(self, result) -> None:
         self.open_record_button.setEnabled(bool(result.batch_record_saved and self.navigator))
         summary = result.summary
+        self.open_source_button.setVisible(bool(summary.input_error_rows))
         lines = [
             f"设备数量总计 {summary.total_quantity} 台；"
             f"完成正式评价 {summary.evaluated_quantity} 台"
@@ -632,7 +645,12 @@ class BatchPage(QWidget):
                     f"{user_facing_issue_kind(issue.kind)}：{issue.reason}")
             more = "" if len(summary.issues) <= 10 else (
                 f"\n…共 {len(summary.issues)} 行需要关注。")
-            self.issue_label.setText("需要关注的行：\n" + "\n".join(lines) + more)
+            correction = (
+                "\n在原输入工作簿中找到对应工作表和行，按提示修改该字段，"
+                "保存并关闭后再点击「批量评价」。"
+                if summary.input_error_rows else ""
+            )
+            self.issue_label.setText("需要关注的行：\n" + "\n".join(lines) + more + correction)
         else:
             self.issue_label.setText("")
 

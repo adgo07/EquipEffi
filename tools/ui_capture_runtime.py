@@ -14,6 +14,9 @@ from PySide6.QtWidgets import QApplication
 from equipeffi.infrastructure.runtime_logging import close_logging
 
 
+TIMEOUT_EXIT_CODE = 124
+
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -47,6 +50,7 @@ class CaptureSession(QObject):
         self.args, self.filename = args, filename
         self.app = self.window = self.logger = None
         self.closing = False
+        self.timed_out = False
         self.deadline = time.monotonic() + args.timeout_ms / 1000
         self.evidence = {"data_root": str(args.data_root), "captures": [], "failures": [],
                          "status": "running", "scale_factor_override": os.environ.get("QT_SCALE_FACTOR")}
@@ -60,8 +64,13 @@ class CaptureSession(QObject):
         self.window = window
         window.installEventFilter(self)
 
+    def record_deadline(self):
+        if not self.timed_out and time.monotonic() >= self.deadline:
+            self.timed_out = True
+            self.evidence["failures"].append("截图任务总超时")
+
     def check(self):
-        require(time.monotonic() < self.deadline, "截图任务总超时")
+        self.record_deadline()
         require(not self.evidence["failures"], "; ".join(self.evidence["failures"]))
 
     def settle(self, milliseconds=30):
@@ -90,7 +99,7 @@ class CaptureSession(QObject):
         self.evidence["failures"].append("截图任务总超时（进程守卫）")
         self.write_evidence()
         print("截图任务总超时，终止捕获进程", file=sys.stderr, flush=True)
-        os._exit(124)
+        os._exit(TIMEOUT_EXIT_CODE)
 
     def run(self, action):
         code = 1
@@ -107,7 +116,7 @@ class CaptureSession(QObject):
                              "device_pixel_ratio": s.devicePixelRatio()} for s in self.app.screens()]})
             self.timer = QTimer(self)
             self.timer.setSingleShot(True)
-            self.timer.timeout.connect(lambda: self.evidence["failures"].append("截图任务总超时"))
+            self.timer.timeout.connect(self.record_deadline)
             self.timer.start(self.args.timeout_ms)
             self.check()
             action(self)
@@ -138,4 +147,4 @@ class CaptureSession(QObject):
             if self.app is not None:
                 self.app.quit()
             watchdog.cancel()
-        return code
+        return TIMEOUT_EXIT_CODE if self.timed_out else code

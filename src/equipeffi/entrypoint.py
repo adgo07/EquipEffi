@@ -57,6 +57,16 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
     pump = next(item for item in capabilities if item["device"] == "pump")
     transformer = next(item for item in capabilities if item["device"] == "transformer")
     compressor = next(item for item in capabilities if item["device"] == "compressor")
+    boiler = next(item for item in capabilities if item["device"] == "boiler")
+    extended_standards = [item for item in capabilities if item["device"] == "extended" and item["enabled"]]
+    extended = {
+        "available": bool(extended_standards) and all(item["available"] for item in extended_standards),
+        "standards": [item["standard_code"] for item in extended_standards if item["available"]],
+    }
+    extended_errors = [f'{item["standard_code"]} {item["error"]}'
+                       for item in extended_standards if not item["available"]]
+    if extended_errors:
+        extended["error"] = "、".join(extended_errors)
     motor_standards = [item for item in capabilities if item["device"] == "motor" and item["enabled"]]
     primary_motor = next((item for item in motor_standards if item["available"]), {})
     motor = dict(primary_motor, enabled=bool(motor_standards), available=bool(primary_motor),
@@ -77,6 +87,7 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
     status = {
         "ready": runtime.ready,
         "pump_profiles": profiles, "transformer": transformer, "motor": motor, "compressor": compressor,
+        "boiler": boiler, "extended": extended,
     }
     # 保持默认桌面发布诊断的字段契约；按标准或仅核心诊断提供完整能力列表。
     if core_only or standards is not None:

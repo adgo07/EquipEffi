@@ -146,7 +146,7 @@ class TransformerCalculator:
         except _InvalidValue as exc:
             return self._result(
                 "INVALID_INPUT", None, "输入无效", str(exc),
-                reason_codes=("INPUT_INVALID",),
+                reason_codes=("INPUT_INVALID",), invalid_fields=(exc.field,),
             )
 
         scope_result = self._check_category_physical_facts(normalized, table_no, numbers)
@@ -683,6 +683,7 @@ class TransformerCalculator:
         missing_fields: tuple[str, ...] = (),
         trace: tuple[Mapping[str, Any], ...] = (),
         reason_codes: tuple[str, ...] = (),
+        invalid_fields: tuple[str, ...] = (),
     ) -> TransformerEvaluation:
         stable_thresholds = {
             key: (thresholds or {}).get(key)
@@ -698,5 +699,6 @@ class TransformerCalculator:
             missing_fields=tuple(missing_fields),
             trace=tuple(trace),
             reason_codes=tuple(reason_codes),
+            invalid_fields=tuple(invalid_fields),
         )
 

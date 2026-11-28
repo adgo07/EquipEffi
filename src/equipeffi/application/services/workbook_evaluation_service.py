@@ -28,6 +28,11 @@ _PMSM_BATCH_IDENTITY = (
     "calculator_version", "rule_version", "ruleset_version", "result_contract_version",
 )
 _PMSM_SOURCE_FACTS = ("source_cell", "source_text", "power_kw", "axis", "pdf_page", "excluded_by_issue")
+# Row snapshots link to this sheet-level identity by a zero-based index.
+_EXTENDED_BATCH_IDENTITY = (
+    "standard_code", "standard_year", "canonical_version", "pack_sha256", "source_sha256",
+    "numeric_profile_id", "calculator_version", "calculator_sha256", "rule_version",
+)
 
 
 def _pmsm_lookup_snapshot(lookup):
@@ -49,6 +54,7 @@ class WorkbookEvaluationSummary(BatchEvaluationSummary):
     def as_dict(self):
         return super().as_dict() | {
             "schema_version": 2, "sheets": snapshot_value(self.sheets),
+            "boiler_minimum_limit": getattr(self, "boiler_minimum_limit", {}),
             "unprocessed_sheets": list(self.unprocessed_sheets),
             "compatibility_messages": list(self.compatibility_messages),
             "unprocessed_rows": {name: list(rows) for name, rows in self.unprocessed_rows.items()}}
@@ -89,6 +95,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
     """通过已装配的标准服务评价统一模板中的工作表。"""
 
     def __init__(self, analysis=None, transformer=None, *, motor=None, compressor=None,
+                 boiler=None, extended=None, extended_sheets=None,
                  selected_standard_codes=None, available_standard_codes=None,
                  reject_disabled_motor: bool = False, **kwargs):
         super().__init__(**kwargs)
@@ -96,6 +103,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
         self.transformer = transformer
         self.motor = motor
         self.compressor = compressor
+        self.boiler = boiler
+        self.extended = extended
         self._routes = {
             "离心泵": _SheetRoute("centrifugal_pump", {PUMP_STANDARD_CODE: "离心泵"},
                                self._pump_row, analysis),
@@ -104,8 +113,14 @@ class WorkbookEvaluationService(BatchWorkbookService):
                                    row, as_of, batch.summary, batch.references), transformer),
             "空压机": _SheetRoute("compressor", {"GB 19153-2019": "compressor"},
                                self._compressor_row, compressor),
+            "工业锅炉": _SheetRoute("industrial_boiler", {"GB 24500-2020": "boiler"},
+                               self._boiler_row, boiler),
             "电动机": _SheetRoute("motor", _MOTOR_DEVICE_TYPES, self._motor_row, motor, _motor_standard),
         }
+        self._routes.update({
+            name: _SheetRoute(sheet_id, {code: device}, self._extended_row, extended)
+            for name, (sheet_id, code, device) in (extended_sheets or {}).items()
+        })
         self._reject_disabled_motor = reject_disabled_motor or (
             selected_standard_codes is None and motor is None)
         service_codes = {code for route in self._routes.values() if route.service is not None
@@ -148,17 +163,18 @@ class WorkbookEvaluationService(BatchWorkbookService):
         unprocessed = list(workbook.unprocessed_sheets)
         messages = list(workbook.compatibility_messages)
         for name, row_numbers in skipped.items():
-            route = self._routes[name]
-            reason = self._skip_reason(self._selected_codes.intersection(route.standard_devices))
+            route = self._routes.get(name)
+            reason = self._skip_reason(route and self._selected_codes.intersection(route.standard_devices))
             messages.append(self._skipped_message(name, row_numbers, reason))
         for name, sheet in workbook.sheets.items():
-            route = self._routes[name]
-            available = self._available_codes.intersection(route.standard_devices)
+            route = self._routes.get(name)
+            standard_codes = route.standard_devices if route else ()
+            available = self._available_codes.intersection(standard_codes)
             if not available:
                 unprocessed.append(name)
                 if sheet.rows:
                     skipped[name] = tuple(row.row_number for row in sheet.rows)
-                    reason = self._skip_reason(self._selected_codes.intersection(route.standard_devices))
+                    reason = self._skip_reason(self._selected_codes.intersection(standard_codes))
                     messages.append(self._skipped_message(name, skipped[name], reason))
                 continue
             rows = []
@@ -198,7 +214,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
         source = Path(source)
         destination = self._output_destination(source, destination)
         as_of = as_of or date.today()
-        evidence = {"motor": [], "compressor": []} if persist and self.batch_repository is not None else {}
+        persist_evidence = persist and self.batch_repository is not None
+        evidence = {"motor": [], "compressor": []} if persist_evidence else {}
+        boiler_evidence = []
+        extended_evidence = {}
         with source_snapshot(source) as (snapshot, source_sha):
             workbook = self._read_workbook(snapshot)
             total = WorkbookEvaluationSummary(
@@ -209,8 +228,13 @@ class WorkbookEvaluationService(BatchWorkbookService):
             for name, sheet in workbook.sheets.items():
                 route = self._routes[name]
                 batch = _SheetBatch(BatchEvaluationSummary(data_row_count=len(sheet.rows)))
+                row_evidence = evidence.get(route.sheet_id)
+                if route.sheet_id == "industrial_boiler":
+                    row_evidence = boiler_evidence
+                elif route.service is self.extended and persist_evidence and sheet.rows:
+                    row_evidence = extended_evidence.setdefault(name, [])
                 by_sheet[name] = {
-                    row.row_number: route.handler(row, as_of, batch, evidence.get(route.sheet_id))
+                    row.row_number: route.handler(row, as_of, batch, row_evidence)
                     for row in sheet.rows
                 }
                 for issue in batch.summary.issues:
@@ -222,6 +246,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     "template": sheet.template_identity,
                     "evaluation_provenance": batch.references or self._pump_references(batch.pump_provenance),
                 } | self._standard_summary(route, sheet.rows))
+            total.boiler_row_evidence = boiler_evidence
+            total.boiler_minimum_limit = self._boiler_summary(boiler_evidence)
             result_path = self.writer.write(snapshot, by_sheet, destination, batch_summary=total.as_dict())
         result = BatchEvaluationResult(
             batch_record_id=self._record_id_factory(), source_workbook=str(source),
@@ -233,7 +259,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
         if persist and self.batch_repository is not None:
             try:
                 self._persist_workbook(result, workbook.template_identity, evidence.get("motor"),
-                                       evidence.get("compressor"))
+                                       evidence.get("compressor"), extended_evidence)
             except Exception as error:
                 result.batch_record_error = f"{type(error).__name__}: {error}"
         return result
@@ -287,6 +313,31 @@ class WorkbookEvaluationService(BatchWorkbookService):
         return evaluate_pump_row(self.analysis, row, as_of=as_of, summary=batch.summary,
                                  provenance=batch.pump_provenance)
 
+    @staticmethod
+    def _boiler_summary(evidence):
+        summary = {"rows": {}, "quantities": {}}
+        for item in evidence:
+            limit = item.get("minimum_limit")
+            if limit and not item["is_input_error"] and not item["is_execution_error"]:
+                label = "达到限定值" if limit["met"] else "未达到限定值"
+                for key, amount in (("rows", 1), ("quantities", item["quantity"])):
+                    counts = summary[key]
+                    counts[label] = counts.get(label, 0) + amount
+        return summary
+
+    def _boiler_row(self, row, as_of, batch, row_evidence):
+        from .boiler_analysis_service import BoilerAnalysisRequest
+        evidence = {"row": row.row_number, "raw_input": snapshot_value(row.source_values or row.values)}
+        outcome = self._device_row(row, as_of, batch.summary, batch.references, self.boiler,
+                                   BoilerAnalysisRequest, lambda trace: [], evidence=evidence)
+        evidence.update(evaluation_status=outcome.evaluation_status, conclusion=outcome.conclusion,
+            grade=outcome.grade, quantity=outcome.quantity, is_input_error=outcome.is_input_error,
+            is_execution_error=outcome.is_execution_error, messages=list(outcome.messages))
+        row_evidence.append(evidence)
+        outcome.derived["boiler_o_source"] = snapshot_value(row.values.get("excel_o_source") or {})
+        outcome.derived["minimum_limit"] = evidence.get("minimum_limit", {})
+        return outcome
+
     def _compressor_row(self, row, as_of, batch, row_evidence):
         from .compressor_analysis_service import CompressorAnalysisRequest
         evidence = {"row": row.row_number, "raw_input": snapshot_value(row.source_values or row.values)} if row_evidence is not None else None
@@ -326,7 +377,30 @@ class WorkbookEvaluationService(BatchWorkbookService):
             pmsm_evidence.append(evidence)
         return outcome
 
-    def _device_row(self, row, as_of, summary, references, service, request_type, basis_formatter, *, evidence=None):
+    def _extended_row(self, row, as_of, batch, row_evidence):
+        from .extended_analysis import ExtendedRequest
+
+        evidence = {} if row_evidence is not None else None
+        outcome = self._device_row(row, as_of, batch.summary, batch.references, self.extended,
+                                   ExtendedRequest, lambda trace: [], evidence=evidence, extended=True)
+        if evidence is not None:
+            category = row.values.get("category_id")
+            evidence.update(
+                row=outcome.row_number,
+                category_id=category if category in self.extended.profiles else None,
+                quantity=outcome.quantity,
+                evaluation_status=outcome.evaluation_status,
+                conclusion=outcome.conclusion,
+                grade=outcome.grade,
+            )
+            legacy_cells = (row.source_values or {}).get("legacy_input_cells")
+            if legacy_cells:
+                evidence["legacy_input_cells"] = legacy_cells
+            row_evidence.append(evidence)
+        return outcome
+
+    def _device_row(self, row, as_of, summary, references, service, request_type, basis_formatter, *,
+                    evidence=None, extended=False):
         quantity, error = parse_quantity(row.values.get("quantity"))
         if row.input_errors:
             summary.input_error_rows += 1
@@ -354,15 +428,23 @@ class WorkbookEvaluationService(BatchWorkbookService):
             return BatchRowOutcome(row.row_number, False, "执行失败", None, None,
                                    messages=(reason,), quantity=quantity, is_execution_error=True)
         status = result.evaluation_status
-        if evidence is not None:
+        if evidence is not None and result.standard_code == "GB 24500-2020":
+            evidence.update(normalized_input=result.raw_values, thresholds=result.thresholds,
+                minimum_limit=result.minimum_limit, references=result.references)
+        if evidence is not None and not extended:
             evidence["reason_codes"] = list(result.reason_codes)
         if status == "INVALID_INPUT":
             summary.input_error_rows += 1
             summary.input_error_quantity += quantity
             summary.issues.append(BatchRowIssue(
                 row.row_number, "INPUT_ERROR", result.explanation, quantity))
+            invalid_field = result.details.get("invalid_field") if extended else None
+            invalid_fields = getattr(result, "invalid_fields", ())
+            if invalid_field is None and len(invalid_fields) == 1:
+                invalid_field = invalid_fields[0]
             return BatchRowOutcome(row.row_number, False, "输入错误", status, None,
                                    messages=(result.explanation,), quantity=quantity,
+                                   derived={"invalid_field": invalid_field} if invalid_field else {},
                                    is_input_error=True)
         if status:
             summary.concluded_rows += 1
@@ -380,6 +462,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
             result, "finalizable",
             status in {"SUCCESS", "OUT_OF_STANDARD_SCOPE", "INSUFFICIENT_DATA"})
         reference = result.references
+        if reference.get("standard_code") == "GB 24500-2020":
+            reference = {key: reference[key] for key in ("standard_code", "standard_year", "canonical_version", "canonical_package_hash",
+                "pack_id", "pack_sha256", "numeric_contract_version", "numeric_profile_id", "calculator_version", "rule_version",
+                "result_contract_version", "source_identity", "assessment_scope")}
         if reference.get("standard_code") == "GB 19153-2019":
             if evidence is not None:
                 evidence.update(normalized_input=result.raw_values, thresholds=result.thresholds,
@@ -400,35 +486,59 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     grade_lookups={key: _pmsm_lookup_snapshot(lookup)
                                    for key, lookup in result.references.get("grade_lookups", {}).items()},
                 )
-        if finalizable and reference and reference not in references:
-            references.append(reference)
+        derived = {}
+        if finalizable and reference:
+            if extended:
+                derived["evaluation_provenance"] = reference
+                reference = {key: reference[key] for key in _EXTENDED_BATCH_IDENTITY if key in reference}
+            if reference not in references:
+                references.append(reference)
+            if extended and evidence is not None:
+                facts = result.references
+                evidence.update(provenance_index=references.index(reference), sources=facts.get("sources", []))
+                if "exact_thresholds" in facts:
+                    evidence["exact_thresholds"] = facts["exact_thresholds"]
+                elif result.thresholds:
+                    evidence["thresholds"] = result.thresholds
         messages = tuple(message for message in (
             result.explanation, *basis_formatter(result.trace))
             if message)
         return BatchRowOutcome(
             row.row_number, bool(status), conclusion, status, result.grade,
-            messages=messages,
+            messages=messages, derived=derived,
             thresholds=result.thresholds, quantity=quantity)
 
-    def _persist_workbook(self, result, identity, pmsm_evidence=None, compressor_evidence=None):
+    def _persist_workbook(self, result, identity, pmsm_evidence=None, compressor_evidence=None,
+                          extended_evidence=None):
         summary = result.summary
         active = [sheet for sheet in summary.sheets if sheet["data_row_count"]]
         single = active[0] if len(active) == 1 else None
-        refs = single["evaluation_provenance"] if single else []
-        reference = refs[0] if len(refs) == 1 else {}
-        mixed = len(active) > 1 or bool(single and single["standard_code"] == "MULTI")
+        sheet_codes = {sheet["standard_code"] for sheet in active}
+        standard_code = next(iter(sheet_codes)) if len(sheet_codes) == 1 else ("MULTI" if active else "")
+        refs = [ref for sheet in active for ref in sheet["evaluation_provenance"]]
+        reference = refs[0] if refs and all(ref == refs[0] for ref in refs) else {}
+        mixed_standards = standard_code == "MULTI"
+        multiple_sheets = len(active) > 1
+        canonical_versions = {ref.get("canonical_version", "") for ref in refs}
+        numeric_profiles = {ref.get("numeric_profile_id", "") for ref in refs}
+        canonical_version = next(iter(canonical_versions)) if len(canonical_versions) == 1 else ""
+        numeric_profile = next(iter(numeric_profiles)) if len(numeric_profiles) == 1 else ""
         payload = summary.as_dict() | {"template": dict(identity)}
+        if getattr(summary, "boiler_row_evidence", None):
+            payload["boiler_row_evidence"] = summary.boiler_row_evidence
         if pmsm_evidence:
             payload["motor_pmsm_row_evidence"] = pmsm_evidence
         if compressor_evidence:
             payload["compressor_row_evidence"] = compressor_evidence
-        if single:
+        if extended_evidence:
+            payload["extended_row_evidence"] = snapshot_value(extended_evidence)
+        if single or (reference and not mixed_standards):
             payload["evaluation_provenance"] = reference
         self.batch_repository.append_batch_record(BatchRecordSnapshot(
             batch_record_id=result.batch_record_id,
-            standard_code=single["standard_code"] if single else ("MULTI" if mixed else ""),
-            device_type=single["device_type"] if single else ("MULTI" if mixed else ""),
-            sheet_name=single["sheet_name"] if single else ("MULTI" if mixed else ""),
+            standard_code=standard_code,
+            device_type=single["device_type"] if single else ("MULTI" if multiple_sheets else ""),
+            sheet_name=single["sheet_name"] if single else ("MULTI" if multiple_sheets else ""),
             evaluation_date=result.evaluation_date, source_workbook=result.source_workbook,
             source_workbook_sha256=result.source_workbook_sha256,
             source_file_name=Path(result.source_workbook).name,
@@ -444,6 +554,6 @@ class WorkbookEvaluationService(BatchWorkbookService):
             data_row_count=summary.data_row_count, total_quantity=summary.total_quantity,
             evaluated_quantity=summary.evaluated_quantity, summary=payload,
             app_version=self.app_version,
-            canonical_version="MULTI" if mixed else reference.get("canonical_version", ""),
-            numeric_profile_id="MULTI" if mixed else reference.get("numeric_profile_id", ""),
+            canonical_version="MULTI" if mixed_standards else canonical_version,
+            numeric_profile_id="MULTI" if mixed_standards else numeric_profile,
             schema_version=4, created_at_utc=datetime.now(timezone.utc).isoformat()))

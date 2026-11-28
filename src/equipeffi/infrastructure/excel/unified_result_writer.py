@@ -1,6 +1,7 @@
 """一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -618,6 +619,23 @@ def _motor_threshold_style_map(styles_xml: bytes,
     return mapping
 
 
+def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: dict) -> BatchRowOutcome:
+    if not outcome.is_input_error and outcome.evaluation_status != "INVALID_INPUT":
+        return outcome
+    row = outcome.row_number
+    field_id = outcome.derived.get("invalid_field")
+    location = f"「{sheet_name}」第{row}行"
+    if field_id:
+        candidates = [field for field in contract.get("fields", ()) if field.get("field_id") == field_id]
+        if len(candidates) == 1:
+            from .extended_sheets import header
+            field = candidates[0]
+            location += f" {field['column']}{row}（{header(field)}）"
+    reason = "；".join(outcome.messages)
+    message = f"输入错误：{location}" + (f"。{reason}" if reason else "。")
+    return replace(outcome, messages=(message,))
+
+
 def _batch_summary_values(batch_summary: dict | None,
                           template_version: str) -> dict[int, str]:
     if not isinstance(batch_summary, dict):
@@ -648,7 +666,17 @@ def _batch_summary_values(batch_summary: dict | None,
     )
     warning = ("以下Sheet未评价，内容保留原样：" + "、".join(unprocessed)
                if unprocessed else "无未评价Sheet。")
-    warning = " ".join((warning, *batch_summary.get("compatibility_messages", ())))
+    notices = [warning, *batch_summary.get("compatibility_messages", ())]
+    if count("input_error_rows"):
+        first_rows = {}
+        for issue in batch_summary.get("issues") or ():
+            if issue.get("kind") == "INPUT_ERROR" and issue.get("sheet_name") and issue.get("row"):
+                first_rows.setdefault(issue["sheet_name"], issue["row"])
+        examples = "、".join(f"「{name}」第{row}行" for name, row in list(first_rows.items())[:4])
+        if len(first_rows) > 4:
+            examples += f"等{len(first_rows)}张工作表"
+        locations = f"（可从{examples}查起）" if examples else ""
+        notices.insert(0, f"输入错误 {count('input_error_rows')} 行{locations}。请按相应行的说明或自动备注修正原输入，再重新评价。")
     return {
         27: "EquipEffi批量评价输出区；原始输入工作簿未覆盖。",
         28: template_version or "未知",
@@ -656,7 +684,7 @@ def _batch_summary_values(batch_summary: dict | None,
         30: "、".join(evaluated_sheets) or "无",
         31: "、".join(unprocessed) or "无",
         32: statistic,
-        33: warning,
+        33: " ".join(notices),
         34: _BATCH_OUTPUT_MARKER,
     }
 
@@ -822,10 +850,14 @@ class UnifiedResultWorkbookWriter:
                         f"工作表「{name}」尚未接通，不能写入结果")
                 continue
             supported_sheet_ids = {"centrifugal_pump", "transformer"}
-            if version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6"}:
+            if version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 supported_sheet_ids.add("motor")
-            if version == "V6.6":
+            if version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 supported_sheet_ids.add("compressor")
+            if version in {"V6.7", "V6.8", "V6.9", "V6.10"}:
+                supported_sheet_ids.add("industrial_boiler")
+            if version in {"V6.8", "V6.9", "V6.10"} and contract.get("contract_revision") == "extended-input.v1":
+                supported_sheet_ids.add(contract["sheet_id"])
             if contract.get("sheet_id") not in supported_sheet_ids:
                 if outcomes:
                     raise ResultWorkbookWriteError(
@@ -834,7 +866,10 @@ class UnifiedResultWorkbookWriter:
             # Empty outcome maps are meaningful: the application passes each
             # connected sheet, including an entirely blank one, so stale output
             # values can be removed from the new workbook.
-            selected[name] = outcomes
+            selected[name] = {
+                row: _located_input_error(outcome, name, contract)
+                for row, outcome in outcomes.items()
+            }
 
         with ZipFile(source) as archive:
             entries = [(info, archive.read(info.filename))
@@ -867,7 +902,18 @@ class UnifiedResultWorkbookWriter:
             blank_rows = _blank_input_rows(
                 source, name, contract,
                 excluded_rows=outcome_rows | set(unprocessed_rows.get(name, ())))
-            if name == PUMP_SHEET:
+            if contract.get("contract_revision") == "extended-input.v1":
+                result_columns = _result_columns(contract)
+                patch = WorksheetPatch(source_xml)
+                plan = plan_namespace(source_xml)
+                edits, expected = [], {}
+                for number, outcome in outcomes.items():
+                    payloads = {result_columns[0]: ("inlineStr", outcome.conclusion),
+                                result_columns[1]: ("inlineStr", "；".join(outcome.messages))}
+                    edits.extend(_row_edits(patch, number, payloads, plan))
+                    expected.update({f"{col}{number}": text for col, (_,text) in payloads.items()})
+                result_xml = _normalise_main_namespace(patch.apply(sorted(edits)))
+            elif name == PUMP_SHEET:
                 result_xml = patch_pump_sheet_xml(source_xml, outcomes)
                 result_columns = _result_columns(contract)
                 expected: dict[str, str | None] = {}
@@ -883,7 +929,7 @@ class UnifiedResultWorkbookWriter:
                     for row_number, outcome in outcomes.items()
                     for column, payload in _transformer_cell_payloads(outcome).items()
                 }
-            elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6"}:
+            elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 threshold_style_map = _motor_threshold_style_map(
                     by_part["xl/styles.xml"], by_part[part])
                 result_xml = patch_motor_sheet_xml(
@@ -895,7 +941,13 @@ class UnifiedResultWorkbookWriter:
                     for row_number, outcome in outcomes.items()
                     for column, payload in _motor_cell_payloads(outcome).items()
                 }
-            elif name == "空压机" and version == "V6.6":
+            elif name == "工业锅炉" and version in {"V6.7", "V6.8", "V6.9", "V6.10"}:
+                result_xml = patch_boiler_sheet_xml(source_xml, outcomes)
+                # 条件输入O在空白行保留，不能以清旧输出名义删除设计输入。
+                result_columns = ("M", "N", "P", "S")
+                expected = {f"{column}{number}": str(payload[1]) for number, outcome in outcomes.items()
+                            for column, payload in boiler_cell_payloads(outcome).items()}
+            elif name == "空压机" and version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 result_xml = patch_compressor_sheet_xml(source_xml, outcomes)
                 result_columns = ("L", "M", "N", "O", "R")
                 expected = {f"{column}{number}": str(payload[1]) for number, outcome in outcomes.items()
@@ -907,7 +959,7 @@ class UnifiedResultWorkbookWriter:
             try:
                 assert_input_preserved(
                     source_xml, result_xml,
-                    result_columns=result_columns,
+                    result_columns=("M", "N", "O", "P", "S") if name == "工业锅炉" else result_columns,
                     row_numbers=outcome_rows | blank_rows)
                 assert_result_payloads(result_xml, expected)
                 _assert_result_cells_cleared(result_xml, cleared_references)
@@ -1022,6 +1074,66 @@ def patch_compressor_sheet_xml(xml, outcomes):
                 position = cell.element.attribute("r").end
                 style_edits.append((position, position, f' s="{target}"'))
     result = result_patch.apply(sorted(style_edits))
+    assert_non_main_elements_preserved(xml, result)
+    assert_unique_references(result)
+    assert_main_namespace_semantics(result)
+    return result
+
+
+def boiler_cell_payloads(outcome):
+    from .boiler_row_source import encode_source
+    source = dict(outcome.derived.get("boiler_o_source") or {})
+    is_design = source.get("o_kind") in {"DESIGN_INPUT", "SOURCE_AMBIGUOUS"}
+    displayable = not outcome.is_input_error and not outcome.is_execution_error
+    payload = {"P": ("inlineStr", outcome.conclusion)}
+    for col, key in (("M", "grade_1"), ("N", "grade_2"), ("O", "grade_3")):
+        threshold = (outcome.thresholds or {}).get(key, {})
+        text = str(threshold.get("value", "")) if displayable else ""
+        if col == "O" and is_design:
+            # 原输入O连词法、类型与样式一并保留；结果来源标记另存S。
+            text = str(source.get("original_o") or "")
+        else:
+            payload[col] = ("n", text) if text else ("inlineStr", "")
+        if col == "O":
+            source["o_output"] = text
+    remarks = "；".join(outcome.messages)
+    payload["S"] = ("inlineStr", remarks + ("\n" if remarks else "") + encode_source(source))
+    return payload
+
+
+def patch_boiler_sheet_xml(xml, outcomes):
+    patch = WorksheetPatch(xml)
+    if patch.duplicate_references() or any(n not in patch.rows for n in outcomes):
+        raise ResultWorkbookWriteError("锅炉输入行结构不能安全写入")
+    plan = plan_namespace(xml)
+    edits = []
+    for n, outcome in sorted(outcomes.items()):
+        edits.extend(_row_edits(patch, n, boiler_cell_payloads(outcome), plan))
+    result = _normalise_main_namespace(patch.apply(sorted(edits)))
+    # 新增远行的结果格继承各结果列锁定样式；O沿用条件输入的解锁列样式。
+    root = ElementTree.fromstring(xml)
+    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    defaults = {}
+    for col in root.findall(f"{ns}cols/{ns}col"):
+        for n in range(int(col.get("min")), min(19,int(col.get("max")))+1):
+            defaults[chr(64+n)] = col.get("style", "0")
+    after = WorksheetPatch(result)
+    edits = []
+    for n, outcome in outcomes.items():
+        output_cols = boiler_cell_payloads(outcome)
+        for cell in after.rows[n].cells:
+            letter = re.sub(r"[0-9]", "", cell.reference or "")
+            if letter not in output_cols:
+                continue
+            previous = next((c for c in patch.rows[n].cells if c.reference == cell.reference), None)
+            style = previous.style if previous and previous.style is not None else defaults.get(letter, "0")
+            attr = cell.element.attribute("s")
+            if attr:
+                edits.append((attr.start, attr.end, f's={attr.quote}{style}{attr.quote}'))
+            else:
+                pos = cell.element.attribute("r").end
+                edits.append((pos, pos, f' s="{style}"'))
+    result = after.apply(sorted(edits))
     assert_non_main_elements_preserved(xml, result)
     assert_unique_references(result)
     assert_main_namespace_semantics(result)

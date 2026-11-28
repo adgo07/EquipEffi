@@ -27,7 +27,7 @@ class ThreeStandardsReleaseTests(unittest.TestCase):
         self.addCleanup(environment.stop)
         os.environ.pop('EQUIPEFFI_ENABLE_MOTOR_CANDIDATE', None)
 
-    def test_default_desktop_assembles_all_services_and_v66(self):
+    def test_default_desktop_assembles_all_services_and_v610(self):
         from equipeffi.composition import launch_qt
         with tempfile.TemporaryDirectory() as directory, patch(
                 'equipeffi.presentation.qt.app.run', return_value=0) as run:
@@ -38,10 +38,15 @@ class ThreeStandardsReleaseTests(unittest.TestCase):
             self.assertIsNotNone(runtime.pump)
             self.assertEqual(runtime.transformer.standard_overview()['support_status'], 'SUPPORTED')
             self.assertEqual(runtime.motor.standard_overview()['support_status'], 'SUPPORTED')
-            self.assertEqual(batch.template_identity['template_version'], 'V6.6')
+            self.assertTrue(runtime.ready)
+            self.assertEqual(sum(item.available for item in runtime.capabilities), 16)
+            self.assertEqual(batch.template_identity['template_version'], 'V6.10')
             self.assertIs(batch.analysis, runtime.pump)
             self.assertIs(batch.transformer, runtime.transformer)
             self.assertIs(batch.motor, runtime.motor)
+            self.assertIs(batch.compressor, runtime.compressor)
+            self.assertIs(batch.boiler, runtime.boiler)
+            self.assertIs(batch.extended, runtime.extended)
 
     def test_formal_singles_mixed_batch_reimport_and_old_snapshots(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -51,7 +56,7 @@ class ThreeStandardsReleaseTests(unittest.TestCase):
             transformer = create_transformer_analysis_service(paths=paths)
             motor = create_motor_analysis_service(paths=paths)
             batch = create_batch_evaluation_service(paths=paths)
-            self.assertEqual(batch.template_identity['template_version'], 'V6.6')
+            self.assertEqual(batch.template_identity['template_version'], 'V6.10')
             self.assertIsNotNone(batch.motor)
             singles = [pump.analyze_and_record(PumpAnalysisRequest(
                 '单级单吸清水离心泵', date(2026, 10, 27), QBEP='100', HBEP='50',

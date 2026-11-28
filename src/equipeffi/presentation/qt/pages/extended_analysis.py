@@ -1,0 +1,127 @@
+"""按当前设备类别显示字段。"""
+from datetime import date
+import logging
+from PySide6.QtCore import QSignalBlocker
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
+                               QLabel, QPushButton, QScrollArea)
+from ....application.services.extended_analysis import ExtendedRequest
+from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
+
+
+class ExtendedAnalysisPage(QWidget):
+    def __init__(self, service, navigator):
+        super().__init__()
+        self.service = service
+        self.navigator = navigator
+        layout = QVBoxLayout(self)
+        self.widgets = {}
+        self.field_rows = {}
+        self.category = QComboBox()
+        self.lifecycle = QLabel()
+        layout.addWidget(self.lifecycle)
+        self.category_label = QLabel("设备类别")
+        layout.addWidget(self.category_label)
+        layout.addWidget(self.category)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        body = QWidget()
+        self.form = QFormLayout(body)
+        scroll.setWidget(body)
+        layout.addWidget(scroll)
+        self.result = QLabel()
+        self.result.setWordWrap(True)
+        self.button = QPushButton("分析")
+        self.button.clicked.connect(self.evaluate)
+        layout.addWidget(self.button)
+        layout.addWidget(self.result)
+        self.record_id = None
+        self.record = QPushButton("查看本次记录")
+        self.record.hide()
+        self.record.clicked.connect(lambda: navigator.open_records(record_id=self.record_id))
+        layout.addWidget(self.record)
+        self.category.currentIndexChanged.connect(self.rebuild)
+
+    def select_standard(self, code):
+        self.category.clear()
+        for key, spec in self.service.profiles.items():
+            if spec["standard"] == code:
+                self.category.addItem(spec["label"], key)
+        several = self.category.count() > 1
+        self.category.setVisible(several)
+        self.category_label.setVisible(several)
+        overview = next(row for row in self.service.standard_overviews() if row["standard_code"] == code)
+        self.lifecycle.setText(code + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
+
+    def clear_result(self, *_):
+        self.record_id = None
+        self.result.clear()
+        self.record.hide()
+
+    def rebuild(self, *_):
+        self.clear_result()
+        while self.form.rowCount():
+            self.form.removeRow(0)
+        self.widgets = {}
+        self.field_rows = {}
+        spec = self.service.profiles.get(self.category.currentData())
+        if spec:
+            for key, label, unit, choices in spec["fields"]:
+                if choices:
+                    widget = QComboBox()
+                    widget.addItem("请选择", "")
+                    for value in choices:
+                        widget.addItem(value, value)
+                    widget.currentIndexChanged.connect(self.refresh_fields)
+                else:
+                    widget = QLineEdit()
+                    widget.textChanged.connect(self.refresh_fields)
+                widget.setObjectName(f"extendedField_{key}")
+                control = widget
+                if key == "rated_power" and isinstance(widget, QLineEdit):
+                    control = numeric_container(numeric_field(widget, label))
+                caption = QLabel(label + (f"（{unit}）" if unit else ""))
+                caption.setBuddy(widget)
+                self.form.addRow(caption, control)
+                self.field_rows[key] = control
+                self.widgets[key] = widget
+        self.refresh_fields()
+
+    def refresh_fields(self, *_):
+        self.clear_result()
+        profile = self.service.profiles.get(self.category.currentData(), {})
+        visible = profile.get("visible_fields")
+        if visible:
+            values = self.input_values()
+            keys = set(visible(values))
+            for key, widget in self.widgets.items():
+                self.form.setRowVisible(self.field_rows[key], key in keys)
+            if field_labels := profile.get("field_labels"):
+                for key, label in field_labels(values).items():
+                    widget = self.widgets[key]
+                    caption = self.form.labelForField(self.field_rows[key])
+                    if caption.text() != label:
+                        if isinstance(widget, QLineEdit):
+                            with QSignalBlocker(widget):
+                                widget.clear()
+                        caption.setText(label)
+
+    def input_values(self):
+        return {key: (w.currentData() or "") if isinstance(w, QComboBox) else w.text()
+                for key, w in self.widgets.items()}
+
+    def evaluate(self):
+        self.clear_result()
+        visible = {key for key, row in self.field_rows.items() if self.form.isRowVisible(row)}
+        if not validate_numeric_fields(widget for key, widget in self.widgets.items() if key in visible):
+            self.result.setText("请修正标出的数值输入。此次未形成分析记录。")
+            return
+        inputs = {key: value for key, value in self.input_values().items() if key in visible}
+        inputs["category_id"] = self.category.currentData()
+        try:
+            result, self.record_id = self.service.analyze_and_record(ExtendedRequest(inputs, date.today()))
+        except Exception:
+            logging.getLogger(__name__).exception("评价或记录保存失败")
+            self.result.setText("评价或记录保存失败，请重试或查看日志。")
+            return
+        self.result.setText(result.ui_conclusion + "\n" + result.explanation)
+        self.record.setVisible(bool(self.record_id))

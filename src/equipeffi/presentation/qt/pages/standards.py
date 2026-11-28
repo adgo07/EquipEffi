@@ -18,10 +18,10 @@ LIFECYCLE_STATE_LABELS = {
 
 class StandardsPage(QWidget):
     def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
-                 compressor=None, capabilities=None):
+                 compressor=None, boiler=None, extended=None, capabilities=None):
         super().__init__(parent)
         self.service, self.navigator = service, navigator
-        self.services = [s for s in (service, transformer, motor, compressor) if s is not None]
+        self.services = [s for s in (service, transformer, motor, compressor, boiler, extended) if s is not None]
         self.motor_service = motor
         self.capabilities = capabilities
         self.standard_code = None

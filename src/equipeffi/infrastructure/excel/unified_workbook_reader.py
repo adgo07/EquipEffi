@@ -1,6 +1,7 @@
 """Unified V6 through V6.5 workbook input adapter."""
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
 from typing import Any
@@ -79,6 +80,19 @@ def _cell(row: list[Any], column: str) -> Any:
 
 def _is_blank(values: dict[str, Any]) -> bool:
     return not any(value not in (None, "") for value in values.values())
+
+
+def _power_input_error(value: Any, address: str, label: str) -> str | None:
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return None
+    try:
+        power = Decimal(text)
+    except InvalidOperation:
+        power = None
+    if power is not None and power.is_finite() and power > 0:
+        return None
+    return f"{address}（{label}）请填写大于 0 的有限数值，单位 kW。"
 
 
 def _transformer_values(row: list[Any]) -> dict[str, Any]:
@@ -354,9 +368,9 @@ class TransformerWorkbookReader:
         validation = validate_v6_template(source, check_pump_sheet=False)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
-        if validation.identity.get("template_version") not in {"V6.1", "V6.2", "V6.3", "V6.4", "V6.5", "V6.6"}:
+        if validation.identity.get("template_version") not in {"V6.1", "V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
             raise OOXMLReadError(
-                "当前工作簿的变压器Sheet尚未接入；请使用V6.1至V6.6模板")
+                "当前工作簿的变压器Sheet尚未接入；请使用V6.1至V6.10模板")
 
         contract = TRANSFORMER_SHEET_CONTRACT
         input_columns = set(_TRANSFORMER_INPUT_FIELDS)
@@ -419,7 +433,7 @@ class MotorWorkbookReader:
             values_from_row = _motor_v64_values
             errors_from_cells = _motor_v64_source_input_errors_by_row
             key_for_column = lambda col: ("cooling_method",) if col == "I" else _motor_v63_value_key_for_column(col)
-        elif version in {"V6.5", "V6.6"}:
+        elif version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
             contract = MOTOR_V65_SHEET_CONTRACT
             values_from_row = _motor_v65_values
             errors_from_cells = _motor_v64_source_input_errors_by_row
@@ -451,17 +465,17 @@ class MotorWorkbookReader:
             values = values_from_row(raw)
             source_errors = list(source_errors_by_row.get(row_number, ()))
             category = values.get("category_id")
-            source_values = dict(values) if version in {"V6.5", "V6.6"} and category in BRANCHES else None
+            source_values = dict(values) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category in BRANCHES else None
             supplied_category = _cell(raw, "F")
-            if version not in {"V6.5", "V6.6"} and _MOTOR_V65_CATEGORY_IDS.get(supplied_category) in BRANCHES:
+            if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and _MOTOR_V65_CATEGORY_IDS.get(supplied_category) in BRANCHES:
                 source_errors.append(("F", f"F{row_number}永磁电动机类别需要V6.5模板。"))
             elif version in {"V6.2", "V6.3"} and category not in (None, "") and category not in {c.category_id for c in MOTOR_CATEGORIES}:
                 source_errors.append(("F", f"F{row_number}类别不属于该模板契约；高压电动机请使用V6.4明确选择。"))
-            elif version in {"V6.5", "V6.6"} and category not in (None, "") and supplied_category not in _MOTOR_V65_CATEGORY_IDS:
+            elif version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category not in (None, "") and supplied_category not in _MOTOR_V65_CATEGORY_IDS:
                 source_errors.append(("F", f"F{row_number}类别不属于V6.5模板契约，请从类别列表选择。"))
-            branch = BRANCHES.get(category) if version in {"V6.5", "V6.6"} else None
+            branch = BRANCHES.get(category) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} else None
             cooling_allowed = category == HV_CATEGORY_ID or branch is not None and branch.high_voltage
-            if (version in {"V6.4", "V6.5", "V6.6"} and not cooling_allowed
+            if (version in {"V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and not cooling_allowed
                     and _cell(raw, "I") not in (None, "")):
                 source_errors.append(("I", f"I{row_number}冷却方式仅用于明确高压类别；低压类别请留空。"))
             if (version == "V6.3" and _cell(raw, "I") not in (None, "")
@@ -470,12 +484,19 @@ class MotorWorkbookReader:
                     "I",
                     f"I{row_number}（已停用字段）在V6.3中必须留空；"
                     "若该值是旧版效率口径信息，请改用V6.2模板导入后再整理。"))
+            if (category not in {"OTHER_CATEGORY", "UNCERTAIN_CATEGORY"}
+                    and not any(column == "J" for column, _message in source_errors)):
+                problem = _power_input_error(values["rated_output_power_kw"], f"J{row_number}", "额定输出功率")
+                if problem:
+                    source_errors.append(("J", problem))
+                    if source_values is None:
+                        source_values = dict(values)
             for column, _message in source_errors:
                 for key in key_for_column(column):
-                    if version not in {"V6.5", "V6.6"} or key in values:
+                    if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} or key in values:
                         values[key] = ""
             blank_values = values
-            if version in {"V6.3", "V6.4", "V6.5", "V6.6"}:
+            if version in {"V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 blank_values = {
                     key: value for key, value in values.items()
                     if key not in {"efficiency_basis_status", "input_contract_revision"}
@@ -517,19 +538,26 @@ def _populated_input_rows(source: Path, name: str, contract: dict) -> tuple[int,
 class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
     """按模板Manifest同时读取已接通Sheet，并列明保留未处理Sheet。"""
 
-    def __init__(self, *, pump_reader: V6PumpWorkbookReader | None = None,
+    def __init__(self, *, extended_profiles=None, pump_reader: V6PumpWorkbookReader | None = None,
                  transformer_reader: TransformerWorkbookReader | None = None,
                  motor_reader: MotorWorkbookReader | None = None):
+        self.extended_profiles = extended_profiles or {}
         pump = pump_reader or V6PumpWorkbookReader()
         transformer = transformer_reader or TransformerWorkbookReader()
         motor = motor_reader or MotorWorkbookReader()
         self._sheet_readers = {
             "centrifugal_pump": lambda source, identity: pump.read(source),
             "transformer": lambda source, identity: transformer.read(source, template_identity=identity),
+            "industrial_boiler": self._read_boiler,
             "compressor": lambda source, identity: CompressorWorkbookReader().read(
                 source, template_identity=identity),
             "motor": lambda source, identity: motor.read(source, template_identity=identity),
         }
+
+    @staticmethod
+    def _read_boiler(source, identity):
+        from .boiler_workbook_reader import BoilerWorkbookReader
+        return BoilerWorkbookReader().read(source, template_identity=identity)
 
     def read(self, source: Path) -> UnifiedSourceWorkbook:
         return self._read(source, selected=None)
@@ -558,8 +586,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
             sheet_id = sheet.get("sheet_id")
             if sheet_id in _NON_DEVICE_SHEET_IDS:
                 continue
-            reader = self._sheet_readers.get(sheet_id)
-            if sheet.get("status") != "CONNECTED" or reader is None:
+            if sheet.get("status") != "CONNECTED":
                 if name in validation.sheet_names:
                     unprocessed.append(name)
                 continue
@@ -569,16 +596,30 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 if rows:
                     unprocessed_rows[name] = rows
                 continue
-            sheets[name] = reader(source, identity)
+            if sheet.get("contract_revision") == "extended-input.v1":
+                from .extended_sheets import read_extended
+                if not self.extended_profiles:
+                    raise OOXMLReadError("请使用支持本模板的全设备候选版本。")
+                with OOXMLWorkbook(source) as book:
+                    sheets[name] = read_extended(book, name, sheet, self.extended_profiles, identity)
+            elif reader := self._sheet_readers.get(sheet_id):
+                sheets[name] = reader(source, identity)
+            elif name in validation.sheet_names:
+                unprocessed.append(name)
         if not sheets and selected is None:
             raise OOXMLReadError("工作簿没有可评价的已接通Sheet")
         messages = ()
-        if version != "V6.6" and "空压机" in unprocessed:
+        if version not in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and "空压机" in unprocessed:
             with OOXMLWorkbook(source) as book:
                 rows = book.rows("空压机")
                 active = any(any(_cell(row, col) not in (None, "") for col in ("B","C","D","E","F","G","H","I","J","K","P","Q")) for row in rows[3:])
             if active:
                 messages = ("空压机尚未评价，请使用V6.6模板填写空压机数据。",)
+        if version not in {"V6.7", "V6.8", "V6.9", "V6.10"} and "工业锅炉" in unprocessed:
+            with OOXMLWorkbook(source) as book:
+                active = any(any(_cell(row, col) not in (None, "") for col in "BCDEFGHIJKLQR") for row in book.rows("工业锅炉")[3:])
+            if active:
+                messages += ("旧锅炉字段语义不同，工业锅炉尚未评价，请使用V6.7模板重新填写。",)
         return UnifiedSourceWorkbook(
             path=str(source), sheets=sheets, template_identity=identity,
             unprocessed_sheets=tuple(unprocessed), compatibility_messages=messages,
@@ -587,11 +628,11 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
 
 class CompressorWorkbookReader:
     def read(self, source, *, template_identity=None):
-        from ...domain.devices.compressor.input_contract import CATEGORIES, REVISION
+        from ...domain.devices.compressor.input_contract import CATEGORIES, CONTRACT, REVISION
         validation = validate_v6_template(source, check_pump_sheet=False)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
-        if validation.identity.get("template_version") != "V6.6":
+        if validation.identity.get("template_version") not in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
             raise OOXMLReadError("空压机批量评价请使用V6.6模板")
         with OOXMLWorkbook(source) as book:
             grid = book.rows("空压机")
@@ -602,9 +643,11 @@ class CompressorWorkbookReader:
         for n, raw in enumerate(grid[3:], 4):
             inputs = {col: _cell(raw, col) for col in ("B","C","D","E","F","G","H","I","J","K","P","Q")}
             errors = []
-            for col, value in inputs.items():
+            invalid_cells = set()
+            for col in inputs:
                 meta = metadata.get(f"{col}{n}")
                 if meta and (meta.has_formula or meta.cell_type == "e" or meta.is_date or meta.is_percentage):
+                    invalid_cells.add(col)
                     errors.append(f"{col}{n}请填写固定输入值，不接受公式、错误、日期或百分比格式。")
             if not any(v not in (None, "") for v in inputs.values()) and not errors:
                 blank += 1
@@ -615,7 +658,14 @@ class CompressorWorkbookReader:
                 category_id=category.category_id if category else inputs["F"], volume_flow_m3_min=inputs["H"],
                 rated_discharge_pressure_mpa=inputs["I"], specific_power_kw_per_m3_min=inputs["K"],
                 photo=inputs["P"], user_note=inputs["Q"], input_contract_revision=REVISION)
-            values["rated_input_power_kw" if portable else "rated_motor_output_power_kw"] = inputs["G"]
+            power_key = "rated_input_power_kw" if portable else "rated_motor_output_power_kw"
+            values[power_key] = inputs["G"]
+            if "G" not in invalid_cells and (category is None or category.table_no is not None):
+                fields = CONTRACT.visible_fields(category.category_id) if category else ()
+                label = next((field.label for field in fields if field.field_id == power_key), "额定功率")
+                problem = _power_input_error(inputs["G"], f"G{n}", label)
+                if problem:
+                    errors.append(problem)
             if portable:
                 if inputs["J"] not in (None, ""):errors.append(f"J{n}直联便携类别不填写冷却方式。")
             else:

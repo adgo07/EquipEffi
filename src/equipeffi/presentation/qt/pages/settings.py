@@ -66,7 +66,7 @@ class SettingsPage(QWidget):
 
     def __init__(self, settings, service=None, *, app_version: str = "",
                  data_location: Path | None = None, navigator=None,
-                 transformer=None, motor=None, compressor=None, capabilities=None,
+                 transformer=None, motor=None, compressor=None, boiler=None, extended=None, capabilities=None,
                  parent: QWidget | None = None):
         super().__init__(parent)
         self.settings = settings
@@ -74,6 +74,8 @@ class SettingsPage(QWidget):
         self.transformer_service = transformer
         self.motor_service = motor
         self.compressor_service = compressor
+        self.boiler_service = boiler
+        self.extended_service = extended
         self.capabilities = capabilities
         self.app_version = app_version
         self.data_location = data_location
@@ -237,9 +239,13 @@ class SettingsPage(QWidget):
                          for entry in overviews if entry.get("support_status") in status_labels]
             if standards:
                 lines.append("电动机：" + "；".join(standards))
+        if self.boiler_service is not None:
+            lines.append("锅炉：GB 24500-2020（已实现，待验收；有机热载体未开放）")
         if self.compressor_service is not None:
             compressor = self.compressor_service.standard_overview()
             lines.append(f"空压机：{compressor['standard_code']}（已实现，待验收）")
+        if self.extended_service is not None:
+            lines.extend(f"{item['name']}：{item['standard_code']}" for item in self.extended_service.standard_overviews())
         return lines
 
     def refresh(self) -> None:

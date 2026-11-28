@@ -1,0 +1,53 @@
+# 本轮关键资源基线
+
+2026-11-17锅炉Stage C；基于ff071674e8529b85e79a524d6816f024d27265cd，以下只登记本任务关键资源。原模板、源表、主映射、变压器冻结资产、Approved Golden及锁不覆盖。
+
+|资源|修改前SHA256|当前SHA256|
+|---|---|---|
+|`src/equipeffi/resources/TEMPLATE_MANIFEST.json`|`f2053e4fee9a647542565beef9303fd6b925ad584fab2c7d2cc2e3c36d497c7f`|`fbce41bc60c93376d32a1a0beb07c38eee854be83aea3235ea71f7564250dad4`|
+|`src/equipeffi/resources/standards/gb24500_2020_candidate.json`|`新增派生资产`|`696c469873cca486b185422cc3dde60d2fa5663b5ec3080e73a04015e04debf5`|
+|`src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_7.xlsx`|`新增派生资产`|`ebaef4e0e7fd87f65127549b39eff2e446990f76d5cb79f6e0af06d9d552aabf`|
+|`docs/standards/gb24500_2020/data/GB24500_2020_TABLE_VALUES.xlsx`|`9f8e243b96ea45cd0c1f1a33dc1c0a7b62eaa8a5f2f9095234c427463a68de1a`|`9f8e243b96ea45cd0c1f1a33dc1c0a7b62eaa8a5f2f9095234c427463a68de1a`|
+|`docs/standards/gb24500_2020/STANDARD_MAPPING.md`|`454d1547e21b9e959c1b43116820950adfa6e082dca1222e5092f11f3777bdee`|`454d1547e21b9e959c1b43116820950adfa6e082dca1222e5092f11f3777bdee`|
+|`platform-lock.json`|`87a8786f9d630609204b240a496f92bdcbc75904ffc2db71f6f318b596e2c3f4`|`b45cb389605c367f8f6bde528da4d01616a1e5151b6631f13bd1440882175d53`|
+|`src/equipeffi/resources/standards/gb20052_2024_v21.json`|`04bba0c1b8e2bf00ff7c3a4b92cfacc7607939548deedfe768b5046289026a8f`|`04bba0c1b8e2bf00ff7c3a4b92cfacc7607939548deedfe768b5046289026a8f`|
+
+## 2026-11-25 通风机、鼓风机和潜水电泵候选派生资产（LF）
+
+|资源|修改前SHA256|当前SHA256|
+|---|---|---|
+|`src/equipeffi/resources/standards/air_water_candidate.json`|新增派生资产|`daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04`|
+
+## 2026-11-25 全设备审看候选
+
+|资产|交付 SHA256|
+|---|---|
+|设备能效分析空白模板_重构版V6_8.xlsx|`a0092102d91df6b4af6a24636001c84a9dd8c7e058742103ed883802eeead91f`|
+|air_water_candidate.json|`daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04`|
+|climate_candidate.json|`4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4`|
+|gbt36561_2018_chapter7.json|`4e0580cee726a7ab4719bfe303233013dc074709e5b0e258fdfc85acd9562f56`|
+
+## 2026-11-25 V6.9全设备测试候选
+
+功能与模板基线为 `73825031521eae86784ae0e55364c34c0810b04b`。下表为实际运行资源字节的SHA-256，小型附录A与小型表内点分别校验。
+
+|资产|SHA-256|
+|---|---|
+|设备能效分析空白模板_重构版V6_9.xlsx|`6269601a538bf468cadb326b199f7412cc9a028cdb5bec96bcf06bf7c10823f3`|
+|jbt10608_2017_guarantee_points.json|`c650359767c1eb9355f1390af2881ac909d15c36c53382d72b125e1aaba4f6fd`|
+|gbt2816_2014_well_pump_points.json|`6c10aa700d6c27a9673a19be85d5abb92e3db5fe95df16b9a20aa2a1106b7d6c`|
+|jbt11916_2025_centrifugal_basis.json|`681d2c06aa7a5593ba5bbb9c9200048c20ee0c0e2de4c3b6ecd15c068605ad37`|
+|gbt24674_2021_sewage_pump_points.json|`8caf1ccebd830f811f6a0a7da263a914661346deb0d5d453f4993a62f77b5122`|
+|gbt25409_2025_small_pump_points.json|`b5ef3fb4e1309cfbe6a7c77f6de60bfdc16603bffc0a996aa000f7b4e1adebf6`|
+|gbt25409_2025_small_pump_annex_a.json|`3dfcfc7253412b4a5d062696924fb529441e5a785341234ce341f772d5b3520a`|
+|extended_rule_fingerprints.json|`8858e24f7bebcb68c2c03989c46bc3d65bb35d5d51d2f13bcc0cbad7d019b9fe`|
+
+Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。
+
+V6.10 候选 `c127ea0` 的 `设备能效分析空白模板_重构版V6_10.xlsx` SHA-256 为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。
+
+V6.10 候选 `c127ea0` 的 `extended_rule_fingerprints.json` SHA-256 为 `5611932122d1bfe435ccc8f46862a140b29e480ee80a13090ecd82cee98bc410`。
+
+## 2026-11-28 全设备独立装配整合
+
+保留 V6.10 模板及原始运行表格文件。共享暖通、风机及潜水泵数据新增分区校验，随整合源码重新生成 `src/equipeffi/resources/standards/extended_rule_fingerprints.json`，SHA-256 为 `483de0bef2889b5bc9fb4e681a2d11bb459f36f97d7fd70daf517d3eb92f30aa`。

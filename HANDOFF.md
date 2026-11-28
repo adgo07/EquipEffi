@@ -1,0 +1,29 @@
+# 锅炉Stage C交接
+
+## 2026-11-28 全设备候选整合
+
+全设备分支 `88ba26d` 与主线 PR #50（`f872ee1`）的独立运行时、Qt 路由及批量一致性修复已整合。V6.10 模板为候选默认入口。暖通、风机、鼓风机和潜水泵沿用共享只读资源，按所选标准分别校验。当前状态见 [TASK_STATE.md](TASK_STATE.md)，最终 EXE、模板哈希、单台及批次结果见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)。
+
+本轮隔离clone、分支codex/boiler-product-20261117，基于master ff071674；根checkout及设计worktree未修改。
+
+Owner批准19列V6.7、统一被评价热效率、低热值生物质O设计输入；补充决定设计限定值>0、S可追加逐行来源标记。实现、测试、候选和限制见[锅炉实施记录](docs/standards/gb24500_2020/PRODUCT_INTEGRATION_20261117.md)，资源哈希见[BASELINE](BASELINE.md)。QA-BOILER-001继续OPEN。
+
+本轮只交付待独立验收候选；不自行合并、不提升SUPPORTED、不发布；有机热载体仍未开放，001未答边界不关闭。Phase8状态不变，不进入Phase9。
+
+## 2026-11-25 通风机、鼓风机和潜水电泵候选核
+
+交付三个标准、14个分类及原表派生资源，交集成使用共用评价入口。已确认业务与待决口径见[候选说明](docs/standards/AIR_WATER_CANDIDATE_20261125.md)。QA-AIR-WATER-001 保持 OPEN，独立验收待执行。
+
+## 2026-11-25 全设备候选
+
+[统一审查看板](docs/governance/ALL_STANDARDS_REVIEW_20261125.md) 汇总16个候选版本和未决分支；[交付记录](docs/governance/ALL_STANDARDS_DELIVERY_20261125.md)列出统一模板、Windows包与实际验证范围。
+
+## V6.9 至 V6.10 全设备复验
+
+16个标准版本，统一候选含15张设备表。51行人工复验覆盖五族潜水泵、三台现场多联机铭牌及老设备边界。V6.8旧资料按原输入语义回读。[测试矩阵](docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md) · [工程验收和待决项](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)
+
+Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。
+
+## 2026-11-25 单台与批量输入纠错
+
+16 项标准的混合输入工作簿中，32 个错误行可定位，另外 16 行正常判级。修正再导入，48 行均取得预期等级。界面逐键误输、错误焦点、单台及批次记录见[输入纠错复验](docs/governance/INPUT_CORRECTION_20261125.md)。

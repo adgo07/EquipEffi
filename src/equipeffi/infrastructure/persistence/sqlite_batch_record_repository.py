@@ -7,7 +7,7 @@
 语义边界
 --------
 - `batch_record` 保存一次批量评价的文件身份、行数、结论分布和错误行。V6.5永磁行的
-  计算依据也在同一快照内保存，批次列表只读取摘要。
+  计算依据与扩展标准逐行来源保存在同一快照内，批次列表只读取摘要。
 - 只追加：不提供 update / delete；重复写入同一 `batch_record_id` 会被显式拒绝。
 - **不触碰** 既有 `record` 表：单台 Record 的语义完全不变。
 """
@@ -58,8 +58,9 @@ _COLUMNS = ("batch_record_id, standard_code, device_type, source_workbook, "
             "total_quantity, evaluated_quantity, app_version, "
             "canonical_version, numeric_profile_id")
 _LIST_COLUMNS = _COLUMNS.replace(
-    "summary_json", "CASE WHEN template_version IN ('V6.5', 'V6.6') THEN "
-    "json_remove(summary_json, '$.motor_pmsm_row_evidence', '$.compressor_row_evidence') ELSE summary_json END")
+    "summary_json", "CASE WHEN template_version IN ('V6.5', 'V6.6', 'V6.7', 'V6.8', 'V6.9', 'V6.10') THEN "
+    "json_remove(summary_json, '$.motor_pmsm_row_evidence', '$.compressor_row_evidence', "
+    "'$.boiler_row_evidence', '$.extended_row_evidence') ELSE summary_json END")
 
 
 class SqliteBatchRecordRepository:

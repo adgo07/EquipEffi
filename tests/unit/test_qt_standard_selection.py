@@ -105,6 +105,27 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertIn("GB 18613-2020", window.records_page.detail.text())
         self.assertIn("额定效率", window.records_page.detail.text())
 
+    def test_submersible_only_initializes_its_form_and_reopens_saved_result(self):
+        window = self.window("GB32030")
+        self.assert_only_standard(window, "GB 32030-2022", "GB 32030-2022")
+        window.home_page.task_buttons[1].click()
+        self.assertIs(window.device_analysis_page.pages.currentWidget(), window.extended_page)
+        page = window.extended_page
+        page.category.setCurrentIndex(page.category.findData("submersible_small"))
+        for key, value in {"pump_variant": "QXR", "hydraulic_acceptance_grade1": "1B"}.items():
+            page.widgets[key].setCurrentIndex(page.widgets[key].findData(value))
+        for key, value in {"rated_power": "3", "specified_unit_efficiency": "60",
+                           "pump_unit_efficiency": "61.5"}.items():
+            page.widgets[key].setText(value)
+        page.button.click()
+        self.assertIn("1级", page.result.text())
+        self.assertIsNotNone(page.record_id)
+        second_window = self.window("GB18613")
+        second_window.open_records(record_id=page.record_id)
+        self.assertIn("GB 32030-2022", second_window.records_page.detail.text())
+        self.assertIn("1级", second_window.records_page.detail.text())
+        self.assertIn("61.5", second_window.records_page.inputs_detail.text())
+
     def test_unavailable_standard_keeps_another_standard_open(self):
         def missing(*_):
             raise OSError("internal missing pack path")

@@ -98,6 +98,30 @@ class CaptureToolTests(unittest.TestCase):
                         if label != "startup":
                             self.assertIn("LOG_CLOSED", result.stderr)
 
+    def test_main_thread_deadline_has_timeout_exit_status_and_evidence(self):
+        injection = """import ui_capture_runtime
+original_run = ui_capture_runtime.CaptureSession.run
+
+def run(session, action):
+    def expire(session):
+        session.deadline = float("-inf")
+        session.check()
+
+    return original_run(session, expire)
+
+patch.object(ui_capture_runtime.threading, "Timer").start()
+patch.object(ui_capture_runtime.CaptureSession, "run", run).start()
+"""
+        with TemporaryDirectory() as temp:
+            base = Path(temp)
+            result = self.invoke(TOOLS[0], base / "data", base / "images", injection=injection)
+            self.assertEqual(result.returncode, 124, result.stderr)
+            evidence = self.evidence(base / "images", TOOLS[0])
+            self.assertEqual(evidence["status"], "failed")
+            failures = " ".join(evidence["failures"])
+            self.assertIn("截图任务总超时", failures)
+            self.assertNotIn("进程守卫", failures)
+
     def test_timeout_and_unwritable_evidence_are_nonzero(self):
         with TemporaryDirectory() as temp:
             for name in TOOLS:

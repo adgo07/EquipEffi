@@ -1,4 +1,6 @@
 from contextlib import redirect_stdout
+from copy import deepcopy
+from datetime import date
 from io import StringIO
 import json
 import os
@@ -9,6 +11,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
 from equipeffi.application.services.transformer_analysis_service import TransformerAnalysisRequest
 from equipeffi.composition import create_batch_evaluation_service, create_standard_runtime
@@ -17,6 +20,56 @@ from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 class StandardRuntimeTests(unittest.TestCase):
+    def test_each_registered_standard_can_be_used_on_its_own(self):
+        standards = (
+            "GB 19762-2025", "GB 20052-2024", "GB 18613-2020", "GB 30254-2024",
+            "GB 30253-2024", "GB 19153-2019", "GB 24500-2020", "GB 19761-2020",
+            "GB 28381-2026", "GB 32030-2022", "GB 19576-2019", "GB 37479-2019",
+            "GB 21454-2021", "GB 29541-2013", "GB 19577-2024", "GB/T 36561-2018",
+        )
+        for code in standards:
+            with self.subTest(code=code):
+                runtime = create_standard_runtime(standards=code, with_persistence=False)
+                self.assertTrue(runtime.ready, runtime.capability_for(code).reason)
+                self.assertEqual({item.display_code for item in runtime.capabilities if item.available}, {code})
+                runtime.service_for(code)
+                if runtime.extended:
+                    self.assertEqual({profile["standard"] for profile in runtime.extended.profiles.values()}, {code})
+
+    def test_shared_climate_pack_fault_only_disables_the_affected_standard(self):
+        from equipeffi.domain.devices.extended import reference_data
+
+        original_data = reference_data._shared_data
+        tables, digest = original_data("climate_candidate.json")
+        changed = deepcopy(tables)
+        changed["heat_pump_chiller"].clear()
+        reference_data.load_standard_section.cache_clear()
+        self.addCleanup(reference_data.load_standard_section.cache_clear)
+        with patch.object(reference_data, "_shared_data", return_value=(changed, digest)):
+            runtime = create_standard_runtime(standards=("GB19577", "GB19576"), with_persistence=False)
+            self.assertFalse(runtime.ready)
+            self.assertIn("分区完整性检查失败", runtime.capability_for("GB19577").reason)
+            service = runtime.service_for("GB19576")
+            result = service.evaluate(ExtendedRequest({
+                "category_id": "unitary_ac", "category": "普通风冷单冷",
+                "static_pressure_pa": "0", "cooling_capacity_w": "7000", "seer": "4.49",
+            }, date(2026, 11, 28)))
+            self.assertEqual(result.ui_conclusion, "2级")
+            rejected = service.evaluate(ExtendedRequest({"category_id": "heat_pump_chiller"}, date(2026, 11, 28)))
+            self.assertEqual(rejected.evaluation_status, "INVALID_INPUT")
+
+    def test_fan_can_assemble_when_submersible_reference_is_missing(self):
+        from equipeffi.domain.devices.extended import air_water
+
+        with patch.object(air_water, "load_standard_data", side_effect=FileNotFoundError("潜水泵附表")) as load:
+            fan_only = create_standard_runtime(standards="GB19761", with_persistence=False)
+            self.assertTrue(fan_only.ready)
+            load.assert_not_called()
+            runtime = create_standard_runtime(standards=("GB32030", "GB19761"), with_persistence=False)
+        self.assertFalse(runtime.capability_for("GB32030").available)
+        self.assertIn("潜水泵附表", runtime.capability_for("GB32030").reason)
+        self.assertTrue(runtime.capability_for("GB19761").available)
+
     def test_transformer_only_records_can_be_reopened_with_other_standards_selected(self):
         with TemporaryDirectory() as directory, patch(
             "equipeffi.composition._create_standard_repository"
@@ -111,7 +164,7 @@ raise SystemExit(main(["--status", "--core-only", "--standard", "GB18613-2020"])
         with TemporaryDirectory() as directory:
             paths = AppDataPaths(Path(directory))
             batch = create_batch_evaluation_service(paths=paths, standards=("GB19153-2019",))
-            self.assertEqual(batch.template_identity["template_version"], "V6.6")
+            self.assertEqual(batch.template_identity["template_version"], "V6.10")
             self.assertIsNone(batch.motor)
             self.assertIsNotNone(batch.compressor)
 
@@ -119,7 +172,7 @@ raise SystemExit(main(["--status", "--core-only", "--standard", "GB18613-2020"])
         with redirect_stdout(output):
             main(["--status", "--standard", "GB19153-2019"])
         status = json.loads(output.getvalue())
-        self.assertEqual(status["template"]["template_version"], "V6.6")
+        self.assertEqual(status["template"]["template_version"], "V6.10")
         self.assertTrue(status["compressor"]["available"])
         self.assertFalse(status["motor"]["enabled"])
 

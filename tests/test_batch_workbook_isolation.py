@@ -88,6 +88,44 @@ class BatchWorkbookIsolationTests(TestCase):
         finally:
             output.close()
 
+    def test_extended_standard_reads_both_fan_sheets_and_preserves_another_standard(self):
+        service = self._batch("GB 19761-2020")
+        fan_id = "centrifugal_fan"
+        fan_values = dict(fan_use="一般用途", double_suction="否", inlet_box="否", size_number="2.5",
+                          pressure_coefficient="1.35", specific_speed="50", fan_efficiency="61")
+        template = service.template_resource
+        fan_contract = next(sheet for sheet in template.entry["sheets"] if fan_id in sheet.get("profiles", ()))
+        fan_profile = service.extended.profiles[fan_id]
+        columns = {(field["field_id"], field["label"], field["unit"]): field["column"]
+                   for field in fan_contract["fields"]}
+        fan_cells = {"A4": "离心风机", "B4": 2, "C4": fan_profile["label"]}
+        fan_cells.update({
+            columns[key, label, unit] + "4": fan_values[key]
+            for key, label, unit, _ in fan_profile["fields"] if key in fan_values
+        })
+        axial_contract = next(sheet for sheet in template.entry["sheets"] if sheet["sheet_name"] == "轴流通风机")
+        axial_profile = service.extended.profiles[axial_contract["profiles"][0]]
+        self._prepare(template, {
+            fan_contract["sheet_name"]: fan_cells,
+            "轴流通风机": {"A4": "轴流风机", "B4": 3, "C4": axial_profile["label"]},
+            "潜水电泵": {"A4": "待评水泵", "B4": 10, "C4": "大中型潜水电泵"},
+        })
+        preflight = service.preflight_workbook(self.source)
+        self.assertEqual(set(preflight.sheets), {"离心通风机", "轴流通风机"})
+        self.assertEqual(preflight.unprocessed_rows, {"潜水电泵": (4,)})
+        result = service.evaluate_workbook(self.source, destination=self.output)
+        self.assertEqual(result.summary.data_row_count, 2)
+        self.assertEqual(result.summary.total_quantity, 5)
+        fan_outcome = next(item["outcome"] for item in result.outcomes
+                           if item["sheet_name"] == fan_contract["sheet_name"])
+        self.assertEqual(fan_outcome.grade, "1级")
+        record = service.open_batch_record(result.batch_record_id)
+        self.assertEqual(record.standard_code, "GB 19761-2020")
+        self.assertEqual(record.summary["unprocessed_rows"], {"潜水电泵": [4]})
+        with OOXMLWorkbook(self.source) as original, OOXMLWorkbook(self.output) as output:
+            part = original._sheets["潜水电泵"]
+            self.assertEqual(original.archive.read(part), output.archive.read(part))
+
     def test_legacy_motor_switch_can_evaluate_transformer_if_pump_unavailable(self):
         with patch("equipeffi.composition._create_standard_repository",
                    side_effect=ValueError("泵标准包不可用")):

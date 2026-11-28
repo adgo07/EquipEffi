@@ -1,0 +1,581 @@
+"""空调与热泵设备资料能效评价候选。"""
+
+from __future__ import annotations
+
+from decimal import Context, Decimal, ROUND_HALF_UP
+from functools import partial
+from .reference_data import load_standard_section
+
+from ...evaluation.decimal_math import decimal
+
+
+RESOURCE = "climate_candidate.json"
+
+
+def _tables(profile):
+    return load_standard_section(RESOURCE, profile)[0]
+
+
+def standard_pack(profile):
+    return load_standard_section(RESOURCE, profile)[1]
+
+
+STANDARDS = {
+    "unitary_ac": ("GB 19576-2019", "单元式空气调节机"),
+    "duct_ac": ("GB 37479-2019", "风管送风式空调机组"),
+    "multi_split_ac": ("GB 21454-2021", "多联式空调（热泵）机组"),
+    "heat_pump_water_heater": ("GB 29541-2013", "热泵热水机（器）"),
+    "heat_pump_chiller": ("GB 19577-2024", "热泵和冷水机组"),
+}
+_ROUNDING_ISSUES = {
+    "duct_ac": "EQP-STD-GB37479-003",
+    "heat_pump_water_heater": "EQP-STD-GB29541-003",
+}
+_METRIC_KEYS = {
+    "SEER": "seer", "APF": "apf", "IPLV": "iplv", "AEER": "aeer", "COP": "cop",
+    "EER": "eer", "IPLV(C)": "iplv_c", "EERmin": "eer_min", "HSPF": "hspf",
+    "-12℃ COP": "cop_minus12", "-20℃ COP": "cop_minus20",
+}
+_METRIC_UNITS = {"SEER": "Wh/Wh", "APF": "Wh/Wh", "HSPF": "Wh/Wh"}
+_CAPACITY_FIELDS = {
+    "cooling_capacity_w": ("名义制冷量", "W"),
+    "heating_capacity_w": ("名义制热量", "W"),
+    "cooling_capacity_kw": ("名义制冷量", "kW"),
+    "heating_capacity_kw": ("名义制热量", "kW"),
+}
+_STATIC_PRESSURE = "static_pressure_pa"
+_DESIGN_CONDITIONS = ("在规定名义工况范围内", "超出规定名义工况范围", "不确定")
+_CHILLER = "heat_pump_chiller"
+_CHILLER_COMFORT = ("舒适型/水冷式", "舒适型/风冷式")
+_CHILLER_SEASONAL = "（表1季节或部分负荷通道）"
+_CHILLER_FULL_LOAD = "（表2满负荷通道）"
+_CHILLER_LEGACY = {name + suffix: name for suffix in (_CHILLER_SEASONAL, _CHILLER_FULL_LOAD)
+                   for name in _CHILLER_COMFORT}
+def _chiller_choices():
+    return (*_CHILLER_COMFORT, *(name for name in _tables(_CHILLER) if name not in _CHILLER_LEGACY),
+            "其他类别")
+
+
+_CHILLER_REPORT_FIELDS = (
+    (("labelled_metric", "所属型式的标称能效指标"), ("measured_metric", "所属型式的实测能效指标")),
+    (("labelled_secondary_metric", "标称附加指标1"), ("measured_secondary_metric", "实测附加指标1")),
+    (("labelled_tertiary_metric", "标称附加指标2"), ("measured_tertiary_metric", "实测附加指标2")),
+)
+
+
+class _InputProblem(Exception):
+    def __init__(self, status, reason, issue=None):
+        super().__init__(reason)
+        self.status = status
+        self.issue = issue
+
+
+def _choice(values, key, label, choices):
+    raw = values.get(key, "")
+    if not isinstance(raw, str):
+        raise _InputProblem("INVALID_INPUT", f"请选择有效的{label}。")
+    raw = raw.strip()
+    if not raw:
+        raise _InputProblem("INSUFFICIENT_DATA", f"请填写{label}。")
+    if raw not in choices:
+        raise _InputProblem("INVALID_INPUT", f"请选择有效的{label}。")
+    return raw
+
+
+def _number(values, key, label):
+    raw = values.get(key, "")
+    if not isinstance(raw, str):
+        raise _InputProblem("INVALID_INPUT", f"{label}应为十进制数值文本。")
+    if not raw.strip():
+        raise _InputProblem("INSUFFICIENT_DATA", f"请填写{label}。")
+    try:
+        value = decimal(raw)
+    except ValueError as exc:
+        raise _InputProblem("INVALID_INPUT", f"{label}应为有限数值。") from exc
+    allow_zero = key == _STATIC_PRESSURE
+    if value < 0 or (not allow_zero and value == 0):
+        limit = "非负" if allow_zero else "正"
+        raise _InputProblem("INVALID_INPUT", f"{label}应为{limit}数。")
+    return value
+
+
+def _validate_number(values, field):
+    key, label, _, _ = field
+    try:
+        _number(values, key, label)
+    except _InputProblem as problem:
+        return str(problem)
+    return None
+
+
+def _reported_precision(value, places, label, issue):
+    # Inspect significant fractional digits without ambient Decimal normalization.
+    _, digits, exponent = value.as_tuple()
+    if exponent < -places and any(digits[exponent + places:]):
+        raise _InputProblem(
+            "INSUFFICIENT_DATA", f"请提供按标准处理至{places}位小数的{label}。", issue,
+        )
+
+
+def _water_heater_row(values):
+    heat_source = _choice(values, "heat_source", "热源", ("空气源", "水源或其他"))
+    if heat_source != "空气源":
+        raise _InputProblem("OUT_OF_STANDARD_SCOPE", "该标准适用于空气源热泵热水机。")
+    unit_type = _choice(values, "unit_type", "型式", ("普通型", "低温型"))
+    method = _choice(values, "heating_method", "加热方式", ("一次加热", "循环加热", "静态加热"))
+    low_temperature = unit_type == "低温型"
+    if low_temperature and method == "静态加热":
+        raise _InputProblem(
+            "OUT_OF_STANDARD_SCOPE", "低温型静态加热不在评价范围。", "EQP-STD-GB29541-002",
+        )
+    heating_kw = _number(values, "heating_capacity_kw", "额定制热量")
+    if method == "静态加热":
+        return 2
+    if heating_kw < 10:
+        return 3 if low_temperature else 1
+    if method == "一次加热":
+        return 7 if low_temperature else 4
+    with_pump = _choice(values, "with_pump", "供泵情况", ("提供水泵", "不提供水泵"))
+    no_pump_row = 8 if low_temperature else 5
+    return no_pump_row + (with_pump == "提供水泵")
+
+
+def _check_static_pressure(profile, values, category):
+    special_unitary = profile == "unitary_ac" and not category.startswith("普通")
+    supplied = values.get(_STATIC_PRESSURE, "")
+    if special_unitary and isinstance(supplied, str) and not supplied.strip():
+        return
+    if profile == "unitary_ac" and not supplied and values.get("cooling_capacity_w"):
+        # The scope may already be excluded by the supplied ordinary-unit capacity.
+        _match_row(profile, values, category)
+    pressure = _number(values, _STATIC_PRESSURE, "室内机静压")
+    if profile == "duct_ac" and pressure == 0:
+        raise _InputProblem("OUT_OF_STANDARD_SCOPE", "风管送风式空调的室内机静压须大于0 Pa。")
+    if profile == "unitary_ac" and pressure > 0:
+        if category.startswith("普通"):
+            raise _InputProblem("OUT_OF_STANDARD_SCOPE", "普通单元式空气调节机的室内机静压须为0 Pa。")
+        raise _InputProblem("INSUFFICIENT_DATA", "该专用机组静压非零，适用性需按相应产品标准确认。")
+
+
+def _match_row(profile, values, category):
+    rows = _tables(profile)[category]
+    key = rows[0]["capacity"]
+    capacity = _number(values, key, _CAPACITY_FIELDS[key][0]) if key else None
+    if capacity is None:
+        return rows[0]
+
+    for row in rows:
+        lower, upper = row["limits"]
+        minimum = row["minimum"]
+        if (lower is None or capacity > Decimal(lower)) and (
+            upper is None or capacity <= Decimal(upper)
+        ) and (minimum is None or capacity >= Decimal(minimum)):
+            return row
+    raise _InputProblem("OUT_OF_STANDARD_SCOPE", "名义容量没有可用的标准表行。")
+
+
+def _references(profile, row=None, issues=()):
+    standard = STANDARDS[profile][0]
+    ref = {"sources": [standard]}
+    if row:
+        ref["sources"] = [f"{standard} {row['table']} 第{row['row']}源行"]
+        if profile == "multi_split_ac" and row["table"] == "表1" and row["row"] == 1:
+            ref["sources"].extend((f"{standard} 4.2 表1表注", "EQP-STD-GB21454-001"))
+        if profile == "heat_pump_chiller" and row["table"] == "表6":
+            ref["sources"].append(f"{standard} 表6注")
+    if issues:
+        ref["sources"].extend(issues)
+    if profile in _ROUNDING_ISSUES:
+        ref["numeric_profile_id"] = "EQUIPEFFI_CLIMATE_REPORTED_HALF_UP_2_V1"
+    else:
+        ref["numeric_profile_id"] = "EQUIPEFFI_CLIMATE_REPORTED_EXACT_V1"
+    return ref
+
+
+def _thresholds(row):
+    return {metric: list(values) for metric, values in row["metrics"].items()}
+
+
+def _check_pending(profile, row, category, values):
+    table = row["table"]
+    if profile == "multi_split_ac" and table == "表3":
+        mode = _choice(values, "water_cooling_mode", "水冷机组功能", ("热泵型", "单冷型"))
+        if mode == "单冷型":
+            raise _InputProblem(
+                "INSUFFICIENT_DATA", "水冷单冷机组的判级指标待确认。", "EQP-STD-GB21454-001",
+            )
+def _check_table_six_condition(row, values):
+    # An existing selection with an explicit GB/T 25861 H code identifies
+    # a nominal test point. The circulating-water type has no such code.
+    supplied = values.get("design_condition", "")
+    if row["row"] < 11 and isinstance(supplied, str) and not supplied.strip():
+        return
+    condition = _choice(values, "design_condition", "设计工况", _DESIGN_CONDITIONS)
+    if condition == "超出规定名义工况范围":
+        raise _InputProblem("OUT_OF_STANDARD_SCOPE", "设计工况超出规定的名义工况范围，表6不作为能效考核依据。")
+    if condition == "不确定":
+        raise _InputProblem("INSUFFICIENT_DATA", "请按适用产品标准和检验资料确认设计工况是否在规定名义工况范围内。")
+
+
+def _chiller_category(raw):
+    name = _CHILLER_LEGACY.get(raw, raw)
+    return name, name + _CHILLER_SEASONAL if name in _CHILLER_COMFORT else name
+
+
+def _chiller_rows(values, category):
+    name, primary = _chiller_category(category)
+    first = _match_row(_CHILLER, values, primary)
+    # Table 1 row 5 is the air-cooled branch at or below 50 kW. It has no Table 2 counterpart.
+    if name in _CHILLER_COMFORT and first["row"] != 5:
+        return first, _match_row(_CHILLER, values, name + _CHILLER_FULL_LOAD)
+    return (first,)
+
+
+def _chiller_metric_fields(rows, category):
+    metrics = tuple(rows[0]["metrics"])
+    if category.endswith(_CHILLER_FULL_LOAD):
+        # Historical full-load rows stored COPc in the original generic pair.
+        metrics = ("COPc", *(metric for metric in metrics if metric != "COPc"))
+    return tuple(zip(metrics, _CHILLER_REPORT_FIELDS))
+
+
+def _chiller_report_values(values, rows, category):
+    places = 1 if rows[0]["table"] == "表7" else 2
+    actual = {}
+    for metric, ((labelled, _), (measured, _)) in _chiller_metric_fields(rows, category):
+        pair = []
+        for key, label in ((labelled, f"标称{metric}"), (measured, f"实测{metric}")):
+            reading = _number(values, key, label)
+            _reported_precision(reading, places, label, "EQP-STD-GB19577-004")
+            pair.append(reading)
+        actual[metric] = min(pair)
+    return actual
+
+
+def _chiller_grade(row, actual):
+    metrics = row["metrics"]
+    if any(actual[metric] < Decimal(limits[-1]) for metric, limits in metrics.items()):
+        return None
+    return next(index + 1 for index in range(3) if all(
+        limits[index] is None or actual[metric] >= Decimal(limits[index])
+        for metric, limits in metrics.items()
+    ))
+
+
+def _evaluate_chiller(values):
+    rows = ()
+    issues = []
+    try:
+        category = _choice(values, "category", "产品型式", (*_chiller_choices(), *_CHILLER_LEGACY))
+        if category == "其他类别":
+            raise _InputProblem("OUT_OF_STANDARD_SCOPE", "所选产品型式没有可用的标准表行。")
+        rows = _chiller_rows(values, category)
+        if len(rows[0]["metrics"]) > 1:
+            issues.append("EQP-STD-GB19577-002")
+        if rows[0]["table"] == "表6":
+            _check_table_six_condition(rows[0], values)
+        if category.startswith("饱和蒸汽"):
+            raise _InputProblem(
+                "INSUFFICIENT_DATA", "蒸汽型机组的耗量单位及限定值比较口径待确认。",
+                "EQP-STD-GB19577-001",
+            )
+        actual = _chiller_report_values(values, rows, category)
+    except _InputProblem as exc:
+        if exc.issue:
+            issues.append(exc.issue)
+        result = {"status": exc.status, "conclusion": "不在范围" if exc.status == "OUT_OF_STANDARD_SCOPE"
+                  else "无法评价", "reason": str(exc)}
+    else:
+        channel_grades = [(row["table"], _chiller_grade(row, actual)) for row in rows]
+        grade = min((grade for _, grade in channel_grades if grade is not None), default=None)
+        if len(rows) > 1:
+            outcomes = "、".join(f"{table}{f'达到{level}级' if level else '未达3级'}"
+                                for table, level in channel_grades)
+            if grade is not None:
+                winners = "、".join(table for table, level in channel_grades if level == grade)
+                outcomes += f"，最终为{grade}级（{winners}）。"
+            else:
+                outcomes += "。"
+        else:
+            metrics = "、".join(actual)
+            outcomes = (f"{metrics}达到{rows[0]['table']}的{grade}级限值。" if grade is not None
+                        else f"{metrics}未同时达到{rows[0]['table']}的能效限定值。")
+        result = {"conclusion": f"{grade}级" if grade is not None else "低于能效限定值",
+                  "reason": f"按标称值与实测值共同判定。{outcomes}"}
+    ref = _references(_CHILLER, rows[0] if rows else None)
+    if len(rows) > 1:
+        ref["sources"].extend(_references(_CHILLER, rows[1])["sources"])
+        ref["sources"].append("GB 19577-2024 §4.2、§5.1")
+    ref["sources"].extend(issues)
+    result["references"] = ref
+    if rows:
+        result["thresholds"] = ({row["table"]: _thresholds(row) for row in rows}
+                                if len(rows) > 1 else _thresholds(rows[0]))
+    return result
+
+
+def _metric_values(profile, row, values):
+    actual = {}
+    for metric in row["metrics"]:
+        value = _number(values, _METRIC_KEYS[metric], metric)
+        if profile == "multi_split_ac":
+            _reported_precision(value, 2, metric, "EQP-STD-GB21454-002")
+        if profile in _ROUNDING_ISSUES and value < 100:
+            # All rounded-profile source thresholds are below 100. Larger values
+            # compare identically without allocating digits for arbitrary exponents.
+            value = value.quantize(Decimal("0.01"), context=Context(prec=5, rounding=ROUND_HALF_UP))
+        actual[metric] = value
+    return actual
+
+
+def _evaluate(profile, values):
+    if profile == _CHILLER:
+        return _evaluate_chiller(values)
+    row = None
+    issues = []
+    try:
+        if profile == "heat_pump_water_heater":
+            index = _water_heater_row(values)
+            row = _tables(profile)[str(index)][0]
+            issues.extend((_ROUNDING_ISSUES[profile], "EQP-STD-GB29541-004", "EQP-STD-GB29541-005"))
+            if index == 2:
+                issues.append("EQP-STD-GB29541-001")
+            category = ""
+        else:
+            choices = _tables(profile)
+            category = _choice(values, "category", "产品型式", (*choices, "其他类别"))
+            if category == "其他类别":
+                raise _InputProblem("OUT_OF_STANDARD_SCOPE", "所选产品型式没有可用的标准表行。")
+            if profile in {"duct_ac", "unitary_ac"}:
+                _check_static_pressure(profile, values, category)
+            if profile == "duct_ac":
+                issues.extend(("EQP-STD-GB37479-001", _ROUNDING_ISSUES[profile]))
+            if profile == "unitary_ac":
+                issues.append("EQP-STD-GB19576-002")
+            row = _match_row(profile, values, category)
+        _check_pending(profile, row, category, values)
+        actual = _metric_values(profile, row, values)
+    except _InputProblem as exc:
+        if exc.issue:
+            issues.append(exc.issue)
+        result = {
+            "status": exc.status,
+            "conclusion": "不在范围" if exc.status == "OUT_OF_STANDARD_SCOPE" else "无法评价",
+            "reason": str(exc),
+            "references": _references(profile, row, issues),
+        }
+        if row:
+            result["thresholds"] = _thresholds(row)
+        return result
+
+    thresholds = _thresholds(row)
+    grade = next(
+        (
+            index + 1 for index in range(len(next(iter(thresholds.values()))))
+            if all(actual[metric] >= Decimal(limits[index]) for metric, limits in thresholds.items())
+        ),
+        None,
+    )
+    metric_names = "、".join(thresholds)
+    if grade is None:
+        reason = f"{metric_names}未同时达到所选标准表的能效限定值。"
+        if len(thresholds) == 1:
+            reason = f"{metric_names}低于能效限定值。"
+    else:
+        reason = f"{metric_names}达到所选标准表的{grade}级限值。"
+    if profile == "heat_pump_water_heater" and grade and grade <= 2:
+        reason += "达到节能评价值。"
+    return {
+        "conclusion": f"{grade}级" if grade else "低于能效限定值",
+        "reason": reason,
+        "thresholds": thresholds,
+        "references": _references(profile, row, issues),
+    }
+
+
+def _capacity_field(key):
+    return (key, *_CAPACITY_FIELDS[key], ())
+
+
+def _metric_fields(*metrics):
+    return tuple(
+        (_METRIC_KEYS[metric], metric, _METRIC_UNITS.get(metric, "W/W"), ()) for metric in metrics
+    )
+
+
+def _category_field(profile):
+    return ("category", "产品型式", "", (*_tables(profile), "其他类别"))
+
+
+def _water_heater_fields(values):
+    fields = ["heat_source"]
+    if values.get("heat_source") != "空气源":
+        return fields
+    fields.extend(("unit_type", "heating_method"))
+    unit_type = values.get("unit_type")
+    method = values.get("heating_method")
+    if not unit_type or not method or (unit_type == "低温型" and method == "静态加热"):
+        return fields
+    fields.append("heating_capacity_kw")
+    try:
+        heating_kw = _number(values, "heating_capacity_kw", "额定制热量")
+    except _InputProblem:
+        return fields
+    if heating_kw >= 10 and method == "循环加热":
+        fields.append("with_pump")
+    fields.append("cop")
+    return fields
+
+
+def _chiller_display_fields(values):
+    fields = ["category"]
+    category = values.get("category", "").strip()
+    _, primary = _chiller_category(category)
+    if primary not in _tables(_CHILLER):
+        return fields, {}
+    first = _tables(_CHILLER)[primary][0]
+    if first["table"] == "表6":
+        fields.append("design_condition")
+    if first["capacity"]:
+        fields.append(first["capacity"])
+    try:
+        rows = _chiller_rows(values, category)
+        if first["table"] == "表6":
+            _check_table_six_condition(rows[0], values)
+    except _InputProblem:
+        return fields, {}
+    if category.startswith("饱和蒸汽"):
+        return fields, {}
+    labels = {
+        key: f"{label}{metric}"
+        for metric, ((labelled, _), (measured, _)) in _chiller_metric_fields(rows, category)
+        for key, label in ((labelled, "标称"), (measured, "实测"))
+    }
+    return [*fields, *labels], labels
+
+
+def _visible_fields(profile, values):
+    if profile == "heat_pump_water_heater":
+        return _water_heater_fields(values)
+    if profile == _CHILLER:
+        return _chiller_display_fields(values)[0]
+    fields = ["category"]
+    category = values.get("category", "").strip()
+    if category not in _tables(profile):
+        return fields
+    if profile in {"unitary_ac", "duct_ac"}:
+        fields.append(_STATIC_PRESSURE)
+    first_row = _tables(profile)[category][0]
+    if profile == "multi_split_ac" and first_row["table"] == "表3":
+        fields.append("water_cooling_mode")
+    if first_row["capacity"]:
+        fields.append(first_row["capacity"])
+    try:
+        row = _match_row(profile, values, category)
+        _check_pending(profile, row, category, values)
+    except _InputProblem:
+        return fields
+    fields.extend(_METRIC_KEYS[metric] for metric in row["metrics"])
+    return fields
+
+
+def _validation_fields(profile, values):
+    if profile == "heat_pump_water_heater":
+        if values["heat_source"] not in ("", "空气源"):
+            return ("heat_source",)
+        fields = ["heat_source", "unit_type", "heating_method", "heating_capacity_kw", "cop"]
+        if values["heating_method"] in ("", "循环加热"):
+            try:
+                heating = _number(values, "heating_capacity_kw", "额定制热量")
+            except _InputProblem:
+                heating = None
+            if heating is None or heating >= 10:
+                fields.append("with_pump")
+        return fields
+    category = values["category"]
+    _, source_category = _chiller_category(category) if profile == _CHILLER else (category, category)
+    if source_category not in _tables(profile):
+        return values
+    rows = _tables(profile)[source_category]
+    first = rows[0]
+    capacity = first["capacity"]
+    fields = ["category"]
+    if capacity:
+        fields.append(capacity)
+    if profile == _CHILLER:
+        if first["table"] == "表6":
+            fields.append("design_condition")
+        if not category.startswith("饱和蒸汽"):
+            fields.extend(key for _, pair in _chiller_metric_fields((first,), category) for key, _ in pair)
+        return fields
+    if profile in {"unitary_ac", "duct_ac"}:
+        fields.append(_STATIC_PRESSURE)
+    if profile == "multi_split_ac" and first["table"] == "表3":
+        fields.append("water_cooling_mode")
+        if values["water_cooling_mode"] == "单冷型":
+            return fields
+    if capacity and values[capacity]:
+        try:
+            rows = (_match_row(profile, values, source_category),)
+        except _InputProblem:
+            pass
+    fields.extend(_METRIC_KEYS[metric] for row in rows for metric in row["metrics"])
+    return fields
+
+
+def _profile_fields(profile):
+    if profile == "unitary_ac":
+        return (
+            _category_field(profile), (_STATIC_PRESSURE, "室内机静压（表压力）", "Pa", ()),
+            _capacity_field("cooling_capacity_w"), *_metric_fields("SEER", "APF", "IPLV", "AEER", "COP"),
+        )
+    if profile == "duct_ac":
+        return (
+            _category_field(profile), (_STATIC_PRESSURE, "室内机静压（表压力）", "Pa", ()),
+            _capacity_field("cooling_capacity_w"), *_metric_fields("SEER", "APF", "IPLV", "EER"),
+        )
+    if profile == "multi_split_ac":
+        return (
+            _category_field(profile),
+            ("water_cooling_mode", "水冷机组功能", "", ("热泵型", "单冷型")),
+            _capacity_field("cooling_capacity_w"), _capacity_field("heating_capacity_w"),
+            *_metric_fields("SEER", "APF", "EERmin", "IPLV(C)", "EER", "HSPF", "-12℃ COP", "-20℃ COP"),
+        )
+    if profile == "heat_pump_water_heater":
+        return (
+            ("heat_source", "热源", "", ("空气源", "水源或其他")),
+            ("unit_type", "型式", "", ("普通型", "低温型")),
+            ("heating_method", "加热方式", "", ("一次加热", "循环加热", "静态加热")),
+            _capacity_field("heating_capacity_kw"),
+            ("with_pump", "供泵情况（仅≥10 kW循环加热）", "", ("提供水泵", "不提供水泵")),
+            *_metric_fields("COP"),
+        )
+    return (
+        ("category", "产品型式", "", _chiller_choices()), _capacity_field("cooling_capacity_kw"),
+        _capacity_field("heating_capacity_kw"),
+        ("design_condition", "设计工况", "", _DESIGN_CONDITIONS),
+        *((key, label, "", ()) for pair in _CHILLER_REPORT_FIELDS for key, label in pair),
+    )
+
+
+def profile_for(profile):
+    standard, label = STANDARDS[profile]
+    definition = {
+        "standard": standard, "label": label, "evaluate": partial(_evaluate, profile),
+        "visible_fields": partial(_visible_fields, profile),
+        "validation_fields": partial(_validation_fields, profile),
+        "validate_number": _validate_number,
+        "fields": _profile_fields(profile),
+    }
+    if profile == _CHILLER:
+        definition["field_labels"] = lambda values: _chiller_display_fields(values)[1]
+        definition["accepted_aliases"] = {"category": _CHILLER_LEGACY}
+    return definition
+
+
+def __getattr__(name):
+    if name == "PROFILES":
+        return {profile: profile_for(profile) for profile in STANDARDS}
+    if name == "TABLES":
+        return {profile: _tables(profile) for profile in STANDARDS}
+    raise AttributeError(name)

@@ -70,6 +70,8 @@ class ArchitectureBoundaryTests(unittest.TestCase):
             "equipeffi.application.services.transformer_analysis_service",
             "equipeffi.application.services.motor_analysis_service",
             "equipeffi.application.services.compressor_analysis_service",
+            "equipeffi.application.services.boiler_analysis_service",
+            "equipeffi.application.services.extended_analysis",
             "equipeffi.application.services.motor_basis_formatter",
             "equipeffi.application.services.batch_summary_formatter",
         )

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
@@ -119,6 +120,17 @@ def _build_compressor(_workspaces, records):
                                      pack_sha256=digest, app_version=__version__)
 
 
+def _build_boiler(_workspaces, records):
+    from . import __version__
+    from .application.services.boiler_analysis_service import BoilerAnalysisService
+    from .domain.devices.boiler.calculator import Gb24500BoilerCalculator
+    from .infrastructure.standards.boiler_repository import load_boiler_pack
+
+    pack, digest = load_boiler_pack()
+    return BoilerAnalysisService(pack, Gb24500BoilerCalculator(), records=records,
+                                 pack_sha256=digest, app_version=__version__)
+
+
 def motor_candidate_enabled() -> bool:
     """兼容旧开关；默认开放电机，显式 0 保留旧版关闭行为。"""
     import os
@@ -154,7 +166,64 @@ _MOTOR_LV = "GB 18613-2020"
 _MOTOR_HV = "GB 30254-2024"
 _MOTOR_PMSM = "GB 30253-2024"
 _COMPRESSOR = "GB 19153-2019"
+_BOILER = "GB 24500-2020"
 _MOTOR_STANDARDS = (_MOTOR_LV, _MOTOR_HV, _MOTOR_PMSM)
+_EXTENDED_FAMILIES = {
+    "GB 19761-2020": "air_water",
+    "GB 28381-2026": "air_water",
+    "GB 32030-2022": "air_water",
+    "GB 19576-2019": "climate",
+    "GB 37479-2019": "climate",
+    "GB 21454-2021": "climate",
+    "GB 29541-2013": "climate",
+    "GB 19577-2024": "climate",
+    "GB/T 36561-2018": "furnace",
+}
+
+
+def _build_extended(code, _workspaces, records):
+    from .application.services.extended_analysis import ExtendedAnalysisService
+    from .domain.devices.extended.reference_data import load_standard_data, rule_identity
+
+    family_name = _EXTENDED_FAMILIES[code]
+    if family_name == "climate":
+        from .domain.devices.extended import climate
+
+        key = next(key for key, (standard, _) in climate.STANDARDS.items() if standard == code)
+        filename = climate.RESOURCE
+        digest = climate.standard_pack(key)
+        profiles = {key: climate.profile_for(key)}
+    elif family_name == "air_water":
+        from .domain.devices.extended import air_water
+
+        filename = air_water.RESOURCE
+        digest = air_water.standard_pack(code)
+        profiles = {key: profile for key, profile in air_water.PROFILES.items()
+                    if profile["standard"] == code}
+    else:
+        from .domain.devices.extended import furnace
+
+        filename = "gbt36561_2018_chapter7.json"
+        _, digest = load_standard_data(filename)
+        profiles = furnace.PROFILES.copy()
+    identity = {"canonical_version": filename, "pack_sha256": digest, **rule_identity(code)}
+    return ExtendedAnalysisService(profiles, records, dict.fromkeys(profiles, identity))
+
+
+def _extended_product(services, records):
+    profiles, packs = {}, {}
+    for service in services:
+        if profiles.keys() & service.profiles.keys():
+            raise ValueError("扩展设备类别标识重复")
+        profiles.update(service.profiles)
+        packs.update(service.packs)
+    if profiles:
+        from .application.services.extended_analysis import ExtendedAnalysisService
+
+        return ExtendedAnalysisService(profiles, records, packs)
+    return None
+
+
 _STANDARD_FACTORIES = {
     _PUMP: ("pump", "SUPPORTED", _build_pump),
     _TRANSFORMER: ("transformer", "SUPPORTED", _build_transformer),
@@ -162,6 +231,9 @@ _STANDARD_FACTORIES = {
     _MOTOR_HV: ("motor", "IMPLEMENTED", _build_motor_hv),
     _MOTOR_PMSM: ("motor", "IMPLEMENTED", _build_motor_pmsm),
     _COMPRESSOR: ("compressor", "IMPLEMENTED", _build_compressor),
+    _BOILER: ("boiler", "IMPLEMENTED", _build_boiler),
+    **{code: ("extended", "IMPLEMENTED", partial(_build_extended, code))
+       for code in _EXTENDED_FAMILIES},
 }
 
 
@@ -218,6 +290,9 @@ def create_standard_runtime(*, paths=None, with_persistence: bool = True,
                 if not scopes or not all(scope.get("pack_id") and scope.get("support_status") == "SUPPORTED"
                                          for scope in scopes):
                     raise RuntimeError("离心泵标准包未通过支持状态检查")
+            elif device == "extended":
+                if not overview["supported_categories"]:
+                    raise RuntimeError("缺少已登记的设备类别")
             elif not service.input_contract.categories:
                 raise RuntimeError("缺少已登记的设备类别")
         except Exception as exc:
@@ -235,6 +310,8 @@ def create_standard_runtime(*, paths=None, with_persistence: bool = True,
         pump=services.get(_PUMP), transformer=services.get(_TRANSFORMER),
         motor=_motor_product(tuple(services.get(code) for code in _MOTOR_STANDARDS)),
         compressor=services.get(_COMPRESSOR),
+        boiler=services.get(_BOILER),
+        extended=_extended_product((services[code] for code in _EXTENDED_FAMILIES if code in services), records),
         use_legacy_template=use_legacy_template,
         _services=MappingProxyType(services),
     )
@@ -273,37 +350,60 @@ def create_compressor_analysis_service(*, paths=None, with_persistence: bool = T
     return _build_compressor(*repositories)
 
 
+def create_boiler_analysis_service(*, paths=None, with_persistence: bool = True):
+    repositories = create_records_runtime(paths=paths) if with_persistence else (None, None)
+    return _build_boiler(*repositories)
+
+
+def create_extended_analysis_service(*, paths=None, with_persistence: bool = True):
+    workspaces, records = create_records_runtime(paths=paths) if with_persistence else (None, None)
+    return _extended_product((_build_extended(code, workspaces, records) for code in _EXTENDED_FAMILIES), records)
+
+
 def create_template_resource(*, legacy: bool):
     from .infrastructure.excel.template_resource import (
         V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource,
-        V66_TEMPLATE_IDENTITY, V66CompressorTemplateResource,
+        V610ExtendedTemplateResource,
     )
 
     if legacy:
         return V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource()
-    return V66_TEMPLATE_IDENTITY, V66CompressorTemplateResource()
+    resource = V610ExtendedTemplateResource()
+    return resource.identity, resource
 
 
 def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None = None,
                                     runtime: StandardRuntime | None = None,
-                                    standards: Iterable[str] | str | None = None):
+                                    standards: Iterable[str] | str | None = None,
+                                    extended=None):
     """装配 Excel 批量入口，复用当前运行时的单台评价服务。"""
     from . import __version__
     from .application.services.workbook_evaluation_service import WorkbookEvaluationService
+    from .infrastructure.excel.template_resource import V610_TEMPLATE_ENTRY
     from .infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
     from .infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
     from .infrastructure.persistence.app_data_paths import AppDataPaths
     from .infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
 
     paths = paths if paths is not None else AppDataPaths.default()
-    if runtime is None:
+    if runtime is not None:
+        extended = runtime.extended
+    else:
         runtime = create_standard_runtime(paths=paths, standards=standards, motor_candidate=motor_candidate)
+        if extended is None or standards is not None:
+            extended = runtime.extended
+    extended_sheets = {
+        sheet["sheet_name"]: (sheet["sheet_id"], sheet["standard"], sheet["sheet_id"])
+        for sheet in V610_TEMPLATE_ENTRY["sheets"] if sheet["contract_revision"] == "extended-input.v1"
+    }
     template_identity, template_resource = create_template_resource(legacy=runtime.use_legacy_template)
     selected = tuple(item.display_code for item in runtime.capabilities if item.enabled)
     available = tuple(item.display_code for item in runtime.capabilities if item.available)
     return WorkbookEvaluationService(
         runtime.pump, runtime.transformer, motor=runtime.motor, compressor=runtime.compressor,
-        reader=UnifiedWorkbookReader(), writer=UnifiedResultWorkbookWriter(),
+        boiler=runtime.boiler, extended=extended, extended_sheets=extended_sheets,
+        reader=UnifiedWorkbookReader(extended_profiles=extended.profiles if extended else None),
+        writer=UnifiedResultWorkbookWriter(),
         batch_repository=SqliteBatchRecordRepository(paths.records_db),
         template_identity=template_identity, template_resource=template_resource,
         selected_standard_codes=selected,

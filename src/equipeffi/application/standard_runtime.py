@@ -6,8 +6,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from .services.boiler_analysis_service import BoilerAnalysisService
     from .services.centrifugal_pump_analysis_service import CentrifugalPumpAnalysisService
     from .services.compressor_analysis_service import CompressorAnalysisService
+    from .services.extended_analysis import ExtendedAnalysisService
     from .services.motor_product_service import MotorProductService
     from .services.record_history_service import BatchRecordHistoryService, RecordHistoryService
     from .services.transformer_analysis_service import TransformerAnalysisService
@@ -53,6 +55,8 @@ class StandardRuntime:
     transformer: TransformerAnalysisService | None
     motor: MotorProductService | None
     compressor: CompressorAnalysisService | None
+    boiler: BoilerAnalysisService | None
+    extended: ExtendedAnalysisService | None
     use_legacy_template: bool
     _services: Mapping[str, Any] = field(repr=False)
 

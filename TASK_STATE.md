@@ -1,8 +1,17 @@
 # 当前任务状态
 
-## 标准独立装配与批量一致性修复（2026-11-28）
+## 2026-11-28 全设备候选与标准独立装配整合
 
-单标准离线、Windows 桌面路由、历史与 Excel 文件一致性的设计及复验证据见[本次验收记录](docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。QA 状态见 QA-ISOLATION-001。产品支持及发布范围沿用 V1_SCOPE.md。
+本轮将 16 项标准的 V6.10 Windows 候选与主线 PR #50（`f872ee1`）整合。默认装配全部 16 项，也可单独选择或组合选用。Qt、批量和离线诊断共用已选运行时。既有工作簿按原版本解释。产品范围及成熟度见 [V1_SCOPE.md](V1_SCOPE.md)，16 项独立配置及默认组合已在同一 EXE 上复验，见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)；QA 状态见 [QA_BACKLOG.md](QA_BACKLOG.md)。
+
+PR #50 的既有验收证据见[标准独立装配与批量一致性复核](docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。全设备分支的历史证据见[统一审查看板](docs/governance/ALL_STANDARDS_REVIEW_20261125.md)和[V6.10 固定候选验证](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。
+
+## 2026-11-17：锅炉Stage C候选实施（19列最终方案）
+
+Owner已批准统一工业锅炉A:S共19列（覆盖PR48旧25列稿）：F显式类别含形态/燃烧方式/冷凝基准，G燃料，H对应额定容量，I额定压力，J低位热值，K挥发分，L唯一被评价热效率；M:O等级限值，P结论，Q照片，R用户备注，S自动备注。低热值生物质O条件作为设计限定值输入，其余分支输出；禁止残留输出充当输入。详见本轮[实施记录](docs/standards/gb24500_2020/PRODUCT_INTEGRATION_20261117.md)。
+
+已接入固定式水介质蒸汽/热水已确认分支、共享Application/Qt/Record及V6.7批量；当前为IMPLEMENTED候选，Windows交付与最终验证见实施记录；有机热载体未开放，混烧合法无法判定。001已答口径及002保持，不改主映射/源表/Approved Golden/中央锁/migrations，不提升SUPPORTED、不合并或发布。QA-BOILER-001继续OPEN。
+
 
 ## 当前任务：锅炉已确认分支接入设计（2026-11-17）
 
@@ -50,3 +59,9 @@ Owner已授权更新状态、从最新主线构建并验证Windows包，明确�
 产品范围与发布/候选差异见[V1_SCOPE.md](V1_SCOPE.md)，开放问题见[QA_BACKLOG.md](QA_BACKLOG.md)，标准解释见[STANDARD_ISSUES_REGISTER.md](STANDARD_ISSUES_REGISTER.md)，中央锁见[platform-lock.json](platform-lock.json)。
 
 截至PR #40的历史执行、原有验收证据及阶段记录保留在[基线任务状态](https://github.com/adgo07/EquipEffi/blob/e596ee33546ce340b01e0bb83a76c5fd6d782c6c/TASK_STATE.md)。其中“PR尚未合并”等是当时记录，不代表当前状态。各标准详细实施记录仍原位保留。
+
+## V6.9 至 V6.10 全设备工程验收
+
+V6.9 中间候选固定于 `7382503`，V6.10 最终候选产品源码为 `c127ea0`，所选16项标准逐设备有测试入口。已确认的标准解释、旧记录、支持状态和Phase状态按各自权威台账维护。[测试矩阵](docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md) · [工程验收和待决项](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)
+
+Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。

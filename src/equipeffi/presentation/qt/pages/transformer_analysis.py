@@ -376,7 +376,8 @@ class DeviceAnalysisPage(QWidget):
     """切换已装配的设备分析页面。"""
 
     def __init__(self, pump_page=None, transformer_page=None, parent: QWidget | None = None, *,
-                 motor_page=None, compressor_page=None, options=None, standard_routes=None):
+                 motor_page=None, compressor_page=None, boiler_page=None, extended_page=None,
+                 options=None, standard_routes=None):
         super().__init__(parent)
         if options is None:
             options = [("centrifugal_pump", "离心泵", pump_page),
@@ -384,14 +385,22 @@ class DeviceAnalysisPage(QWidget):
                        ("motor_lv", "电动机" if motor_page else "电动机（尚未开放）", motor_page)]
             if compressor_page is not None:
                 options.append(("compressor", "空压机", compressor_page))
+            if boiler_page is not None:
+                options.append(("boiler", "工业锅炉", boiler_page))
+            if extended_page is not None:
+                options.extend((item["standard_code"], item["name"], extended_page)
+                               for item in extended_page.service.standard_overviews())
             standard_routes = {"GB 19762-2025": "centrifugal_pump", "GB 20052-2024": "transformer"}
             for selector_id, _, page in options:
                 service = getattr(page, "service", None)
                 if service is not None:
                     all_overviews = getattr(service, "standard_overviews", None)
                     overviews = all_overviews() if all_overviews else (service.standard_overview(),)
-                    standard_routes.update((item["standard_code"], selector_id) for item in overviews)
+                    standard_routes.update(
+                        (item["standard_code"], selector_id) for item in overviews
+                        if (page is not extended_page or item["standard_code"] == selector_id))
         self._standard_routes = standard_routes or {}
+        self._extended_page = extended_page
         self._device_pages = {}
         layout = QVBoxLayout(self)
         page_gutter(layout)
@@ -416,19 +425,24 @@ class DeviceAnalysisPage(QWidget):
                 page.heading.hide()
                 page.layout().setContentsMargins(0, 0, 0, 0)
                 page.removeEventFilter(page._page_gutter)
-            self.pages.addWidget(page)
+            if self.pages.indexOf(page) == -1:
+                self.pages.addWidget(page)
         layout.addWidget(self.pages, 1)
         self.device_selector.currentIndexChanged.connect(self._select_device_page)
         self.device_selector.setCurrentIndex(0)
+        self._select_device_page()
 
     def _select_device_page(self, *_):
-        widget = self._device_pages.get(self.device_selector.currentData())
+        selector_id = self.device_selector.currentData()
+        widget = self._device_pages.get(selector_id)
         if widget is not None:
+            if widget is self._extended_page:
+                widget.select_standard(selector_id)
             self.pages.setCurrentWidget(widget)
 
     def select_standard(self, standard_code: str | None) -> bool:
         if standard_code is None:
-            pages = self._device_pages.values()
+            pages = dict.fromkeys(self._device_pages.values())
         else:
             selector_id = self._standard_routes.get(standard_code)
             if selector_id not in self._device_pages:
@@ -437,6 +451,6 @@ class DeviceAnalysisPage(QWidget):
             pages = (self._device_pages[selector_id],)
         for page in pages:
             select_standard = getattr(page, "select_standard", None)
-            if select_standard is not None:
+            if select_standard is not None and page is not self._extended_page:
                 select_standard(standard_code)
         return True

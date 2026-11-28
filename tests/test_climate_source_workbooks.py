@@ -1,0 +1,157 @@
+"""从已核验的原表工作簿独立生成分档、等级等号和表外判例。"""
+from contextlib import closing
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+import re
+import unittest
+
+from openpyxl import load_workbook
+
+from equipeffi.application.services.extended_analysis import ExtendedRequest
+from equipeffi.composition import create_extended_analysis_service
+
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+SOURCE = DOCS / "standards"
+ARCHIVE = DOCS / "governance/standard_archive_20261024"
+SHEETS = {
+    "unitary_ac": ARCHIVE / "gb19576_2019/data/GB19576_2019_TABLE1.xlsx",
+    "duct_ac": ARCHIVE / "gb37479_2019/data/GB37479_2019_TABLE_VALUES.xlsx",
+    "multi_split_ac": SOURCE / "gb21454_2021/data/GB21454_2021_标准表值.xlsx",
+    "heat_pump_water_heater": ARCHIVE / "gb29541_2013/data/GB29541_2013_标准表值.xlsx",
+    "heat_pump_chiller": SOURCE / "gb19577_2024/data/GB19577_2024_TABLE_VALUES.xlsx",
+}
+
+
+def source_rows(profile, table):
+    with closing(load_workbook(SHEETS[profile], read_only=True, data_only=True)) as book:
+        return [r for r in book.worksheets[table - 1].iter_rows(min_row=6, values_only=True)
+                if r and len(r) > 1 and r[0] is not None and r[1] is not None]
+
+
+def capacity(condition):
+    # Exercise the inclusive upper bound and just above the lower bound on open tails.
+    numbers = re.findall(r"\d+(?:\.\d+)?", condition)
+    if not numbers:
+        return None
+    return Decimal(numbers[-1]) + (Decimal("0.001") if ">" in condition else 0)
+
+
+class ClimateSourceWorkbookTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.service = create_extended_analysis_service(with_persistence=False)
+
+    def assess(self, profile, facts):
+        values = {k: str(v) for k, v in facts.items() if v is not None}
+        return self.service.evaluate(ExtendedRequest(dict(category_id=profile, **values), date(2026, 11, 25)))
+
+    def check_levels(self, profile, table, row, facts, thresholds, pending=False):
+        width = len(next(iter(thresholds.values())))
+        for grade in range(1, width + 2):
+            at = min(grade, width) - 1
+            values = {k: Decimal(str(v[at])) for k, v in thresholds.items()}
+            if grade > width:
+                key = next(iter(values))
+                values[key] -= Decimal("0.1") if table == 7 and profile == "heat_pump_chiller" else Decimal("0.01")
+            with self.subTest(profile=profile, table=table, row=row, branch=facts.get("category"), grade=grade):
+                actual = self.assess(profile, facts | values)
+                self.assertTrue(any(f"表{table} 第{row}源行" in ref for ref in actual.references["sources"]))
+                if pending:
+                    expected = "无法判定" if width == 3 else "无法评价"
+                elif grade <= width:
+                    expected = f"{grade}级"
+                else:
+                    expected = "未达3级" if width == 3 else "低于能效限定值"
+                self.assertEqual(actual.ui_conclusion, expected)
+                if pending:
+                    self.assertEqual(actual.evaluation_status, "INSUFFICIENT_DATA")
+
+    def test_all_unitary_rows(self):
+        p = "unitary_ac"
+        branches = ("普通风冷单冷", "普通风冷单冷", "普通风冷热泵", "普通风冷热泵", "普通水冷", "普通水冷",
+                    "机房风冷", "机房水冷", "机房乙二醇经济冷却", "机房风冷双冷源", "机房水冷双冷源", "通讯基站", "恒温恒湿")
+        rows = source_rows(p, 1)
+        self.assertEqual(len(rows), len(branches))
+        for r, name in zip(rows, branches):
+            facts = dict(category=name, cooling_capacity_w=capacity(r[3]), static_pressure_pa=0)
+            self.check_levels(p, 1, r[0], facts, {r[4].lower(): r[6:9]})
+
+    def test_all_duct_rows(self):
+        p = "duct_ac"
+        for table, n in ((1, 10), (2, 12)):
+            rows = source_rows(p, table)
+            self.assertEqual(len(rows), n)
+            for index, r in enumerate(rows, 1):
+                parts = ["风管送风机组" if table == 1 else "全新风机组", r[1]]
+                if r[2] != "源表未细分冷热型":
+                    parts.append(r[2])
+                facts = dict(category=" / ".join(parts), cooling_capacity_w=capacity(r[5]), static_pressure_pa=25)
+                self.check_levels(p, table, index, facts, {r[3].lower(): r[8:11]})
+
+    def test_all_hot_water_rows(self):
+        p = "heat_pump_water_heater"
+        rows = source_rows(p, 1)
+        self.assertEqual(len(rows), 9)
+        for index, r in enumerate(rows, 1):
+            methods = ("一次加热", "循环加热") if "、" in r[3] else (r[3].removesuffix("式"),)
+            for method in methods:
+                facts = dict(heat_source="空气源", unit_type=r[2], heating_method=method,
+                             heating_capacity_kw=9.999 if r[1] == "H<10" else 10, with_pump=r[4])
+                self.check_levels(p, 1, index, facts, {"cop": r[5:10]})
+
+    def test_all_multi_split_rows_and_dash_paths(self):
+        p = "multi_split_ac"
+        for table, n in enumerate((5, 5, 4, 2), 1):
+            rows = source_rows(p, table)
+            self.assertEqual(len(rows), n)
+            for index, r in enumerate(rows, 1):
+                if table in (1, 2):
+                    facts = dict(category="风冷单冷" if table == 1 else "风冷热泵", cooling_capacity_w=capacity(r[0]))
+                    limits = {"seer" if table == 1 else "apf": r[2::2]}
+                    if r[1] != "—":
+                        limits["eer_min"] = r[1::2]
+                elif table == 3:
+                    facts = dict(category="水冷 / " + r[1], cooling_capacity_w=capacity(r[2]), water_cooling_mode="热泵型")
+                    limits = {"iplv_c" if r[0] == "IPLV(C)" else "eer": r[3:6]}
+                else:
+                    facts = dict(category="低环境温度空气源", heating_capacity_w=capacity(r[0]))
+                    limits = dict(hspf=r[1:4], cop_minus12=[r[4]] * 3, cop_minus20=[r[5]] * 3)
+                self.check_levels(p, table, index, facts, limits)
+
+    def test_all_chiller_rows_including_third_grade_floors(self):
+        p = "heat_pump_chiller"
+        for table, n in enumerate((12, 5, 6, 15, 4, 11, 10, 6), 1):
+            rows = source_rows(p, table)
+            self.assertEqual(len(rows), n)
+            for r in rows:
+                index, _, kind, condition = r[:4]
+                names = [kind]
+                if "、" in kind:
+                    first, last = kind.rsplit("、", 1)
+                    names = [first, first[:first.rfind("/") + 1] + last]
+                for name in names:
+                    if table == 2:
+                        name += "（表2满负荷通道）"
+                    if table == 3:
+                        name = "低环境温度空气源 / " + name
+                    if table == 6 and kind.startswith("H"):
+                        name = "水源高温热泵 / " + name
+                    if table == 7 and index >= 5:
+                        name = "间接蒸发冷却复合式 / " + name
+                    if table == 8:
+                        name = "一体式冷水（热泵）机组 / " + name
+                    key = "heating_capacity_kw" if table == 3 or "/单热型/" in kind else "cooling_capacity_kw"
+                    facts = {"category": name, key: capacity(condition), "design_condition": "在规定名义工况范围内"}
+                    if table == 2:
+                        primary, secondary = (r[5], r[6], r[9]), r[7]
+                    else:
+                        primary, secondary = r[5:8], r[9]
+                    if secondary is not None:
+                        facts.update(labelled_secondary_metric=secondary, measured_secondary_metric=secondary)
+                    if r[11] is not None:
+                        facts.update(labelled_tertiary_metric=r[11], measured_tertiary_metric=r[11])
+                    self.check_levels(p, table, index, facts,
+                                      {"labelled_metric": primary, "measured_metric": primary},
+                                      pending=kind.startswith("饱和蒸汽"))

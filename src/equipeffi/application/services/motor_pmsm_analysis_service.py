@@ -1,7 +1,7 @@
 """Application projection of the GB 30253 candidate evaluation and snapshots."""
 from copy import deepcopy
 
-from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, snapshot_value
+from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, snapshot_value
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
 from ...domain.devices.motor_pmsm.calculator import Gb30253MotorCalculator, ISSUE_003, RULE_VERSION
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE
@@ -81,10 +81,13 @@ class MotorPmsmAnalysisService(MotorAnalysisService):
             input_units=pmsm_input_units(category) if branch else {},
         )
         explanation = " ".join(_REASONS[code] for code in evaluated.reason_codes)
-        for prefix, keys in (("缺少", evaluated.missing_fields), ("请核对", evaluated.invalid_fields)):
-            if keys:
-                labels = [fields[key].label if key in fields else "设备类别" for key in keys]
-                explanation += f" {prefix}：" + "、".join(labels) + "。"
+        if evaluated.missing_fields:
+            explanation += " 缺少：" + "、".join(fields[key].label for key in evaluated.missing_fields) + "。"
+        if evaluated.invalid_fields:
+            explanation += " " + "；".join(
+                motor_correction_hint(fields.get(key), permanent_magnet=True)
+                for key in evaluated.invalid_fields
+            ) + "。"
         if refs.get("above_effective_max_power"):
             explanation += f" 表1的12极有效功率上限为{refs['effective_max_power_kw']} kW。"
         if refs["standard_issues"].get(ISSUE_003) == "PROVISIONAL":

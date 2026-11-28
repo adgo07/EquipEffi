@@ -15,6 +15,8 @@ from ...application.standard_runtime import resolve_registered_code
 from .navigation import PAGES
 from .pages.analysis import AnalysisPage
 from .pages.batch import BatchPage
+from .pages.boiler_analysis import BoilerAnalysisPage
+from .pages.extended_analysis import ExtendedAnalysisPage
 from .pages.compressor_analysis import CompressorAnalysisPage
 from .pages.home import HomePage
 from .pages.motor_analysis import MotorAnalysisPage
@@ -32,12 +34,14 @@ _ANALYSIS_ADAPTERS = {
     "transformer": ("transformer", "变压器", TransformerAnalysisPage),
     "motor": ("motor_lv", "电动机", MotorAnalysisPage),
     "compressor": ("compressor", "空压机", CompressorAnalysisPage),
+    "boiler": ("boiler", "工业锅炉", BoilerAnalysisPage),
 }
 
 
 class MainWindow(QMainWindow):
     def __init__(self, settings: SettingsService, analysis=None, *,
-                 batch=None, transformer=None, motor=None, compressor=None, workspace_id: str | None = None, app_version: str = "",
+                 batch=None, transformer=None, motor=None, compressor=None, boiler=None, extended=None,
+                 workspace_id: str | None = None, app_version: str = "",
                  data_location=None, external_launch_context=None, runtime=None):
         super().__init__()
         self.settings = settings
@@ -45,17 +49,19 @@ class MainWindow(QMainWindow):
         # 用户在批量任务进行中请求关闭时，先拒绝销毁 QThread 所属页面；
         # 待线程真正 finished 后自动重试关闭。
         self._close_pending = False
-        services = {"pump": analysis, "transformer": transformer, "motor": motor, "compressor": compressor}
+        services = {"pump": analysis, "transformer": transformer, "motor": motor,
+                    "compressor": compressor, "boiler": boiler}
         capabilities = None
         records = analysis
         if runtime is not None:
             services = {device: getattr(runtime, device) for device in _ANALYSIS_ADAPTERS}
             capabilities = runtime.capabilities
             records = runtime.records
+            extended = runtime.extended
         devices = [label for device, (_, label, _) in _ANALYSIS_ADAPTERS.items()
                    if services[device] is not None]
         title = "设备能效分析工具"
-        if devices:
+        if devices and extended is None:
             title += " · " + "、".join(devices) + "能效分析"
         self.setWindowTitle(title)
         self.resize(1280, 800)
@@ -115,6 +121,10 @@ class MainWindow(QMainWindow):
         self.transformer_analysis_page = analysis_widgets.get("transformer")
         self.motor_analysis_page = analysis_widgets.get("motor")
         self.compressor_analysis_page = analysis_widgets.get("compressor")
+        self.boiler_analysis_page = analysis_widgets.get("boiler")
+        self.extended_page = ExtendedAnalysisPage(extended, self) if extended is not None else None
+        if self.extended_page is not None:
+            analysis_widgets["extended"] = self.extended_page
         self._standard_reasons = {}
         routes = {}
         if capabilities is not None:
@@ -128,7 +138,7 @@ class MainWindow(QMainWindow):
                     )
         else:
             for device in analysis_widgets:
-                service = services[device]
+                service = analysis_widgets[device].service
                 list_overviews = getattr(service, "standard_overviews", None)
                 overview = getattr(service, "standard_overview", None)
                 overviews = list_overviews() if list_overviews else (overview(),) if overview else ()
@@ -136,14 +146,22 @@ class MainWindow(QMainWindow):
 
         self.device_analysis_page = None
         standalone_analysis = None
-        if len(analysis_widgets) > 1 or (analysis_widgets and runtime is not None):
+        if len(analysis_widgets) > 1 or (analysis_widgets and runtime is not None) or self.extended_page is not None:
             options = [(selector_id, label, analysis_widgets[device])
                        for device, (selector_id, label, _) in _ANALYSIS_ADAPTERS.items()
                        if device in analysis_widgets]
             if runtime is None and "motor" not in analysis_widgets:
                 options.insert(2, ("motor_lv", "电动机（尚未开放）", None))
-            selector_routes = {code: _ANALYSIS_ADAPTERS[device][0] for code, device in routes.items()}
-            self.device_analysis_page = DeviceAnalysisPage(options=options, standard_routes=selector_routes)
+            if self.extended_page is not None:
+                options.extend((item["standard_code"], item["name"], self.extended_page)
+                               for item in extended.standard_overviews()
+                               if routes.get(item["standard_code"]) == "extended")
+            selector_routes = {
+                code: code if device == "extended" else _ANALYSIS_ADAPTERS[device][0]
+                for code, device in routes.items()
+            }
+            self.device_analysis_page = DeviceAnalysisPage(
+                options=options, standard_routes=selector_routes, extended_page=self.extended_page)
         elif analysis_widgets:
             standalone_analysis = next(iter(analysis_widgets.values()))
         self._analysis_routes = {code: analysis_widgets[device] for code, device in routes.items()}
@@ -151,7 +169,8 @@ class MainWindow(QMainWindow):
                                   batch_available=batch is not None)
         self.standards_page = StandardsPage(
             services["pump"], self, transformer=services["transformer"], motor=services["motor"],
-            compressor=services["compressor"], capabilities=capabilities,
+            compressor=services["compressor"], boiler=services["boiler"], extended=extended,
+            capabilities=capabilities,
         )
         # Phase 8：批量评价页只在装配了批量服务时构建（Excel 仍是 adapter 表面）。
         self.batch_page = (
@@ -171,7 +190,8 @@ class MainWindow(QMainWindow):
         self.settings_page = SettingsPage(
             settings, services["pump"], app_version=self.app_version, data_location=data_location,
             navigator=self, transformer=services["transformer"], motor=services["motor"],
-            compressor=services["compressor"], capabilities=capabilities,
+            compressor=services["compressor"], boiler=services["boiler"], extended=extended,
+            capabilities=capabilities,
         )
 
         self._page_widgets = {
