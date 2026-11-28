@@ -1,0 +1,113 @@
+{
+  "expected_source": "GB 30254—2024 §1，PDF 5 / 印刷 1；A.3 Mapping §2/§3/C22",
+  "expected": "S2明确非连续，超出标准范围，不能产生等级",
+  "note": "铭牌工作制 S2 30 min，短时工作制，非连续工作制",
+  "application": {
+    "S1 control": {
+      "grade": "1",
+      "status": "SUCCESS",
+      "reason_codes": [],
+      "conclusion": "1级",
+      "record_status": "SAVED",
+      "record_id": "MO-30413ee2ef164ee3b4e9a62b70256c94",
+      "snapshot_duty": "S1",
+      "snapshot_notes": "连续工作制"
+    },
+    "60Hz control": {
+      "grade": null,
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "reason_codes": [
+        "FREQUENCY_OUT_OF_SCOPE"
+      ],
+      "conclusion": "不在范围",
+      "record_status": "SAVED",
+      "record_id": "MO-4a2cf7bcdeb848fca8786892345b87e5",
+      "snapshot_duty": "S1",
+      "snapshot_notes": "连续工作制"
+    },
+    "S2 explicit": {
+      "grade": "1",
+      "status": "SUCCESS",
+      "reason_codes": [],
+      "conclusion": "1级",
+      "record_status": "SAVED",
+      "record_id": "MO-ca2a70416be84e67873d60589cfdeac4",
+      "snapshot_duty": "S2",
+      "snapshot_notes": "铭牌工作制 S2 30 min，短时工作制，非连续工作制"
+    }
+  },
+  "qt": {
+    "platform": "offscreen",
+    "scope_hint": "高压候选已实现，待独立验收。额定电压3000、3300、6000或10000 V，50 Hz；按冷却方式及极数查表。",
+    "field_keys": [
+      "rated_voltage_v",
+      "rated_frequency_hz",
+      "cooling_method",
+      "rated_output_power_kw",
+      "poles",
+      "rated_efficiency_pct",
+      "user_note"
+    ],
+    "submitted_note": "铭牌工作制 S2 30 min，短时工作制，非连续工作制",
+    "labels": [
+      "电动机分析",
+      "GB 30254-2024《高压三相笼型异步电动机能效限定值及能效等级》 · 已实现，待验收",
+      "按额定效率评价。效率填写1～100的百分数点值，如85%填85；额定电压以V填写，如380。",
+      "高压候选已实现，待独立验收。额定电压3000、3300、6000或10000 V，50 Hz；按冷却方式及极数查表。",
+      "额定电压（必填）（V）",
+      "",
+      "额定频率（必填）（Hz）",
+      "",
+      "冷却方式（必填）",
+      "额定输出功率（必填）（kW）",
+      "",
+      "极数（必填）（极）",
+      "",
+      "额定效率（必填）（%）",
+      "",
+      "备注",
+      "完成分析后自动生成记录；再次分析会新增记录。输入校验或系统执行失败不生成记录。",
+      "输入已变更，请重新分析",
+      "1级",
+      "",
+      "1级效率限值：94.0%\n2级效率限值：93.1%\n3级效率限值：92.3%",
+      "\n查表依据：表1；2极；额定功率200 kW直接查表；来源表1第8行。",
+      "本次分析已自动保存到分析记录。再次分析会生成新记录。"
+    ],
+    "conclusion": "1级",
+    "record_status": "SAVED"
+  },
+  "excel": {
+    "input": "G:\\Python Project\\EquipEffi\\artifacts\\stage-d-hv\\c22-run-3vjpp4su\\c22_input.xlsx",
+    "result": "G:\\Python Project\\EquipEffi\\artifacts\\stage-d-hv\\c22-run-3vjpp4su\\c22_input_评价结果_20261128_233634.xlsx",
+    "rows": [
+      {
+        "H": "50",
+        "M": "94.0",
+        "Q": "1级",
+        "S": "S1连续工作制",
+        "T": "查表依据：表1；2极；额定功率200 kW直接查表；来源表1第8行。"
+      },
+      {
+        "H": "60",
+        "M": "94.0",
+        "Q": "不在范围",
+        "S": "S1连续工作制",
+        "T": "额定频率不是50 Hz，不在本标准范围。"
+      },
+      {
+        "H": "50",
+        "M": "94.0",
+        "Q": "1级",
+        "S": "铭牌工作制 S2 30 min，短时工作制，非连续工作制",
+        "T": "查表依据：表1；2极；额定功率200 kW直接查表；来源表1第8行。"
+      }
+    ],
+    "record_id": "BATCH-e8887006f816",
+    "record_standard": "GB 30254-2024",
+    "batch_records": 1,
+    "single_records": 4,
+    "original_hash": "a90b8ba5ecf6edca4936231d3b8fb05f2dc7baabbe1d5aea279a98bd8268ca59"
+  },
+  "mismatch": true
+}

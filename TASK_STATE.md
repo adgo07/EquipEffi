@@ -1,5 +1,9 @@
 # 当前任务状态
 
+## 2026-11-28 高压电机独立验收
+
+合并树上的高压电机 S2 短时工作制出现误判，Stage D 未通过，QA-HV-001 保持 OPEN。[高压电机独立验收](docs/standards/gb30254_2024/STAGE_D_ACCEPTANCE_20261128.md)记录原页、两组反例和复验条件。[其余标准判级决定清单](docs/governance/GRADING_DECISIONS_20261128.md)的各项建议待决定。
+
 ## 2026-11-28 全设备候选与标准独立装配整合
 
 本轮将 16 项标准的 V6.10 Windows 候选与主线 PR #50（`f872ee1`）整合。默认装配全部 16 项，也可单独选择或组合选用。Qt、批量和离线诊断共用已选运行时。既有工作簿按原版本解释。产品范围及成熟度见 [V1_SCOPE.md](V1_SCOPE.md)，16 项独立配置及默认组合已在同一 EXE 上复验，见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)；QA 状态见 [QA_BACKLOG.md](QA_BACKLOG.md)。

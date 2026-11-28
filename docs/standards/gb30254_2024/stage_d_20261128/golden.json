@@ -1,0 +1,671 @@
+{
+  "authority": "2026-10-29 Owner批准A.3 Mapping、六表工作簿及001/002；本组独立验收用例未获单独Approved Golden认定。",
+  "pass": 20,
+  "fail": 1,
+  "cases": [
+    {
+      "case_id": "C01",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "表1!B8:D8",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C02",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "93.999"
+      },
+      "source": "表1!B8:D8；001",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "2",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "2",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C03",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "93.1"
+      },
+      "source": "表1!B8:D8",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "2",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "2",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C04",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "92.3"
+      },
+      "source": "表1!B8:D8",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "3",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "3",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C05",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "92.299"
+      },
+      "source": "表1!B8:D8；001",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": null,
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": null,
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C06",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "210",
+        "poles": "2",
+        "rated_efficiency_pct": "94.05"
+      },
+      "source": "表1!B8:D9；§4",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "1881/20",
+          "466/5",
+          "462/5"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "1881/20",
+          "466/5",
+          "462/5"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C06-211-equal",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "211",
+        "poles": "2",
+        "rated_efficiency_pct": "94.055"
+      },
+      "source": "表1!B8:D9；§4",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "18811/200",
+          "9321/100",
+          "9241/100"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "18811/200",
+          "9321/100",
+          "9241/100"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C06-211-below",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "211",
+        "poles": "2",
+        "rated_efficiency_pct": "94.054999"
+      },
+      "source": "表1!B8:D9；§4",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "2",
+        "thresholds": [
+          "18811/200",
+          "9321/100",
+          "9241/100"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "2",
+        "thresholds": [
+          "18811/200",
+          "9321/100",
+          "9241/100"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C09",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "10000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "93.7"
+      },
+      "source": "表2!B8:D8",
+      "expected": {
+        "table": 2,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "937/10",
+          "464/5",
+          "92"
+        ]
+      },
+      "observed": {
+        "table": 2,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "937/10",
+          "464/5",
+          "92"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C10",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "6000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC611",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "93.4"
+      },
+      "source": "表3!B8:D8",
+      "expected": {
+        "table": 3,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "467/5",
+          "463/5",
+          "917/10"
+        ]
+      },
+      "observed": {
+        "table": 3,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "467/5",
+          "463/5",
+          "917/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C11",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "10000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC516",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "93.1"
+      },
+      "source": "表4!B8:D8",
+      "expected": {
+        "table": 4,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "931/10",
+          "923/10",
+          "183/2"
+        ]
+      },
+      "observed": {
+        "table": 4,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "931/10",
+          "923/10",
+          "183/2"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C12",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "6000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC411",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.4"
+      },
+      "source": "表5!B8:D8",
+      "expected": {
+        "table": 5,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "472/5",
+          "187/2",
+          "927/10"
+        ]
+      },
+      "observed": {
+        "table": 5,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "472/5",
+          "187/2",
+          "927/10"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C13",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "10000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC411",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.1"
+      },
+      "source": "表6!B8:D8",
+      "expected": {
+        "table": 6,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "941/10",
+          "466/5",
+          "462/5"
+        ]
+      },
+      "observed": {
+        "table": 6,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "941/10",
+          "466/5",
+          "462/5"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C14",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "25000",
+        "poles": "4",
+        "rated_efficiency_pct": "97.9"
+      },
+      "source": "表1!E50:G50",
+      "expected": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "979/10",
+          "488/5",
+          "486/5"
+        ]
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "979/10",
+          "488/5",
+          "486/5"
+        ]
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C15",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "11200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "表1!B43:D43；002",
+      "expected": {
+        "table": 1,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": 1,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C16",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "6000",
+        "poles": "12",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "表1!Q37:S38；002",
+      "expected": {
+        "table": 1,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": 1,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C19",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "6000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC411",
+        "rated_output_power_kw": "200",
+        "poles": "10",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "表5表头；002",
+      "expected": {
+        "table": 5,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": 5,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C22-60Hz",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "60",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "§1，PDF5 / 印刷1",
+      "expected": {
+        "table": null,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": null,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C22-S2",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.0",
+        "duty_cycle": "S2",
+        "user_note": "短时工作制S2 30 min，非连续工作制"
+      },
+      "source": "§1，PDF5 / 印刷1",
+      "expected": {
+        "table": null,
+        "status": "OUT_OF_STANDARD_SCOPE",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": 1,
+        "status": "SUCCESS",
+        "grade": "1",
+        "thresholds": [
+          "94",
+          "931/10",
+          "923/10"
+        ]
+      },
+      "passed": false
+    },
+    {
+      "case_id": "C27-missing",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "",
+        "rated_output_power_kw": "200",
+        "poles": "2",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "§1、§4；缺少冷却方式",
+      "expected": {
+        "table": null,
+        "status": "INSUFFICIENT_DATA",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": null,
+        "status": "INSUFFICIENT_DATA",
+        "grade": null,
+        "thresholds": []
+      },
+      "passed": true
+    },
+    {
+      "case_id": "C27-invalid",
+      "input": {
+        "category_id": "gb30254_cage_induction",
+        "rated_voltage_v": "3000",
+        "rated_frequency_hz": "50",
+        "cooling_method": "IC01",
+        "rated_output_power_kw": "-1",
+        "poles": "2",
+        "rated_efficiency_pct": "94.0"
+      },
+      "source": "§1、§4；负功率非法",
+      "expected": {
+        "table": null,
+        "status": "INVALID_INPUT",
+        "grade": null,
+        "thresholds": []
+      },
+      "observed": {
+        "table": null,
+        "status": "INVALID_INPUT",
+        "grade": null,
+        "thresholds": []
+      },
+      "passed": true
+    }
+  ]
+}
