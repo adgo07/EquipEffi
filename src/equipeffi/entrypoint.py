@@ -75,9 +75,12 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
         profiles[name] = profile
 
     status = {
-        "ready": runtime.ready, "core_ready": runtime.ready, "standards": capabilities,
+        "ready": runtime.ready,
         "pump_profiles": profiles, "transformer": transformer, "motor": motor, "compressor": compressor,
     }
+    # 保持默认桌面发布诊断的字段契约；按标准或仅核心诊断提供完整能力列表。
+    if core_only or standards is not None:
+        status.update(core_ready=runtime.ready, standards=capabilities)
     if not core_only:
         desktop = _desktop_status()
         template = _template_status(runtime.use_legacy_template)
