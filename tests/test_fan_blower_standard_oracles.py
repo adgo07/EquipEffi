@@ -86,9 +86,10 @@ class FanBlowerStandardOracles(unittest.TestCase):
                     with self.subTest(table=table, row=row):
                         limits = grade1, grade2, grade3
                         point = tuple(map(interior, (condition, speed, wheel)))
-                        # 表3基础值逐行核对。产品评价另受待决扩散筒条款约束。
+                        # 表3基础值逐行核对。产品按 D04 选取适用行再施加修正。
                         if table == 3:
-                            actual, trace = _fan_row((3,), *map(Fraction, point))
+                            actual, trace, table = _fan_row((3,), *map(Fraction, point))
+                            self.assertEqual(3, table)
                             self.assertEqual(tuple(map(oracle_number, actual)), tuple(map(oracle_number, limits)))
                             self.assertIn(f"表3!E{row}:G{row}", trace)
                             continue
@@ -204,11 +205,13 @@ class FanBlowerStandardOracles(unittest.TestCase):
         collision = self.evaluate("centrifugal_fan", **(fan | {
             "fan_use": "暖通空调离心通风", "double_suction": "是",
         }))
+        self.assertEqual("无法判定", collision.ui_conclusion)
         self.assertIn("EQP-STD-GB19761-001", collision.references["sources"])
         known = AXIAL | {"hub_ratio": "0.55", "size_number": "10", "diffuser": "是", "fan_efficiency": "69"}
         self.assertEqual(self.evaluate("axial_fan", **known).ui_conclusion, "3级")
-        uncertain = self.evaluate("axial_fan", **(known | {"hub_ratio": "0.35", "size_number": "6"}))
-        self.assertIn("EQP-STD-GB19761-002", uncertain.references["sources"])
+        designated = self.evaluate("axial_fan", **(known | {"hub_ratio": "0.35", "size_number": "6"}))
+        self.assertEqual("3级", designated.ui_conclusion)
+        self.assertIn("EQP-STD-GB19761-002", designated.references["sources"])
         adjusted = self.evaluate("axial_fan", **(AXIAL | {"variable_pitch": "是", "fan_efficiency": "89.5"}))
         self.assert_limits(adjusted, ("89.5", "87", "82"))
         self.assertEqual(adjusted.ui_conclusion, "1级")
@@ -218,7 +221,7 @@ class FanBlowerStandardOracles(unittest.TestCase):
             service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
             cases = (
                 ("axial_fan", AXIAL | {"diffuser": "是", "hub_ratio": "0.35", "size_number": "6", "fan_efficiency": "90"},
-                 "INSUFFICIENT_DATA", True),
+                 "SUCCESS", True),
                 ("blower_screw", MEDIUM | {"standard_flow": "2.25", "pressure_rise": "39.2", "specific_energy": "70"},
                  "INSUFFICIENT_DATA", True),
                 ("blower_mechanical", MEDIUM | {"inlet_flow": "500", "discharge_pressure": "30", "polytropic_efficiency": "82.1"},

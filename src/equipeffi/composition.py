@@ -206,6 +206,9 @@ def _build_extended(code, _workspaces, records):
         filename = "gbt36561_2018_chapter7.json"
         _, digest = load_standard_data(filename)
         profiles = furnace.PROFILES.copy()
+    from .domain.devices.extended.grading_decisions import verify_standard_decisions
+
+    verify_standard_decisions(code)
     identity = {"canonical_version": filename, "pack_sha256": digest, **rule_identity(code)}
     return ExtendedAnalysisService(profiles, records, dict.fromkeys(profiles, identity))
 

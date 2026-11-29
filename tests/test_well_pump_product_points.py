@@ -67,7 +67,7 @@ class WellPumpProductPointTests(unittest.TestCase):
             with self.subTest(route=route):
                 result = self.evaluate(**values, **route)
                 self.assertEqual("1级", result.grade, result.explanation)
-                self.assertEqual(("27.50", "25.80", None), result.thresholds)
+                self.assertEqual(("27.50", "25.80", "22.80"), result.thresholds)
                 refs = str(result.references)
                 self.assertIn("GB/T 2818-2014", refs)
                 self.assertIn("表1，PDF 5，本页第1条", refs)
@@ -131,15 +131,15 @@ class WellPumpProductPointTests(unittest.TestCase):
                 self.assertEqual("46.10", reported.thresholds[0])
                 self.assertIn("EQP-STD-GB32030-004", str(reported.references))
 
-    def test_outside_table_uses_reported_pump_efficiency_and_keeps_grade_three_pending(self):
+    def test_outside_table_uses_reported_pump_efficiency_and_qualified_grade_three(self):
         result = self.evaluate(pump_model="500QJ1000-110", rated_power="450")
         self.assertIsNone(result.grade)
         self.assertIn("规定点泵效率", result.explanation)
         reported = self.evaluate(pump_model="500QJ1000-110", rated_power="450", specified_pump_efficiency="78")
-        self.assertEqual(("72.20", "71.20", None), reported.thresholds)
-        pending = self.evaluate(pump_model="500QJ1000-108", rated_power="450", pump_unit_efficiency="68")
-        self.assertEqual("INSUFFICIENT_DATA", pending.evaluation_status)
-        self.assertIn("三级效率容差", pending.explanation)
+        self.assertEqual(("72.20", "71.20", "66.69"), reported.thresholds)
+        grade3 = self.evaluate(pump_model="500QJ1000-108", rated_power="450", pump_unit_efficiency="68")
+        self.assertEqual("3级", grade3.grade)
+        self.assertEqual("13167/200", grade3.references["exact_thresholds"][2])
 
     def test_workbook_disambiguates_the_same_model_and_power_using_the_reported_speed(self):
         template = V69ExtendedTemplateResource()

@@ -177,7 +177,7 @@ class StandardsPage(QWidget):
         if overview.get("support_status") == "SUPPORTED":
             row["support"] = "正式支持"
         elif overview.get("support_status") == "IMPLEMENTED":
-            row["support"] = "已实现，待验收"
+            row["support"] = "已实现，待独立验收"
         else:
             statuses = [s.get("support_status") for s in overview.get("scopes", ())]
             row["support"] = "正式支持" if statuses and all(s == "SUPPORTED" for s in statuses) else "未开放"

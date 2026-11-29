@@ -41,7 +41,7 @@ class MotorAnalysisPage(QWidget):
         overviews = getattr(service, "standard_overviews", lambda: [overview])()
         self._standard_titles = {
             item["standard_code"]: f"{item['standard_code']}《{item['name']}》" + (
-                " · 已实现，待验收" if item.get("support_status") == "IMPLEMENTED" else "")
+                " · 已实现，待独立验收" if item.get("support_status") == "IMPLEMENTED" else "")
             for item in overviews
         }
         self._default_standard = overview["standard_code"]

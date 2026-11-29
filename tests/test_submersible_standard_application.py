@@ -1,8 +1,10 @@
 """GB 32030—2022 原页判例，经单台和 Excel 批量入口验证。"""
 from contextlib import closing
 from datetime import date
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
 from openpyxl import load_workbook
@@ -151,11 +153,11 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
         result = self.evaluate("sewage", SEWAGE, rated_power="100.0001", pump_unit_efficiency="70")
         self.assertEqual((None, None, "57.30"), result.thresholds)
         self.assertEqual("3级", result.grade)
-        # 表4 单相 PN > 11 没有一、二级。三级效率系数衔接尚待确认。
+        # 表4 单相 PN > 11 没有一、二级，采用 D02 三级效率及对应验收标注。
         result = self.evaluate("well", WELL, pump_variant="单相", rated_power="11.0001",
                                pump_unit_efficiency="90", hydraulic_acceptance_grade23="2B")
-        self.assertEqual((None, None, None), result.thresholds)
-        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertEqual((None, None, "68.40"), result.thresholds)
+        self.assertEqual("3级", result.grade)
 
     def test_tables2_and_3_third_grade_uses_the_particular_product_rule(self):
         # JB/T 11916—2025 §§5.2.2–3；GB/T 24674—2021 §§5.2.4、5.2.6。
@@ -199,10 +201,42 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
                 self.assertIsNone(result.grade)
                 self.assertIn("效率", result.explanation)
 
+    def test_qt_large_axial_displays_two_distinct_inputs_and_saves_d05(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as directory:
+            service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
+            page = ExtendedAnalysisPage(service, SimpleNamespace(open_records=lambda **_: None))
+            try:
+                page.select_standard("GB 32030-2022")
+                page.category.setCurrentIndex(page.category.findData("submersible_large"))
+                variant = page.widgets["pump_variant"]
+                flow_field = page.widgets["flow_at_specified_head"]
+                self.assertFalse(page.form.isRowVisible(page.field_rows["flow_at_specified_head"]))
+                variant.setCurrentIndex(variant.findData("轴流式"))
+                app.processEvents()
+                self.assertTrue(page.form.isRowVisible(page.field_rows["flow_at_specified_head"]))
+                self.assertTrue(page.form.isRowVisible(page.field_rows["specified_flow"]))
+                self.assertIsNot(flow_field, page.widgets["head_at_rated_flow"])
+                for key, value in dict(rated_power="315", pump_unit_efficiency="74.49", specified_unit_efficiency="78",
+                                       specified_head="6.8", specified_flow="7960", flow_at_specified_head="7323.2").items():
+                    page.widgets[key].setText(value)
+                page.evaluate()
+                self.assertEqual("3级", page.result.text().splitlines()[0])
+                record = service.records.load_record(page.record_id)
+                self.assertEqual("7323.2", record.input_snapshot["flow_at_specified_head"])
+                self.assertEqual(["D05"], record.result_snapshot["details"]["decision_ids"])
+            finally:
+                page.close()
+
     def test_small_and_mixed_hydraulic_report_is_distinct_from_efficiency(self):
         # §§5.1.4、5.5.4 指定1B／2B；普通现场扬程不得替代验收报告。
         for category, values in (("small", SMALL), ("mixed", MIXED)):
-            for grade1, grade23, expected in (("1B", "", "1级"), ("", "2B", "2级"), ("", "", "无法判定")):
+            missing = "资料不足" if category == "mixed" else "无法判定"
+            for grade1, grade23, expected in (("1B", "", "1级"), ("", "2B", "2级"), ("", "", missing)):
                 with self.subTest(category=category, grade1=grade1, grade23=grade23):
                     result = self.evaluate(category, values, pump_unit_efficiency="80",
                                            hydraulic_acceptance_grade1=grade1, hydraulic_acceptance_grade23=grade23,
@@ -245,7 +279,7 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
             batch.evaluate_workbook(source, destination=output, as_of=AS_OF)
             with closing(load_workbook(output, read_only=True)) as workbook:
                 sheet = workbook[entry["sheet_name"]]
-                for number, expected in ((4, "无法判定"), (5, "无法判定"), (6, "无法判定"),
+                for number, expected in ((4, "无法判定"), (5, "未达3级"), (6, "无法判定"),
                                          (7, "未达3级"), (8, "无法判定"), (9, "未达3级")):
                     with self.subTest(row=number):
                         self.assertEqual(expected, sheet[f"{conclusion_column}{number}"].value)

@@ -278,7 +278,7 @@ class TransformerQtTests(unittest.TestCase):
         visible = "\n".join(label.text() for label in page.section_labels) + page.table.item(1, 4).text()
         self.assertIn("GB 20052-2024", visible)
         self.assertEqual(transformer.standard_overview()["support_status"], "IMPLEMENTED")
-        self.assertEqual(page.table.item(1, 4).text(), "已实现，待验收")
+        self.assertEqual(page.table.item(1, 4).text(), "已实现，待独立验收")
         self.assertNotIn("正式支持", page.table.item(1, 4).text())
         self.assertNotIn("本版本已正式支持", visible)
         page._start_analysis()

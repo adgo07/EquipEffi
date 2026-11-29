@@ -7,15 +7,18 @@ from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
 from openpyxl.utils.cell import get_column_letter, range_boundaries
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.domain.devices.extended.furnace import LEGACY_PRODUCT_ENERGY_KINDS, PRODUCT_ENERGY_KINDS
 from equipeffi.infrastructure.excel.extended_sheets import profile_sheet, read_extended
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.template_resource import V610ExtendedTemplateResource
+from equipeffi.infrastructure.excel.worksheet_patch import WorksheetPatch
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
@@ -48,6 +51,8 @@ def application_fields(profiles):
     }
     for profile in profiles:
         for key, label, unit, choices in profile["fields"]:
+            if key in profile.get("workbook_shared_fields", ()) or key == "flow_at_specified_head":
+                continue
             options = columns.setdefault((key, label, unit), [])
             options.extend(choice for choice in choices if choice not in options)
     columns.update({("conclusion", "评价结论", ""): [], ("reason", "评价说明", ""): []})
@@ -78,6 +83,8 @@ def assert_extended_validation_contract(check, workbook, profiles):
     for name, items in grouped.items():
         with check.subTest(sheet=name):
             columns = application_fields(items)
+            if name == "热处理设备":
+                columns[("furnace", "设备类别", "")] = list(LEGACY_PRODUCT_ENERGY_KINDS)
             if name == CHILLER:
                 physical_columns = [(field, options) for field, options in columns.items()
                                     if field not in CHILLER_RETAINED_COLUMNS.values()]
@@ -181,7 +188,12 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
             self.assertEqual(validation.identity, self.resource.validate().identity)
             with ZipFile(self.resource.template_path) as original, ZipFile(path) as exported:
                 self.assertEqual(original.namelist(), exported.namelist())
-                self.assertEqual(original.read("xl/workbook.xml"), exported.read("xl/workbook.xml"))
+                frozen = ElementTree.fromstring(original.read("xl/workbook.xml"))
+                current = ElementTree.fromstring(exported.read("xl/workbook.xml"))
+                name = "{*}definedNames/{*}definedName[@name='EV_EXT_31']"
+                self.assertNotEqual(frozen.find(name).text, current.find(name).text)
+                current.find(name).text = frozen.find(name).text
+                self.assertEqual(ElementTree.tostring(frozen), ElementTree.tostring(current))
             with closing(load_workbook(path)) as workbook:
                 self.assertIn("连续工作制（S1）", workbook["电动机"]["F2"].value)
                 self.assertIn("铭牌额定效率", workbook["电动机"]["F2"].value)
@@ -197,6 +209,33 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 for column, (_, title, _) in CHILLER_RETAINED_COLUMNS.items():
                     self.assertEqual(workbook[CHILLER].cell(3, column).value, title + "（保留）")
                     self.assertTrue(workbook[CHILLER].column_dimensions[get_column_letter(column)].hidden)
+                furnace = workbook["热处理设备"]
+                route = next(rule for rule in furnace.data_validations.dataValidation if "N4" in rule)
+                self.assertEqual(choices_from_workbook(self, workbook, furnace, route.formula1), list(PRODUCT_ENERGY_KINDS))
+
+    def test_downloaded_furnace_profile_reuses_appendix_columns(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            batch = create_batch_evaluation_service(paths=AppDataPaths(root / "data"))
+            path = batch.export_blank_template(root / "source.xlsx")
+            with closing(load_workbook(path)) as workbook:
+                furnace = workbook["热处理设备"]
+                cases = (
+                    dict(B=1, C="电加热炉可比单耗", D="罩式炉", H=330, AA=1, AB="正火、退火、中温淬火",
+                         AJ=50, AK=50, AL="工具、模具专业生产厂或热处理专业厂", AN=300),
+                    dict(B=1, C="单位产品能耗", N="箱式炉", O="电加热", P=405, Q=400),
+                    dict(B=1, C="电加热炉可比单耗", D="箱式多用炉", E=45, H=500, AA=1, AB="光亮淬火"),
+                )
+                for row, values in enumerate(cases, 4):
+                    for col, value in values.items():
+                        furnace[f"{col}{row}"] = value
+                workbook.save(path)
+            result = batch.evaluate_workbook(path)
+            self.assertEqual(result.summary.input_error_rows, 0)
+            self.assertEqual(result.summary.execution_error_rows, 0)
+            with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
+                furnace = workbook["热处理设备"]
+                self.assertEqual([furnace[f"AV{row}"].value for row in (4, 5, 6)], ["一等", "不适用", "资料不足"])
 
     def test_all_downloaded_sheets_protect_and_validate_beyond_the_initial_table(self):
         colors = {"必填": "FFC6E0B4", "按类别填写": "FFE2F0D9", "选填": "FFFFF2CC",
@@ -234,7 +273,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                             self.assertFalse(validations)
                 self.assertEqual(len(seen), 15)
                 for name, hidden in (("热处理设备", ("H", "N", "Z")),
-                                     ("潜水电泵", ("P", "Q", "U"))):
+                                     ("潜水电泵", ("Q", "U"))):
                     self.assertFalse(workbook[name].protection.formatColumns)
                     self.assertTrue(all(workbook[name].column_dimensions[col].hidden for col in hidden))
                 for name in (CHILLER, "潜水电泵"):
@@ -246,15 +285,17 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
         name = "潜水电泵"
         contract = next(sheet for sheet in self.resource.entry["sheets"] if sheet["sheet_name"] == name)
         with TemporaryDirectory() as directory:
-            for downloaded in (False, True):
-                with self.subTest(downloaded=downloaded):
-                    path = Path(directory) / f"{downloaded}.xlsx"
-                    if downloaded:
+            for layout in ("original", "previous_download", "current_download"):
+                with self.subTest(layout=layout):
+                    path = Path(directory) / f"{layout}.xlsx"
+                    if layout != "original":
                         self.resource.download_to(path)
                     else:
                         copyfile(self.resource.template_path, path)
                     with closing(load_workbook(path)) as workbook:
                         sheet = workbook[name]
+                        if layout == "previous_download":
+                            sheet["P3"] = "一级保证点流量与扬程验收（保留）"
                         for column, value in dict(B=1, C="小型潜水电泵", D="QDX和QD", E=2, F=60, G=50, P="1B").items():
                             sheet[f"{column}10003"] = value
                         workbook.save(path)
@@ -264,12 +305,61 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     self.assertEqual(row.row_number, 10003)
                     self.assertEqual(row.values["pump_unit_efficiency"], "60")
                     self.assertEqual(row.input_errors, ())
-                    if downloaded:
+                    if layout != "original":
                         self.assertNotIn("hydraulic_acceptance_grade1", row.values)
-                        evidence = row.source_values["legacy_input_cells"]
-                        self.assertEqual([(cell["cell"], cell["value"]) for cell in evidence], [("P10003", "1B")])
+                        if layout == "previous_download":
+                            evidence = row.source_values["legacy_input_cells"]
+                            self.assertEqual([(cell["cell"], cell["value"]) for cell in evidence], [("P10003", "1B")])
+                        else:
+                            self.assertNotIn("flow_at_specified_head", row.values)
                     else:
                         self.assertEqual(row.values["hydraulic_acceptance_grade1"], "1B")
+
+    def test_current_download_accepts_d05_distinct_flow_point(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            batch = create_batch_evaluation_service(paths=AppDataPaths(root / "data"))
+            filled = batch.export_blank_template(root / "filled.xlsx")
+            with closing(load_workbook(filled)) as workbook:
+                sheet = workbook["潜水电泵"]
+                self.assertFalse(sheet.column_dimensions["P"].hidden)
+                self.assertEqual("规定扬程下流量（m³/h）", sheet["P3"].value)
+                rule, = [rule for rule in sheet.data_validations.dataValidation if "P4" in rule]
+                self.assertEqual(("decimal", "greaterThan", "0"), (rule.type, rule.operator, rule.formula1))
+                for row, efficiency, measured in (
+                    (4, 74.49, "7323.2"), (5, "74.49", "7323.1999999"), (6, "74.49", ""),
+                    (7, "74.49", "不是流量"), (8, "74.489999999999995", "7323.2"),
+                    (9, 74.4899999999999, "7323.2"),
+                ):
+                    fields = dict(B=1, C="大中型潜水电泵", D="轴流式", E=315,
+                                  F=efficiency, G=78, I=7960, J="6.8", P=measured, S="6.4")
+                    for column, value in fields.items():
+                        sheet[f"{column}{row}"] = value
+                workbook.save(filled)
+            # Reproduce the lexical binary64 tail in the workbook actually saved by Excel.
+            with OOXMLWorkbook(filled) as workbook:
+                part = workbook._sheets["潜水电泵"]
+            path = root / "source.xlsx"
+            with ZipFile(filled) as original, ZipFile(path, "w") as source:
+                xml = original.read(part).decode("utf-8")
+                patch = WorksheetPatch(xml)
+                f4, = [cell for cell in patch.rows[4].cells if cell.reference == "F4"]
+                value, = [node for node in f4.element.children if node.local == "v"]
+                xml = patch.apply([(value.tag_end + 1, value.end - len("</v>"), "74.489999999999995")])
+                for item in original.infolist():
+                    source.writestr(item, xml.encode("utf-8") if item.filename == part else original.read(item))
+            report = batch.evaluate_workbook(path)
+            self.assertEqual(1, report.summary.input_error_rows)
+            history = batch.open_batch_record(report.batch_record_id)
+            evidence = history.summary["extended_row_evidence"]["潜水电泵"]
+            self.assertEqual(evidence[0]["excel_numeric_ingress"], [
+                dict(cell="F4", raw="74.489999999999995", value="74.49")])
+            self.assertNotIn("excel_numeric_ingress", evidence[4])
+            with closing(load_workbook(report.result_workbook, data_only=True)) as workbook:
+                sheet = workbook["潜水电泵"]
+                self.assertEqual([sheet[f"AI{row}"].value for row in range(4, 10)],
+                                 ["3级", "未达3级", "资料不足", "输入错误", "未达3级", "未达3级"])
+                self.assertIn("P7（规定扬程下流量（m³/h））", sheet["AJ7"].value)
 
     def test_chiller_uses_rated_values_in_original_and_current_v610_downloads(self):
         for exported in (False, True):

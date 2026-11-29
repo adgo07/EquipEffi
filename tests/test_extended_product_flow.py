@@ -247,7 +247,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
         self.assertEqual("", run.batch_record_error)
         self.assertEqual(original_bytes, source.read_bytes())
         self.assertNotEqual(original_bytes, output.read_bytes())
-        expected_quantities = {"1级": 16, "一等": 2, "3级": 3, "未达3级": 1, "无法判定": 4}
+        expected_quantities = {"1级": 16, "一等": 2, "3级": 3, "未达3级": 1, "资料不足": 4}
         self.assertEqual(expected_quantities, run.summary.conclusion_quantities)
         self.assertEqual((16, 26, 26, 4, 0), (
             run.summary.data_row_count, run.summary.total_quantity, run.summary.evaluated_quantity,

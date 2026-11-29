@@ -1,5 +1,9 @@
 # 锅炉Stage C交接
 
+## PR #52 后判级规则与六项独立验收
+
+D01～D19 已按三个优先级冻结。当前 4 项正式支持，12 项已实现。六项标准本轮完成已列范围的独立复核，详见[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)及[逐标准记录](docs/governance/stage_d_after_pr52/CURRENT_SOURCE.md)。
+
 ## 2026-11-29 额定值评价与高压工作制提示
 
 高压电机按额定效率给出等级；连续工作制适用范围在 Qt 和 V6.10 下载副本中提示。冷水机组的每个适用指标均取额定值，以前的两值数据可继续导入。适用性和取值分别记录在[高压电机口径](docs/standards/gb30254_2024/OWNER_INTERPRETATION_20261129.md)和[冷水机组口径](docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。[独立复验](docs/standards/gb30254_2024/stage_d_20261129/README.md)及[关键资源哈希](BASELINE.md)可用于交接。

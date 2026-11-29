@@ -396,6 +396,9 @@ class WorkbookEvaluationService(BatchWorkbookService):
             legacy_cells = (row.source_values or {}).get("legacy_input_cells")
             if legacy_cells:
                 evidence["legacy_input_cells"] = legacy_cells
+            numeric_ingress = (row.source_values or {}).get("excel_numeric_ingress")
+            if numeric_ingress:
+                evidence["excel_numeric_ingress"] = numeric_ingress
             row_evidence.append(evidence)
         return outcome
 
@@ -498,6 +501,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
             if extended and evidence is not None:
                 facts = result.references
                 evidence.update(provenance_index=references.index(reference), sources=facts.get("sources", []))
+                evidence["decision_outcome"] = result.details["decision_outcome"]
+                if facts.get("decisions"):
+                    evidence["decision_ids"] = [rule["id"] for rule in facts["decisions"]]
+                    evidence["decision_sha256"] = [rule["sha256"] for rule in facts["decisions"]]
                 if "exact_thresholds" in facts:
                     evidence["exact_thresholds"] = facts["exact_thresholds"]
                 elif result.thresholds:

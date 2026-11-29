@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from functools import lru_cache, partial
 from .reference_data import load_standard_data, load_standard_section, rule_identity
+from .grading_decisions import decision
 
 from .large_pump_points import RESOURCE as LARGE_PRODUCT_POINTS
 from .large_pump_points import derive_centrifugal_basis
@@ -58,12 +59,31 @@ def _tables(section):
     return load_standard_section(RESOURCE, section)[0]
 
 
+def _validate_d02_standard(tables):
+    drop = Fraction(decision("D02")["grade3_efficiency_relative_drop"])
+    if not 0 < drop < 1:
+        raise ValueError("D02 三级效率扣减比例须大于0且小于1")
+    for number in ("4", "6"):
+        bands = {}
+        for grade, band, offsets in tables[number]["rows"]:
+            bands.setdefault(tuple(band), {})[grade] = offsets
+        for grades in bands.values():
+            for first, second, third in zip(grades[1], grades[2], grades[3], strict=True):
+                if third not in (None, "-Δη"):
+                    raise ValueError(f"D02 表{number}三级效率容差标志无效")
+                higher = [Fraction(value) for value in (first, second) if value is not None]
+                if higher != sorted(higher, reverse=True) or (third is not None and any(value < 0 for value in higher)):
+                    raise ValueError(f"D02 表{number}等级限值排序倒挂")
+
+
 def standard_pack(standard):
+    tables, pack_hash, _ = load_standard_section(RESOURCE, _SECTIONS[standard])
     if standard == "GB 32030-2022":
+        _validate_d02_standard(tables)
         for resource in (LARGE_PRODUCT_POINTS, SEWAGE_PRODUCT_POINTS, MIXED_GUARANTEE_POINTS,
                          SMALL_ANNEX_POINTS, SMALL_GUARANTEE_POINTS, WELL_GUARANTEE_POINTS):
             load_standard_data(resource)
-    return load_standard_section(RESOURCE, _SECTIONS[standard])[1]
+    return pack_hash
 
 
 def _choice(values, key, label, choices):
@@ -172,6 +192,16 @@ def _grade(metric, limits, reason, references, *, lower_is_better=False):
     return _result("未达3级", reason, references, limits)
 
 
+def _with_decisions(result, *decision_ids, outcome=None):
+    if outcome is None:
+        status = result.get("status")
+        outcome = status if status in {"INSUFFICIENT_DATA", "INVALID_INPUT"} else (
+            "NOT_APPLICABLE" if status == "OUT_OF_STANDARD_SCOPE" else
+            "NONCOMPLIANT" if result["conclusion"] == "未达3级" else "GRADED")
+    result.update(decision_ids=list(decision_ids), decision_outcome=outcome)
+    return result
+
+
 def _evaluate(evaluator, standard, values):
     try:
         result = evaluator(values)
@@ -225,6 +255,7 @@ _FAN_NS = _field("specific_speed", "最高效率点比转速")
 _FAN_HUB = _field("hub_ratio", "轮毂比")
 _FAN_EFF = _field("fan_efficiency", "稳定工作区最高通风机效率", "%")
 _FAN_UNIT_EFF = _field("unit_efficiency", "稳定工作区最高机组效率", "%")
+_FAN_METRIC_FIELDS = {field[0]: field for field in (_FAN_EFF, _FAN_UNIT_EFF)}
 _FAN_SUCTION = _field("double_suction", "是否双吸入", choices=_YES_NO)
 _FAN_BOX = _field("inlet_box", "进口是否带进气箱", choices=_YES_NO)
 _FAN_DIFFUSER = _field("diffuser", "出口是否带扩散筒", choices=_YES_NO)
@@ -238,74 +269,108 @@ def _fan_row(table_numbers, coefficient, speed, size):
             if all(_in_interval(value, interval) for value, interval in (
                 (coefficient, coefficient_range), (speed, speed_range), (size, size_range),
             )):
-                return thresholds, source
-    return None, None
+                return thresholds, source, table
+    return None, None, None
 
 
 def _fan_centrifugal(values, *, external=False):
+    ids = ["D01"]
+    fan_metrics = decision("D01")["metrics_by_table"]
     if external:
-        motor = _get_choice(values, _FAN_EXTERNAL)
+        refs = ("第4章a)6)", "EQP-STD-GB19761-003")
+        try:
+            motor = _get_choice(values, _FAN_EXTERNAL)
+        except MissingInput as error:
+            return _with_decisions(_unavailable(str(error), refs), *ids)
         if motor == _UNKNOWN:
-            return _unavailable("无法确认表4专用分支，请核对外转子电动机型式。", ("第4章a)6)",))
+            return _with_decisions(_unavailable("无法确认表4专用分支，请核对外转子电动机型式。", refs), *ids)
         if motor != _FAN_EXTERNAL[3][0]:
-            return _unavailable("所选外转子电动机型式不适用表4。请提供其他适用路径及其效率资料。", ("第4章a)6)",))
+            result = _unavailable("所选外转子电动机型式不适用表4。请提供其他适用路径及其效率资料。", refs)
+            return _with_decisions(result, *ids, outcome="UNDETERMINED")
         tables = (4,)
         correction = ()
-        metric_field = _FAN_UNIT_EFF
     else:
         use = _classification(values, _FAN_CENTRIFUGAL_USE)
         if isinstance(use, dict):
-            return use
+            return _with_decisions(use, *ids)
         if use == "空调用管道型、箱型或无蜗壳":
-            return _out("第1章明确排除该通风机结构。", ("第1章",))
+            return _with_decisions(_out("第1章明确排除该通风机结构。", ("第1章",)), *ids)
         double_suction = _flag(values, _FAN_SUCTION)
         inlet_box = _flag(values, _FAN_BOX)
         hvac = use == "暖通空调离心通风"
-        if sum((double_suction, hvac, inlet_box)) > 1:
-            return _unavailable("该设备同时符合多项效率修正规定，组合阈值待确认。", ("EQP-STD-GB19761-001",))
-        correction = (4, 4, 4) if inlet_box else (1, 1, 3) if double_suction or hvac else ()
+        rule = decision("D07")
+        components = sorted(key for key, applies in (
+            ("double_suction", double_suction), ("hvac", hvac), ("inlet_box", inlet_box),
+        ) if applies)
+        if len(components) > 1:
+            ids.append("D07")
+            if components not in rule["verified_combinations"]:
+                result = _unavailable("该多项修正的结构组合尚未核实，无法确定效率限值。", ("EQP-STD-GB19761-001",))
+                return _with_decisions(result, *ids, outcome="UNDETERMINED")
+        deductions = rule["deductions_percentage_points"]
+        correction = tuple(max(deltas) for deltas in zip(*(deductions[key] for key in components)))
         tables = (1, 2)
-        metric_field = _FAN_EFF
     psi = _number(values, _FAN_PSI)
     speed = _number(values, _FAN_NS)
     size = _number(values, _FAN_WHEEL)
-    limits, source = _fan_row(tables, psi, speed, size)
+    limits, source, table = _fan_row(tables, psi, speed, size)
     if source is None:
-        return _unavailable("压力系数、比转速和机号的组合未命中适用表行。", tuple(f"表{n}" for n in tables))
+        return _with_decisions(_unavailable("压力系数、比转速和机号的组合未命中适用表行。",
+                                           tuple(f"表{n}" for n in tables)), *ids, outcome="UNDETERMINED")
     if not any(limits):
-        return _unavailable("适用表格未给出该组合的效率限值。", (source,))
+        return _with_decisions(_unavailable("适用表格未给出该组合的效率限值。", (source,)),
+                               *ids, outcome="UNDETERMINED")
     if correction:
-        limits = tuple(Fraction(limit) - delta for limit, delta in zip(limits, correction))
-    metric = _number(values, metric_field)
+        limits = tuple(None if limit is None else Fraction(limit) - delta for limit, delta in zip(limits, correction))
+    metric_field = _FAN_METRIC_FIELDS[fan_metrics[str(table)]]
     reason = f"按{metric_field[1]}与适用限值比较。"
-    refs = (source, "第4章a)", "5.3a)")
-    return _grade(metric, limits, reason, refs)
+    refs = (source, "第4章a)", "5.3a)", "EQP-STD-GB19761-003")
+    try:
+        metric = _number(values, metric_field)
+    except MissingInput as error:
+        return _with_decisions(_unavailable(str(error), refs, limits), *ids)
+    if "D07" in ids:
+        reason += "多项修正逐等级采用最大单项减幅。"
+        refs += ("EQP-STD-GB19761-001",)
+    result = _grade(metric, limits, reason, refs)
+    outcome = "UNDETERMINED" if result.get("status") == "INSUFFICIENT_DATA" else None
+    return _with_decisions(result, *ids, outcome=outcome)
 
 
 def _fan_axial(values):
     use = _classification(values, _FAN_AXIAL_USE)
     if isinstance(use, dict):
-        return use
+        return _with_decisions(use, "D01", "D04")
     inlet_box = _flag(values, _FAN_BOX)
     diffuser = _flag(values, _FAN_DIFFUSER)
     adjustable = _flag(values, _FAN_VARIABLE)
-    reversible = _flag(values, _FAN_REVERSIBLE)
-    if adjustable and not any((inlet_box, diffuser, reversible)):
-        thresholds = ("89.5", "87", "82")
+    rule = decision("D04")
+    if adjustable and not (inlet_box or diffuser):
+        thresholds = rule["adjustable_pitch_thresholds"]
         source = "第4章b)5)、5.3b)5)"
     else:
+        reversible = _flag(values, _FAN_REVERSIBLE)
         if inlet_box or reversible or adjustable:
-            return _unavailable("该轴流结构涉及多项效率条款，适用关系待确认。", ("EQP-STD-GB19761-001", "EQP-STD-GB19761-002"))
-        hub = _number(values, _FAN_HUB)
-        size = _number(values, _FAN_WHEEL)
-        thresholds, source = _fan_row((3,), hub, 0, size)
-        designated, _ = _fan_row((3,), Fraction("0.55"), 0, Fraction("10"))
-        if thresholds is None or thresholds != designated:
-            return _unavailable("轴流扩散筒条款与设备自身表行的适用基准待确认。", ("EQP-STD-GB19761-002",))
+            result = _unavailable("该轴流结构涉及尚未确定适用关系的效率条款。",
+                                  ("EQP-STD-GB19761-001", "EQP-STD-GB19761-002"))
+            return _with_decisions(result, "D04", outcome="UNDETERMINED")
+        if diffuser:
+            hub, size = map(Fraction, rule["diffuser_designated_point"])
+        else:
+            hub, size = _number(values, _FAN_HUB), _number(values, _FAN_WHEEL)
+        thresholds, source, _ = _fan_row((3,), hub, 0, size)
+        if thresholds is None or not any(thresholds):
+            return _with_decisions(_unavailable("表3未给出该轴流分支的效率限值。", ("表3",)),
+                                   "D01", "D04", outcome="UNDETERMINED")
         if not diffuser:
-            thresholds = tuple(Fraction(limit) + 2 for limit in thresholds)
-    metric = _number(values, _FAN_EFF)
-    return _grade(metric, thresholds, "按稳定工作区最高通风机效率与适用限值比较。", (source, "第4章b)", "5.3b)"))
+            correction = rule["without_diffuser_increase_percentage_points"]
+            thresholds = tuple(None if limit is None else Fraction(limit) + correction for limit in thresholds)
+    metric_field = _FAN_METRIC_FIELDS[decision("D01")["metrics_by_table"]["3"]]
+    metric = _number(values, metric_field)
+    result = _grade(metric, thresholds, f"按{metric_field[1]}与适用限值比较。",
+                    (source, "第4章b)", "5.3b)", "EQP-STD-GB19761-002"))
+    outcome = "UNDETERMINED" if result.get("status") == "INSUFFICIENT_DATA" else None
+    return _with_decisions(result, "D01", "D04", outcome=outcome)
 
 
 _BLOWER_SCOPE = _field("medium_use", "介质及用途", choices=("一般用途空气", "其他用途空气", "其他介质", _UNKNOWN))
@@ -397,9 +462,13 @@ def _blower(values, *, number):
         metric_field = _BLOWER_ENERGY
     limits, refs = _blower_limits(number, flow, pressure, flow_axis, pressure_axis, points)
     if any(limit is None for limit in limits):
-        return _unavailable("该组合的表值或插值端点有空缺，无法确定能效限值。", (*refs, "EQP-STD-GB28381-005"), limits)
+        policy = decision("D08")
+        result = _unavailable("该组合的表值或插值端点有空缺。" + policy["missing"] + "。",
+                              (*refs, "EQP-STD-GB28381-005"), limits)
+        return _with_decisions(result, "D08", outcome="UNDETERMINED")
     metric = _number(values, metric_field)
-    return _grade(metric, limits, f"按{metric_field[1]}与适用限值比较。", refs, lower_is_better=number >= 4)
+    result = _grade(metric, limits, f"按{metric_field[1]}与适用限值比较。", refs, lower_is_better=number >= 4)
+    return _with_decisions(result, "D08") if number >= 4 else result
 
 
 _PUMP_POWER = _field("rated_power", "额定功率", "kW")
@@ -415,6 +484,7 @@ _PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "规定流量下扬程", "m")
 _PUMP_BASIS_VERSION = _field("basis_standard_version", "规定效率资料引用版次")
 _PUMP_MODEL = _field("pump_model", "产品型号")
 _PUMP_FLOW = _field("specified_flow", "规定流量", "m³/h")
+AXIAL_FLOW_AT_SPECIFIED_HEAD = _field("flow_at_specified_head", "规定扬程下流量", "m³/h")
 _PUMP_RATED_SPEED = _field("pump_rated_speed", "水泵额定转速", "r/min")
 _PUMP_MIXED_ANGLE = _field("mixed_blade_angle", "导叶式叶片安放角", "°")
 _PUMP_THRUST_BEARING = _field("thrust_disc_sliding_bearing", "带推力盘的滑动轴承", choices=("否", "是"))
@@ -466,8 +536,8 @@ _PUMP_BASIS_VERSIONS = {
 }
 _PUMP_PENDING_GRADE3 = {
     1: "三级限值需提供电动机额定效率保证值，或按产品资料确认适用的电动机效率查表依据。",
-    4: "井用潜水电泵三级效率容差的符号口径待核实。",
-    6: "混流潜水电泵三级效率容差的符号口径待核实。",
+    4: "适用表行缺少井用潜水电泵三级效率限值。",
+    6: "适用表行缺少混流潜水电泵三级效率限值。",
 }
 _PUMP_GRADE3_RELATIVE_DROP = Fraction("0.045")
 _PUMP_TEST_METHOD = "GB/T 12785-2014"
@@ -574,7 +644,40 @@ def _small_pump_allowance(values, base):
     return base * relative_drop, guarantee, ""
 
 
+def _submersible_large_axial(values, metric, limits, references):
+    rule = decision("D05")
+    references += ("EQP-STD-GB32030-002", "JB/T 11916-2025 5.2.2、5.2.3")
+    if metric < limits[2]:
+        return _result("未达3级", "机组效率低于三级限定值。", references, limits)
+
+    higher_grade = next((grade for grade, limit in enumerate(limits[:2], 1)
+                         if limit is not None and metric >= limit), None)
+    efficiency = f"机组效率达到{higher_grade or 3}级效率限值。"
+    if higher_grade is not None:
+        head = _number(values, _PUMP_HEAD, optional=True)
+        measured_head = _number(values, _PUMP_HEAD_AT_RATED, optional=True)
+        if head is None or measured_head is None:
+            return _unavailable(efficiency + "请提供资料中的规定扬程及规定流量下扬程，用于核对一、二级条件。",
+                                references, limits)
+        if measured_head >= head * Fraction(rule["grade12_head_ratio"]):
+            return _result(f"{higher_grade}级", efficiency + "规定流量下扬程达到一、二级要求。", references, limits)
+        efficiency += "规定流量下扬程低于一、二级要求。"
+    flow = _number(values, _PUMP_FLOW, optional=True)
+    measured_flow = _number(values, AXIAL_FLOW_AT_SPECIFIED_HEAD, optional=True)
+    if flow is None or measured_flow is None:
+        return _unavailable(efficiency + "请提供资料明确记录的规定流量及规定扬程下流量，用于核对三级条件。",
+                            references, limits)
+    if measured_flow >= flow * Fraction(rule["grade3_flow_ratio"]):
+        return _result("3级", efficiency + "规定扬程下流量达到规定流量的92%。", references, limits)
+    return _result("未达3级", efficiency + "规定扬程下流量低于规定流量的92%。", references, limits)
+
+
 def _submersible_grade_with_head(values, number, variant, metric, limits, references):
+    if number == 2 and variant == "轴流式":
+        if limits[2] is None:
+            return _with_decisions(_unavailable("适用表行缺少三级效率限值。", references, limits),
+                                   "D05", outcome="UNDETERMINED")
+        return _with_decisions(_submersible_large_axial(values, metric, limits, references), "D05")
     if metric < limits[2]:
         return _result("未达3级", "机组效率低于三级限定值。", references, limits)
     higher_grade = next(
@@ -582,11 +685,6 @@ def _submersible_grade_with_head(values, number, variant, metric, limits, refere
         None,
     )
     efficiency = f"机组效率达到{higher_grade or 3}级效率限值。"
-    pending_axial = number == 2 and variant == "轴流式"
-    axial_reason = "大中型轴流泵三级的规定流量下扬程条件与产品标准的规定扬程下流量条件尚待确认。"
-    if pending_axial and higher_grade is None:
-        return _unavailable(efficiency + axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
-
     head = _number(values, _PUMP_HEAD, optional=True)
     at_specified_flow = _number(values, _PUMP_HEAD_AT_RATED, optional=True)
     if head is None or at_specified_flow is None:
@@ -601,8 +699,6 @@ def _submersible_grade_with_head(values, number, variant, metric, limits, refere
         return _result(f"{higher_grade}级", efficiency + "规定流量下的扬程达到相应等级要求。", references, limits)
     if higher_grade is not None:
         efficiency += "规定流量下的扬程低于一、二级要求。"
-    if pending_axial:
-        return _unavailable(efficiency + axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
     if at_specified_flow >= head * grade3_ratio:
         return _result("3级", efficiency + "规定流量下的扬程达到三级要求。", references, limits)
     return _result("未达3级", efficiency + "规定流量下的扬程低于三级要求。", references, limits)
@@ -753,7 +849,7 @@ def _submersible(values, *, number):
             return _pump_basis_result(_unavailable(well_basis.reason, refs), basis_source)
         base = motor * well_basis.value / 100
         basis_note = well_basis.reason
-        delta = None
+        delta = base * Fraction(decision("D02")["grade3_efficiency_relative_drop"])
     elif number == 6:
         mixed_basis = resolve_mixed_basis(
             variant=variant,
@@ -771,7 +867,7 @@ def _submersible(values, *, number):
             return _pump_basis_result(_unavailable(mixed_basis.reason, refs), basis_source)
         base = mixed_basis.value
         basis_note = mixed_basis.reason
-        delta = None
+        delta = base * Fraction(decision("D02")["grade3_efficiency_relative_drop"])
     elif number == 1:
         base, basis_reason, refs, extra_sources = _small_pump_basis(values, refs)
         if base is None:
@@ -805,7 +901,16 @@ def _submersible(values, *, number):
         refs += ("5.4.4 式(2)", "EQP-STD-GB32030-001")
     elif number == 6:
         refs += (f"5.5.3；{_PUMP_TEST_METHOD} 表7二级效率系数", "EQP-STD-GB32030-001")
+    if number in (4, 6) and limits[2] is not None and any(
+        limit is not None and limit < limits[2] for limit in limits[:2]
+    ):
+        outcome = _with_decisions(_unavailable("三级限值高于较高等级限值，请核对基准效率和适用表行。", refs, limits),
+                                  "D02", outcome="UNDETERMINED")
+        return _pump_basis_result(outcome, basis_source, basis_note, extra_sources=extra_sources)
     outcome = _submersible_grade_with_acceptance(values, number, power, metric, limits, refs)
+    if number in (4, 6):
+        undefined = limits[2] is None and outcome.get("status") == "INSUFFICIENT_DATA"
+        outcome = _with_decisions(outcome, "D02", outcome="UNDETERMINED" if undefined else None)
     return _pump_basis_result(outcome, basis_source, basis_note, extra_sources=extra_sources)
 
 
@@ -828,6 +933,10 @@ def _visible_pump_fields(values, keys, number):
                 hidden.add(_PUMP_SEWAGE_ANGLE[0])
         else:
             hidden.update(field[0] for field in (*_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[number]))
+    if number == 2 and variant == "轴流式":
+        hidden.discard(_PUMP_FLOW[0])
+    else:
+        hidden.add(AXIAL_FLOW_AT_SPECIFIED_HEAD[0])
     return tuple(key for key in keys if key not in hidden)
 
 
@@ -837,13 +946,11 @@ def _profile(standard, label, fields, evaluator):
 
 
 def _validate_axial_fields(values):
-    # The dedicated adjustable-blade route has fixed limits independent of
-    # size and hub ratio when all three other construction flags are negative.
-    if values["variable_pitch"] == "是" and all(values[key] == "否" for key in (
-        "inlet_box", "diffuser", "reversible",
-    )):
+    if values.get("variable_pitch") == "是" and all(values.get(key) == "否" for key in ("inlet_box", "diffuser")):
+        return values.keys() - {"hub_ratio", "size_number", "reversible"}
+    if values.get("diffuser") == "是":
         return values.keys() - {"hub_ratio", "size_number"}
-    return values
+    return values.keys()
 
 
 def _validate_pump_fields(values, keys, number):
@@ -868,6 +975,7 @@ PROFILES = {
     ), _fan_axial),
 }
 PROFILES["axial_fan"]["validation_fields"] = _validate_axial_fields
+PROFILES["axial_fan"]["visible_fields"] = _validate_axial_fields
 
 for _number_blower, _key, _label in (
     (1, "blower_mechanical", "机械支撑离心鼓风机"),
@@ -896,6 +1004,8 @@ for _number_pump, _key, _label in (
     if _number_pump in (2, 3):
         _fields += (_PUMP_HEAD, _PUMP_HEAD_AT_RATED, _PUMP_BASIS_SOURCE,
                     *_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[_number_pump])
+        if _number_pump == 2:
+            _fields += (AXIAL_FLOW_AT_SPECIFIED_HEAD,)
     else:
         if _number_pump in (1, 4, 6):
             _fields += (_PUMP_MODEL, _PUMP_FLOW, _PUMP_HEAD)

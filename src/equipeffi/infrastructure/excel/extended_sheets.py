@@ -1,5 +1,8 @@
 """新增设备工作表的列来自同一应用字段定义。"""
+from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN
+
 from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkbook
+from ...domain.devices.extended.air_water import AXIAL_FLOW_AT_SPECIFIED_HEAD
 from .boiler_sheet_contract import column_letter
 from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
 
@@ -32,6 +35,8 @@ def sheet_fields(profiles):
     columns = [("device_name", "设备名称", ""), ("quantity", "数量", "台"), ("category_id", "类别", "")]
     for profile in profiles.values():
         for key, label, unit, _ in profile["fields"]:
+            if key in profile.get("workbook_shared_fields", ()):
+                continue
             if (key, label, unit) not in columns:
                 columns.append((key, label, unit))
     columns += [("conclusion", "评价结论", ""), ("reason", "评价说明", "")]
@@ -67,6 +72,30 @@ def download_header(contract, field):
     return header(field)
 
 
+def current_download_contract(contract):
+    """Use the retired P column for the new datum without moving any other column."""
+    if contract["sheet_id"] != "submersible_pump":
+        return contract
+    key, label, unit, _ = AXIAL_FLOW_AT_SPECIFIED_HEAD
+    fields = [field if field["field_id"] != "hydraulic_acceptance_grade1" else
+              dict(field, field_id=key, label=label, unit=unit) for field in contract["fields"]]
+    return dict(contract, fields=fields)
+
+
+def _excel_numeric_input(raw):
+    """Recover Excel's 15-significant-digit input from a stored binary64 decimal."""
+    try:
+        value = Decimal(raw)
+    except InvalidOperation:
+        return raw
+    if (not value.is_finite() or not -308 <= value.adjusted() <= 308
+            or len(value.as_tuple().digits) <= 15 or value == value.to_integral_value()):
+        return raw
+    context = Context(prec=15, rounding=ROUND_HALF_EVEN)
+    normalized = context.normalize(value)
+    return raw if normalized == value else format(normalized, "f")
+
+
 def read_extended(book, name, contract, profiles, identity):
     fields = contract["fields"]
     applicable = {k: p for k,p in profiles.items() if profile_sheet(k,p) == name}
@@ -77,6 +106,10 @@ def read_extended(book, name, contract, profiles, identity):
         frozen = V68_TEMPLATE_ENTRY if legacy else V69_TEMPLATE_ENTRY
         old_contract = next(sheet for sheet in frozen["sheets"] if sheet["sheet_name"] == name)
         expected_fields = old_contract["fields"]
+    elif contract["sheet_id"] == "submersible_pump":
+        key = AXIAL_FLOW_AT_SPECIFIED_HEAD[0]
+        expected_fields = sheet_fields({profile_id: dict(profile, fields=tuple(
+            field for field in profile["fields"] if field[0] != key)) for profile_id, profile in applicable.items()})
     else:
         expected_fields = sheet_fields(applicable)
     if contract.get("sheet_id") == "heat_pump_chiller" and version == "V6.10":
@@ -94,20 +127,28 @@ def read_extended(book, name, contract, profiles, identity):
     original_headers = [header(f) for f in fields]
     allowed_headers = (original_headers,)
     current_download_headers = None
+    actual_headers = list(grid[2][:len(fields)]) if len(grid) >= 3 else []
     if version == "V6.10":
-        current_download_headers = [download_header(contract, f) for f in fields]
-        allowed_headers += (current_download_headers, [
+        old_download_headers = [download_header(contract, f) for f in fields]
+        current = current_download_contract(contract)
+        current_download_headers = [download_header(current, f) for f in current["fields"]]
+        if actual_headers == current_download_headers:
+            contract, fields = current, current["fields"]
+        allowed_headers += (old_download_headers, current_download_headers)
+        allowed_headers += ([
             header(f) + ("（保留）" if is_retained_chiller_field(contract, f) else "")
             for f in fields
-        ])
-    actual_headers = list(grid[2][:len(fields)]) if len(grid) >= 3 else []
+        ],)
     if actual_headers not in allowed_headers:
         raise OOXMLReadError(f"{name}列名或单位与模板不一致")
     retained = [(i, f) for i, f in enumerate(fields)
                 if is_retained_chiller_field(contract, f)
-                or (actual_headers == current_download_headers and is_retained_field(contract, f))]
+                or (version == "V6.10" and actual_headers[i] == download_header(contract, f)
+                    and is_retained_field(contract, f))]
     inputs = [(i, f) for i, f in enumerate(fields) if f["role"] == "input" and (i, f) not in retained]
     retained_keys = {field["field_id"] for _, field in retained}
+    if any(field["field_id"] == AXIAL_FLOW_AT_SPECIFIED_HEAD[0] for field in fields):
+        retained_keys.update(_RETAINED_PUMP_FIELDS)
     legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
                       if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}
     columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs}
@@ -117,6 +158,7 @@ def read_extended(book, name, contract, profiles, identity):
     for number, raw in enumerate(grid[3:],4):
         entries = {}
         errors = []
+        numeric_ingress = []
         for i,f in inputs:
             address = f"{f['column']}{number}"
             value = raw[i] if i < len(raw) else ""
@@ -124,7 +166,9 @@ def read_extended(book, name, contract, profiles, identity):
             if cell and (cell.has_formula or cell.cell_type == "e" or cell.is_date or cell.is_percentage):
                 errors.append(f"{address}（{header(f)}）请填写固定值，不使用公式、Excel 错误值、日期或百分比格式。")
             if cell and cell.cell_type in ("","n") and cell.raw_value and not cell.has_formula:
-                value = cell.raw_value
+                value = _excel_numeric_input(cell.raw_value)
+                if value != cell.raw_value:
+                    numeric_ingress.append(dict(cell=address, raw=cell.raw_value, value=value))
             if value not in (None, ""):
                 entries[(f["field_id"], f["label"], f["unit"])] = value
         if not entries and not errors:
@@ -152,5 +196,7 @@ def read_extended(book, name, contract, profiles, identity):
         )
         if legacy_cells:
             source_values["legacy_input_cells"] = legacy_cells
+        if numeric_ingress:
+            source_values["excel_numeric_ingress"] = numeric_ingress
         rows.append(BatchSourceRow(number, values, tuple(errors), source_values))
     return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)

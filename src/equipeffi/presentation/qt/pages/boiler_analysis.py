@@ -23,7 +23,7 @@ class BoilerAnalysisPage(QWidget):
         self.heading = QLabel("锅炉分析")
         self.heading.setObjectName("pageHeading")
         outer.addWidget(self.heading)
-        title = QLabel("GB 24500-2020《工业锅炉能效限定值及能效等级》 · 已实现，待验收")
+        title = QLabel("GB 24500-2020《工业锅炉能效限定值及能效等级》 · 已实现，待独立验收")
         title.setWordWrap(True)
         outer.addWidget(title)
         scroll = QScrollArea()

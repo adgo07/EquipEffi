@@ -56,7 +56,7 @@ class ExtendedAnalysisPage(QWidget):
         ))
         self.populate_categories()
         overview = next(row for row in self.service.standard_overviews() if row["standard_code"] == code)
-        self.lifecycle.setText(code + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
+        self.lifecycle.setText(code + " · 已实现，待独立验收" + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
 
     def populate_categories(self, *_):
         show_aids = self.calculation_aids.isChecked()

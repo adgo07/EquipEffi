@@ -1,5 +1,16 @@
 # 本轮关键资源基线
 
+## PR #52 后批准的分歧判据
+
+[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。校验使用 SHA-256。
+
+|资源|改前|本轮|
+|---|---|---|
+|extended_rule_fingerprints.json|8f0eaf83c7622f67e086291ef61d001e20f1fe8200bafd3c43b09f32accf8997|`187ddd5bf4ea5a787eb6a02641d98a5221c2ccf64f2234507a6ddff7c55128ff`|
+|grading_decisions_air_water.json|新增|`bca850e78d9ca05155cf8bcf5d05aa870136798674b791dbf68dea9d14bfa7e7`|
+|grading_decisions_climate.json|新增|`344f6a8135984630bdf11cbbf02cc854d2f8c5af064a274a94dbd2a89addf059`|
+|grading_decisions_furnace.json|新增|`d8ee2139812a98db00b9424f858bfd2d07ee1b8b2c06c4f41eb89b3ffd85d68c`|
+
 2026-11-17锅炉Stage C；基于ff071674e8529b85e79a524d6816f024d27265cd，以下只登记本任务关键资源。原模板、源表、主映射、变压器冻结资产、Approved Golden及锁不覆盖。
 
 |资源|修改前SHA256|当前SHA256|

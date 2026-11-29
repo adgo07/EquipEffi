@@ -76,8 +76,8 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
             (dict(category="风冷单冷", cooling_capacity_w="14000", seer="5.50", eer_min="3.60"), "1级"),
             (dict(category="风冷单冷", cooling_capacity_w="14001", seer="5.10"), "1级"),
             (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.79"), "3级"),
-            (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.795"), "无法判定"),
-            (dict(category="水冷 / 地下水式", water_cooling_mode="单冷型", eer="5.00"), "无法判定"),
+            (dict(category="风冷热泵", cooling_capacity_w="14000", apf="5.20", eer_min="2.795"), "资料不足"),
+            (dict(category="水冷 / 地下水式", water_cooling_mode="单冷型", eer="5.00"), "1级"),
             (dict(category="水冷 / 地下水式", water_cooling_mode="热泵型", eer="5.00"), "1级"),
             (dict(category="低环境温度空气源", heating_capacity_w="18000", hspf="3.4",
                   cop_minus12="2.20", cop_minus20="1.79"), "未达3级"),
@@ -116,7 +116,7 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
             (3, "低环境温度空气源 / 地板采暖型", dict(heating_capacity_kw="35"), "无法判定"),
             (4, "冷热水型/单热型/地埋管式",
              dict(heating_capacity_kw="260", labelled_metric="4.70", measured_metric="4.70"), "1级"),
-            (5, "饱和蒸汽压力0.4 MPa", {}, "无法判定"),
+            (5, "饱和蒸汽压力0.4 MPa", {}, "资料不足"),
             (6, "水源高温热泵 / H1b", dict(labelled_metric="4.50", measured_metric="4.19"), "1级"),
             (7, "间接蒸发冷却复合式 / 外冷式",
              dict(cooling_capacity_kw="100", labelled_metric="16.0", measured_metric="15.99"), "1级"),
@@ -159,8 +159,8 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
             "furnace_comparable_fuel", furnace="罩式炉", equivalent_mass="10",
             fuel="发生炉煤气", fuel_volume="100", fuel_heat="5500",
         )
-        self.assertEqual(fuel.evaluation_status, "INSUFFICIENT_DATA")
-        self.assertIn("EQP-STD-GBT36561-002", fuel.explanation)
+        self.assertEqual(fuel.evaluation_status, "SUCCESS")
+        self.assertEqual(fuel.ui_conclusion, "一等")
         surface = self.evaluate(
             "furnace_surface_rise", furnace="间歇式电阻炉", rated_temperature="950",
             shell_rise="40", door_rise="65",
@@ -189,14 +189,14 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
         self.assertEqual(mismatch.evaluation_status, "INVALID_INPUT")
         self.assertEqual(self.evaluate("furnace_idle_loss", **base).evaluation_status, "INSUFFICIENT_DATA")
 
-    def test_furnace_table_twelve_continued_power_and_pending_temperature(self):
-        # Printed p. 12. The vacuum furnace row includes exactly 40 kW, and note 1 is pending.
+    def test_furnace_table_twelve_continued_power_and_temperature_adjustment(self):
+        # Printed p. 12. The vacuum furnace row includes exactly 40 kW.
         base = dict(furnace="真空电阻炉", special_furnace="否", idle_power="9.2")
         for power, temperature, expected in (
             ("39.999", "950", "OUT_OF_STANDARD_SCOPE"),
             ("40", "950", "SUCCESS"),
-            ("40", "799.9", "INSUFFICIENT_DATA"),
-            ("40", "1050.1", "INSUFFICIENT_DATA"),
+            ("40", "799.9", "SUCCESS"),
+            ("40", "1050.1", "SUCCESS"),
         ):
             with self.subTest(power=power, temperature=temperature):
                 result = self.evaluate("furnace_idle_loss", **base, rated_power=power, rated_temperature=temperature)
