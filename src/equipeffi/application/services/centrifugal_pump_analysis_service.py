@@ -316,6 +316,7 @@ USER_FACING_STATUS_LABELS: dict[str, str] = {
 #: 需要关注的行类别 -> 中文（供批量汇总使用）。
 USER_FACING_ISSUE_KIND_LABELS: dict[str, str] = {
     "INPUT_ERROR": "输入数据有误",
+    "INPUT_WARNING": "核对提醒",
     "EXECUTION_ERROR": "处理失败",
     "UNEVALUATED": "无法评价",
 }

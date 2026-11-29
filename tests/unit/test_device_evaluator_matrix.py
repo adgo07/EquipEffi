@@ -548,7 +548,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             with self.subTest(device_type=device_type, field=field):
                 result = self.evaluate(device_type, values)
                 self.assertEqual(result.conclusion, Conclusion.UNABLE_TO_JUDGE)
-                self.assertIn("1~", result.explanation)
+                self.assertRegex(result.explanation, r"1[~～]100")
 
     def test_pmsm_speed_interpolation_propagates_no_data_endpoint(self):
         """转速插值端点为标准无数据时不得把空值当作数值计算。"""

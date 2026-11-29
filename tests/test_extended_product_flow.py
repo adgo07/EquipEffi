@@ -18,7 +18,7 @@ from openpyxl import load_workbook
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
-from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V68ExtendedTemplateResource, V69ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V68ExtendedTemplateResource, V69ExtendedTemplateResource, V610ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
@@ -54,7 +54,7 @@ CASES = (
         heating_capacity_kw="10", cop="4.20",
     ), "1级"),
     ("GB 19577-2024", "heat_pump_chiller", dict(
-        category="水源高温热泵 / H1a", labelled_metric="4.00", measured_metric="4.00",
+        category="水源高温热泵 / H1a", labelled_metric="4.00",
     ), "1级"),
 )
 DUCT = next(values for _, key, values, _ in CASES if key == "duct_ac")
@@ -96,7 +96,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
             "unitary_ac": ("seer",),
             "duct_ac": ("eer",),
             "multi_split_ac": ("apf",),
-            "heat_pump_chiller": ("labelled_metric", "measured_metric"),
+            "heat_pump_chiller": ("labelled_metric",),
         }
         for standard, category, values, _ in CASES:
             if category not in metrics:
@@ -143,6 +143,11 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 self.assertGreaterEqual(category_index, 0)
                 page.category.setCurrentIndex(category_index)
                 app.processEvents()
+                if key == "submersible_small":
+                    values = {field: value for field, value in values.items() if field != "hydraulic_acceptance_grade1"}
+                    grade = "无法判定"
+                if key == "heat_pump_water_heater":
+                    values = values | {"cop": "82"}
                 for field, value in values.items():
                     widget = page.widgets[field]
                     self.assertTrue(widget.isVisibleTo(page), field)
@@ -160,7 +165,42 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 self.assertEqual((standard, grade, date.today().isoformat()), (
                     record.standard_code, record.ui_conclusion, record.as_of,
                 ))
+                if key == "submersible_small":
+                    self.assertEqual("INSUFFICIENT_DATA", record.evaluation_status)
+                    self.assertIn("达到1级效率限值", page.result.text())
+                if key == "heat_pump_water_heater":
+                    self.assertIn("COP超出本工况录入核对区间", page.result.text())
+                    self.assertIn(record.result_snapshot["details"]["warnings"][0], page.result.text())
+                    self.assertEqual(page.result.text().split("\n", 1)[1], record.result_snapshot["explanation"])
         self.assertEqual((len(CASES), 0), self.record_counts())
+
+    def test_v610_performance_warning_does_not_prevent_grading_or_batch_record(self):
+        template = V610ExtendedTemplateResource()
+        batch = create_batch_evaluation_service(paths=self.paths, extended=self.service)
+        path = self.root / "核对提示.xlsx"
+        _, key, values, grade = next(case for case in CASES if case[1] == "heat_pump_water_heater")
+        entry = next(sheet for sheet in template.entry["sheets"] if key in sheet.get("profiles", ()))
+        columns = {field["field_id"]: field["column"] for field in entry["fields"]}
+        with closing(load_workbook(template.template_path)) as workbook:
+            sheet = workbook[entry["sheet_name"]]
+            sheet["B4"] = 1
+            for field, value in (values | {"cop": 82}).items():
+                sheet[f"{columns[field]}4"] = value
+            workbook.save(path)
+
+        run = batch.evaluate_workbook(path, as_of=EVALUATION_DATE)
+        self.assertEqual({grade: 1}, run.summary.conclusion_rows)
+        self.assertEqual(0, run.summary.input_error_rows)
+        self.assertEqual((0, 1), self.record_counts())
+        stored = batch.open_batch_record(run.batch_record_id)
+        warning, = stored.summary["issues"]
+        self.assertEqual(("INPUT_WARNING", entry["sheet_name"], 4),
+                         (warning["kind"], warning["sheet_name"], warning["row"]))
+        self.assertIn("COP超出本工况录入核对区间", warning["reason"])
+        with closing(load_workbook(run.result_workbook, read_only=True)) as workbook:
+            sheet = workbook[entry["sheet_name"]]
+            self.assertEqual(grade, sheet[f"{columns['conclusion']}4"].value)
+            self.assertIn("COP超出本工况录入核对区间", sheet[f"{columns['reason']}4"].value)
 
     def test_v69_real_xlsx_round_trip_and_batch_record(self):
         template = V69ExtendedTemplateResource()

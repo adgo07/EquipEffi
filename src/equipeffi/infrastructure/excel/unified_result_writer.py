@@ -1,6 +1,7 @@
 """一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -11,6 +12,7 @@ from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from ...application.ports.batch_workbook import BatchRowOutcome
+from .boiler_row_source import CONFIG_COLUMN, CONFIG_MARKER, CONFIG_SHEET, encode_config_sources
 from .pump_result_writer import (
     ResultWorkbookExistsError,
     publish_result_workbook,
@@ -48,6 +50,7 @@ from .worksheet_patch import (
     column_number,
     cell_xml,
     outer_attributes,
+    split_reference,
 )
 
 
@@ -101,15 +104,9 @@ def _result_columns(contract: dict) -> tuple[str, ...]:
 
 
 def _input_column_indexes(contract: dict) -> tuple[int, ...]:
-    indexes: list[int] = []
-    for field in contract["fields"]:
-        if field.get("role") != "input":
-            continue
-        value = 0
-        for char in str(field["column"]).upper():
-            value = value * 26 + ord(char) - ord("A") + 1
-        indexes.append(value - 1)
-    return tuple(indexes)
+    from .extended_sheets import input_fields
+
+    return tuple(column_number(field["column"]) - 1 for field in input_fields(contract))
 
 
 def _blank_input_rows(source: Path, sheet_name: str, contract: dict,
@@ -375,30 +372,23 @@ def _add_missing_motor_result_cells(
             "电动机输入工作表存在重复单元格坐标："
             f"{sorted(duplicates)[:10]}；拒绝写回")
 
-    missing_by_row: dict[int, tuple[str, ...]] = {}
+    missing_by_row = {}
     for row_number in sorted(outcomes):
         row = patch.rows[row_number]
-        present = {cell.reference for cell in row.cells if cell.reference}
-        missing_columns = tuple(
-            column for column in MOTOR_RESULT_COLUMNS
-            if f"{column}{row_number}" not in present)
+        present = {cell.reference: cell for cell in row.cells if cell.reference}
+        missing_columns = {
+            column: present.get(f"{column}{row_number}")
+            for column in MOTOR_RESULT_COLUMNS}
+        missing_columns = {column: cell for column, cell in missing_columns.items()
+                           if cell is None or cell.style is None}
         if missing_columns:
             missing_by_row[row_number] = missing_columns
     if not missing_by_row:
         return xml
 
-    table_ref = str(MOTOR_SHEET_CONTRACT.get("table", {}).get("ref", ""))
-    range_match = re.fullmatch(r"[A-Z]+([1-9][0-9]*):[A-Z]+([1-9][0-9]*)",
-                               table_ref)
-    first_template_row = int(MOTOR_SHEET_CONTRACT.get("header_row", 0)) + 1
-    last_template_row = max(patch.rows, default=first_template_row)
-    if range_match is not None:
-        first_template_row = max(first_template_row, int(range_match.group(1)) + 1)
-        last_template_row = int(range_match.group(2))
-
     source_styles: dict[str, list[tuple[int, str]]] = {}
     for row_number in sorted(patch.rows):
-        if not first_template_row <= row_number <= last_template_row:
+        if row_number <= MOTOR_SHEET_CONTRACT["header_row"]:
             continue
         row = patch.rows[row_number]
         for cell in row.cells:
@@ -413,13 +403,20 @@ def _add_missing_motor_result_cells(
     for row_number, columns in missing_by_row.items():
         row = patch.rows[row_number]
         row_prefix = _patch_prefix(plan, row.prefix, row.element.ns_uri)
-        for column in columns:
+        for column, existing in columns.items():
             candidates = source_styles.get(column, ())
-            if not candidates:
+            if candidates:
+                _source_row, style = min(
+                    candidates, key=lambda item: (abs(item[0] - row_number), item[0]))
+            else:
+                style = patch.column_style(column)
+            if style is None:
                 raise ResultWorkbookWriteError(
                     f"模板中找不到电动机结果列{column}的同列样式来源")
-            _source_row, style = min(
-                candidates, key=lambda item: (abs(item[0] - row_number), item[0]))
+            if existing is not None:
+                insertion = existing.start + 1 + len(existing.element.qname)
+                edits.append((insertion, insertion, f' s="{style}"'))
+                continue
             target = column_number(column)
             insertion = row.body_end
             for cell in row.cells:
@@ -495,7 +492,7 @@ def patch_motor_sheet_xml(xml: str,
             attribute = cell.element.attribute("s")
             if attribute is None:
                 raise ResultWorkbookWriteError(
-                    f"插值阈值单元格缺少既有样式属性：{column}{row_number}")
+                    f"插值阈值单元格缺少样式属性：{column}{row_number}")
             if attribute.value != target_style:
                 style_edits.append((attribute.start, attribute.end,
                                     f"s={attribute.quote}{target_style}{attribute.quote}"))
@@ -546,11 +543,11 @@ def _motor_threshold_style_map(styles_xml: bytes,
     and appends variable-decimal numeric styles. Reusing the matching original
     style avoids adding to or changing the workbook-wide style table.
     """
-    namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    namespace = _MAIN_NS
     try:
         styles_root = ElementTree.fromstring(styles_xml)
-        motor_root = ElementTree.fromstring(motor_xml)
-    except ElementTree.ParseError as error:
+        motor_sheet = WorksheetPatch(motor_xml.decode("utf-8"))
+    except (ElementTree.ParseError, SheetStructureError) as error:
         raise ResultWorkbookWriteError(f"电动机格式样式XML无效：{error}") from error
     cell_xfs = styles_root.find(f"{{{namespace}}}cellXfs")
     if cell_xfs is None:
@@ -561,14 +558,18 @@ def _motor_threshold_style_map(styles_xml: bytes,
             f"{{{namespace}}}numFmts/{{{namespace}}}numFmt")
     }
     styles = list(cell_xfs.findall(f"{{{namespace}}}xf"))
-    cells = motor_root.findall(
-        f"{{{namespace}}}sheetData/{{{namespace}}}row/{{{namespace}}}c")
-    current_style_ids = sorted({
-        cell.attrib["s"] for cell in cells
-        if cell.attrib.get("s", "").isdigit()
-        and re.fullmatch(r"[NOP](?:[4-9]|[1-9][0-9]+)",
-                         cell.attrib.get("r", ""))
-    }, key=int)
+    threshold_columns = tuple(column for column, _ in _MOTOR_THRESHOLD_FIELDS)
+    explicit_styles = {column: set() for column in threshold_columns}
+    for number, row in motor_sheet.rows.items():
+        if number > MOTOR_SHEET_CONTRACT["header_row"]:
+            for cell in row.cells:
+                reference = split_reference(cell.reference or "")
+                if reference and reference[0] in explicit_styles and cell.style is not None:
+                    explicit_styles[reference[0]].add(cell.style)
+    current_style_ids = {style for column, styles in explicit_styles.items()
+                         for style in styles or (motor_sheet.column_style(column),)}
+    current_style_ids = sorted((style for style in current_style_ids if style and style.isascii()
+                                and style.isdecimal()), key=int)
 
     def visual_signature(style) -> tuple:
         attributes = tuple(sorted(
@@ -885,6 +886,8 @@ class UnifiedResultWorkbookWriter:
                 if not notes_sheet:
                     raise ResultWorkbookWriteError("模板清单缺少批次说明Sheet")
                 targets["__batch_summary__"] = _sheet_target(archive, notes_sheet)
+            if "工业锅炉" in selected:
+                targets["__boiler_sources__"] = _sheet_target(archive, CONFIG_SHEET)
 
         for name, target in targets.items():
             if not target or target not in names:
@@ -930,8 +933,8 @@ class UnifiedResultWorkbookWriter:
                     for column, payload in _transformer_cell_payloads(outcome).items()
                 }
             elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-                threshold_style_map = _motor_threshold_style_map(
-                    by_part["xl/styles.xml"], by_part[part])
+                threshold_style_map = (_motor_threshold_style_map(by_part["xl/styles.xml"], by_part[part])
+                                       if outcomes else None)
                 result_xml = patch_motor_sheet_xml(
                     source_xml, outcomes,
                     threshold_style_map=threshold_style_map)
@@ -947,6 +950,15 @@ class UnifiedResultWorkbookWriter:
                 result_columns = ("M", "N", "P", "S")
                 expected = {f"{column}{number}": str(payload[1]) for number, outcome in outcomes.items()
                             for column, payload in boiler_cell_payloads(outcome).items()}
+                config_part = targets["__boiler_sources__"]
+                with OOXMLWorkbook(source) as workbook:
+                    previous = workbook.column_values(CONFIG_SHEET, CONFIG_COLUMN)
+                if outcomes or previous.get(1) == CONFIG_MARKER:
+                    sources = {number: _boiler_source_facts(outcome) for number, outcome in outcomes.items()}
+                    config_xml, config_payloads = _patch_boiler_source_config_xml(
+                        by_part[config_part].decode("utf-8"), sources, previous)
+                    by_part[config_part] = config_xml.encode("utf-8")
+                    expected_by_part[config_part] = config_payloads
             elif name == "空压机" and version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 result_xml = patch_compressor_sheet_xml(source_xml, outcomes)
                 result_columns = ("L", "M", "N", "O", "R")
@@ -1081,24 +1093,70 @@ def patch_compressor_sheet_xml(xml, outcomes):
 
 
 def boiler_cell_payloads(outcome):
-    from .boiler_row_source import encode_source
-    source = dict(outcome.derived.get("boiler_o_source") or {})
+    source = outcome.derived.get("boiler_o_source") or {}
     is_design = source.get("o_kind") in {"DESIGN_INPUT", "SOURCE_AMBIGUOUS"}
     displayable = not outcome.is_input_error and not outcome.is_execution_error
     payload = {"P": ("inlineStr", outcome.conclusion)}
     for col, key in (("M", "grade_1"), ("N", "grade_2"), ("O", "grade_3")):
         threshold = (outcome.thresholds or {}).get(key, {})
         text = str(threshold.get("value", "")) if displayable else ""
-        if col == "O" and is_design:
-            # 原输入O连词法、类型与样式一并保留；结果来源标记另存S。
-            text = str(source.get("original_o") or "")
-        else:
+        if col != "O" or not is_design:
             payload[col] = ("n", text) if text else ("inlineStr", "")
-        if col == "O":
-            source["o_output"] = text
-    remarks = "；".join(outcome.messages)
-    payload["S"] = ("inlineStr", remarks + ("\n" if remarks else "") + encode_source(source))
+    payload["S"] = ("inlineStr", "；".join(outcome.messages))
     return payload
+
+
+def _boiler_source_facts(outcome):
+    source = dict(outcome.derived.get("boiler_o_source") or {})
+    payload = boiler_cell_payloads(outcome)
+    source["o_output"] = payload["O"][1] if "O" in payload else str(source.get("original_o") or "")
+    return source
+
+
+def _patch_boiler_source_config_xml(xml, sources, previous):
+    if previous.get(1) != CONFIG_MARKER and any(value not in (None, "") for value in previous.values()):
+        raise ResultWorkbookWriteError("配置表锅炉来源区域已有内容，拒绝覆盖")
+    values = encode_config_sources(sources) if sources else {}
+    values = dict.fromkeys(previous, "") | values
+    patch = WorksheetPatch(xml)
+    plan = plan_namespace(xml)
+    sheet_data = patch._child(patch.root, "sheetData")
+    if sheet_data.kind == "empty" or patch.duplicate_references():
+        raise ResultWorkbookWriteError("配置表结构不支持安全写入锅炉来源")
+    existing_rows = sorted(patch.rows)
+    row_prefix = _patch_prefix(plan, sheet_data.prefix, sheet_data.ns_uri)
+    row_tag = f"{row_prefix}:row" if row_prefix else "row"
+    edits = []
+    for number, value in sorted(values.items()):
+        row = patch.rows.get(number)
+        if row is not None and row.element.kind != "empty":
+            edits.extend(_row_edits(patch, number, {CONFIG_COLUMN: ("s", value)}, plan))
+            continue
+        cell = cell_xml(f"{CONFIG_COLUMN}{number}", None, ("s", value), row_prefix)
+        if row is not None:
+            edits.append((row.end - 2, row.end, f">{cell}</{row.element.qname}>"))
+        else:
+            index = bisect_right(existing_rows, number)
+            insertion = (patch.rows[existing_rows[index]].start if index < len(existing_rows)
+                         else sheet_data.end - len(f"</{sheet_data.qname}>"))
+            edits.append((insertion, insertion, f'<{row_tag} r="{number}">{cell}</{row_tag}>'))
+    dimension = patch._child(patch.root, "dimension")
+    attribute = dimension.attribute("ref") if dimension is not None else None
+    if values and attribute is not None:
+        first, _, last = attribute.value.partition(":")
+        endpoint = split_reference(last or first)
+        if endpoint is not None:
+            column, number = endpoint
+            max_column = max((column, CONFIG_COLUMN), key=column_number)
+            max_row = max(number, max(values))
+            new_ref = f"{first}:{max_column}{max_row}"
+            if new_ref != attribute.value:
+                edits.append((attribute.start, attribute.end, f'ref="{new_ref}"'))
+    result = _normalise_main_namespace(patch.apply(edits))
+    expected = {f"{CONFIG_COLUMN}{number}": value for number, value in values.items()}
+    assert_non_main_elements_preserved(xml, result)
+    assert_main_namespace_semantics(result)
+    return result, expected
 
 
 def patch_boiler_sheet_xml(xml, outcomes):

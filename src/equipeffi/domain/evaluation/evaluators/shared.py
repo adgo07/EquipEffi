@@ -155,7 +155,8 @@ def _percent_or_unable(values: dict[str, Any], pack: dict[str, Any], display: st
     except ValueError:
         return unable(str(values.get("record_id", "")), pack, f"{display}不是有效数值", [display])
     if not Decimal(1) <= number <= Decimal(maximum):
-        return unable(str(values.get("record_id", "")), pack, f"{display}应按百分数本值填写且位于1~{maximum}", [display])
+        return unable(str(values.get("record_id", "")), pack,
+                      f"{display}须填写1～{maximum}的百分数本值，如82%填82。", [display])
     return None
 
 

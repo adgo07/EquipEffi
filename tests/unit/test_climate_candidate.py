@@ -103,10 +103,10 @@ class ClimateCandidateTests(unittest.TestCase):
             "heat_pump_chiller", category="水源高温热泵 / H1b",
             labelled_metric="4.50", measured_metric="4.19",
         )
-        self.assertEqual("3级", result["conclusion"])
+        self.assertEqual("1级", result["conclusion"])
         result = self.evaluate(
             "heat_pump_chiller", category="间接蒸发冷却复合式 / 外冷式",
-            cooling_capacity_kw="100", labelled_metric="16.0", measured_metric="15.99",
+            cooling_capacity_kw="100", labelled_metric="15.99", measured_metric="16.0",
         )
         self.assertIn("EQP-STD-GB19577-004", result["references"]["sources"])
 
@@ -169,13 +169,13 @@ class ClimateCandidateTests(unittest.TestCase):
         self.assertNotIn("with_pump", water_heater({**values, "heating_capacity_kw": "9.9"}))
         chiller = PROFILES["heat_pump_chiller"]["visible_fields"]
         self.assertEqual(
-            ["category", "design_condition", "labelled_metric", "measured_metric"],
+            ["category", "design_condition", "labelled_metric"],
             chiller({"category": "水源高温热泵 / H1a"}),
         )
         self.assertEqual(
-            ["category", "heating_capacity_kw", "labelled_metric", "measured_metric",
-             "labelled_secondary_metric", "measured_secondary_metric",
-             "labelled_tertiary_metric", "measured_tertiary_metric"],
+            ["category", "heating_capacity_kw", "labelled_metric",
+             "labelled_secondary_metric",
+             "labelled_tertiary_metric"],
             chiller({"category": "低环境温度空气源 / 地板采暖型", "heating_capacity_kw": "35"}),
         )
 

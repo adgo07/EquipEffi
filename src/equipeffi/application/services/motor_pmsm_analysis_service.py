@@ -1,7 +1,7 @@
 """Application projection of the GB 30253 candidate evaluation and snapshots."""
 from copy import deepcopy
 
-from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, snapshot_value
+from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, motor_efficiency_warnings, snapshot_value
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
 from ...domain.devices.motor_pmsm.calculator import Gb30253MotorCalculator, ISSUE_003, RULE_VERSION
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE
@@ -100,11 +100,13 @@ class MotorPmsmAnalysisService(MotorAnalysisService):
             "grade_lookups": refs.get("grade_lookups", {}), "standard_issues": refs["standard_issues"],
             "poles": normalized.get("poles"), "rated_speed_rpm": normalized.get("rated_speed_rpm"),
         }
+        warnings = motor_efficiency_warnings(values, evaluated.evaluation_status)
         return MotorAnalysisResult(
             product_category=branch.category.label if branch else str(category or ""), as_of=request.as_of,
             evaluation_status=evaluated.evaluation_status, grade=evaluated.grade,
             ui_conclusion=evaluated.ui_conclusion, thresholds=thresholds,
-            explanation=explanation.strip(), missing_fields=evaluated.missing_fields,
+            explanation=" ".join((explanation.strip(), *warnings)).strip(),
+            input_warnings=warnings, missing_fields=evaluated.missing_fields,
             invalid_fields=evaluated.invalid_fields, reason_codes=evaluated.reason_codes,
             trace=trace, raw_values=snapshot_value(normalized), references=refs,
             standard_code=STANDARD_CODE, support_status="IMPLEMENTED",

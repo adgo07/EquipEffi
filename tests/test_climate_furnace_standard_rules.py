@@ -117,9 +117,9 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
             (4, "冷热水型/单热型/地埋管式",
              dict(heating_capacity_kw="260", labelled_metric="4.70", measured_metric="4.70"), "1级"),
             (5, "饱和蒸汽压力0.4 MPa", {}, "无法判定"),
-            (6, "水源高温热泵 / H1b", dict(labelled_metric="4.50", measured_metric="4.19"), "3级"),
+            (6, "水源高温热泵 / H1b", dict(labelled_metric="4.50", measured_metric="4.19"), "1级"),
             (7, "间接蒸发冷却复合式 / 外冷式",
-             dict(cooling_capacity_kw="100", labelled_metric="16.0", measured_metric="15.99"), "无法判定"),
+             dict(cooling_capacity_kw="100", labelled_metric="16.0", measured_metric="15.99"), "1级"),
             (8, "一体式冷水（热泵）机组 / 冷却塔式", dict(cooling_capacity_kw="100"), "无法判定"),
         ):
             with self.subTest(table=table):

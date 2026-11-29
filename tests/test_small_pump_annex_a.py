@@ -153,6 +153,9 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
                 if key == "category_id":
                     continue
                 widget = page.widgets[key]
+                if key in ("hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23"):
+                    self.assertFalse(widget.isVisibleTo(page))
+                    continue
                 self.assertTrue(widget.isVisibleTo(page), key)
                 if isinstance(widget, QComboBox):
                     widget.setCurrentIndex(widget.findData(value))
@@ -160,8 +163,10 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
                     widget.setText(value)
             self.assertFalse(page.form.isRowVisible(half_open))
             page.button.click()
-            self.assertEqual("1级", page.result.text().splitlines()[0])
+            self.assertEqual("无法判定", page.result.text().splitlines()[0])
+            self.assertIn("达到1级效率限值", page.result.text())
             record = service.records.load_record(page.record_id)
+            self.assertIsNone(record.grade)
             self.assertEqual("136.8", record.input_snapshot["pump_large_specific_speed"])
             self.assertEqual(Fraction("48.4993"), Fraction(record.reference_snapshot["exact_thresholds"][0]))
             page.widgets["pump_variant"].setCurrentIndex(page.widgets["pump_variant"].findData("其他"))

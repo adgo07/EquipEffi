@@ -19,7 +19,7 @@ from tests.test_extended_product_flow import CASES
 BASE_ERROR_COLUMNS = ("G", "G", "J", "J", "J", "G", "J")
 PROFILE_FIELD = {
     "centrifugal_fan": "size_number", "blower_mechanical": "inlet_flow",
-    "submersible_small": "rated_power", "furnace_comparable_electric": "equivalent_mass",
+    "submersible_large": "rated_power", "furnace_comparable_electric": "equivalent_mass",
     "unitary_ac": "cooling_capacity_w", "duct_ac": "cooling_capacity_w",
     "multi_split_ac": "cooling_capacity_w", "heat_pump_water_heater": "heating_capacity_kw",
     "heat_pump_chiller": "labelled_metric",
@@ -31,6 +31,10 @@ def correction_examples(template, extended):
         sheet, _, result_column, expected, good = row
         yield sheet, column, result_column, expected, good | {"D": 1}
     for standard, profile, inputs, expected in CASES:
+        if profile == "submersible_small":
+            profile = "submersible_large"
+            inputs = dict(pump_variant="离心式", rated_power=50, specified_unit_efficiency=60,
+                          specified_head=10, head_at_rated_flow=10, pump_unit_efficiency=63)
         contract = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
         fields = {(k, label, unit) for k, label, unit, _ in extended.profiles[profile]["fields"]}
         good = {}

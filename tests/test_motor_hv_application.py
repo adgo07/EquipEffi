@@ -23,6 +23,13 @@ class Records:
 
 
 class HvApplicationTests(unittest.TestCase):
+    def test_low_percent_points_prompt_without_changing_grade(self):
+        service = create_motor_analysis_service(with_persistence=False)
+        result = service.evaluate(MotorAnalysisRequest(values(rated_efficiency_pct="1.01"), standard_code=HV_STANDARD))
+        self.assertEqual("未达3级", result.ui_conclusion)
+        self.assertIn("1.01%", result.explanation)
+        self.assertIn("核对", result.explanation)
+
     def setUp(self):
         self.service = create_motor_analysis_service(with_persistence=False)
 
@@ -39,7 +46,7 @@ class HvApplicationTests(unittest.TestCase):
                 result = self.service.evaluate(MotorAnalysisRequest(values(
                     rated_voltage_v=voltage, cooling_method=cooling)))
                 self.assertEqual(result.standard_code, HV_STANDARD)
-                self.assertEqual(result.support_status, "IMPLEMENTED")
+                self.assertEqual(result.support_status, "SUPPORTED")
                 self.assertEqual(tuple(result.thresholds_display.values()), thresholds)
                 self.assertNotIn("等级按未修约值比较", result.explanation)
 
@@ -54,6 +61,7 @@ class HvApplicationTests(unittest.TestCase):
             self.assertIn("插值限值显示为两位小数，等级按未修约值比较。", result.result.explanation)
             self.assertEqual(result.result.thresholds["grade_1"]["exact"]["numerator"], "18811")
             self.assertEqual(result.record.standard_code, HV_STANDARD)
+            self.assertEqual(result.record.result_snapshot["support_status"], "SUPPORTED")
             self.assertEqual(result.record.standard_version, "2024")
             self.assertEqual(result.record.rule_profile, "motor_hv")
             self.assertEqual(result.record.ruleset_version, "GB30254-A.3/motor-hv-rule.v1")
@@ -91,6 +99,18 @@ class HvApplicationTests(unittest.TestCase):
         result = self.service.analyze_and_record(MotorAnalysisRequest(values()))
         self.assertEqual(result.record_status, "SAVE_FAILED")
         self.assertIsNone(result.record)
+
+    def test_working_duty_note_is_preserved_without_affecting_rated_efficiency_comparison(self):
+        records = Records()
+        self.service.high_voltage._records = records
+        baseline = self.service.evaluate(MotorAnalysisRequest(values()))
+        for note in ("连续工作制 S1", "短时工作制 S2，30 min"):
+            with self.subTest(note=note):
+                outcome = self.service.analyze_and_record(MotorAnalysisRequest(values(user_note=note)))
+                self.assertEqual(outcome.result.evaluation_status, baseline.evaluation_status)
+                self.assertEqual(outcome.result.grade, baseline.grade)
+                self.assertEqual(outcome.result.thresholds, baseline.thresholds)
+                self.assertEqual(outcome.record.input_snapshot["user_note"], note)
 
     def test_explicit_high_voltage_special_categories_keep_actual_labels(self):
         for category, label in (("OTHER_CATEGORY", "其他类别"), ("UNCERTAIN_CATEGORY", "不确定类别")):

@@ -3,7 +3,7 @@ from pathlib import Path
 from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkbook
 from ...domain.devices.boiler.input_contract import CATEGORIES, REVISION, is_low_biomass
 from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
-from .boiler_row_source import context, resolve_design_input
+from .boiler_row_source import CONFIG_COLUMN, CONFIG_SHEET, ConfigSources, context, resolve_design_input
 
 from .boiler_sheet_contract import COLUMNS as SHEET_COLUMNS
 COLUMNS = {col: field_id for col, _label, _unit, field_id, role in SHEET_COLUMNS if role == "input"}
@@ -23,6 +23,7 @@ class BoilerWorkbookReader:
             grid = book.rows("工业锅炉")
             metadata = book.cell_metadata("工业锅炉", columns=set(COLUMNS) | {"O"})
             notes = book.rows("模板说明")
+            config_sources = ConfigSources(book.column_values(CONFIG_SHEET, CONFIG_COLUMN))
         is_result = len(notes) >= 34 and _cell(notes[33], "B") == "EQUIPEFFI_BATCH_OUTPUT_V1"
         categories = {v: c.category_id for c in CATEGORIES for v in (c.label, c.category_id)}
         rows, blank = [], 0
@@ -53,7 +54,9 @@ class BoilerWorkbookReader:
             source_kind = "TABLE_OUTPUT"
             if low:
                 has_outputs = any(_cell(raw, c) not in (None, "") for c in "MNPS")
-                design, source_kind = resolve_design_input(values, raw_o, _cell(raw, "S"), has_outputs=has_outputs, is_result_workbook=is_result)
+                design, source_kind = resolve_design_input(
+                    values, raw_o, _cell(raw, "S"), has_outputs=has_outputs, is_result_workbook=is_result,
+                    row_number=number, config_sources=config_sources)
                 values["design_limit_pct"] = design
                 if source_kind == "SOURCE_AMBIGUOUS":
                     errors.append(f"O{number}来源不明或类别/热值条件已变化；请在空白V6.7模板补录设计限定值，不沿用旧输出。")

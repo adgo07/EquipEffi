@@ -64,6 +64,10 @@ class ExtendedResult:
     trace: dict = field(default_factory=dict)
     details: dict = field(default_factory=dict)
 
+    @property
+    def input_warnings(self) -> tuple[str, ...]:
+        return tuple(self.details.get("warnings", ()))
+
 
 class ExtendedAnalysisService:
     def __init__(self, profiles, records=None, packs=None):
@@ -121,6 +125,9 @@ class ExtendedAnalysisService:
                     return " / ".join(display(v) for v in value)
                 return "—" if value is None else str(value)
             explanation += " 限值：" + display(limits)
+        warnings = result.get("warnings", ())
+        if warnings:
+            explanation += "\n核对提醒：" + " ".join(warnings)
         return ExtendedResult(code, conclusion, explanation, status, grade,
                               result.get("thresholds") or {}, refs, details={k: v for k, v in result.items()
                               if k not in {"conclusion","reason","status","grade","references","thresholds","exact_thresholds"}})

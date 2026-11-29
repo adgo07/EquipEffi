@@ -1,0 +1,147 @@
+{
+  "source_sha256": "b3755111a4f20a7f4cf1a6e37e48a4e17d4e0dcb8cea2ab88211fc67cf822912",
+  "tables": {
+    "1": {
+      "rows": 43,
+      "direct": 258,
+      "numeric": 657,
+      "dash": 117,
+      "midpoint": 252,
+      "midpoint_success": 213,
+      "midpoint_no_threshold": 39,
+      "route_pole": 90,
+      "power_edge_outside": 12,
+      "unlisted_pole": 1
+    },
+    "2": {
+      "rows": 42,
+      "direct": 252,
+      "numeric": 648,
+      "dash": 108,
+      "midpoint": 246,
+      "midpoint_success": 210,
+      "midpoint_no_threshold": 36,
+      "route_pole": 30,
+      "power_edge_outside": 12,
+      "unlisted_pole": 1
+    },
+    "3": {
+      "rows": 35,
+      "direct": 210,
+      "numeric": 570,
+      "dash": 60,
+      "midpoint": 204,
+      "midpoint_success": 184,
+      "midpoint_no_threshold": 20,
+      "route_pole": 72,
+      "power_edge_outside": 12,
+      "unlisted_pole": 1
+    },
+    "4": {
+      "rows": 35,
+      "direct": 210,
+      "numeric": 630,
+      "dash": 0,
+      "midpoint": 204,
+      "midpoint_success": 204,
+      "route_pole": 24,
+      "power_edge_outside": 12,
+      "unlisted_pole": 1
+    },
+    "5": {
+      "rows": 25,
+      "direct": 100,
+      "numeric": 300,
+      "dash": 0,
+      "midpoint": 96,
+      "midpoint_success": 96,
+      "route_pole": 12,
+      "power_edge_outside": 8,
+      "unlisted_pole": 3
+    },
+    "6": {
+      "rows": 24,
+      "direct": 96,
+      "numeric": 288,
+      "dash": 0,
+      "midpoint": 92,
+      "midpoint_success": 92,
+      "route_pole": 4,
+      "power_edge_outside": 8,
+      "unlisted_pole": 3
+    }
+  },
+  "repeating_rational": [
+    [
+      "7058/75",
+      "94.106666666666",
+      "2"
+    ],
+    [
+      "7058/75",
+      "94.106666666667",
+      "1"
+    ],
+    [
+      "6998/75",
+      "93.306666666666",
+      "3"
+    ],
+    [
+      "6998/75",
+      "93.306666666667",
+      "2"
+    ],
+    [
+      "6938/75",
+      "92.506666666666",
+      null
+    ],
+    [
+      "6938/75",
+      "92.506666666667",
+      "3"
+    ]
+  ],
+  "template": "设备能效分析空白模板_重构版V6_10.xlsx",
+  "batch": {
+    "record_id": "BATCH-187f96e7db08",
+    "input_sha256": "308655c34dcb3d1cd0b28518716276552461f8c42a14ff980c6c831d59c57bc9",
+    "rows": 11,
+    "conclusions": [
+      "1级",
+      "2级",
+      "3级",
+      "未达3级",
+      "1级",
+      "1级",
+      "1级",
+      "不在范围",
+      "不在范围",
+      "不在范围",
+      null
+    ],
+    "input_errors": 1,
+    "batch_records": 1,
+    "single_records": 0
+  },
+  "record": {
+    "single_records": 2,
+    "first_record_id": "MO-0d8441e3dd7d4696a59c889a848c4ef0",
+    "first_immutable": true,
+    "grade_1_exact": "18811/200"
+  },
+  "totals": {
+    "rows": 204,
+    "direct": 1126,
+    "numeric": 3093,
+    "dash": 285,
+    "midpoint": 1094,
+    "midpoint_success": 999,
+    "midpoint_no_threshold": 95,
+    "route_pole": 232,
+    "power_edge_outside": 64,
+    "unlisted_pole": 10
+  },
+  "elapsed_seconds": 42.49
+}

@@ -1,0 +1,471 @@
+"""Apply current filling guidance to the trusted V6.10 download copy."""
+
+from copy import deepcopy
+import posixpath
+from xml.etree import ElementTree as ET
+
+from ...domain.devices.boiler.input_contract import (
+    CATEGORIES as BOILER_CATEGORIES,
+    CONDENSING_EFFICIENCY_WARNING_PCT,
+    CONDENSING_HEATS,
+    LOW_BIOMASS_QNET_LIMIT,
+)
+from .extended_sheets import download_header, header, is_retained_field
+from .worksheet_patch import column_number, split_reference
+from .xml_model import MAIN_NS
+
+
+def _tag(name):
+    return f"{{{MAIN_NS}}}{name}"
+
+
+_LAST_ROW = 1048576
+_DOC_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_OPTIONAL = {"device_name", "model", "location", "photo", "fill_note", "user_note"}
+_OUTPUT_MESSAGES = {"reason", "messages"}
+_COLORS = {
+    "必填": "C6E0B4", "按类别填写": "E2F0D9", "选填": "FFF2CC",
+    "软件结果": "E7E6E6", "评价结论": "D9EAF7", "评价说明": "F4CCCC",
+    "旧表保留": "E7E6E6",
+}
+_EDITABLE = {"必填", "按类别填写", "选填"}
+_COMPACT = {
+    "潜水电泵": ("K:O", "R:R", "U:AH"),
+    "热处理设备": ("H:I", "K:Q", "T:U", "X:AU"),
+}
+_PUMP_GUIDE = (
+    "先填C类别、D结构型式、E额定功率、F机组效率。G填资料已有的产品标准规定机组效率；"
+    "按表查基准时填型号及规定点I/J，按类别补充对应资料。K:O为电机与附录条件；"
+    "R为资料引用版次，U:AH为其他适用结构与工况；S仅在资料有规定流量下扬程且分支需要时填写。"
+    "可选缺列两侧的列标并右击「取消隐藏」。无需组织试验或自行确认试验合格。"
+)
+_HEAT_GUIDE = (
+    "C选第7章评价项目或附录A计算。G/J录入已有可比单耗（电炉kW·h/t，燃料炉kgce/t）；"
+    "需用统计量时显示H:I、K:M，综合能耗显示N:Q。温升填R:S，空炉升温填V并按需显示T:U；"
+    "空炉损耗用W功率比或显示X填损耗功率。附录A所需字段在Z:AU。"
+    "可选所需列组两侧的列标并右击「取消隐藏」，只填所选项目需要的资料。"
+)
+
+
+def boiler_download_rules():
+    """Use the same category partition and cutoff as boiler input handling."""
+    condensing = ",".join(f'$F4="{c.label}"' for c in BOILER_CATEGORIES if c.heat in CONDENSING_HEATS)
+    biomass = ",".join(f'$F4="{c.label}"' for c in BOILER_CATEGORIES if c.heat == "biomass")
+    return {
+        "L": f'AND(ISNUMBER(L4),L4>=1,OR(L4<=100,{condensing}))',
+        "O": (f'AND(ISNUMBER(O4),O4>0,OR({biomass}),'
+              f'ISNUMBER($J4),$J4<{LOW_BIOMASS_QNET_LIMIT})'),
+    }
+
+
+def _role(sheet, field):
+    key = field.get("field_id") or field.get("result_key")
+    if is_retained_field(sheet, field):
+        return "旧表保留"
+    if field["role"] in {"input", "conditional_input"}:
+        if key == "quantity" or key in {"category", "category_id"} and len(sheet.get("profiles", ())) != 1:
+            return "必填"
+        if key in _OPTIONAL or key == "category_id":
+            return "选填"
+        return "按类别填写"
+    if key == "conclusion" or field["label"] == "能效等级":
+        return "评价结论"
+    if key in _OUTPUT_MESSAGES or field["label"] == "自动备注":
+        return "评价说明"
+    return "软件结果"
+
+
+class _FillingStyles:
+    def __init__(self, root):
+        self.fills = root.find(_tag("fills"))
+        self.formats = root.find(_tag("cellXfs"))
+        self.fill_ids = {}
+        self.styles = {}
+
+    def style(self, base, role=None, *, locked, header=False, number_format=None):
+        key = (base, role, locked, header, number_format)
+        if key in self.styles:
+            return self.styles[key]
+        xf = deepcopy(self.formats[int(base)])
+        if role:
+            color = _COLORS[role]
+            if color not in self.fill_ids:
+                self.fill_ids[color] = str(len(self.fills))
+                fill = ET.SubElement(self.fills, _tag("fill"))
+                pattern = ET.SubElement(fill, _tag("patternFill"), patternType="solid")
+                ET.SubElement(pattern, _tag("fgColor"), rgb=f"FF{color}")
+                ET.SubElement(pattern, _tag("bgColor"), indexed="64")
+                self.fills.set("count", str(len(self.fills)))
+            xf.set("fillId", self.fill_ids[color])
+            xf.set("applyFill", "1")
+        if number_format is not None:
+            xf.set("numFmtId", number_format)
+        if header:
+            alignment = xf.find(_tag("alignment"))
+            if alignment is None:
+                alignment = ET.Element(_tag("alignment"))
+                xf.insert(0, alignment)
+            alignment.set("wrapText", "1")
+            xf.set("applyAlignment", "1")
+        protection = xf.find(_tag("protection"))
+        if protection is None:
+            protection = ET.SubElement(xf, _tag("protection"))
+        protection.set("locked", "1" if locked else "0")
+        xf.set("applyProtection", "1")
+        result = self.styles[key] = str(len(self.formats))
+        self.formats.append(xf)
+        self.formats.set("count", str(len(self.formats)))
+        return result
+
+
+def _put_text(cell, value):
+    for child in list(cell):
+        cell.remove(child)
+    cell.set("t", "inlineStr")
+    inline = ET.SubElement(cell, _tag("is"))
+    ET.SubElement(inline, _tag("t")).text = value
+
+
+def _cells(row):
+    return {split_reference(cell.get("r"))[0]: cell for cell in row.findall(_tag("c"))}
+
+
+def _cell(row, cells, column):
+    if column not in cells:
+        cells[column] = ET.SubElement(row, _tag("c"), r=f"{column}{row.get('r')}")
+    return cells[column]
+
+
+def _sort_cells(row):
+    row[:] = sorted(row, key=lambda cell: column_number(split_reference(cell.get("r"))[0]))
+
+
+def _sheet_validations(root, sheet, roles):
+    container = root.find(_tag("dataValidations"))
+    rules = {}
+    for rule in list(container):
+        start = rule.get("sqref").split(":", 1)[0]
+        column, _ = split_reference(start)
+        if roles.get(column) == "旧表保留" or column in rules:
+            container.remove(rule)
+            continue
+        rule.set("sqref", f"{column}4:{column}{_LAST_ROW}")
+        rule.set("showErrorMessage", "1")
+        rule.set("errorStyle", "stop")
+        rules[column] = rule
+    if sheet["sheet_id"] == "industrial_boiler":
+        formulas = boiler_download_rules()
+        for column, formula in formulas.items():
+            rule = rules[column]
+            rule.set("type", "custom")
+            rule.attrib.pop("operator", None)
+            rule.find(_tag("formula1")).text = formula
+        rules["L"].set("error", "请输入大于等于1的百分数点值，非冷凝锅炉不得超过100。")
+        rules["O"].set("error", "仅低热值生物质锅炉可填设计热效率，填正数。其余类别由软件回填。")
+    if "profiles" in sheet:
+        for field in sheet["fields"]:
+            column = field["column"]
+            if column in rules or roles[column] not in _EDITABLE:
+                continue
+            validation = _extended_validation(field)
+            if validation is None:
+                continue
+            kind, operator, first, second, error = validation
+            node = ET.SubElement(container, _tag("dataValidation"), {
+                "type": kind, "sqref": f"{column}4:{column}{_LAST_ROW}",
+                "allowBlank": "1", "showErrorMessage": "1", "errorStyle": "stop",
+                "errorTitle": "核对填报值", "error": error,
+            })
+            if operator:
+                node.set("operator", operator)
+            ET.SubElement(node, _tag("formula1")).text = first
+            if second is not None:
+                ET.SubElement(node, _tag("formula2")).text = second
+            rules[column] = node
+    container.set("count", str(len(container)))
+    return rules
+
+
+def _extended_validation(field):
+    key, unit, column = field["field_id"], field["unit"], field["column"]
+    if key in _OPTIONAL | {"pump_model", "basis_standard_version"}:
+        return None
+    if key in {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle"}:
+        return "custom", None, f"ISNUMBER({column}4)", None, "请按表头单位填数值。"
+    if key == "hub_ratio":
+        return "custom", None, f"AND(ISNUMBER({column}4),{column}4>0,{column}4<1)", None, "请输入大于0且小于1的轮毂比。"
+    if key == "pump_sewage_stages":
+        return "whole", "greaterThan", "0", None, "请填写正整数。"
+    if unit == "%":
+        if key == "idle_loss_ratio_percent":
+            return "decimal", "greaterThanOrEqual", "0", None, "请填写非负百分数点值，例如25。"
+        lower = "0" if key in {"loading_volume", "loading_weight"} else "1"
+        if key == "heated_fraction":
+            return "custom", None, f"AND(ISNUMBER({column}4),{column}4>0,{column}4<=100)", None, "请输入大于0且不超过100的百分数点值。"
+        return "decimal", "between", lower, "100", f"请输入{lower}至100的百分数点值，例如94.5。"
+    nonnegative = (key in {"static_pressure_pa", "shell_rise", "door_rise", "idle_power"}
+                   or key == "electricity" and field["label"] == "统计期实测耗电量")
+    if nonnegative:
+        return "decimal", "greaterThanOrEqual", "0", None, "请按表头单位填非负数值。"
+    return "decimal", "greaterThan", "0", None, "请按表头单位填正数。"
+
+
+def _device_sheet(root, sheet, styles):
+    name = sheet["sheet_name"]
+    fields = sheet["fields"]
+    roles = {field["column"]: _role(sheet, field) for field in fields}
+    compact = {i for group in _COMPACT.get(name, ())
+               for start, stop in (group.split(":"),)
+               for i in range(column_number(start), column_number(stop) + 1)}
+    cols = root.find(_tag("cols"))
+    rows = root.find(_tag("sheetData"))
+    if rows.find(f"{_tag('row')}[@r='4']") is None:
+        ET.SubElement(rows, _tag("row"), r="4")
+    first_data = _cells(rows.find(f"{_tag('row')}[@r='4']"))
+    column_styles = {}
+    source_columns = {index: col for col in cols
+                      for index in range(int(col.get("min")), int(col.get("max")) + 1)}
+    cols[:] = []
+    for field in fields:
+        letter = field["column"]
+        index = column_number(letter)
+        source_column = source_columns.get(index)
+        attrs = dict(source_column.attrib) if source_column is not None else {}
+        attrs.update(min=str(index), max=str(index))
+        col = ET.SubElement(cols, _tag("col"), attrs)
+        role = roles[letter]
+        first_cell = first_data.get(letter)
+        base = first_cell.get("s", "0") if first_cell is not None else col.get("style", "0")
+        column_styles[letter] = styles.style(base, role, locked=role not in _EDITABLE)
+        col.set("style", column_styles[letter])
+        if index in compact or role == "旧表保留":
+            col.set("hidden", "1")
+        if "profiles" in sheet and field.get("field_id") == "category_id":
+            col.set("width", "30")
+
+    for row in rows:
+        number = int(row.get("r"))
+        cells = _cells(row)
+        if number <= 4:
+            for letter in roles:
+                _cell(row, cells, letter)
+            _sort_cells(row)
+        if number == 3:
+            row.set("ht", "42")
+            row.set("customHeight", "1")
+        for letter, cell in cells.items():
+            role = roles.get(letter)
+            base = cell.get("s", "0")
+            if number <= 3:
+                cell.set("s", styles.style(base, role if number == 3 else None, locked=True, header=number == 3))
+            elif role:
+                cell.set("s", styles.style(base, role, locked=role not in _EDITABLE)
+                         if "s" in cell.attrib else column_styles[letter])
+                if name == "电动机" and letter in {"N", "O", "P"}:
+                    styles.style(base, role, locked=True, number_format="2")
+
+    first_row = rows.find(f"{_tag('row')}[@r='1']")
+    for formula in first_row.iter(_tag("f")):
+        if formula.text and formula.text.startswith("SUM(Tbl") and formula.text.endswith("[数量])"):
+            formula.text = f"SUM(D4:D{_LAST_ROW})"
+
+    protection = root.find(_tag("sheetProtection"))
+    if protection is None:
+        protection = ET.Element(_tag("sheetProtection"), sheet="1", objects="1", scenarios="1")
+        successors = {"autoFilter", "mergeCells", "conditionalFormatting", "dataValidations", "tableParts"}
+        position = next(i for i, element in enumerate(root) if element.tag in {_tag(k) for k in successors})
+        root.insert(position, protection)
+    protection.set("selectUnlockedCells", "0")
+    protection.set("selectLockedCells", "0")
+    protection.set("autoFilter", "0")
+    if compact:
+        protection.set("formatColumns", "0")
+
+    return _sheet_validations(root, sheet, roles), roles
+
+
+def _guidance(notes, notices, config):
+    base = "第4行起填，数量为正整数。填至预设表格尾行后直接在下一行继续，输入列的校验和可编辑性已覆盖整列。"
+    boiler = ("F选类，G选燃料，L填热效率。普通锅炉填1～100，冷凝锅炉可超过100，"
+              f"超过{CONDENSING_EFFICIENCY_WARNING_PCT}由软件提示核对。低热值生物质锅炉填O设计限定值，其余类别O由软件回填。")
+    chiller = notes[45][1].replace("按机组型式填标称与实测指标。", "按机组型式在H、J、L列填对应能效指标。")
+    device_guides = {"潜水电泵": _PUMP_GUIDE, "热处理设备": _HEAT_GUIDE, "热泵和冷水机组": "C列可留空。" + chiller}
+    config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
+                     if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
+    return {
+        "电动机": {"F2": "设备参数 · 高压电机适用于连续工作制（S1），M列填写铭牌额定效率"},
+        "潜水电泵": {"A2": "先填B:F，G:S按已有资料和类别选填。扩展字段及适用条件见「模板说明」潜水电泵项。"},
+        "热处理设备": {"A2": "先在C列选评价项目。所需字段和展开方式见「模板说明」热处理设备项。"},
+        "热泵和冷水机组": {"A2": "C列可留空。在D列选型式，H、J、L列填对应能效指标。"},
+        "注意事项": {
+            "B3": base, "B4": "普通效率填1～100的百分数点值，例如94.5。性能系数、比功率和比能按表头单位填写。",
+            "B5": boiler, "G3": "各设备表颜色图例", "G4": "每个数据行必填", "H4": "绿色", "I4": "数量与需选择的设备类别",
+            "G5": "软件结果", "H5": "浅灰色", "I5": "序号、计算和标准限值",
+            "G6": "评价结论", "H6": "浅蓝色", "G7": "评价说明", "H7": "浅红色",
+            "G8": "按类别／项目填写", "H8": "浅绿色", "I8": "所选类别或项目适用时填写",
+            "G9": "选填", "H9": "浅黄色", "I9": "设备标识、照片、人工备注等",
+            "H14": _motor_guidance(notices[13][7]), "H15": notices[14][7].replace("连续工作制", "连续工作制（S1）"),
+            "H24": "按机组型式、工况及对应能效指标评价。",
+        },
+        "模板说明": {
+            "B5": "按适用设备类别从设备资料取值。表头列明指标、单位及必要工况。",
+            "B7": base, "B9": "绿色为每行必填，浅绿按类别或项目填写，浅黄为选填（含人工备注等）。",
+            "B10": "灰色、浅蓝和浅红分别为软件结果、评价结论与评价说明。工业锅炉O列按类别区分输入与输出。",
+            "B12": "保留表头、单位及列顺序。粘贴时仅选择填写列并粘贴值。软件另存结果与批次说明。",
+            "B17": "普通效率填写1～100的百分数点值，例如95%填95。性能系数等按原单位填写。锅炉按下方专项说明填写。",
+            "B21": _motor_guidance(notes[20][1]), "B22": boiler,
+            "B23": "软件按相应标准评价，并回填评价结论及说明。按各评价项目填写设备资料已有指标。",
+            "B40": _PUMP_GUIDE, "B41": _HEAT_GUIDE, "B46": chiller,
+        },
+        "配置": config_guides,
+    }
+
+
+def _motor_guidance(text):
+    return text.replace("高压三相笼型异步电动机候选已实现，待验收；",
+                        "高压三相笼型异步电动机适用于连续工作制（S1）；").replace(
+                            "M额定效率1～100", "M填铭牌额定效率1～100")
+
+
+def _update_text(root, changes):
+    rows = {int(row.get("r")): row for row in root.find(_tag("sheetData"))}
+    for reference, value in changes.items():
+        column, number = split_reference(reference)
+        row = rows[number]
+        _put_text(_cell(row, _cells(row), column), value)
+        _sort_cells(row)
+
+
+def _config_dictionary(root, config, sheets, metadata):
+    rows = {int(row.get("r")): row for row in root.find(_tag("sheetData"))}
+    profile_headers = {
+        name: {header(f): None if is_retained_field(sheet, f) else download_header(sheet, f)
+               for f in sheet["fields"] if download_header(sheet, f) != header(f)}
+        for sheet in sheets if "profiles" in sheet for name in (sheet["sheet_name"],)
+    }
+    _update_text(root, {
+        f"C{number}": "、".join(label for field in row[2].split("、")
+                                 if (label := profile_headers[row[0]].get(field, field)))
+        for number, row in enumerate(config, 1)
+        if number > 395 and profile_headers.get(row[0]) and isinstance(row[2], str)
+    })
+    headings = ("设备表", "列", "字段角色", "显示名称", "编辑权限", "验证类型", "验证条件", "验证参数1", "验证参数2")
+    columns = ("JT", "JU", "JV", "JW", "JX", "JY", "JZ", "KA", "KB")
+    dimension = root.find(_tag("dimension"))
+    if dimension is not None:
+        dimension.set("ref", f"A1:KB{max(rows)}")
+    _update_text(root, {f"{column}1": value for column, value in zip(columns, headings)})
+    # Keep the named enum ranges and the historical cleaning/unit tables in
+    # place. Only the field dictionary is rebuilt for the current layout.
+    old_fields = {(row[0], row[1], row[2]): row for row in config[1:363] if row[0]}
+    for number in range(2, 364):
+        for col, cell in _cells(rows[number]).items():
+            if column_number(col) <= 16:
+                rows[number].remove(cell)
+
+    number = 1
+    for sheet in sheets:
+        name = sheet["sheet_name"]
+        rules, roles = metadata[name]
+        for field in sheet["fields"]:
+            column = field["column"]
+            role = roles[column]
+            validation = rules.get(column)
+            label = download_header(sheet, field) if "profiles" in sheet else field["label"]
+            kind, operator, first, second = ("", "", "", "") if validation is None else (
+                validation.get("type", ""), validation.get("operator", ""),
+                validation.findtext(_tag("formula1")) or "", validation.findtext(_tag("formula2")) or "",
+            )
+            values = (name, column, role, label, "可编辑" if role in _EDITABLE else "锁定",
+                      kind, operator, first, second)
+            key = field.get("field_id") or field.get("result_key") or field.get("threshold_key") or ""
+            conditions = {
+                "必填": "启用的数据行必填", "按类别填写": "按类别与工况填写", "选填": "可留空",
+                "软件结果": "序号自动填充或软件回填", "评价结论": "软件回填", "评价说明": "软件回填",
+                "旧表保留": "旧工作簿保留字段",
+            }
+            condition = conditions[role]
+            if field["role"] == "conditional_input":
+                condition = "低热值生物质锅炉填写设计限定值，其余类别由软件回填"
+            old = old_fields.get((name, key, field["label"]))
+            source = tuple(str(value or "") for value in old[14:16]) if old else ("", "")
+            data_type = {"whole": "整数", "decimal": "数值", "list": "枚举"}.get(kind, "按表头")
+            dictionary = (
+                name, key, label, role, data_type, field.get("unit") or "", "是" if role in _EDITABLE else "否",
+                condition, f"{kind} {operator}".strip(), first if kind in {"whole", "decimal"} else "", second,
+                first if kind == "list" else "", "", "", *source,
+            )
+            number += 1
+            cells = _cells(rows[number])
+            for col, value in (*zip("ABCDEFGHIJKLMNOP", dictionary), *zip(columns, values)):
+                if value:
+                    _put_text(_cell(rows[number], cells, col), value)
+            _sort_cells(rows[number])
+
+
+def _sync_table_header(book, sheet, root, header_row):
+    """Keep Table column names in step with the visible worksheet header."""
+    name = sheet["sheet_name"]
+    if "profiles" in sheet:
+        changes = {field["column"]: download_header(sheet, field)
+                   for field in sheet["fields"] if download_header(sheet, field) != header(field)}
+        if changes:
+            _update_text(root, {f"{col}3": text for col, text in changes.items()})
+            for col, text in changes.items():
+                header_row[column_number(col) - 1] = text
+    path = book._sheets[name]
+    directory, basename = posixpath.split(path)
+    relationships = ET.fromstring(book.archive.read(f"{directory}/_rels/{basename}.rels"))
+    table_rel = root.find(f"{_tag('tableParts')}/{_tag('tablePart')}").get(f"{{{_DOC_REL_NS}}}id")
+    target = next(rel.get("Target") for rel in relationships if rel.get("Id") == table_rel)
+    table_path = target.lstrip("/") if target.startswith("/") else posixpath.normpath(f"{directory}/{target}")
+    table = ET.fromstring(book.archive.read(table_path))
+    columns = table.find(_tag("tableColumns"))
+    if [item.get("name") for item in columns] == header_row[:len(columns)]:
+        return {}
+    for column, label in zip(columns, header_row):
+        column.set("name", label)
+    return {table_path: table}
+
+
+def filling_replacements(book, entry):
+    """Modify the frozen source copy; all field coordinates retain V6.10 identity."""
+    def read(part):
+        return ET.fromstring(book.archive.read(part))
+
+    style_part = "xl/styles.xml"
+    style_root = read(style_part)
+    # Normalize the four font properties in the frozen source to the order
+    # emitted by Excel. Keep the font indices and values used by every style.
+    font_order = {_tag(tag): index for index, tag in enumerate(("b", "sz", "color", "name"))}
+    for font in style_root.find(_tag("fonts")):
+        font[:] = sorted(font, key=lambda property: font_order.get(property.tag, len(font_order)))
+    style_writer = _FillingStyles(style_root)
+    device_sheets = [sheet for sheet in entry["sheets"] if "header_row" in sheet]
+    parts = {sheet["sheet_name"]: read(book._sheets[sheet["sheet_name"]]) for sheet in device_sheets}
+    metadata = {sheet["sheet_name"]: _device_sheet(parts[sheet["sheet_name"]], sheet, style_writer)
+                for sheet in device_sheets}
+    config = book.rows("配置")
+    guide = _guidance(book.rows("模板说明"), book.rows("注意事项"), config)
+    for name, changes in guide.items():
+        root = parts.get(name)
+        if root is None:
+            root = parts[name] = read(book._sheets[name])
+        _update_text(root, changes)
+
+    _config_dictionary(parts["配置"], config, device_sheets, metadata)
+    legend = parts["注意事项"]
+    for number, role in enumerate(("必填", "软件结果", "评价结论", "评价说明", "按类别填写", "选填"), 4):
+        row = legend.find(f"{_tag('sheetData')}/{_tag('row')}[@r='{number}']")
+        cell = _cells(row)["H"]
+        cell.set("s", style_writer.style(cell.get("s", "0"), role, locked=True))
+
+    parts_by_path = {book._sheets[name]: node for name, node in parts.items()}
+    parts_by_path[style_part] = style_root
+    for sheet in device_sheets:
+        name = sheet["sheet_name"]
+        parts_by_path.update(_sync_table_header(book, sheet, parts[name], book.rows(name)[2]))
+    ET.register_namespace("", MAIN_NS)
+    ET.register_namespace("r", _DOC_REL_NS)
+    return {path: ET.tostring(root, encoding="utf-8", xml_declaration=True)
+            for path, root in parts_by_path.items()}

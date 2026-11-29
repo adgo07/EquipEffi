@@ -51,3 +51,26 @@ V6.10 候选 `c127ea0` 的 `extended_rule_fingerprints.json` SHA-256 为 `561193
 ## 2026-11-28 全设备独立装配整合
 
 保留 V6.10 模板及原始运行表格文件。共享暖通、风机及潜水泵数据新增分区校验，随整合源码重新生成 `src/equipeffi/resources/standards/extended_rule_fingerprints.json`，SHA-256 为 `483de0bef2889b5bc9fb4e681a2d11bb459f36f97d7fd70daf517d3eb92f30aa`。
+
+## 2026-11-29 额定指标和工作制提示
+
+计算代码变动产生新的扩展规则指纹。下表文本文件哈希按 Git LF 内容核对。空白 V6.10 下载时只替换填写说明和保留列表头，内置模板沿用既有字节。高压电机 A.3 映射与六表工作簿继续用原哈希校验。
+
+|资源|原 SHA-256|现 SHA-256|
+|---|---|---|
+|src/equipeffi/resources/standards/extended_rule_fingerprints.json|483de0bef2889b5bc9fb4e681a2d11bb459f36f97d7fd70daf517d3eb92f30aa|360ef6f2322a338688570a04045306384b85de990880069713340738e53d6147|
+|src/equipeffi/resources/TEMPLATE_MANIFEST.json|06ce8112b89ac37965ebefa208de8c8e9f65ace7e73e83444b82fb1447aff722|06ce8112b89ac37965ebefa208de8c8e9f65ace7e73e83444b82fb1447aff722|
+|docs/standards/gb30254_2024/STANDARD_MAPPING.md|6d208c61176461f32a5076dbf8d367b1afd0efab315bf1aad8a8e48e6e5819ba|6d208c61176461f32a5076dbf8d367b1afd0efab315bf1aad8a8e48e6e5819ba|
+|docs/standards/gb30254_2024/data/GB30254_2024_标准表值.xlsx|b3755111a4f20a7f4cf1a6e37e48a4e17d4e0dcb8cea2ab88211fc67cf822912|b3755111a4f20a7f4cf1a6e37e48a4e17d4e0dcb8cea2ab88211fc67cf822912|
+
+内置 V6.10 工作簿 SHA-256 为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`，本轮实测下载副本为 `2ca17c8c53bd7ec0c1205b1975fdb2232b3afd21e93ff2e4a105aa3045fa76a4`。
+
+## 2026-11-29 输入规范和提示
+
+|资源|此前 SHA-256|本轮 SHA-256|
+|---|---|---|
+|内置 V6.10 源模板|98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466|98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466|
+|实测下载副本（具体工作簿）|2ca17c8c53bd7ec0c1205b1975fdb2232b3afd21e93ff2e4a105aa3045fa76a4|6f7be42ebb31f97dfadb144545c700dcce219ec6025321599ef3456a6052f0b3|
+|extended_rule_fingerprints.json|360ef6f2322a338688570a04045306384b85de990880069713340738e53d6147|8f0eaf83c7622f67e086291ef61d001e20f1fe8200bafd3c43b09f32accf8997|
+
+离心泵计算器来源指纹由 `3e551171118361c65c9fabe23a44569652f898cd74b695bc360d511e3cb2f074` 更新为 `0b21da3f2bc8c9458d153e21ab390d6efc6c333c6ede302722749a0e12dd12fe`。单独从最终 EXE 读取的运行指纹与源码派生值一致。

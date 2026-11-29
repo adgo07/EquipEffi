@@ -173,6 +173,16 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         self.assertNotIn("pump_chemical", self.page.summary.text())
         self.assertNotIn("pump_chemical", self.page.basis.text())
 
+    def test_pump_efficiency_expects_percentage_points(self):
+        self.page.category.setCurrentIndex(self.page.category.findData("单级单吸清水离心泵"))
+        efficiency = self.page.point_inputs["efficiency"]
+        efficiency.setText("0.82")
+        self.assertIsNone(self.page.evaluate())
+        self.assertEqual("NOT_RECORDED", self.page.last_record_status)
+        self.assertIn("如82%填82", efficiency.numeric_error.text())
+        efficiency.setText("82")
+        self.assertIsNotNone(self.page._collect_request())
+
     def test_uncertain_category_does_not_compute_and_asks_confirmation(self):
         self.page.category.setCurrentIndex(self.page.category.findData("不确定类别"))
         result = self.page.evaluate()

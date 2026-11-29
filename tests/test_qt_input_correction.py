@@ -73,7 +73,7 @@ class QtInputCorrectionTests(unittest.TestCase):
         self.assertGreaterEqual(index, 0, value)
         combo.setCurrentIndex(index)
 
-    def verify_rejected_power(self, power, button, result, *, old_value, corrected_value):
+    def verify_rejected_power(self, power, button, result, *, old_value, corrected_value, conclusion="1级"):
         power.setText(old_value)
         power.setCursorPosition(len(old_value))
         QTest.keyClicks(power, "abc")
@@ -110,7 +110,7 @@ class QtInputCorrectionTests(unittest.TestCase):
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         self.assertEqual(power.text(), corrected_value)
         self.assertTrue(power.numeric_error.isHidden())
-        self.assertIn("1级", result.text())
+        self.assertTrue(result.text().startswith(conclusion))
         self.assertEqual(self.count_single_records(), 1)
 
     def test_motor_rejects_invalid_power_without_using_retained_old_value(self):
@@ -140,17 +140,18 @@ class QtInputCorrectionTests(unittest.TestCase):
         page = self.window.extended_page
         self.choose(page.category, "submersible_small")
         self.choose(page.widgets["pump_variant"], "QXR")
-        self.choose(page.widgets["hydraulic_acceptance_grade1"], "1B")
         page.widgets["specified_unit_efficiency"].setText("60")
         page.widgets["pump_unit_efficiency"].setText("61.5")
         self.verify_rejected_power(
             page.widgets["rated_power"], page.button, page.result,
-            old_value="4", corrected_value="3",
+            old_value="4", corrected_value="3", conclusion="无法判定",
         )
         record = self.extended.records.load_record(page.record_id)
         self.assertEqual(record.input_snapshot["rated_power"], "3")
         self.assertEqual(record.input_snapshot["pump_variant"], "QXR")
         self.assertEqual(record.input_snapshot["pump_unit_efficiency"], "61.5")
+        self.assertIsNone(record.grade)
+        self.assertIn("达到1级效率限值", page.result.text())
 
     def test_mouse_selection_and_context_menu_paste_replace_rejected_input(self):
         self.window.open_analysis(standard_code="GB 18613-2020")

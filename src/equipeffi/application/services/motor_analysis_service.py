@@ -22,6 +22,15 @@ STANDARD_CODE = "GB 18613-2020"
 HV_STANDARD = "GB 30254-2024"
 
 
+def motor_efficiency_warnings(values, status):
+    """Flag percent-point entries close to a unit ratio without changing the grade."""
+    if status == "SUCCESS":
+        raw = values.get("rated_efficiency_pct")
+        if raw is not None and Decimal(str(raw).strip()) <= 2:
+            return (f"所填电机效率仅为 {raw}%，请核对百分数单位（例如 94.5% 应填 94.5）。",)
+    return ()
+
+
 def is_pmsm_category(category):
     return isinstance(category, str) and category in BRANCHES
 
@@ -148,6 +157,7 @@ class MotorAnalysisResult:
     support_status: str = "SUPPORTED"
     reason_codes: tuple[str, ...] = ()
     invalid_fields: tuple[str, ...] = ()
+    input_warnings: tuple[str, ...] = ()
 
     @property
     def thresholds_display(self) -> dict[str, str | None]:
@@ -230,6 +240,7 @@ class MotorAnalysisService:
             key: value for key, value in calculated_references.items()
             if key not in references
         })
+        warnings = motor_efficiency_warnings(values, evaluated.evaluation_status)
         return MotorAnalysisResult(
             product_category=category.label if category else raw_category,
             as_of=request.as_of,
@@ -237,7 +248,8 @@ class MotorAnalysisService:
             grade=evaluated.grade,
             ui_conclusion=evaluated.ui_conclusion,
             thresholds=snapshot_value(exact_thresholds),
-            explanation=evaluated.explanation,
+            explanation=" ".join((evaluated.explanation, *warnings)).strip(),
+            input_warnings=warnings,
             missing_fields=tuple(evaluated.missing_fields),
             trace=snapshot_value(evaluated.trace),
             raw_values=snapshot_value(snapshot_values),

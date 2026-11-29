@@ -186,11 +186,43 @@ def input_field_columns(contract: dict[str, Any] | None = None) -> tuple[tuple[s
                  if field.get("role") == "input" and field.get("field_id"))
 
 
+def _validation_span(reference: str) -> tuple[str, int] | None:
+    """Resolve an OOXML validation's contiguous coverage from row four.
+
+    Office clients can split a single sqref at edited cells and serialize its
+    areas out of order. Overlapping or adjacent areas keep the same rule.
+    """
+    column = None
+    intervals = []
+    for area in reference.split():
+        match = re.fullmatch(r"\$?([A-Z]+)\$?([1-9][0-9]{0,6})(?::\$?([A-Z]+)\$?([1-9][0-9]{0,6}))?", area)
+        if not match:
+            return None
+        left, first, right, last = match.groups()
+        start, end = int(first), int(last or first)
+        if (column and left != column) or (right and right != left) or not 4 <= start <= end <= 1048576:
+            return None
+        column = left
+        intervals.append((start, end))
+    last_row = 3
+    for start, end in sorted(intervals):
+        if start > last_row + 1:
+            return None
+        last_row = max(last_row, end)
+    return (column, last_row) if column else None
+
+
 def _column_index(letter: str) -> int:
     value = 0
     for char in letter.upper():
         value = value * 26 + ord(char) - ord("A") + 1
     return value - 1
+
+
+def _validation_operator(node: ElementTree.Element) -> str:
+    """SpreadsheetML omits the default between operator on native Excel save."""
+    default = "between" if node.get("type") in {"whole", "decimal", "date", "time", "textLength"} else ""
+    return node.get("operator", default)
 
 
 def _cell_position(reference: str) -> tuple[int, int] | None:
@@ -948,14 +980,14 @@ class V62MotorTemplateResource(V6TemplateResource):
                     node = validation_for(column)
                     actual = (
                         node.attrib.get("type", "") if node is not None else "",
-                        node.attrib.get("operator", "") if node is not None else "",
+                        _validation_operator(node) if node is not None else "",
                         formula_for(node, "formula1"), formula_for(node, "formula2"))
                     if actual != (kind, operator, first, second):
                         issues.append(f"电动机{column}列数据验证与输入契约不一致")
                 for column in ("G", "J", "L"):
                     node = validation_for(column)
                     if (node is None or node.attrib.get("type") != "decimal"
-                            or node.attrib.get("operator") not in {"greaterThan", "greaterThanOrEqual"}
+                            or _validation_operator(node) not in {"greaterThan", "greaterThanOrEqual"}
                             or formula_for(node, "formula1") not in {"0", "0.0"}):
                         issues.append(f"电动机{column}列数据验证不是非负数值输入")
                 motor_fields = {
@@ -1225,7 +1257,7 @@ class V63MotorTemplateResource(V6TemplateResource):
                     node = validation_for(column)
                     actual = (
                         node.attrib.get("type", "") if node is not None else "",
-                        node.attrib.get("operator", "") if node is not None else "",
+                        _validation_operator(node) if node is not None else "",
                         formula_for(node, "formula1"), formula_for(node, "formula2"))
                     if actual != (kind, operator, first, second):
                         issues.append(f"V6.3电动机{column}列数据验证与输入契约不一致")
@@ -1233,7 +1265,7 @@ class V63MotorTemplateResource(V6TemplateResource):
                     node = validation_for(column)
                     expected_operator = "greaterThan" if column == "J" else "greaterThanOrEqual"
                     if (node is None or node.attrib.get("type") != "decimal"
-                            or node.attrib.get("operator") != expected_operator
+                            or _validation_operator(node) != expected_operator
                             or formula_for(node, "formula1") not in {"0", "0.0"}):
                         issues.append(f"V6.3电动机{column}列数据验证不是有效数值输入")
                 for field_id in ("rated_frequency_hz", "poles"):
@@ -1405,7 +1437,8 @@ class V64MotorTemplateResource(V6TemplateResource):
                     issues.append(f"{version}命名范围{name}不一致")
             ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
             validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
-            by_column = {n.attrib.get("sqref", "").split("4:")[0]: n for n in validations}
+            by_column = {span[0]: node for node in validations
+                         if (span := _validation_span(node.get("sqref", ""))) and span[1] >= 103}
             if len(by_column) != len(validations) or set(by_column) != {"D","F","G","H","I","J","K","L","M"}:
                 issues.append(f"{version}输入校验列不一致")
             for column, formula in (("F", category_name), ("I", cooling_name)):
@@ -1425,7 +1458,8 @@ class V64MotorTemplateResource(V6TemplateResource):
                     continue
                 for key, attr in (("type", "type"), ("operator", "operator"), ("prompt", "prompt"),
                                   ("error", "error"), ("prompt_title", "promptTitle"), ("error_title", "errorTitle")):
-                    if key in rule and node.get(attr) != rule[key]:
+                    actual = _validation_operator(node) if attr == "operator" else node.get(attr)
+                    if key in rule and actual != rule[key]:
                         issues.append(f"{version}{field['column']}列{key}与契约不一致")
                 for key in ("formula1", "formula2"):
                     if key in rule and node.findtext(f"{ns}{key}") != rule[key]:
@@ -1543,7 +1577,8 @@ class V66CompressorTemplateResource(V65MotorTemplateResource):
             issues.append("空压机冷却字典不一致")
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
-        # WPS can serialize identical rules for multiple areas in one sqref.
+        # Office clients can emit either one rectangle or a list of columns for
+        # adjacent inputs that use the same constant-based validation rule.
         rules = {}
         invalid_coverage = False
         for node in validations:
@@ -1551,18 +1586,23 @@ class V66CompressorTemplateResource(V65MotorTemplateResource):
             if not areas:
                 invalid_coverage = True
             for area in areas:
-                if area in rules:
+                match = re.fullmatch(r"\$?([A-R])\$?4:\$?([A-R])\$?1048576", area)
+                if match is None or match[1] > match[2]:
                     invalid_coverage = True
-                rules[area] = node
+                    continue
+                for ordinal in range(ord(match[1]), ord(match[2]) + 1):
+                    column = chr(ordinal)
+                    if column in rules:
+                        invalid_coverage = True
+                    rules[column] = node
         expected_rules = {"D": ("whole", "greaterThan", "0"), "F": ("list", "", "EV_COMPRESSOR_V66_CATEGORY"),
             "G": ("decimal", "greaterThan", "0"), "H": ("decimal", "greaterThan", "0"),
             "I": ("decimal", "greaterThan", "0"), "J": ("list", "", "EV_COMPRESSOR_V66_COOLING"), "K": ("decimal", "greaterThan", "0")}
-        expected_areas = {f"{col}4:{col}1048576" for col in expected_rules}
-        if invalid_coverage or set(rules) != expected_areas:
+        if invalid_coverage or set(rules) != set(expected_rules):
             issues.append("空压机验证列不一致")
         for col, expected in expected_rules.items():
-            node = rules.get(f"{col}4:{col}1048576")
-            if node is None or (node.get("type", ""), node.get("operator", ""), node.findtext(f"{ns}formula1")) != expected:
+            node = rules.get(col)
+            if node is None or (node.get("type", ""), _validation_operator(node), node.findtext(f"{ns}formula1")) != expected:
                 issues.append(f"空压机{col}列验证或容量范围不一致")
         for cell in root.findall(f"{ns}sheetData/{ns}row/{ns}c"):
             match = re.fullmatch(r"([LMNOR])([0-9]+)", cell.get("r", ""))
@@ -1674,17 +1714,24 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
                 issues.append("锅炉燃料命名范围不一致")
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
-        rules = {node.get("sqref", "").split("4:")[0]: node for node in validations}
+        rules = {span[0]: node for node in validations
+                 if (span := _validation_span(node.get("sqref", ""))) and span[1] == 1048576}
         expected = {"D": ("whole", "greaterThan", "0"), "F": ("list", "", "EV_BOILER_V67_CATEGORY"),
             "G": ("list", "", 'INDIRECT("EV_BOILER_V67_FUEL_"&IFERROR(MATCH(F4,EV_BOILER_V67_CATEGORY,0),23))'),
             "H": ("decimal", "greaterThanOrEqual", "0"), "I": ("decimal", "greaterThanOrEqual", "0"),
             "J": ("decimal", "greaterThan", "0"), "K": ("decimal", "between", "0"),
             "L": ("decimal", "greaterThanOrEqual", "0"), "O": ("decimal", "greaterThan", "0")}
+        download_rules = {}
+        if getattr(self, "version", None) == "V6.10":
+            from .blank_template_filling import boiler_download_rules
+            download_rules = boiler_download_rules()
         if len(rules) != len(validations) or set(rules) != set(expected):
             issues.append("锅炉校验列不一致")
         for col, triple in expected.items():
             node = rules.get(col)
-            if node is None or (node.get("type", ""), node.get("operator", ""), node.findtext(f"{ns}formula1")) != triple or node.get("sqref") != f"{col}4:{col}1048576":
+            allowed = (triple, ("custom", "", download_rules[col])) if col in download_rules else (triple,)
+            if (node is None or (node.get("type", ""), _validation_operator(node), node.findtext(f"{ns}formula1")) not in allowed
+                    or node.findtext(f"{ns}formula2") != ("100" if col == "K" else None)):
                 issues.append("锅炉校验或容量不一致：" + col)
         xfs = styles.find(f"{ns}cellXfs")
         for col in root.findall(f"{ns}cols/{ns}col"):
@@ -1728,6 +1775,29 @@ DEFAULT_V69_TEMPLATE = V69_TEMPLATE_IDENTITY["filename"]
 
 class V610ExtendedTemplateResource(V68ExtendedTemplateResource):
     version = "V6.10"
+
+    def download_to(self, destination: Path) -> Path:
+        """Build the guided download copy from the packaged V6.10 asset."""
+        from .blank_template_filling import filling_replacements
+
+        source = self.template_path.resolve()
+        target = destination.resolve()
+        if source == target:
+            raise TemplateResourceError("下载目标不能覆盖内置V6模板")
+        if not source.is_file():
+            raise TemplateResourceError(f"内置V6模板不存在：{source}")
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".equipeffi-template-", dir=target.parent) as directory:
+            temporary = Path(directory) / target.name
+            with OOXMLWorkbook(source) as book, ZipFile(temporary, "w") as output:
+                replacements = filling_replacements(book, self.entry)
+                output.comment = book.archive.comment
+                for member in book.archive.infolist():
+                    contents = replacements.get(member.filename)
+                    output.writestr(member, contents if contents is not None else book.archive.read(member))
+            temporary.replace(target)
+        return target
 
 
 V610_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.10"), {})

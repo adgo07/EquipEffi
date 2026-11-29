@@ -36,7 +36,7 @@ class MotorProductInputContract:
     @staticmethod
     def scope_hint(category):
         if category == HV_CATEGORY_ID:
-            return "高压候选已实现，待独立验收。额定电压3000、3300、6000或10000 V，50 Hz；按冷却方式及极数查表。"
+            return "仅适用于连续工作制电动机。额定电压3000、3300、6000或10000 V，额定频率50 Hz。"
         return MOTOR_INPUT_CONTRACT.scope_hint(category)
 
 

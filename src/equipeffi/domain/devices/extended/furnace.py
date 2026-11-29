@@ -259,7 +259,7 @@ def evaluate_surface_rise(values):
         else:
             determinations.append(f"{label}：资料不足")
     if all(part.endswith("资料不足") for part in determinations):
-        raise EvaluationProblem("请填写至少一个已实测的表面温升。")
+        raise EvaluationProblem("请提供炉壳、炉门或炉盖的温升资料。")
     return result(
         "；".join(determinations), "按表10对两个测点分别比较。",
         "7.3，表10", "GB/T 30839.4", "GB/T 10066.4", thresholds=thresholds,
@@ -540,11 +540,20 @@ def evaluate_appendix_energy(values):
 
 def electric_fields(values):
     kind = values.get("furnace")
-    fields = ["furnace", "reported_consumption", "electricity", "equivalent_mass"]
+    fields = ["furnace", "reported_consumption"]
+    if not values.get("reported_consumption", "").strip():
+        fields.extend(("electricity", "equivalent_mass"))
     if kind == "热处理电热浴炉":
         fields.append("rated_temperature")
     elif kind in SOURCE["table_8"] and kind not in FUEL_FURNACES and SOURCE["table_8"][kind][0][0] is not None:
         fields.append("rated_power")
+    return fields
+
+
+def fuel_fields(values):
+    fields = ["furnace", "reported_consumption"]
+    if not values.get("reported_consumption", "").strip():
+        fields.extend(("fuel", "fuel_heat", "fuel_volume", "equivalent_mass"))
     return fields
 
 
@@ -560,7 +569,9 @@ def heatup_fields(values):
 def idle_fields(values):
     fields = ["furnace", "special_furnace"]
     if values.get("special_furnace") != "是":
-        fields.extend(("rated_power", "rated_temperature", "idle_loss_ratio_percent", "idle_power"))
+        fields.extend(("rated_power", "rated_temperature", "idle_loss_ratio_percent"))
+        if not values.get("idle_loss_ratio_percent", "").strip():
+            fields.append("idle_power")
     return fields
 
 
@@ -630,8 +641,12 @@ def _validation_fields(profile_id, values):
         # A partial alternate input path has no effect on that report.
         keys = (("electricity", "equivalent_mass") if profile_id == "furnace_comparable_electric"
                 else ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass"))
-        if not all(values[key] for key in keys):
+        if all(values[key] for key in keys):
+            active.update(keys)
+        else:
             active.difference_update(keys)
+    if profile_id == "furnace_idle_loss" and values["special_furnace"] != "是":
+        active.add("idle_power")
     return active
 
 
@@ -730,12 +745,16 @@ PROFILES = {
 
 for profile_id, visible_fields in {
     "furnace_comparable_electric": electric_fields,
+    "furnace_comparable_fuel": fuel_fields,
     "furnace_heatup_time": heatup_fields,
     "furnace_idle_loss": idle_fields,
     "furnace_equivalent_mass": mass_fields,
     "furnace_appendix_energy": appendix_energy_fields,
 }.items():
     PROFILES[profile_id]["visible_fields"] = visible_fields
+
+for profile_id in ("furnace_equivalent_mass", "furnace_appendix_energy"):
+    PROFILES[profile_id]["calculation_aid"] = True
 
 for profile_id, specification in PROFILES.items():
     specification["validation_fields"] = partial(_validation_fields, profile_id)

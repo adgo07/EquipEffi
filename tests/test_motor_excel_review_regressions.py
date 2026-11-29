@@ -1,6 +1,8 @@
 """PR 35 regressions for motor percent input formats and sparse V6.3 rows."""
 from __future__ import annotations
 
+from contextlib import closing
+from copy import copy
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +14,7 @@ from openpyxl import load_workbook
 from equipeffi.composition import create_batch_evaluation_service, create_motor_analysis_service
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.unified_workbook_reader import MotorWorkbookReader
+from equipeffi.infrastructure.excel.worksheet_patch import WorksheetPatch, split_reference
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
 
@@ -135,6 +138,7 @@ class MotorExcelReviewRegressionTests(unittest.TestCase):
             sheet = workbook["电动机"]
             self._fill_row(sheet, 104, power=0.12, efficiency=70)
             self._fill_row(sheet, 105, power=0.14, efficiency=71.43)
+            sheet.column_dimensions["N"]._style = copy(sheet["B3"]._style)
             result_columns = {"N", "O", "P", "Q", "T"}
             self.assertFalse(any(cell.row in {104, 105}
                                  and cell.column_letter in result_columns
@@ -188,6 +192,59 @@ class MotorExcelReviewRegressionTests(unittest.TestCase):
                              result.summary.conclusion_quantities)
             self.assertEqual(len(SqliteBatchRecordRepository(paths.records_db)
                                  .list_batch_records()), 2)
+
+    def test_workbook_with_only_column_styles_writes_motor_result_formats(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            batch, _paths = self._batch(root)
+            fixture = root / "filled.xlsx"
+            batch.template_resource.download_to(fixture)
+            with closing(load_workbook(fixture)) as workbook:
+                sheet = workbook["电动机"]
+                self._fill_row(sheet, 4, power=0.12, efficiency=70)
+                self._fill_row(sheet, 5, power=0.14, efficiency=71.43)
+                workbook.save(fixture)
+
+            with OOXMLWorkbook(fixture) as xlsx:
+                part = xlsx._sheets["电动机"]
+            source = root / "column-styles.xlsx"
+            result_columns = ("N", "O", "P", "Q", "T")
+            with ZipFile(fixture) as original, ZipFile(source, "w") as archive:
+                worksheet = WorksheetPatch(original.read(part).decode("utf-8"))
+                columns = worksheet._child(worksheet.root, "cols")
+                grouped = [col for col in worksheet._children(columns, "col")
+                           if col.attribute_value("min") in {"14", "15", "16"}]
+                self.assertEqual(3, len(grouped))
+                maximum = grouped[0].attribute("max")
+                edits = [(maximum.start, maximum.end, 'max="16"')]
+                edits.extend((col.start, col.tag_end + 1, "") for col in grouped[1:])
+                for number, row in worksheet.rows.items():
+                    if number <= 3:
+                        continue
+                    for cell in row.cells:
+                        reference = split_reference(cell.reference or "")
+                        if reference and reference[0] in result_columns:
+                            edits.append((cell.start, cell.end, ""))
+                for item in original.infolist():
+                    archive.writestr(item, worksheet.apply(edits).encode("utf-8")
+                                     if item.filename == part else original.read(item))
+
+            input_bytes = source.read_bytes()
+            result = batch.evaluate_workbook(source, persist=False)
+            self.assertEqual(input_bytes, source.read_bytes())
+            self.assertEqual(2, result.summary.evaluated_quantity)
+            with ZipFile(source) as before, ZipFile(result.result_workbook) as after:
+                self.assertEqual(before.read("xl/styles.xml"), after.read("xl/styles.xml"))
+            with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
+                sheet = workbook["电动机"]
+                for column in ("N", "O", "P"):
+                    self.assertEqual("0.###############", sheet[f"{column}4"].number_format)
+                    self.assertEqual("0.00", sheet[f"{column}5"].number_format)
+                    self.assertIsNotNone(sheet[f"{column}4"].value)
+                    self.assertIsNotNone(sheet[f"{column}5"].value)
+                for column in ("Q", "T"):
+                    self.assertEqual(sheet.column_dimensions[column]._style, sheet[f"{column}4"]._style)
+                    self.assertTrue(sheet[f"{column}4"].value)
 
 
 if __name__ == "__main__":

@@ -112,19 +112,41 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertIs(window.device_analysis_page.pages.currentWidget(), window.extended_page)
         page = window.extended_page
         page.category.setCurrentIndex(page.category.findData("submersible_small"))
-        for key, value in {"pump_variant": "QXR", "hydraulic_acceptance_grade1": "1B"}.items():
-            page.widgets[key].setCurrentIndex(page.widgets[key].findData(value))
+        variant = page.widgets["pump_variant"]
+        variant.setCurrentIndex(variant.findData("QXR"))
+        for key in ("hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23"):
+            self.assertFalse(page.form.isRowVisible(page.field_rows[key]))
         for key, value in {"rated_power": "3", "specified_unit_efficiency": "60",
                            "pump_unit_efficiency": "61.5"}.items():
             page.widgets[key].setText(value)
         page.button.click()
-        self.assertIn("1级", page.result.text())
+        self.assertTrue(page.result.text().startswith("无法判定"))
+        self.assertIn("达到1级效率限值", page.result.text())
         self.assertIsNotNone(page.record_id)
         second_window = self.window("GB18613")
         second_window.open_records(record_id=page.record_id)
         self.assertIn("GB 32030-2022", second_window.records_page.detail.text())
-        self.assertIn("1级", second_window.records_page.detail.text())
+        self.assertIn("无法判定", second_window.records_page.detail.text())
         self.assertIn("61.5", second_window.records_page.inputs_detail.text())
+
+    def test_heat_treatment_keeps_appendix_calculations_available_as_aids(self):
+        window = self.window("GB/T 36561-2018")
+        window.open_analysis(standard_code="GB/T 36561-2018")
+        page = window.extended_page
+        self.assertNotEqual(page.category.findData("furnace_idle_loss"), -1)
+        self.assertEqual(page.category.findData("furnace_equivalent_mass"), -1)
+        page.calculation_aids.click()
+        self.assertEqual(page.category.findData("furnace_idle_loss"), -1)
+        page.category.setCurrentIndex(page.category.findData("furnace_appendix_energy"))
+        for key, value in {"unmetered_atmosphere": "是", "fuel_mode": "按质量计量"}.items():
+            widget = page.widgets[key]
+            widget.setCurrentIndex(widget.findData(value))
+        for key, value in {"electricity": "100", "fuel_heat": "36000", "fuel_quantity": "2"}.items():
+            page.widgets[key].setText(value)
+        page.button.click()
+        self.assertIn("129", page.result.text())
+        page.calculation_aids.click()
+        self.assertNotEqual(page.category.findData("furnace_idle_loss"), -1)
 
     def test_unavailable_standard_keeps_another_standard_open(self):
         def missing(*_):

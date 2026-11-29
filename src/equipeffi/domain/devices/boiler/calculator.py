@@ -5,10 +5,10 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 import re
-from .input_contract import BY_ID, CONTRACT, REVISION
+from .input_contract import BY_ID, CONDENSING_HEATS, LOW_BIOMASS_QNET_LIMIT, CONTRACT, REVISION
 
 PROFILE_ID = "EQUIPEFFI_BOILER_EXACT_LOOKUP_V1"
-CALCULATOR_VERSION = "gb24500-boiler-v1.0.0-candidate"
+CALCULATOR_VERSION = "gb24500-boiler-v1.1.0-candidate"
 LEXEME = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
@@ -105,7 +105,11 @@ class Gb24500BoilerCalculator:
                 continue
             try:
                 nums[key] = parse(values[key])
-                if nums[key] < 0:
+                if key == "efficiency_pct" and (
+                    nums[key] < 1 or (category.heat not in CONDENSING_HEATS and nums[key] > 100)
+                ):
+                    invalid.append(key)
+                elif nums[key] < 0:
                     invalid.append(key)
             except ValueError:
                 invalid.append(key)
@@ -164,7 +168,7 @@ class Gb24500BoilerCalculator:
             raise BoilerPackError("锅炉分支等级不完整")
         refs["source_cells"] = rows
         thresholds = {f"grade_{r['grade']}": dict(value=r["value"], display_text=r["value"], source_cell=r["source_cell"], source_kind="TABLE_GRADE") for r in rows}
-        special = table == 3 and nums["qnet_kj_kg"] < 8374
+        special = table == 3 and nums["qnet_kj_kg"] < LOW_BIOMASS_QNET_LIMIT
         if special:
             thresholds["grade_3"] = dict(value=str(values["design_limit_pct"]).strip(), display_text=str(values["design_limit_pct"]).strip(),
                 source_kind="OWNER_DESIGN_LIMIT", source_reference="input.design_limit_pct / EQP-STD-GB24500-001",

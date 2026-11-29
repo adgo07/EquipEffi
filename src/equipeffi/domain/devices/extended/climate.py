@@ -36,7 +36,8 @@ _METRIC_KEYS = {
     "EER": "eer", "IPLV(C)": "iplv_c", "EERmin": "eer_min", "HSPF": "hspf",
     "-12℃ COP": "cop_minus12", "-20℃ COP": "cop_minus20",
 }
-_METRIC_UNITS = {"SEER": "Wh/Wh", "APF": "Wh/Wh", "HSPF": "Wh/Wh"}
+_METRIC_UNITS = {"SEER": "Wh/Wh", "APF": "Wh/Wh", "HSPF": "Wh/Wh", "CSPF": "Wh/Wh"}
+_PERFORMANCE_RATIOS = {*_METRIC_KEYS, "ACCOP", "ACOP", "COPc", "COPdh", "COPH", "COPI", "CSPF", "IPLVI"}
 _CAPACITY_FIELDS = {
     "cooling_capacity_w": ("名义制冷量", "W"),
     "heating_capacity_w": ("名义制热量", "W"),
@@ -57,9 +58,9 @@ def _chiller_choices():
 
 
 _CHILLER_REPORT_FIELDS = (
-    (("labelled_metric", "所属型式的标称能效指标"), ("measured_metric", "所属型式的实测能效指标")),
-    (("labelled_secondary_metric", "标称附加指标1"), ("measured_secondary_metric", "实测附加指标1")),
-    (("labelled_tertiary_metric", "标称附加指标2"), ("measured_tertiary_metric", "实测附加指标2")),
+    ("labelled_metric", "所属型式的标称能效指标"),
+    ("labelled_secondary_metric", "标称附加指标1"),
+    ("labelled_tertiary_metric", "标称附加指标2"),
 )
 
 
@@ -196,6 +197,27 @@ def _thresholds(row):
     return {metric: list(values) for metric, values in row["metrics"].items()}
 
 
+def _metric_warnings(rows, reported):
+    """Screen for transcription/unit mistakes without editing the grade inputs."""
+    warnings = []
+    context = Context(prec=30)
+    for metric, reading in reported.items():
+        if metric not in _PERFORMANCE_RATIOS:
+            continue
+        limits = [Decimal(limit) for row in rows for limit in row["metrics"].get(metric, ()) if limit is not None]
+        if not limits:
+            continue
+        # A wide software review interval leaves room for underperforming units
+        # and better equipment. Limits from another metric/condition never enter it.
+        lower = context.multiply(min(limits), Decimal("0.5"))
+        upper = context.multiply(max(limits), Decimal(2))
+        if not lower <= reading <= upper:
+            unit = _METRIC_UNITS.get(metric, "W/W")
+            interval = f"{context.normalize(lower):f}～{context.normalize(upper):f} {unit}"
+            warnings.append(f"{metric}超出本工况录入核对区间（{interval}），请核对指标、单位和报告工况。")
+    return warnings
+
+
 def _check_pending(profile, row, category, values):
     table = row["table"]
     if profile == "multi_split_ac" and table == "表3":
@@ -242,13 +264,11 @@ def _chiller_metric_fields(rows, category):
 def _chiller_report_values(values, rows, category):
     places = 1 if rows[0]["table"] == "表7" else 2
     actual = {}
-    for metric, ((labelled, _), (measured, _)) in _chiller_metric_fields(rows, category):
-        pair = []
-        for key, label in ((labelled, f"标称{metric}"), (measured, f"实测{metric}")):
-            reading = _number(values, key, label)
-            _reported_precision(reading, places, label, "EQP-STD-GB19577-004")
-            pair.append(reading)
-        actual[metric] = min(pair)
+    for metric, (key, _) in _chiller_metric_fields(rows, category):
+        label = f"额定{metric}"
+        reading = _number(values, key, label)
+        _reported_precision(reading, places, label, "EQP-STD-GB19577-004")
+        actual[metric] = reading
     return actual
 
 
@@ -301,7 +321,7 @@ def _evaluate_chiller(values):
             outcomes = (f"{metrics}达到{rows[0]['table']}的{grade}级限值。" if grade is not None
                         else f"{metrics}未同时达到{rows[0]['table']}的能效限定值。")
         result = {"conclusion": f"{grade}级" if grade is not None else "低于能效限定值",
-                  "reason": f"按标称值与实测值共同判定。{outcomes}"}
+                  "reason": f"按额定指标判定。{outcomes}", "warnings": _metric_warnings(rows, actual)}
     ref = _references(_CHILLER, rows[0] if rows else None)
     if len(rows) > 1:
         ref["sources"].extend(_references(_CHILLER, rows[1])["sources"])
@@ -316,8 +336,10 @@ def _evaluate_chiller(values):
 
 def _metric_values(profile, row, values):
     actual = {}
+    reported = {}
     for metric in row["metrics"]:
         value = _number(values, _METRIC_KEYS[metric], metric)
+        reported[metric] = value
         if profile == "multi_split_ac":
             _reported_precision(value, 2, metric, "EQP-STD-GB21454-002")
         if profile in _ROUNDING_ISSUES and value < 100:
@@ -325,7 +347,7 @@ def _metric_values(profile, row, values):
             # compare identically without allocating digits for arbitrary exponents.
             value = value.quantize(Decimal("0.01"), context=Context(prec=5, rounding=ROUND_HALF_UP))
         actual[metric] = value
-    return actual
+    return actual, reported
 
 
 def _evaluate(profile, values):
@@ -354,7 +376,7 @@ def _evaluate(profile, values):
                 issues.append("EQP-STD-GB19576-002")
             row = _match_row(profile, values, category)
         _check_pending(profile, row, category, values)
-        actual = _metric_values(profile, row, values)
+        actual, reported = _metric_values(profile, row, values)
     except _InputProblem as exc:
         if exc.issue:
             issues.append(exc.issue)
@@ -390,6 +412,7 @@ def _evaluate(profile, values):
         "reason": reason,
         "thresholds": thresholds,
         "references": _references(profile, row, issues),
+        "warnings": _metric_warnings((row,), reported),
     }
 
 
@@ -446,11 +469,7 @@ def _chiller_display_fields(values):
         return fields, {}
     if category.startswith("饱和蒸汽"):
         return fields, {}
-    labels = {
-        key: f"{label}{metric}"
-        for metric, ((labelled, _), (measured, _)) in _chiller_metric_fields(rows, category)
-        for key, label in ((labelled, "标称"), (measured, "实测"))
-    }
+    labels = {key: metric for metric, (key, _) in _chiller_metric_fields(rows, category)}
     return [*fields, *labels], labels
 
 
@@ -506,7 +525,7 @@ def _validation_fields(profile, values):
         if first["table"] == "表6":
             fields.append("design_condition")
         if not category.startswith("饱和蒸汽"):
-            fields.extend(key for _, pair in _chiller_metric_fields((first,), category) for key, _ in pair)
+            fields.extend(key for _, (key, _) in _chiller_metric_fields((first,), category))
         return fields
     if profile in {"unitary_ac", "duct_ac"}:
         fields.append(_STATIC_PRESSURE)
@@ -554,7 +573,7 @@ def _profile_fields(profile):
         ("category", "产品型式", "", _chiller_choices()), _capacity_field("cooling_capacity_kw"),
         _capacity_field("heating_capacity_kw"),
         ("design_condition", "设计工况", "", _DESIGN_CONDITIONS),
-        *((key, label, "", ()) for pair in _CHILLER_REPORT_FIELDS for key, label in pair),
+        *((key, label, "", ()) for key, label in _CHILLER_REPORT_FIELDS),
     )
 
 

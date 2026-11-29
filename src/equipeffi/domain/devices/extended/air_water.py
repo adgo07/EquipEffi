@@ -90,10 +90,10 @@ def _number(values, field, *, optional=False):
         raise InvalidInput(requirement) from None
     if not number.is_finite() or abs(number.adjusted()) > 100 or len(number.as_tuple().digits) > 100:
         raise InvalidInput(requirement)
+    if unit == "%" and not 1 <= number <= 100:
+        raise InvalidInput(f"{label}须填写1～100的百分数本值，如82%填82。")
     if not signed and number <= 0:
         raise InvalidInput(requirement)
-    if unit == "%" and number > 100:
-        raise InvalidInput(f"{label}不能超过100%。")
     if key == "hub_ratio" and number >= 1:
         raise InvalidInput("轮毂比应小于1。")
     value = Fraction(number)
@@ -442,6 +442,7 @@ _PUMP_COMMON_POINT_FIELDS = (_PUMP_FLOW, _PUMP_SUPPLY_VOLTAGE, _PUMP_SUPPLY_FREQ
 _PUMP_GRADE1_REPORT_LABEL = "一级保证点流量与扬程验收"
 _PUMP_GRADE23_REPORT_LABEL = "二、三级保证点流量与扬程验收"
 _PUMP_REPORT_FAILED = "未通过"
+_PUMP_LEGACY_REPORT_FIELDS = frozenset({"hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23"})
 _PUMP_VARIANTS = {
     1: ("QDX和QD", "QX和Q", "QY", "QS", "QXR", "QXL", "其他"),
     2: ("离心式", "轴流式", "混流式（蜗壳）", "混流式（导叶）"),
@@ -490,7 +491,8 @@ def _submersible_grade_with_acceptance(values, number, power, metric, limits, re
     if limits[2] is not None and metric < limits[2]:
         return _result("未达3级", "机组效率低于三级限定值。", references, limits)
 
-    grade1_field, grade23_field = _pump_report_fields(number)
+    attained = [grade for grade, limit in enumerate(limits, 1) if limit is not None and metric >= limit]
+    efficiency = f"机组效率达到{attained[0]}级效率限值。" if attained else ""
     if number == 4:
         expected = {
             grade: grades[0]
@@ -503,9 +505,14 @@ def _submersible_grade_with_acceptance(values, number, power, metric, limits, re
         expected = {1: "1B", 2: "2B", 3: "2B"}
         references += (sections[number],)
     references += (f"{_PUMP_TEST_METHOD} 表7；适用报告验收等级 {expected[1]}、{expected[2]}",)
+    if not any(values.get(key, "").strip() for key in _PUMP_LEGACY_REPORT_FIELDS):
+        reason = efficiency
+        if limits[2] is None:
+            reason += _PUMP_PENDING_GRADE3[number]
+        reason += "资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。"
+        return _unavailable(reason, references, limits)
 
-    attained = [grade for grade, limit in enumerate(limits, 1) if limit is not None and metric >= limit]
-    efficiency = f"机组效率达到{attained[0]}级效率限值。" if attained else ""
+    grade1_field, grade23_field = _pump_report_fields(number)
     reasons = []
     missing = False
     for grade in attained:
@@ -583,7 +590,7 @@ def _submersible_grade_with_head(values, number, variant, metric, limits, refere
     head = _number(values, _PUMP_HEAD, optional=True)
     at_specified_flow = _number(values, _PUMP_HEAD_AT_RATED, optional=True)
     if head is None or at_specified_flow is None:
-        return _unavailable(efficiency + "缺少资料中的规定扬程或规定流量工况下的试验扬程。", references, limits)
+        return _unavailable(efficiency + "请补充资料中的规定扬程和规定流量下扬程。", references, limits)
     if number == 2:
         higher_ratio = Fraction("0.98") if variant == "离心式" else Fraction("0.96")
         grade3_ratio = Fraction("0.94") if variant == "离心式" else Fraction("0.90")
@@ -598,7 +605,7 @@ def _submersible_grade_with_head(values, number, variant, metric, limits, refere
         return _unavailable(efficiency + axial_reason, (*references, "EQP-STD-GB32030-002"), limits)
     if at_specified_flow >= head * grade3_ratio:
         return _result("3级", efficiency + "规定流量下的扬程达到三级要求。", references, limits)
-    return _result("未达3级", efficiency + "规定流量下的试验扬程低于三级要求。", references, limits)
+    return _result("未达3级", efficiency + "规定流量下的扬程低于三级要求。", references, limits)
 
 
 def _pump_variant(number):
@@ -803,7 +810,7 @@ def _submersible(values, *, number):
 
 
 def _visible_pump_fields(values, keys, number):
-    hidden = set()
+    hidden = set(_PUMP_LEGACY_REPORT_FIELDS)
     variant = values.get("pump_variant")
     if number == 1:
         model = lookup_small_pump_annex_model(values)
@@ -841,6 +848,7 @@ def _validate_axial_fields(values):
 
 def _validate_pump_fields(values, keys, number):
     active = set(_visible_pump_fields(values, keys, number))
+    active.update(_PUMP_LEGACY_REPORT_FIELDS.intersection(keys))
     if number == 2 and values["pump_basis_source"] == _PUMP_TABLE_BASIS and (
         values["pump_variant"] not in ("", "离心式") or values["pump_large_motor_kind"] == "其他"
     ):

@@ -109,6 +109,17 @@ class TransformerCalculatorTests(unittest.TestCase):
             values["lv_rated_voltage_kv"] = "0.4"
         return values
 
+    def test_watt_kilowatt_scale_warning_preserves_grade(self):
+        values = {
+            "category_id": "GB20052-T01", "capacity_kva": "30",
+            "standard_conditions": self.condition_id(1, core_material="electrical_steel", vector_group="dyn11_yzn11"),
+            "no_load_loss_w": "0.065", "load_loss_w": "0.455",
+        }
+        result = self.calculator.evaluate(values, self.pack)
+        self.assertEqual("1级", result.ui_conclusion)
+        self.assertEqual(2, len(result.input_warnings))
+        self.assertIn("W 与 kW", result.explanation)
+
     def test_other_uncertain_and_invalid_category_have_distinct_business_meaning(self) -> None:
         other = self.calculator.evaluate({"category_id": "OTHER_CATEGORY"}, {})
         uncertain = self.calculator.evaluate({"category_id": "UNCERTAIN_CATEGORY"}, {})

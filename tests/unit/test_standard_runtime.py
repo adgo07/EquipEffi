@@ -125,7 +125,7 @@ class StandardRuntimeTests(unittest.TestCase):
         failed = runtime.capability_for("GB30254-2024")
         self.assertTrue(failed.enabled)
         self.assertFalse(failed.available)
-        self.assertEqual(failed.support_status, "IMPLEMENTED")
+        self.assertEqual(failed.support_status, "SUPPORTED")
         self.assertIn("完整性校验失败", failed.reason)
         self.assertTrue(runtime.capability_for("GB18613").available)
         self.assertTrue(runtime.capability_for("GB20052").available)
