@@ -23,6 +23,13 @@ class Records:
 
 
 class HvApplicationTests(unittest.TestCase):
+    def test_low_percent_points_prompt_without_changing_grade(self):
+        service = create_motor_analysis_service(with_persistence=False)
+        result = service.evaluate(MotorAnalysisRequest(values(rated_efficiency_pct="1.01"), standard_code=HV_STANDARD))
+        self.assertEqual("未达3级", result.ui_conclusion)
+        self.assertIn("1.01%", result.explanation)
+        self.assertIn("核对", result.explanation)
+
     def setUp(self):
         self.service = create_motor_analysis_service(with_persistence=False)
 

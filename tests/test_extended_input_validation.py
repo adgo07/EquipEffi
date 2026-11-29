@@ -103,6 +103,53 @@ class ExtendedInputValidationTests(unittest.TestCase):
                 result = self.evaluate(category, **facts)
                 self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
 
+    def test_ordinary_efficiency_uses_percentage_points(self):
+        for category, key in (("centrifugal_fan", "fan_efficiency"),
+                              ("blower_mechanical", "polytropic_efficiency"),
+                              ("submersible_small", "pump_unit_efficiency")):
+            for value in ("0", "0.82", "100.001"):
+                with self.subTest(category=category, value=value):
+                    result = self.evaluate(category, **{key: value})
+                    self.assertEqual(("INVALID_INPUT", key), (result.evaluation_status, result.details["invalid_field"]))
+                    self.assertIn("如82%填82", result.explanation)
+            for value in ("1", "100"):
+                with self.subTest(category=category, value=value):
+                    result = self.evaluate(category, **{key: value})
+                    self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+
+    def test_climate_metrics_use_their_selected_row_and_never_gate_grade(self):
+        facts = dict(heat_source="空气源", unit_type="普通型", heating_method="静态加热", heating_capacity_kw="10")
+        for value, conclusion, expected in (
+            ("0.82", "低于能效限定值", True), ("1.70", "低于能效限定值", False),
+            ("3.39", "低于能效限定值", False), ("4.20", "1级", False),
+            ("8.40", "1级", False), ("8.401", "1级", True), ("82", "1级", True),
+        ):
+            with self.subTest(value=value):
+                result = self.evaluate("heat_pump_water_heater", **facts, cop=value)
+                self.assertEqual(("SUCCESS", conclusion), (result.evaluation_status, result.ui_conclusion))
+                self.assertEqual(expected, "1.7～8.4 W/W" in result.explanation)
+        self.assertEqual("INVALID_INPUT", self.evaluate("heat_pump_water_heater", **facts, cop="0").evaluation_status)
+
+        low_temperature = facts | {"unit_type": "低温型", "heating_method": "一次加热", "heating_capacity_kw": "9"}
+        ordinary = self.evaluate("heat_pump_water_heater", **facts, cop="8")
+        low = self.evaluate("heat_pump_water_heater", **low_temperature, cop="8")
+        self.assertEqual([], ordinary.details["warnings"])
+        self.assertIn("1.5～7.6 W/W", low.details["warnings"][0])
+
+        seasonal = self.evaluate("unitary_ac", category="普通风冷单冷", static_pressure_pa="0",
+                                 cooling_capacity_w="7000", seer="450")
+        self.assertEqual("1级", seasonal.grade)
+        self.assertIn("1.45～9 Wh/Wh", seasonal.details["warnings"][0])
+
+        chiller = dict(category="舒适型/水冷式", cooling_capacity_kw="300", labelled_metric="11", labelled_secondary_metric="10.60")
+        result = self.evaluate("heat_pump_chiller", **chiller)
+        self.assertEqual("1级", result.grade)
+        self.assertEqual([], result.details["warnings"])
+        result = self.evaluate("heat_pump_chiller", **(chiller | {"labelled_secondary_metric": "10.61"}))
+        self.assertEqual("1级", result.grade)
+        self.assertEqual(1, len(result.details["warnings"]))
+        self.assertIn("COPc", result.details["warnings"][0])
+
     def test_non_numeric_product_identifier_and_free_version_are_legal(self):
         result = self.evaluate("submersible_small", pump_model="QX15-7-0.55",
                                basis_standard_version="GB/T 25409—2025")

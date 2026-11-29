@@ -156,8 +156,8 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                     widget.setCurrentIndex(widget.findData(value))
                 else:
                     widget.setText(value)
-            self.assertEqual("额定IPLV", page.form.labelForField(page.widgets["labelled_metric"]).text())
-            self.assertEqual("额定COPc", page.form.labelForField(page.widgets["labelled_secondary_metric"]).text())
+            self.assertEqual("IPLV", page.form.labelForField(page.widgets["labelled_metric"]).text())
+            self.assertEqual("COPc", page.form.labelForField(page.widgets["labelled_secondary_metric"]).text())
             self.assertFalse(page.form.isRowVisible(page.widgets["labelled_tertiary_metric"]))
             page.button.click()
             self.assertEqual("1级", page.result.text().splitlines()[0])
@@ -167,7 +167,7 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
             kind.setCurrentIndex(kind.findData("低环境温度空气源 / 地板采暖型"))
             page.widgets["heating_capacity_kw"].setText("35")
             self.assertTrue(page.form.isRowVisible(page.widgets["labelled_tertiary_metric"]))
-            self.assertEqual("额定COPh", page.form.labelForField(page.widgets["labelled_tertiary_metric"]).text())
+            self.assertEqual("COPh", page.form.labelForField(page.widgets["labelled_tertiary_metric"]).text())
             self.assertEqual("", page.widgets["labelled_metric"].text())
             self.assertEqual("", page.widgets["labelled_secondary_metric"].text())
 

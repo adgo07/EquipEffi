@@ -17,11 +17,16 @@ class ExtendedAnalysisPage(QWidget):
         self.widgets = {}
         self.field_rows = {}
         self.category = QComboBox()
+        self.standard_code = None
+        self.calculation_aids = QPushButton("资料辅助计算")
+        self.calculation_aids.setCheckable(True)
+        self.calculation_aids.toggled.connect(self.populate_categories)
         self.lifecycle = QLabel()
         layout.addWidget(self.lifecycle)
         self.category_label = QLabel("设备类别")
         layout.addWidget(self.category_label)
         layout.addWidget(self.category)
+        layout.addWidget(self.calculation_aids)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
@@ -42,15 +47,28 @@ class ExtendedAnalysisPage(QWidget):
         self.category.currentIndexChanged.connect(self.rebuild)
 
     def select_standard(self, code):
+        self.standard_code = code
+        with QSignalBlocker(self.calculation_aids):
+            self.calculation_aids.setChecked(False)
+        self.calculation_aids.setVisible(any(
+            spec["standard"] == code and spec.get("calculation_aid")
+            for spec in self.service.profiles.values()
+        ))
+        self.populate_categories()
+        overview = next(row for row in self.service.standard_overviews() if row["standard_code"] == code)
+        self.lifecycle.setText(code + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
+
+    def populate_categories(self, *_):
+        show_aids = self.calculation_aids.isChecked()
+        self.calculation_aids.setText("返回分项评价" if show_aids else "资料辅助计算")
         self.category.clear()
         for key, spec in self.service.profiles.items():
-            if spec["standard"] == code:
+            if spec["standard"] == self.standard_code and bool(spec.get("calculation_aid")) == show_aids:
                 self.category.addItem(spec["label"], key)
         several = self.category.count() > 1
         self.category.setVisible(several)
         self.category_label.setVisible(several)
-        overview = next(row for row in self.service.standard_overviews() if row["standard_code"] == code)
-        self.lifecycle.setText(code + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
+        self.category_label.setText("计算项目" if show_aids else "设备类别")
 
     def clear_result(self, *_):
         self.record_id = None

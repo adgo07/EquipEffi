@@ -1,26 +1,26 @@
 {
   "GB 19761-2020": {
-    "sha256": "329fc1db87f5dbe09cdf9d753f2c463dbac12b093ea4acccf0bdbd85e31532d5",
+    "sha256": "9806e5e68cfcfd21eb4423d432dfa161aab726b3ccc483f30016cc2b4b59dc59",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/air_water.py": "87a2af69b25c8ec42bb08d269c5c1755c03590bfc399af6204e17dbb098d68f2"
+      "domain/devices/extended/air_water.py": "c0c4754efd03451019c79b59756ca8dcd0788351eaa4b538035b6238f821d58c"
     }
   },
   "GB 28381-2026": {
-    "sha256": "329fc1db87f5dbe09cdf9d753f2c463dbac12b093ea4acccf0bdbd85e31532d5",
+    "sha256": "9806e5e68cfcfd21eb4423d432dfa161aab726b3ccc483f30016cc2b4b59dc59",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/air_water.py": "87a2af69b25c8ec42bb08d269c5c1755c03590bfc399af6204e17dbb098d68f2"
+      "domain/devices/extended/air_water.py": "c0c4754efd03451019c79b59756ca8dcd0788351eaa4b538035b6238f821d58c"
     }
   },
   "GB 32030-2022": {
-    "sha256": "d03fa06b101fc253af1ddd8d459534ff8382e041bab9e0aaa75f53f47edfa27a",
+    "sha256": "a62ade81dbf4139f868769da6acd9a3e0b968676e77cfedcc7f6d93a74b8a0ba",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/air_water.py": "87a2af69b25c8ec42bb08d269c5c1755c03590bfc399af6204e17dbb098d68f2",
+      "domain/devices/extended/air_water.py": "c0c4754efd03451019c79b59756ca8dcd0788351eaa4b538035b6238f821d58c",
       "domain/devices/extended/large_pump_points.py": "2c6e28b5aeebcbf040acfacdcb8656bc445666b06ea63ef2e4dd786c08cb96ea",
       "domain/devices/extended/mixed_submersible.py": "3a0bdf3e2665cc6c6d1fb11c617e9878d363c6ab122d6e028e88dc25fdf8d23c",
       "domain/devices/extended/sewage_pump_points.py": "6e80904195a6d9dc00f544a151880e32e0744723cf54fe694e69f6f08be4b682",
@@ -30,56 +30,56 @@
     }
   },
   "GB 19576-2019": {
-    "sha256": "c8003ba57410bde71f5ad0f782d0a711f661ec8d2106c66ee8e1b80b95df6cc2",
+    "sha256": "cea45ef855b2f1c65df8036bf41ea2834d8109d86c87cc190648e24b62447dfc",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/climate.py": "b582e9045f8835c1da76b60d4db1ef035049ed9c4a33b596e173f2b23b5a3f5a",
+      "domain/devices/extended/climate.py": "c5a83b4657cd6c3697ae7cd0d9fab5a7984288ecc34d9c67d63216fade1f76b9",
       "domain/evaluation/decimal_math.py": "49a429b1237d373dbee60bec6d186243952eb525ad77201953b1db325ec8ea2c"
     }
   },
   "GB 37479-2019": {
-    "sha256": "c8003ba57410bde71f5ad0f782d0a711f661ec8d2106c66ee8e1b80b95df6cc2",
+    "sha256": "cea45ef855b2f1c65df8036bf41ea2834d8109d86c87cc190648e24b62447dfc",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/climate.py": "b582e9045f8835c1da76b60d4db1ef035049ed9c4a33b596e173f2b23b5a3f5a",
+      "domain/devices/extended/climate.py": "c5a83b4657cd6c3697ae7cd0d9fab5a7984288ecc34d9c67d63216fade1f76b9",
       "domain/evaluation/decimal_math.py": "49a429b1237d373dbee60bec6d186243952eb525ad77201953b1db325ec8ea2c"
     }
   },
   "GB 21454-2021": {
-    "sha256": "c8003ba57410bde71f5ad0f782d0a711f661ec8d2106c66ee8e1b80b95df6cc2",
+    "sha256": "cea45ef855b2f1c65df8036bf41ea2834d8109d86c87cc190648e24b62447dfc",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/climate.py": "b582e9045f8835c1da76b60d4db1ef035049ed9c4a33b596e173f2b23b5a3f5a",
+      "domain/devices/extended/climate.py": "c5a83b4657cd6c3697ae7cd0d9fab5a7984288ecc34d9c67d63216fade1f76b9",
       "domain/evaluation/decimal_math.py": "49a429b1237d373dbee60bec6d186243952eb525ad77201953b1db325ec8ea2c"
     }
   },
   "GB 29541-2013": {
-    "sha256": "c8003ba57410bde71f5ad0f782d0a711f661ec8d2106c66ee8e1b80b95df6cc2",
+    "sha256": "cea45ef855b2f1c65df8036bf41ea2834d8109d86c87cc190648e24b62447dfc",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/climate.py": "b582e9045f8835c1da76b60d4db1ef035049ed9c4a33b596e173f2b23b5a3f5a",
+      "domain/devices/extended/climate.py": "c5a83b4657cd6c3697ae7cd0d9fab5a7984288ecc34d9c67d63216fade1f76b9",
       "domain/evaluation/decimal_math.py": "49a429b1237d373dbee60bec6d186243952eb525ad77201953b1db325ec8ea2c"
     }
   },
   "GB 19577-2024": {
-    "sha256": "c8003ba57410bde71f5ad0f782d0a711f661ec8d2106c66ee8e1b80b95df6cc2",
+    "sha256": "cea45ef855b2f1c65df8036bf41ea2834d8109d86c87cc190648e24b62447dfc",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/climate.py": "b582e9045f8835c1da76b60d4db1ef035049ed9c4a33b596e173f2b23b5a3f5a",
+      "domain/devices/extended/climate.py": "c5a83b4657cd6c3697ae7cd0d9fab5a7984288ecc34d9c67d63216fade1f76b9",
       "domain/evaluation/decimal_math.py": "49a429b1237d373dbee60bec6d186243952eb525ad77201953b1db325ec8ea2c"
     }
   },
   "GB/T 36561-2018": {
-    "sha256": "8275fcb6e46a342787d054cc6238c90ed18422bd08c608da44c3fb5448a842d9",
+    "sha256": "1f0f821e9bd51740f94be571a2fd8f4f732ed47a72b0308c87f799acfdade7f8",
     "sources": {
-      "application/services/extended_analysis.py": "130d2156cc7085cbd25e311f131efd1944617f55d2fd13c04b0be63800281cfb",
+      "application/services/extended_analysis.py": "8a86e654d61ee172a965c8ed5b479e0ef64d3fc70f6c251104047c5a32994c60",
       "domain/devices/extended/reference_data.py": "0c82e9dc63200abaf317513162b940e569518ed87922f36f8f426a54cafbb102",
-      "domain/devices/extended/furnace.py": "fce5ae3ef81a6ee864463245bd926c4b93d2e7bc0ffc15793a47a6ac4cc352e7"
+      "domain/devices/extended/furnace.py": "452468137a6a2d73e6aa96f1fb3e9d3e4eb2a46430081db45817fb43d380ad32"
     }
   }
 }

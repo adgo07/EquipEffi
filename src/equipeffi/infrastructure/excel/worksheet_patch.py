@@ -118,10 +118,26 @@ class WorksheetPatch:
         self.root = self.elements[0] if self.elements else None
         if self.root is None or self.root.local != "worksheet":
             raise SheetStructureError("worksheet 根元素缺失或不是 <worksheet>")
+        self._column_styles = self._collect_column_styles()
         self.rows: dict[int, RowView] = {}
         self._collect_rows()
 
     # -- 路径限定收集 --------------------------------------------------------
+
+    def _collect_column_styles(self) -> list[tuple[int, int, str]]:
+        cols = self._child(self.root, "cols")
+        if cols is None:
+            return []
+        styles = []
+        for column in self._children(cols, "col"):
+            first, last, style = (column.attribute_value(name) for name in ("min", "max", "style"))
+            if all(value and value.isascii() and value.isdecimal() for value in (first, last, style)):
+                styles.append((int(first), int(last), style))
+        return styles
+
+    def column_style(self, column: str) -> str | None:
+        index = column_number(column)
+        return next((style for first, last, style in self._column_styles if first <= index <= last), None)
 
     def _collect_rows(self) -> None:
         sheet_data = self._child(self.root, "sheetData")

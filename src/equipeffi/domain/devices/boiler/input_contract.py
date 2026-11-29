@@ -14,6 +14,11 @@ class Category:
     basis: str = "LOWER"
 
 
+LOW_BIOMASS_QNET_LIMIT = 8374
+CONDENSING_HEATS = frozenset({"gas_condensing_lower", "gas_condensing_higher"})
+CONDENSING_EFFICIENCY_WARNING_PCT = 120
+
+
 HEATS = (("layer_coal", "层状燃煤"), ("fluid_coal", "流化床燃煤"),
          ("biomass", "生物质"), ("gas", "室燃天然气非冷凝"),
          ("gas_condensing_lower", "室燃天然气冷凝（低位效率）"),
@@ -82,7 +87,7 @@ def is_low_biomass(category, qnet):
         return False
     from .calculator import exact_decimal, PROFILE_ID
     try:
-        return exact_decimal(qnet, numeric_profile_id=PROFILE_ID) < 8374
+        return exact_decimal(qnet, numeric_profile_id=PROFILE_ID) < LOW_BIOMASS_QNET_LIMIT
     except ValueError:
         return False
 

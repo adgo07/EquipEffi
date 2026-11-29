@@ -135,7 +135,7 @@ class R4Tests(unittest.TestCase):
     def test_existing_zero_integer_frequency_and_precision_contracts(self):
         cases = (("positive", "0", False), ("positive", "0.1", True), ("integer", "1.5", False),
                  ("integer", "1.0", True), ("even", "3", False), ("even", "10", True),
-                 ("nonnegative", "0", True), ("pump_percent", "0", True), ("pump_percent", "101", False),
+                 ("nonnegative", "0", True), ("pump_percent", "0", False), ("pump_percent", "1", True), ("pump_percent", "101", False),
                  ("motor_percent", "0.5", False), ("motor_percent", "100", True))
         for mode, value, accepted in cases:
             with self.subTest(mode=mode, value=value):

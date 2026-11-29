@@ -271,6 +271,42 @@ class OOXMLWorkbook:
             )
         return result
 
+    def _cell_value(self, cell: ElementTree.Element) -> Any:
+        cell_type = cell.attrib.get("t", "")
+        value_node = cell.find(_tag(_MAIN_NS, "v"))
+        raw = value_node.text or "" if value_node is not None else ""
+        if cell_type == "inlineStr":
+            inline = cell.find(_tag(_MAIN_NS, "is"))
+            return _inline_text(inline) if inline is not None else ""
+        if cell_type == "s":
+            try:
+                return self._shared_strings[int(raw)]
+            except (ValueError, IndexError):
+                return raw
+        if cell_type in {"str", "e"}:
+            return raw
+        return _parse_number(raw)
+
+    def column_values(self, sheet_name: str, column: str) -> dict[int, Any]:
+        """Read a fixed column without allocating the rest of the worksheet grid."""
+        target = self._sheets.get(sheet_name)
+        if not target:
+            raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
+        try:
+            root = ElementTree.fromstring(self.archive.read(target))
+        except (KeyError, ElementTree.ParseError) as exc:
+            raise OOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        pattern = re.compile(re.escape(column) + r"([1-9][0-9]*)\Z")
+        result = {}
+        for cell in root.findall(f"{{{_MAIN_NS}}}sheetData/{{{_MAIN_NS}}}row/{{{_MAIN_NS}}}c"):
+            match = pattern.fullmatch(cell.attrib.get("r", ""))
+            if match:
+                number = int(match.group(1))
+                if number in result:
+                    raise OOXMLReadError(f"工作表{sheet_name}存在重复坐标{column}{number}")
+                result[number] = self._cell_value(cell)
+        return result
+
     def rows(self, sheet_name: str) -> list[list[Any]]:
         target = self._sheets.get(sheet_name)
         if not target:
@@ -298,21 +334,7 @@ class OOXMLWorkbook:
                 if not reference:
                     continue
                 col_index = _column_index(reference)
-                cell_type = cell.attrib.get("t", "")
-                value_node = cell.find(_tag(_MAIN_NS, "v"))
-                if cell_type == "inlineStr":
-                    value: Any = _inline_text(cell.find(_tag(_MAIN_NS, "is"))) if cell.find(_tag(_MAIN_NS, "is")) is not None else ""
-                elif cell_type == "s":
-                    raw = value_node.text if value_node is not None and value_node.text else ""
-                    try:
-                        value = self._shared_strings[int(raw)]
-                    except (ValueError, IndexError):
-                        value = raw
-                elif cell_type in {"str", "e"}:
-                    value = value_node.text if value_node is not None and value_node.text else ""
-                else:
-                    value = _parse_number(value_node.text if value_node is not None and value_node.text else "")
-                row_values[col_index] = value
+                row_values[col_index] = self._cell_value(cell)
                 max_col = max(max_col, col_index)
             rows[row_number - 1] = row_values
             max_row = max(max_row, row_number - 1)

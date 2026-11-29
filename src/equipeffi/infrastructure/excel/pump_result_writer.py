@@ -516,7 +516,7 @@ def _row_edits(patch: WorksheetPatch, row_number: int,
         reference = f"{column}{row_number}"
         existing = by_reference.get(reference)
         if existing is not None:
-            style = existing.style or fallback_style
+            style = existing.style or patch.column_style(column) or fallback_style
             # 就地替换：使用**补丁中间态**前缀。A 情况必须暂时保留 MAIN_NS
             # 前缀，避免扩展保护逻辑把 Writer 自己生成的结果元素误判为裸扩展。
             effective = _patch_prefix(plan, existing.element.prefix,
@@ -538,8 +538,8 @@ def _row_edits(patch: WorksheetPatch, row_number: int,
             if split and column_number(split[0]) > target:
                 insertion = cell.start
                 break
-        edits.append((insertion, insertion,
-                      cell_xml(reference, fallback_style, payloads[column], prefix)))
+        style = patch.column_style(column) or fallback_style
+        edits.append((insertion, insertion, cell_xml(reference, style, payloads[column], prefix)))
     return edits
 
 

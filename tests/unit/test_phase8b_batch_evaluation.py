@@ -307,6 +307,14 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertEqual(result.summary.conclusion_quantities.get("不在范围"), 1)
         self.assertEqual(result.summary.unevaluated_rows, 0)
 
+    def test_pump_efficiency_expects_percentage_points(self):
+        result = self.run_batch([self.water_row(M="0.82"), self.water_row(M="82")])
+        self.assertEqual(1, result.summary.input_error_rows)
+        self.assertEqual(1, result.summary.concluded_rows)
+        self.assertIn("如82%填82", result.summary.issues[0].reason)
+        self.assertTrue(result.outcomes[0].is_input_error)
+        self.assertFalse(result.outcomes[1].is_input_error)
+
     def test_row_with_only_location_is_read_and_reported(self):
         """只填「安装位置」的行不得被静默跳过，必须被读取并报告问题。
 

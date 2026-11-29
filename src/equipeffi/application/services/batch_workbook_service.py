@@ -69,10 +69,10 @@ def parse_quantity(value: Any) -> tuple[Decimal | None, str | None]:
 
 @dataclass
 class BatchRowIssue:
-    """需要关注的一行（输入错误 / 执行失败 / 未形成正式结论）。"""
+    """批量结果中需要关注的一行。"""
 
     row_number: int
-    kind: str          # INPUT_ERROR / EXECUTION_ERROR / UNEVALUATED
+    kind: str          # INPUT_ERROR / INPUT_WARNING / EXECUTION_ERROR / UNEVALUATED
     reason: str
     quantity: int | None = None
     sheet_name: str = ""

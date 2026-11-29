@@ -1082,7 +1082,8 @@ class RecordsPage(QWidget):
                  f"模板版本：{getattr(snapshot, 'template_version', '') or '该记录未保存此信息'}"]
         from ....application.services.batch_summary_formatter import format_device_summary_lines
         lines.extend(format_device_summary_lines(summary.get("sheets", ())))
-        kinds = {"INPUT_ERROR": "输入错误", "EXECUTION_ERROR": "执行失败", "UNEVALUATED": "未形成正式结论"}
+        kinds = {"INPUT_ERROR": "输入错误", "INPUT_WARNING": "核对提醒",
+                 "EXECUTION_ERROR": "执行失败", "UNEVALUATED": "未形成正式结论"}
         for issue in summary.get("issues", ()):
             if isinstance(issue, dict):
                 lines.append(f"{issue.get('sheet_name') or '工作表'} · 第{issue.get('row', '未记录')}行 · "

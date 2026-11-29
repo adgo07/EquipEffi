@@ -453,6 +453,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
             summary.unevaluated_rows += 1
             summary.issues.append(BatchRowIssue(
                 row.row_number, "UNEVALUATED", result.explanation, quantity))
+        if warnings := getattr(result, "input_warnings", ()):
+            summary.issues.append(BatchRowIssue(row.row_number, "INPUT_WARNING", " ".join(warnings), quantity))
         conclusion = result.ui_conclusion
         summary.conclusion_rows[conclusion] = summary.conclusion_rows.get(conclusion, 0) + 1
         summary.conclusion_quantities[conclusion] = summary.conclusion_quantities.get(conclusion, 0) + quantity

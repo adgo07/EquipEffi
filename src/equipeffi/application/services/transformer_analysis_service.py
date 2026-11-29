@@ -61,6 +61,7 @@ class TransformerAnalysisResult:
     support_status: str = "SUPPORTED"
     reason_codes: tuple[str, ...] = ()
     invalid_fields: tuple[str, ...] = ()
+    input_warnings: tuple[str, ...] = ()
 
     @property
     def finalizable(self) -> bool:
@@ -126,6 +127,7 @@ class TransformerAnalysisService:
             grade=evaluated.grade, ui_conclusion=evaluated.ui_conclusion,
             thresholds=dict(evaluated.thresholds),
             explanation=evaluated.explanation,
+            input_warnings=getattr(evaluated, "input_warnings", ()),
             missing_fields=tuple(evaluated.missing_fields),
             trace=snapshot_value(evaluated.trace), raw_values=snapshot_value(values),
             references=references, reason_codes=tuple(getattr(evaluated, "reason_codes", ())),

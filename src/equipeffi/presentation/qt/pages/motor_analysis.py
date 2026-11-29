@@ -64,7 +64,7 @@ class MotorAnalysisPage(QWidget):
         self._populate_categories()
         searchable_categories(self.category)
         category_layout.addWidget(self.category)
-        hint = QLabel("按额定效率评价。效率填写1～100的百分数点值，如85%填85；额定电压以V填写，如380。")
+        hint = QLabel("按设备资料填写效率，85% 填 85（可填 1～100）。额定电压以 V 填写，例如 380。")
         hint.setWordWrap(True)
         category_layout.addWidget(hint)
         self.scope_hint = QLabel()
@@ -174,7 +174,8 @@ class MotorAnalysisPage(QWidget):
             return
         self.scope_hint.setText(self.contract.scope_hint(category))
         for field in self.contract.visible_fields(category):
-            label = field.label + ("（必填）" if field.required else "")
+            title = "效率" if field.field_id == "rated_efficiency_pct" else field.label
+            label = title + ("（必填）" if field.required else "")
             if field.unit:
                 label += f"（{field.unit}）"
             options = self.contract.options(category, field.field_id)

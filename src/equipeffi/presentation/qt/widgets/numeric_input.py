@@ -55,6 +55,8 @@ class NumericValidator(QValidator):
             return "请输入完整的十进制数值"
         if not number.is_finite():
             return "请输入有限数值，不能使用NaN或Inf"
+        if self.mode == "pump_percent" and not 1 <= number <= 100:
+            return "须填写1～100的百分数本值，如82%填82"
         if number < 0:
             return "不能为负数"
         if self.mode not in {"nonnegative", "pump_percent"} and number == 0:
@@ -66,7 +68,7 @@ class NumericValidator(QValidator):
             last = digits[len(digits) + min(exponent, 0) - 1] if exponent <= 0 else 0
             if self.mode == "even" and last % 2:
                 return "请输入正偶数"
-        if self.mode in {"pump_percent", "motor_percent"} and number > 100:
+        if self.mode == "motor_percent" and number > 100:
             return "不能超过100%"
         if self.mode == "motor_percent" and number < 1:
             return "额定效率须为1%至100%"
@@ -89,7 +91,7 @@ class NumericValidator(QValidator):
             except InvalidOperation:
                 return self.State.Acceptable, text, position
         if value.startswith("-"):
-            minimum = "大于或等于0" if self.mode in {"nonnegative", "pump_percent"} else "大于0"
+            minimum = {"nonnegative": "大于或等于0", "pump_percent": "在1～100之间"}.get(self.mode, "大于0")
             self._pending_issue = f"负数已被拒绝，数值须{minimum}"
             return self.State.Invalid, text, position
         if self.mode == "frequency" and not self._motor_issue("rated_frequency_hz", value):

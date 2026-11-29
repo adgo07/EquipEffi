@@ -54,6 +54,7 @@ class CompressorAnalysisResult:
     support_status: str = "IMPLEMENTED"
     reason_codes: tuple[str, ...] = ()
     invalid_fields: tuple[str, ...] = ()
+    input_warnings: tuple[str, ...] = ()
 
     @property
     def thresholds_display(self) -> dict[str, str | None]:
@@ -138,6 +139,15 @@ class CompressorAnalysisService:
                     pass
         explanation = "；".join(REASONS[code]
                                for code in evaluated.reason_codes)
+        warning = ""
+        if evaluated.evaluation_status == "SUCCESS":
+            reading = exact_decimal(values["specific_power_kw_per_m3_min"], numeric_profile_id=PROFILE_ID)
+            limits = [exact_decimal(item["value"], numeric_profile_id=PROFILE_ID)
+                      for item in evaluated.thresholds.values() if item["value"] is not None]
+            if limits and (reading * 10 < min(limits) or reading > 10 * max(limits)):
+                warning = f"所填比功率 {values['specific_power_kw_per_m3_min']} kW/(m³/min)与本工况限值相差一个数量级以上，请核对 kW/(m³/min) 和流量时间单位。"
+        if warning:
+            explanation = f"{explanation} {warning}".strip()
         labels = {
             f.field_id: f.label for f in fields} | {
             "category_id": "设备类别"}
@@ -167,7 +177,8 @@ class CompressorAnalysisService:
         return CompressorAnalysisResult(category, request.as_of, evaluated.evaluation_status, evaluated.grade, evaluated.ui_conclusion,
                                         snapshot_value(
                                             evaluated.thresholds), explanation, evaluated.missing_fields, refs, normalized, refs,
-                                        standard_code=STANDARD_CODE, support_status="IMPLEMENTED", reason_codes=evaluated.reason_codes, invalid_fields=evaluated.invalid_fields)
+                                        standard_code=STANDARD_CODE, support_status="IMPLEMENTED", reason_codes=evaluated.reason_codes, invalid_fields=evaluated.invalid_fields,
+            input_warnings=(warning,) if warning else ())
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="容积式空气压缩机能效限定值及能效等级", edition="2019", effective_date="2020-07-01",

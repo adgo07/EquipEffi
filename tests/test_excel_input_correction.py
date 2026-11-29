@@ -28,9 +28,9 @@ class ExcelInputCorrectionTest(unittest.TestCase):
                 "空压机": dict(D=2, F="一般用喷油回转空气压缩机", G=1.5, I=0.3, J="风冷", K=5.8),
                 "潜水电泵": {
                     pump[key]: value for key, value in dict(
-                        quantity=3, category_id=extended.profiles["submersible_small"]["label"],
-                        pump_variant="QXR", rated_power=3, specified_unit_efficiency=60,
-                        hydraulic_acceptance_grade1="1B", pump_unit_efficiency=61.5,
+                        quantity=3, category_id=extended.profiles["submersible_large"]["label"],
+                        pump_variant="离心式", rated_power=50, specified_unit_efficiency=60,
+                        specified_head=10, head_at_rated_flow=10, pump_unit_efficiency=63,
                     ).items()
                 },
             }

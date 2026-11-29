@@ -16,7 +16,7 @@ from equipeffi.application.services.boiler_analysis_service import BoilerAnalysi
 from equipeffi.composition import create_boiler_analysis_service, create_batch_evaluation_service, create_pump_analysis_service
 from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V66CompressorTemplateResource, validate_v6_template
 from equipeffi.infrastructure.excel.boiler_workbook_reader import BoilerWorkbookReader
-from equipeffi.infrastructure.excel.boiler_row_source import decode_source
+from equipeffi.infrastructure.excel.boiler_row_source import CONFIG_COLUMN, MARKER, ConfigSources, encode_source
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.unit.test_boiler_core import BASE
@@ -37,6 +37,31 @@ def save_input(path, rows=None, template=None):
 
 
 class BoilerProductTests(unittest.TestCase):
+    def test_condensing_heat_efficiency_warning_boundary_and_export(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            paths = AppDataPaths(root / "data")
+            service = create_boiler_analysis_service(paths=paths)
+            facts = dict(category_id="steam_gas_condensing_lower", fuel="天然气", rated_pressure_mpa="0.1")
+            for efficiency, warning in (("103", False), ("120", False), ("120.0001", True), ("999", True)):
+                outcome = service.analyze_and_record(BoilerAnalysisRequest(facts | {"efficiency_pct": efficiency}))
+                self.assertEqual(outcome.result.grade, "1")
+                self.assertEqual("超过 120%" in outcome.result.explanation, warning)
+                self.assertEqual(outcome.record.result_snapshot["explanation"], outcome.result.explanation)
+            for category, efficiency in (("steam_gas", "101"), ("steam_gas_condensing_lower", "0.99")):
+                out = service.analyze_and_record(BoilerAnalysisRequest(facts | dict(category_id=category, efficiency_pct=efficiency)))
+                self.assertEqual(out.result.evaluation_status, "INVALID_INPUT")
+                self.assertIsNone(out.record)
+            batch = create_batch_evaluation_service(paths=paths)
+            src = save_input(root / "input.xlsx", {4: {
+                "D": 1, "F": "固定式水介质蒸汽锅炉／室燃天然气冷凝（低位效率）",
+                "G": "天然气", "I": "0.1", "L": "120.0001",
+            }})
+            run = batch.evaluate_workbook(src)
+            with closing(load_workbook(run.result_workbook, data_only=True)) as output:
+                self.assertIn("超过 120%", output["工业锅炉"]["S4"].value)
+                self.assertEqual("1级", output["工业锅炉"]["P4"].value)
+
     def test_record_immutable_repeated_legal_failures_and_today(self):
         with TemporaryDirectory() as d:
             paths=AppDataPaths(Path(d));service=create_boiler_analysis_service(paths=paths)
@@ -93,12 +118,17 @@ class BoilerProductTests(unittest.TestCase):
             out=load_workbook(d/"out.xlsx");self.assertEqual(out["工业锅炉"]["O4"].value,90)
             self.assertIsNone(out["工业锅炉"]["O5"].value)
             self.assertEqual(out["工业锅炉"]["R4"].value,"保留原备注")
-            self.assertEqual(decode_source(out["工业锅炉"]["S4"].value)["o_kind"],"DESIGN_INPUT")
+            self.assertNotIn(MARKER,out["工业锅炉"]["S4"].value)
+            self.assertEqual(out["工业锅炉"].max_column,19)
+            self.assertNotEqual(out["配置"].sheet_state,"visible")
+            with OOXMLWorkbook(d/"out.xlsx") as workbook:
+                sources=ConfigSources(workbook.column_values("配置",CONFIG_COLUMN))
+                self.assertEqual(sources.rows[4]["o_kind"],"DESIGN_INPUT")
             direct=create_boiler_analysis_service(with_persistence=False).evaluate(BoilerAnalysisRequest(BASE|dict(qnet_kj_kg="8000",design_limit_pct="90")))
             self.assertEqual(r.outcomes[0]["outcome"].grade,direct.grade)
             with ZipFile(f) as a,ZipFile(d/"out.xlsx") as b:
                 with OOXMLWorkbook(f) as book:
-                    targets={book._sheets[n] for n in ("工业锅炉","模板说明","离心泵","变压器","电动机","空压机")}
+                    targets={book._sheets[n] for n in ("工业锅炉","模板说明","配置","离心泵","变压器","电动机","空压机")}
                 for name in a.namelist():
                     if name not in targets:self.assertEqual(a.read(name),b.read(name),name)
             with closing(sqlite3.connect(paths.records_db)) as c:
@@ -117,20 +147,37 @@ class BoilerProductTests(unittest.TestCase):
             service.evaluate_workbook(source,destination=d/"result.xlsx",persist=False)
             row=BoilerWorkbookReader().read(d/"result.xlsx").rows[0]
             self.assertFalse(row.input_errors);self.assertEqual(str(row.values["design_limit_pct"]),"90")
+            with closing(load_workbook(d/"result.xlsx")) as moved:
+                moved["工业锅炉"].move_range("A4:S4",rows=2)
+                moved.save(d/"moved.xlsx")
+            moved_row=BoilerWorkbookReader().read(d/"moved.xlsx").rows[0]
+            self.assertEqual((6,"90",()),(moved_row.row_number,moved_row.values["design_limit_pct"],moved_row.input_errors))
             for column,value in (("J4",7999),("F4","固定式水介质热水锅炉／生物质"),("H4",11)):
                 book=load_workbook(d/"result.xlsx");book["工业锅炉"][column]=value;book.save(d/"changed.xlsx")
                 self.assertTrue(BoilerWorkbookReader().read(d/"changed.xlsx").rows[0].input_errors,column)
-            book=load_workbook(d/"result.xlsx");book["工业锅炉"]["S4"]="来源丢失";book.save(d/"unknown.xlsx")
+            with OOXMLWorkbook(d/"result.xlsx") as workbook:
+                source_facts=ConfigSources(workbook.column_values("配置",CONFIG_COLUMN)).rows[4]
+            book=load_workbook(d/"result.xlsx");book["配置"][f"{CONFIG_COLUMN}2"]=None;book.save(d/"unknown.xlsx")
             self.assertTrue(BoilerWorkbookReader().read(d/"unknown.xlsx").rows[0].input_errors)
+            # Older result workbooks carried the same evidence in S.
+            book["配置"][f"{CONFIG_COLUMN}1"]=None
+            book["工业锅炉"]["S4"]="原有结果说明\n"+encode_source(source_facts)
+            book.save(d/"legacy.xlsx");book.close()
+            legacy=BoilerWorkbookReader().read(d/"legacy.xlsx").rows[0]
+            self.assertFalse(legacy.input_errors);self.assertEqual(legacy.values["design_limit_pct"],"90")
+            service.evaluate_workbook(d/"legacy.xlsx",destination=d/"migrated.xlsx",persist=False)
+            with closing(load_workbook(d/"migrated.xlsx")) as migrated:
+                self.assertNotIn(MARKER,migrated["工业锅炉"]["S4"].value)
+            self.assertFalse(BoilerWorkbookReader().read(d/"migrated.xlsx").rows[0].input_errors)
             # 先普通输出80，再改低热值，绝不可把80当设计输入。
             source=save_input(d/"ordinary.xlsx",{4:LOW_ROW|dict(J=9000,O=None)})
             service.evaluate_workbook(source,destination=d/"ordinary-out.xlsx",persist=False)
             book=load_workbook(d/"ordinary-out.xlsx");self.assertEqual(book["工业锅炉"]["O4"].value,80)
-            book["工业锅炉"]["J4"]=8000;book.save(d/"stale.xlsx")
+            book["工业锅炉"]["J4"]=8000;book["工业锅炉"]["O4"]="80.0";book.save(d/"stale.xlsx")
             row=BoilerWorkbookReader().read(d/"stale.xlsx").rows[0]
             self.assertTrue(row.input_errors);self.assertEqual(row.values["design_limit_pct"],"")
             service.evaluate_workbook(d/"stale.xlsx",destination=d/"error-out.xlsx",persist=False)
-            self.assertEqual(load_workbook(d/"error-out.xlsx")["工业锅炉"]["O4"].value,80)
+            self.assertEqual(load_workbook(d/"error-out.xlsx")["工业锅炉"]["O4"].value,"80.0")
             self.assertIsNone(load_workbook(d/"error-out.xlsx")["工业锅炉"]["M4"].value)
             # 新补录75不再是旧输出，许可为设计输入。
             book["工业锅炉"]["O4"]=75;book.save(d/"replenished.xlsx")

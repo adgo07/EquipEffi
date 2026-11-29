@@ -7,7 +7,9 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 from ..lifecycle import RecordSnapshot, stable_fingerprint
-from ...domain.devices.boiler.input_contract import CONTRACT, REVISION, STANDARD_CODE
+from ...domain.devices.boiler.input_contract import (
+    BY_ID, CONDENSING_HEATS, CONDENSING_EFFICIENCY_WARNING_PCT, CONTRACT, REVISION, STANDARD_CODE,
+)
 from ...domain.devices.boiler.calculator import exact_decimal, PROFILE_ID
 RESULT_CONTRACT_VERSION = "boiler-result.v1"
 
@@ -55,6 +57,7 @@ class BoilerAnalysisResult:
     minimum_limit: dict[str, Any] = field(default_factory=dict)
     reason_codes: tuple[str, ...] = ()
     invalid_fields: tuple[str, ...] = ()
+    input_warnings: tuple[str, ...] = ()
 
     @property
     def thresholds_display(self) -> dict[str, str | None]:
@@ -143,6 +146,18 @@ class BoilerAnalysisService:
             limit = evaluated.minimum_limit
             label = "设计限定值" if limit["source_kind"] == "OWNER_DESIGN_LIMIT" else "限定值"
             explanation = f"{label} {limit['value']}%；" + ("达到" if limit["met"] else "未达到") + label + "。所填热效率对应以上结论。"
+        selected = BY_ID.get(values.get("category_id"))
+        condensing = selected is not None and selected.heat in CONDENSING_HEATS
+        warning = ""
+        if evaluated.evaluation_status == "SUCCESS":
+            raw = values["efficiency_pct"]
+            efficiency = exact_decimal(raw, numeric_profile_id=PROFILE_ID)
+            if condensing and efficiency > CONDENSING_EFFICIENCY_WARNING_PCT:
+                warning = f"所填热效率 {raw}% 超过 {CONDENSING_EFFICIENCY_WARNING_PCT}%，请核对小数点、百分数单位以及高位或低位热值基准。"
+            elif efficiency <= 2:
+                warning = f"所填热效率仅为 {raw}%，请核对百分数单位（例如 98% 应填 98）。"
+        if warning:
+            explanation = f"{explanation} {warning}".strip()
         labels = {
             f.field_id: f.label for f in fields} | {
             "category_id": "设备类别"}
@@ -159,7 +174,9 @@ class BoilerAnalysisService:
                 elif key == "category_id":
                     corrections.append("请选择有效的锅炉类别")
                 elif field and field.unit:
-                    if key == "vdaf_pct":
+                    if key == "efficiency_pct":
+                        rule = "大于或等于1的百分数点值" if condensing else "1至100之间的百分数点值"
+                    elif key == "vdaf_pct":
                         rule = "0至100之间的数值"
                     elif key in {"qnet_kj_kg", "design_limit_pct"} or (key == "rated_capacity" and field.required):
                         rule = "大于0的数值"
@@ -176,7 +193,8 @@ class BoilerAnalysisService:
         return BoilerAnalysisResult(category, request.as_of, evaluated.evaluation_status, evaluated.grade, evaluated.ui_conclusion,
                                         snapshot_value(
                                             evaluated.thresholds), explanation, evaluated.missing_fields, refs, normalized, refs,
-                                        standard_code=STANDARD_CODE, support_status="IMPLEMENTED" if evaluated.evaluation_status is not None else "MAPPING", minimum_limit=snapshot_value(evaluated.minimum_limit), reason_codes=evaluated.reason_codes, invalid_fields=evaluated.invalid_fields)
+                                        standard_code=STANDARD_CODE, support_status="IMPLEMENTED" if evaluated.evaluation_status is not None else "MAPPING", minimum_limit=snapshot_value(evaluated.minimum_limit), reason_codes=evaluated.reason_codes, invalid_fields=evaluated.invalid_fields,
+            input_warnings=(warning,) if warning else ())
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="工业锅炉能效限定值及能效等级", edition="2020", effective_date="2021-06-01",

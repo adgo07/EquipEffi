@@ -34,17 +34,17 @@ class PowerCorrectionTests(unittest.TestCase):
 
 
 
-    def test_boiler_correction_preserves_zero_when_allowed(self):
+    def test_boiler_correction_names_the_percent_point_range(self):
         service = create_boiler_analysis_service(with_persistence=False)
         values = dict(category_id="steam_biomass", fuel="生物质", rated_capacity="10",
                       rated_pressure_mpa="0.1", qnet_kj_kg="9000", efficiency_pct="88")
         for key, value, expected in (("rated_capacity", "-1", ("额定蒸发量", "t/h", "大于0")),
                                      ("qnet_kj_kg", "低热值", ("低位发热量", "kJ/kg", "大于0")),
-                                     ("efficiency_pct", "-1", ("热效率", "%", "非负"))):
+                                     ("efficiency_pct", "-1", ("热效率", "%", "1至100"))):
             with self.subTest(key=key):
                 bad = service.evaluate(BoilerAnalysisRequest(values | {key: value}))
                 self.assertEqual(bad.evaluation_status, "INVALID_INPUT")
                 for text in expected:
                     self.assertIn(text, bad.explanation)
-        self.assertNotEqual(service.evaluate(BoilerAnalysisRequest(
+        self.assertEqual(service.evaluate(BoilerAnalysisRequest(
             values | {"efficiency_pct": "0"})).evaluation_status, "INVALID_INPUT")

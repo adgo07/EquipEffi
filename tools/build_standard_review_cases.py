@@ -7,17 +7,23 @@ from hashlib import sha256
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from openpyxl import load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.extended_sheets import is_retained_field
+from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
+from equipeffi.infrastructure.excel.worksheet_patch import column_number, split_reference
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_all_standard_batch_matrix import BASE_ROWS
 from tests.test_extended_product_flow import CASES
 from tests.test_large_sewage_pump_product_points import application_cases
 from tests.test_legacy_four_standard_boundary_workbook import LegacyFourStandardBoundaryWorkbook
+from tools.build_v61_transformer_template import _parse_xml, _set_inline, _tag, _xml_bytes
 
 
 STANDARDS = ("GB 19762—2025", "GB 20052—2024", "GB 18613—2020", "GB 30254—2024", "GB 30253—2024",
@@ -107,31 +113,64 @@ MORE = (
      dict(electricity=100, unmetered_atmosphere="是", fuel_mode="按质量计量", fuel_heat=36000, fuel_quantity=2)),
     ("submersible_small", "小型泵型号查表并按电机保证值计算三级扣减", "未达3级",
      dict(pump_variant="QX和Q", rated_power="0.55", pump_model="QX15-7-0.55", thrust_disc_sliding_bearing="否",
-          rated_motor_efficiency="75.5", hydraulic_acceptance_grade23="2B", pump_unit_efficiency=44)),
-    ("submersible_small", "小型多级泵附录A原例，按未舍入的机组效率比较", "1级",
+          rated_motor_efficiency="75.5", pump_unit_efficiency=44)),
+    ("submersible_small", "小型多级泵附录A原例，效率达到一级限值，缺少保证点符合性依据", "无法判定",
      dict(pump_variant="QS", pump_model="QS25-24/2-3", rated_power=3, pump_unit_efficiency="48.4993",
           small_pump_motor_basis="三相异步／充水式／2极", pump_large_specific_speed="136.8",
-          thrust_disc_sliding_bearing="否", hydraulic_acceptance_grade1="1B")),
-    ("submersible_mixed", "蜗壳式混流泵按完整型号取保证效率", "1级",
+          thrust_disc_sliding_bearing="否")),
+    ("submersible_mixed", "蜗壳式混流泵按完整型号取保证效率，缺少保证点符合性依据", "无法判定",
      dict(pump_variant="蜗壳式", rated_power=45, pump_model="350QHW1100-10-45",
-          hydraulic_acceptance_grade1="1B", pump_unit_efficiency=72)),
-    ("submersible_mixed", "导叶式混流泵按零度叶片及规定点查表", "1级",
+          pump_unit_efficiency=72)),
+    ("submersible_mixed", "导叶式混流泵按零度叶片及规定点查表，缺少保证点符合性依据", "无法判定",
      dict(pump_variant="导叶式", rated_power=22, specified_flow=900, specified_head=5, mixed_blade_angle=0,
-          hydraulic_acceptance_grade1="1B", pump_unit_efficiency="64.5")),
+          pump_unit_efficiency="64.5")),
     ("submersible_large", "大中型三级57.30%的等号", "3级",
      dict(pump_variant="离心式", rated_power=50, specified_unit_efficiency=60, specified_head=10,
           head_at_rated_flow=10, pump_unit_efficiency="57.30")),
-    ("submersible_well", "井用同型号、同功率，额定转速2900 r/min", "1级",
+    ("submersible_well", "井用同型号、同功率，额定转速2900 r/min，缺少保证点符合性依据", "无法判定",
      dict(pump_variant="充水式", rated_power=140, rated_motor_efficiency=90, pump_unit_efficiency="70.5",
-          hydraulic_acceptance_grade1="1U", hydraulic_acceptance_grade23="2U",
           pump_model="400QJ400-80", pump_rated_speed=2900)),
-    ("submersible_well", "井用同型号、同功率，额定转速1450 r/min", "2级",
+    ("submersible_well", "井用同型号、同功率，额定转速1450 r/min，缺少保证点符合性依据", "无法判定",
      dict(pump_variant="充水式", rated_power=140, rated_motor_efficiency=90, pump_unit_efficiency="70.5",
-          hydraulic_acceptance_grade1="1U", hydraulic_acceptance_grade23="2U",
           pump_model="400QJ400-80", pump_rated_speed=1450)),
     ("blower_mechanical", "透平鼓风机流量低于表首", "不在范围",
      dict(medium_use="一般用途空气", inlet_flow="499.99", discharge_pressure=30, polytropic_efficiency="82.10")),
 )
+
+
+def _write_samples(blank, source, samples):
+    """Fill worksheet values without reserializing the validated template styles."""
+    with OOXMLWorkbook(blank) as book, ZipFile(source, "w") as output:
+        by_part = {book._sheets[sheet]: data for sheet, data in samples.items()}
+        output.comment = book.archive.comment
+        for member in book.archive.infolist():
+            payload = book.archive.read(member)
+            if member.filename in by_part:
+                root = _parse_xml(payload)
+                data = root.find(_tag("sheetData"))
+                existing = {int(row.get("r")): row for row in data}
+                for number, values in by_part[member.filename].items():
+                    row = existing.get(number)
+                    if row is None:
+                        row = ET.SubElement(data, _tag("row"), r=str(number))
+                    cells = {cell.get("r"): cell for cell in row}
+                    for column, value in values.items():
+                        if value is None:
+                            continue
+                        reference = f"{column}{number}"
+                        cell = cells.get(reference)
+                        if cell is None:
+                            cell = ET.SubElement(row, _tag("c"), r=reference)
+                        if isinstance(value, str):
+                            _set_inline(cell, value)
+                        else:
+                            cell[:] = []
+                            cell.set("t", "n")
+                            ET.SubElement(cell, _tag("v")).text = str(value)
+                    row[:] = sorted(row, key=lambda cell: column_number(split_reference(cell.get("r"))[0]))
+                data[:] = sorted(data, key=lambda row: int(row.get("r")))
+                payload = _xml_bytes(root)
+            output.writestr(member, payload)
 
 
 def build(directory):
@@ -145,48 +184,57 @@ def build(directory):
         extended = create_extended_analysis_service(with_persistence=False)
         batch = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=extended)
         template = batch.template_resource
-        template.download_to(source)
+        blank = template.download_to(Path(temp) / "blank.xlsx")
         key = []
         counts = Counter()
-        with closing(load_workbook(source)) as book:
-            def insert(name, code, reason, column, expected, values):
-                counts[name] += 1
-                row = counts[name] + 3
-                for letter, value in values.items():
-                    book[name][f"{letter}{row}"] = value
-                key.append((code, name, row, f"{column}{row}", reason, expected))
-            mapping = {}
-            for code, (sheet, _, col, grade, values) in zip(STANDARDS, BASE_ROWS, strict=True):
-                insert(sheet, code, "源表等级代表值", col, grade, values | {"D": 1})
-                mapping[sheet] = code
-            for sheet, _, col, grade, values in LegacyFourStandardBoundaryWorkbook.cases():
-                insert(sheet, mapping[sheet], "容量、热值、压力或规定点边界", col, grade, values)
-            extra = [(p, extended.profiles[p]["label"] + "源表样例", expected, data) for _, p, data, expected in CASES]
-            for profile, inputs, _, _, _ in application_cases():
-                extra.append((profile, extended.profiles[profile]["label"] + "按产品标准原表求一级限值", "1级", inputs))
-            samples = [*extra, *MORE]
-            missing_profiles = set(extended.profiles) - {profile for profile, _, _, _ in samples}
-            if missing_profiles:
-                raise ValueError("人工复验缺少设备细类：" + "、".join(sorted(missing_profiles)))
-            for profile, reason, expected, data in samples:
-                spec = extended.profiles[profile]
-                sheet = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
-                fields = {(k, label, unit) for k, label, unit, _ in spec["fields"]}
-                values = {}
-                for field in sheet["fields"]:
-                    fid, letter = field["field_id"], field["column"]
-                    if fid == "category_id":
-                        values[letter] = spec["label"]
-                    elif fid == "quantity":
-                        values[letter] = 1
-                    elif fid == "conclusion":
-                        col = letter
-                    elif fid == "device_name":
-                        values[letter] = reason
-                    elif (fid, field["label"], field["unit"]) in fields and fid in data:
-                        values[letter] = data[fid]
-                insert(sheet["sheet_name"], spec["standard"].replace("-", "—"), reason, col, expected, values)
-            book.save(source)
+        inputs_by_sheet = {}
+
+        def insert(name, code, reason, column, expected, values):
+            counts[name] += 1
+            row = counts[name] + 3
+            inputs_by_sheet.setdefault(name, {})[row] = values
+            key.append((code, name, row, f"{column}{row}", reason, expected))
+
+        mapping = {}
+        for code, (sheet, _, col, grade, values) in zip(STANDARDS, BASE_ROWS, strict=True):
+            insert(sheet, code, "源表等级代表值", col, grade, values | {"D": 1})
+            mapping[sheet] = code
+        for sheet, _, col, grade, values in LegacyFourStandardBoundaryWorkbook.cases():
+            insert(sheet, mapping[sheet], "容量、热值、压力或规定点边界", col, grade, values)
+        extra = []
+        for _, profile, data, expected in CASES:
+            reason = extended.profiles[profile]["label"] + "源表样例"
+            if profile == "submersible_small":
+                reason += "，缺少保证点符合性依据"
+                expected = "无法判定"
+            extra.append((profile, reason, expected, data))
+        for profile, inputs, _, _, _ in application_cases():
+            extra.append((profile, extended.profiles[profile]["label"] + "按产品标准原表求一级限值", "1级", inputs))
+        samples = [*extra, *MORE]
+        missing_profiles = set(extended.profiles) - {profile for profile, _, _, _ in samples}
+        if missing_profiles:
+            raise ValueError("人工复验缺少设备细类：" + "、".join(sorted(missing_profiles)))
+        for profile, reason, expected, data in samples:
+            spec = extended.profiles[profile]
+            sheet = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
+            fields = {(k, label, unit) for k, label, unit, _ in spec["fields"]}
+            values = {}
+            for field in sheet["fields"]:
+                if is_retained_field(sheet, field):
+                    continue
+                fid, letter = field["field_id"], field["column"]
+                if fid == "category_id":
+                    values[letter] = spec["label"]
+                elif fid == "quantity":
+                    values[letter] = 1
+                elif fid == "conclusion":
+                    col = letter
+                elif fid == "device_name":
+                    values[letter] = reason
+                elif (fid, field["label"], field["unit"]) in fields and fid in data:
+                    values[letter] = data[fid]
+            insert(sheet["sheet_name"], spec["standard"].replace("-", "—"), reason, col, expected, values)
+        _write_samples(blank, source, inputs_by_sheet)
         with keyfile.open("w", encoding="utf-8-sig", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(("标准", "工作表", "输入行", "结果单元格", "用例", "独立预期"))

@@ -250,8 +250,13 @@ class TransformerCalculator:
         else:
             conclusion = f"{grade}级"
             explanation = f"空载损耗与负载损耗均不高于{grade}级对应限值。"
+        warnings = []
+        for label, reading, key in (("空载损耗", no_load, "no_load_loss"), ("负载损耗", load, "load_loss")):
+            if reading * 100 < thresholds[f"{key}_1"] or reading > thresholds[f"{key}_3"] * 100:
+                warnings.append(f"{label} {reading} W 与本行限值相差两个数量级以上，请核对 W 与 kW。")
         return self._result(
-            "SUCCESS", grade, conclusion, explanation, thresholds=thresholds,
+            "SUCCESS", grade, conclusion, " ".join((explanation, *warnings)), thresholds=thresholds,
+            input_warnings=tuple(warnings),
             trace=trace, reason_codes=(),
         )
 
@@ -684,6 +689,7 @@ class TransformerCalculator:
         trace: tuple[Mapping[str, Any], ...] = (),
         reason_codes: tuple[str, ...] = (),
         invalid_fields: tuple[str, ...] = (),
+        input_warnings: tuple[str, ...] = (),
     ) -> TransformerEvaluation:
         stable_thresholds = {
             key: (thresholds or {}).get(key)
@@ -699,6 +705,6 @@ class TransformerCalculator:
             missing_fields=tuple(missing_fields),
             trace=tuple(trace),
             reason_codes=tuple(reason_codes),
-            invalid_fields=tuple(invalid_fields),
+            invalid_fields=tuple(invalid_fields), input_warnings=input_warnings,
         )
 

@@ -10,6 +10,11 @@ _LEGACY_PUMP_FIELDS = (
 _RETAINED_CHILLER_FIELDS = frozenset({
     "measured_metric", "measured_secondary_metric", "measured_tertiary_metric",
 })
+_RETAINED_PUMP_FIELDS = frozenset({"hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23"})
+_DOWNLOAD_CHILLER_LABELS = {
+    "labelled_metric": "能效指标", "labelled_secondary_metric": "附加指标1",
+    "labelled_tertiary_metric": "附加指标2",
+}
 
 STANDARD_SHEETS = {"GB 28381-2026": "鼓风机", "GB 32030-2022": "潜水电泵",
                    "GB/T 36561-2018": "热处理设备", "GB 19577-2024": "热泵和冷水机组",
@@ -44,13 +49,22 @@ def is_retained_chiller_field(contract, field):
             and field["field_id"] in _RETAINED_CHILLER_FIELDS)
 
 
+def is_retained_field(contract, field):
+    return ((contract["sheet_id"] == "heat_pump_chiller" and field.get("field_id") in _RETAINED_CHILLER_FIELDS)
+            or (contract["sheet_id"] == "submersible_pump" and field.get("field_id") in _RETAINED_PUMP_FIELDS))
+
+
 def input_fields(contract):
     return tuple(field for field in contract["fields"]
                  if field["role"] == "input" and not is_retained_chiller_field(contract, field))
 
 
 def download_header(contract, field):
-    return header(field) + ("（保留）" if is_retained_chiller_field(contract, field) else "")
+    if is_retained_field(contract, field):
+        return header(field) + "（保留）"
+    if contract["sheet_id"] == "heat_pump_chiller" and field["field_id"] in _DOWNLOAD_CHILLER_LABELS:
+        return _DOWNLOAD_CHILLER_LABELS[field["field_id"]]
+    return header(field)
 
 
 def read_extended(book, name, contract, profiles, identity):
@@ -77,14 +91,22 @@ def read_extended(book, name, contract, profiles, identity):
     if list(applicable) != contract["profiles"] or not fields_match:
         raise OOXMLReadError(f"{name}模板字段与评价输入约定不一致")
     grid = book.rows(name)
-    allowed_headers = ([header(f) for f in fields],)
+    original_headers = [header(f) for f in fields]
+    allowed_headers = (original_headers,)
+    current_download_headers = None
     if version == "V6.10":
-        allowed_headers += ([download_header(contract, f) for f in fields],)
-    if len(grid) < 3 or list(grid[2][:len(fields)]) not in allowed_headers:
+        current_download_headers = [download_header(contract, f) for f in fields]
+        allowed_headers += (current_download_headers, [
+            header(f) + ("（保留）" if is_retained_chiller_field(contract, f) else "")
+            for f in fields
+        ])
+    actual_headers = list(grid[2][:len(fields)]) if len(grid) >= 3 else []
+    if actual_headers not in allowed_headers:
         raise OOXMLReadError(f"{name}列名或单位与模板不一致")
-    active_fields = input_fields(contract)
-    inputs = [(i, f) for i, f in enumerate(fields) if f in active_fields]
-    retained = [(i, f) for i, f in enumerate(fields) if is_retained_chiller_field(contract, f)]
+    retained = [(i, f) for i, f in enumerate(fields)
+                if is_retained_chiller_field(contract, f)
+                or (actual_headers == current_download_headers and is_retained_field(contract, f))]
+    inputs = [(i, f) for i, f in enumerate(fields) if f["role"] == "input" and (i, f) not in retained]
     retained_keys = {field["field_id"] for _, field in retained}
     legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
                       if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}

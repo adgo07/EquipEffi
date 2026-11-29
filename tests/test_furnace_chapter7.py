@@ -235,6 +235,13 @@ class ChapterSevenTest(unittest.TestCase):
         self.assertNotIn("rated_power", electric({"furnace": "传送式连续炉"}))
         self.assertIn("rated_temperature", electric({"furnace": "热处理电热浴炉"}))
         self.assertIn("rated_power", electric({"furnace": "台车炉"}))
+        self.assertNotIn("electricity", electric({"furnace": "台车炉", "reported_consumption": "380"}))
+        fuel = PROFILES["furnace_comparable_fuel"]["visible_fields"]
+        self.assertIn("fuel_volume", fuel({"furnace": "辊底炉"}))
+        self.assertNotIn("fuel_volume", fuel({"furnace": "辊底炉", "reported_consumption": "55"}))
+        idle = PROFILES["furnace_idle_loss"]["visible_fields"]
+        self.assertIn("idle_power", idle({"special_furnace": "否"}))
+        self.assertNotIn("idle_power", idle({"special_furnace": "否", "idle_loss_ratio_percent": "20"}))
         mass = PROFILES["furnace_equivalent_mass"]["visible_fields"]
         bath = mass({"furnace": "电热浴炉"})
         self.assertIn("heated_fraction", bath)

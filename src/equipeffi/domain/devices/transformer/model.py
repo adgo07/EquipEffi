@@ -31,3 +31,4 @@ class TransformerEvaluation:
     trace: tuple[Mapping[str, Any], ...] = ()
     reason_codes: tuple[str, ...] = ()
     invalid_fields: tuple[str, ...] = ()
+    input_warnings: tuple[str, ...] = ()

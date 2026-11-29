@@ -303,11 +303,10 @@ class QtStaleResultTests(_DbCase):
         self.assertEqual(len(svc.list_records()), 1)
         first_record = page.last_saved_record_id
 
-        # 改成非法输入（效率 0 → INVALID_INPUT 路径），重新分析
+        # 效率 0 会在录入环节被拒绝，再次分析必须清除旧结果。
         page.point_inputs["efficiency"].setText("0")
         stale = page.evaluate()
-        self.assertIsNotNone(stale)
-        self.assertEqual(stale.evaluation_status, "INVALID_INPUT")
+        self.assertIsNone(stale)
         self.assertEqual(page.last_record_status, "NOT_RECORDED")
         self.assertIsNone(page.last_saved_record_id)
         # 失败的分析不得新增记录
@@ -345,7 +344,7 @@ class QtStaleResultTests(_DbCase):
         self.assertEqual(len(svc.list_records()), 1)
 
         page.point_inputs["efficiency"].setText("0")
-        self.assertEqual(page.evaluate().evaluation_status, "INVALID_INPUT")
+        self.assertIsNone(page.evaluate())
         self.assertEqual(page.last_record_status, "NOT_RECORDED")
         self.assertEqual(len(svc.list_records()), 1)
 

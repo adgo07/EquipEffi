@@ -313,7 +313,7 @@ def _known_pump_diagnostics(values: dict[str, Any]) -> tuple[dict[str, Decimal],
         efficiency_raw = value("efficiency", "pump_efficiency", "泵效率")
         if efficiency_raw is not None:
             efficiency = _strict_pump_decimal(efficiency_raw)
-            if Decimal("0") <= efficiency <= Decimal("100"):
+            if Decimal("1") <= efficiency <= Decimal("100"):
                 actual_metrics["泵效率_%"] = efficiency
     except (ValueError, InvalidOperation):
         pass

@@ -33,6 +33,13 @@ class CompressorProductTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls): cls.app = QApplication.instance() or QApplication([])
 
+    def test_specific_power_scale_warning_is_separate_from_grade(self):
+        service = create_compressor_analysis_service(with_persistence=False)
+        result = service.evaluate(CompressorAnalysisRequest(BASE | {"specific_power_kw_per_m3_min": "0.058"}))
+        self.assertEqual(result.ui_conclusion, "1级")
+        self.assertTrue(result.input_warnings)
+        self.assertIn("0.058", result.explanation)
+
     def test_record_identity_immutable_and_errors(self):
         with tempfile.TemporaryDirectory() as d:
             paths = AppDataPaths(Path(d))
