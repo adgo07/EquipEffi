@@ -1,0 +1,1106 @@
+{
+  "commit": "ceecb49eeea64110b0c9e84af40f73cb4d405380",
+  "verified": {
+    "src/equipeffi/__init__.py": {
+      "git_blob": "43820537de533d1fb8a5e3d2ea7de02b542cbd72",
+      "git_content_sha256": "310e62ec5fbef01ca4f58a9f5b395ae784f7b89426896e99faeee362506ba25c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/__main__.py": {
+      "git_blob": "d8ff0e5a9b08c5565896c0d1ac6ecc20a9515464",
+      "git_content_sha256": "5551e79e37178204975d419475e9ef0c27ba5196e9f721a520f9095243e3b8ab",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/__init__.py": {
+      "git_blob": "43c3a15b6d456f5c7f34185f08de1cae1e4fa348",
+      "git_content_sha256": "c8091b65f466762780c55cfad18e2acadf6e53f9ec9454323f7753dd91236677",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/dto.py": {
+      "git_blob": "3e657fddc84bcbc98b0661ca2c683b4534e7e923",
+      "git_content_sha256": "e2b71c6065e1c8042d49a00fe5792990407cce37ed123226e96ae6826ac04a65",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/errors.py": {
+      "git_blob": "134797e637607643740d1ad2c6b5e5debbc027c5",
+      "git_content_sha256": "aa93d499f6e060c7f5d09db7ea3c8cd61e2cc6d7e026387a65ddbe026589b331",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/lifecycle/__init__.py": {
+      "git_blob": "76da1f2a44b404917b66e46e1c68c6cb2f13fa49",
+      "git_content_sha256": "0eb226d62f4af9d8f492f7a53b60a9bbd05969eacd4d0b6c3dffffc8ef5b3eb6",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/lifecycle/errors.py": {
+      "git_blob": "fa0197c531c7bb8beb3b6a3de2570b0fdd329f64",
+      "git_content_sha256": "32742dcd7ccc9a0dd90a33128e0514ef6c098bfdbde152ebeea921d2ee496d03",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/lifecycle/models.py": {
+      "git_blob": "bd058c785c3ac24c35525f63115745c21eaf9a03",
+      "git_content_sha256": "3540738058a84dd4b2bb3a85aa2214a054adac276d34ae0c0f1134e60046a10a",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/lifecycle/ports.py": {
+      "git_blob": "d34917f390e84b3c495265b0b7c71b9617e22865",
+      "git_content_sha256": "6919b9d05a4f7fbf7308b673144a6ccd0b1477e297f6feb55d2b0af1235e68e9",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/ports/__init__.py": {
+      "git_blob": "314c975f82bcb4ecde5a0610de12fcc45eae5470",
+      "git_content_sha256": "41086567d0b4b47c4d361d144582922d342e36fbd858836aa93cd8bd8556ead6",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/ports/batch_workbook.py": {
+      "git_blob": "846bbd9bdb939d4e35ae0681956e202565c7431d",
+      "git_content_sha256": "6dc1e1fee312fee60ae1035dac73f0f7736c0f6311a38663305057222866f927",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/ports/settings_repository.py": {
+      "git_blob": "3032aba5669963b8c2818313220e169fb3679058",
+      "git_content_sha256": "2ab755bf0a5ad9f4ab1f44e20468ebf68ce22fdd75be62b1cb2372bd9028783e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/ports/standard_repository.py": {
+      "git_blob": "e01da9b1a48968d36225a9d4ef31f4857985a75c",
+      "git_content_sha256": "a23b1c8f920ecfe1f8a139a172102c8df054bf06596b07bf878a6cafc1b53c3c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/ports/unified_workbook.py": {
+      "git_blob": "e0bf8f4dce4daa5fadc1ad82e93cb7eec9823ed6",
+      "git_content_sha256": "c4edb7b5da15587a671a2b0d82a280249b4ccc400284599da1c1eb2e3f58d7f9",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/result_projection.py": {
+      "git_blob": "14a12efa2764627cc4c7b1cb6f01a863304fe306",
+      "git_content_sha256": "b58fb9c16a2e156f1752732112165592ae142ae4cc6c88d2aa52682ae9871de2",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/__init__.py": {
+      "git_blob": "849fa3be93f1db8562e0adf740a62b7b8811b621",
+      "git_content_sha256": "12f6096e6ebc1e61158f576ef0d1a2abfb44260d2901227f3b8eccb2f3755f9f",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/batch_summary_formatter.py": {
+      "git_blob": "33710a6ad95bcff1ef17796a8905d3f1501dfcc8",
+      "git_content_sha256": "09a90e3ef6746f48a3dac982d0fe2be20d28cc83460c0b3adbea7abef8c5c592",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/batch_workbook_service.py": {
+      "git_blob": "c6135c15937d6ea591126e8b43b25b7ae4542f6b",
+      "git_content_sha256": "02c44f9a63e64801b684f8f3d5dd5104dc32c2d43235ea1983a17632db7d8065",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/boiler_analysis_service.py": {
+      "git_blob": "5e132b9c48f0a8b6451b78b033254e46e84542b6",
+      "git_content_sha256": "ec63352099e1e0ae3356862f7373d5e193d7d8e29ca10aaf41f54cc0420454cb",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/centrifugal_pump_analysis_service.py": {
+      "git_blob": "e29f0fcab622da75b19e49d4d1f5f5e6d474d1f9",
+      "git_content_sha256": "883037043181848cf2a7f1b6ce51b4481fb6df5da77ecd5333951ea765225cab",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/compressor_analysis_service.py": {
+      "git_blob": "1a08238f8dedd766acc18d7acb2046665de390af",
+      "git_content_sha256": "bb0549e2739c36729717125ca794a278ec521c9cd9e3942dc6e39eeff381cffb",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/extended_analysis.py": {
+      "git_blob": "50029e11bd4e3c44cf1bf930d949db207b68342d",
+      "git_content_sha256": "d24120398a2ce3346832a5d2254cff5e647fd23d525267e2f048ecc45f14d37c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/motor_analysis_service.py": {
+      "git_blob": "58a02f54e7857b3500435e219937dc9a1373380a",
+      "git_content_sha256": "f5c33b4655eca715fa4d0e815f9ffbca3c08b3e0f7dee104ab8f9fc31839cdb1",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/motor_basis_formatter.py": {
+      "git_blob": "de6abc860c294d76eba820b78ddd9a3302e8d861",
+      "git_content_sha256": "97b43b9cb9556f6451b12f57ed83e97531130a70edc5e8e84d9799710f4b2e7d",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/motor_pmsm_analysis_service.py": {
+      "git_blob": "f16943f597931171c783e9bd52504f57aad9d268",
+      "git_content_sha256": "e08574a97c363063ad75a742787bf3db3b97c322aa3be574290190a8a2303270",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/motor_product_service.py": {
+      "git_blob": "b83e777f7bb3b56fae751873480a08684dbb9fe5",
+      "git_content_sha256": "d5e46e213f91f551701f0111940ec381ba9238c922e61787656b5d6cdbe4d804",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/pump_batch_evaluation_service.py": {
+      "git_blob": "84eba5d14d70a936a87babe0105ad578ef32f8e8",
+      "git_content_sha256": "ae0f4cd560cfd5d9ffac2734b50eeb4b6a41cf6b5e7b914d0d0396a76350ea07",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/pump_calculator_version.py": {
+      "git_blob": "dbec4aeec8e474a93c38ca7b1d247468eded8075",
+      "git_content_sha256": "b3fc203d8d73b686a0ee78918b95ca3eb8fd88d97b033621ed24313e96e14f24",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/pump_release_gate.py": {
+      "git_blob": "4915af2f97a9797e9900eb35caf113dff0d66ea9",
+      "git_content_sha256": "32d610f213eae022e772cd62c85a59678ec1a522bad09002c3930217c21d78d7",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/record_history_service.py": {
+      "git_blob": "bf899120a279426f87bf751d8a37f08149a11c86",
+      "git_content_sha256": "be413bb3a7fc2244de573ebb4c758b8e2f1a28cff78f22a76c7cfd6e89d6b841",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/settings_service.py": {
+      "git_blob": "0060f6477b878a955f2bb87596b11c3b7fc72469",
+      "git_content_sha256": "e9cbdf7b3977cbc077acf377d4d251e3b2769d5a55c2aba582e757c84a13ddcf",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/transformer_analysis_service.py": {
+      "git_blob": "c28920d0bf57e21c0cb8a621f7190facba2bb04e",
+      "git_content_sha256": "1ead0273de4107f891c6327257ad291b1b3e93acf6019b01b823c817b15a03d0",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/transformer_basis_formatter.py": {
+      "git_blob": "ba26c15bc14889e890e53e3d067aa44a78d22c46",
+      "git_content_sha256": "7a9d249ce8b8b4a4f0f1157a0a768914906d44997ecb90b00bff7317f1c3368e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/services/workbook_evaluation_service.py": {
+      "git_blob": "404b98137f30b15cba39c9cd3e9399d22535e684",
+      "git_content_sha256": "23bc39d8c0580388962fe2eeba930606b40eb4cd4986169f3c0d235fa1ac65ab",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/application/standard_runtime.py": {
+      "git_blob": "8efc939b7b87a72f732bb48b84a685ec1afe1d91",
+      "git_content_sha256": "f8ca1ddd5b0ac5ef951670ccde9acd4ab72d9a95d1954739c6f30145c06de16b",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/composition.py": {
+      "git_blob": "9c5d566634d0937ff39956aa3b51d7b73ff9fb2d",
+      "git_content_sha256": "473550f0f1b7d6c7941d8e3f978341b3e4338cb7f0123c633b980a28bf192fcf",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/config/__init__.py": {
+      "git_blob": "7c8820390240e3ff659a88ca2e340d16c4e22b63",
+      "git_content_sha256": "32e30cf4731f43418b79b71f54a1c8e1bd4a035d60bef4df61539d9105111241",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/config/logging.py": {
+      "git_blob": "fe6aa3bd2a2e9d8b3563e7dea75ba8e053513dd0",
+      "git_content_sha256": "e662683d4dee047d29fbb9b99e606082e027f7f9e234f84d497f96eda005aea6",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/config/settings.py": {
+      "git_blob": "a9b89a94d4814b48c6422e241be4e27045403bdd",
+      "git_content_sha256": "bdfbc6e624df677f72771ee2d9bc7d06b4cd67b99a3aa2e162e876debae556e2",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/__init__.py": {
+      "git_blob": "268e3cce789eb5f3c60efe08ed942d8823b27e70",
+      "git_content_sha256": "addc14a83d79da24e7faf5ce7ed68c784f739d57a515d4d3b36de1cb05a6e583",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/common/__init__.py": {
+      "git_blob": "f798673054599002a9f893721e112972055a800c",
+      "git_content_sha256": "ff93971515c8bd93570d1f624c0356a5018582fd9b4494f76752b1f5319cc4ba",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/common/enums.py": {
+      "git_blob": "0502c9fd064ccf84584fd5502447f72e6e11d3b7",
+      "git_content_sha256": "070e2462b8e3cad8b11be5b77693752c06234722f9f472839926822e12053f49",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/common/issues.py": {
+      "git_blob": "e079501773c890fc6d919a29c7ce853969679c02",
+      "git_content_sha256": "f6a6cbf3d069b233002ab83ed961599157f64db44d3cf07761b50dee1cc0555e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/common/models.py": {
+      "git_blob": "98d6090405a8181cf08ca1bcb1642fd6895505a9",
+      "git_content_sha256": "b860853d30ce3bb9c13560110ff2c898e048b6ead00ad367e4b5ecd8c6643b9b",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/__init__.py": {
+      "git_blob": "74ed9034fccf83280481231fa2375a8febe50967",
+      "git_content_sha256": "60cccbc04f5c7aeb48b064f2b3eb11cea24a728ff79fdc50d87fff2f2939e149",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/boiler/__init__.py": {
+      "git_blob": "2c561d7ce65bbb4a5597798e8a55585602436810",
+      "git_content_sha256": "ccdbf8c57da05444491c3492015508a8e18fbaddc8031abd5c4f76622ab5726e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/boiler/calculator.py": {
+      "git_blob": "588ff3abb5564b9f85a4e21627726677b3b61a16",
+      "git_content_sha256": "7e09394f65370c2207c988b3979ca4a66f7e457697092a8be5960ce53e567109",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/boiler/input_contract.py": {
+      "git_blob": "f095f1950e8d5dfdc64587ee8f1a5294e470dd29",
+      "git_content_sha256": "37af3e1007943d37677ad2f37c0c94be5b6bb7af037bdb21683f6c209224cbf5",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/compressor/__init__.py": {
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "git_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/compressor/calculator.py": {
+      "git_blob": "b139992145fadb6778ccb3f840cc38456e2651de",
+      "git_content_sha256": "81dc3c4633f86a77bc0cde74fe4447fd24b1f0773dd3578b198c94e955216b9f",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/compressor/input_contract.py": {
+      "git_blob": "53812d5eb13f1255ff413a2c58ff4d18b281d256",
+      "git_content_sha256": "d5ad6d2faa503d8fce14c8a47b8b432e0678212e31a5087f0fa8b10d78d07923",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/__init__.py": {
+      "git_blob": "11e63f2b5fc198ca6f52e700b1bf163640d8a35d",
+      "git_content_sha256": "a2a7af1d2c14448494dcb044c339f53e63429f6b39fb0c81c0a2cf8e4c4b6b3e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/air_water.py": {
+      "git_blob": "1bb7db2d0501312c03751e8661e028998f73fb4b",
+      "git_content_sha256": "247cd1359cda473f073bf0f993514a385cebabf5f0c43542a92901f2687d5813",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/climate.py": {
+      "git_blob": "102cc64952a85a6bbaab17f9fc38468fef25fce5",
+      "git_content_sha256": "afa14dd2ee72f289da2920ccab13918eb50ec7acaf62f086a8aa6d440d230668",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/furnace.py": {
+      "git_blob": "6e045443629936c62a908afd0f38bebb7f0f449b",
+      "git_content_sha256": "a93f3452f9ac0bbf192a1f5af1906fd347a3e94fc4724b62aae78e21edeb76a3",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/grading_decisions.py": {
+      "git_blob": "6e50b7aabd915196e9b9a126e0921ee61f92ebf2",
+      "git_content_sha256": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/large_pump_points.py": {
+      "git_blob": "b1ac02ff411ec5224a1ff9ae832ea198a294a818",
+      "git_content_sha256": "2c6e28b5aeebcbf040acfacdcb8656bc445666b06ea63ef2e4dd786c08cb96ea",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/mixed_submersible.py": {
+      "git_blob": "cb8a0b5240808f4aac8100571e98671c9e05f967",
+      "git_content_sha256": "3a0bdf3e2665cc6c6d1fb11c617e9878d363c6ab122d6e028e88dc25fdf8d23c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/reference_data.py": {
+      "git_blob": "499cc2707983d7045c7122d79c984e9b47752be6",
+      "git_content_sha256": "3e37e229d7c20508dae93e388f1d80e180c057b0ad11307f0ab6962afc42d641",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/sewage_pump_points.py": {
+      "git_blob": "cc86f9d191891b9f633f7ffd0056cf6dee92f182",
+      "git_content_sha256": "6e80904195a6d9dc00f544a151880e32e0744723cf54fe694e69f6f08be4b682",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/small_pump_annex.py": {
+      "git_blob": "b6bf7ebd80c6e3ad0f2dba30056b86cb425cbfe2",
+      "git_content_sha256": "31446fa628a96962c5e22b421aa812342ee91c1d271a1cfe2991fd79c1835ae0",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/small_pump_points.py": {
+      "git_blob": "043f009ec5039563643cd2b44d105ce2c9aec4fd",
+      "git_content_sha256": "2b1c1684340c7da2db8cbc3419905de37c9f7dcf1203be1d33f6cf54e92282fd",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/extended/well_submersible.py": {
+      "git_blob": "4c9d69fdea0ed2985419cfbb2db412038798c2ed",
+      "git_content_sha256": "82a1401b0a06effc06a77ab7861a12a226329fd0d1be9b177915496a7fc61f45",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor/__init__.py": {
+      "git_blob": "a383f3f5e3f3e24d4f5a746fa3d949b760a58ad4",
+      "git_content_sha256": "1d533e66af3d6d96b5853c183d75b3bb5c651e2745cc5de5155acb27b23b9bcb",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor/calculator.py": {
+      "git_blob": "d39b087ac5b4f0490f1d5d2cba97067dfddbb634",
+      "git_content_sha256": "aa46431d6a9a9aa23d92547725da52e07b4f79d9905ed4a1b158fca926ef265c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor/input_contract.py": {
+      "git_blob": "53c2a20ae73926fd1a26c391699d46ac4f619567",
+      "git_content_sha256": "279bdaa70d0814a06ab2f4c76bd77324da9bc16167c9f04df362c86a3ce1a0d6",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor/product_input_contract.py": {
+      "git_blob": "839c803ace468ea24f56e6b8db4849c6a53984a3",
+      "git_content_sha256": "259fa3ca7e420365ca2d4ba9849fb27a1d0d40f03e3cb98375968e7377d86760",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_hv/__init__.py": {
+      "git_blob": "996589c01ba22c5dd0b5b0d7104d4ffd0bfb7afa",
+      "git_content_sha256": "ebfecd150e172b2d14b3b4bbfd16b903e3f822117869f1dfab63d23c7afabb84",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_hv/calculator.py": {
+      "git_blob": "e82a8da127b68eefea4545fe42ce1c8a09563387",
+      "git_content_sha256": "4678eb94bba364004e65b6ee9175dec054c9eac39d94a0117f6bcf4ec0691b7c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_hv/input_contract.py": {
+      "git_blob": "396a3d73ca8e461321db77def2483db9ac047d52",
+      "git_content_sha256": "8bb1cbb77cf285c1b49de4b516cd21106320ab3765399f6f8ea765a02e8b4960",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_hv/pack_identity.py": {
+      "git_blob": "655f971f47caade86cf66b8e68fcc86c16f5c89f",
+      "git_content_sha256": "37c1313329e072c0d819f6c1e378ced591a8a8083e4869a7843291d9fee86776",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_pmsm/__init__.py": {
+      "git_blob": "6786359f26a1ce94531f05b0ff7438b23817f0a6",
+      "git_content_sha256": "74421aca61448c154b0261e4e2b560c0b59a11544026451c063c6096f4b7dc86",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_pmsm/calculator.py": {
+      "git_blob": "bc7e0ee4f45a91d45ac0a07451060b3cf91bf482",
+      "git_content_sha256": "db32a9be63c00485e6ec8bd1ccdc0368d59fff1be7cde9b2e0f0ea7f896c9876",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_pmsm/input_contract.py": {
+      "git_blob": "1dfbbf903fd5104349f4bd1a7e7dad179ffd49ea",
+      "git_content_sha256": "9160d9ff0ff68a8da225db5e38084f45897115a421a8d62814168ce786c06aae",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_pmsm/numeric.py": {
+      "git_blob": "a21454b09374376f34b0a839185d2cebc98846a9",
+      "git_content_sha256": "55a01d50fe1f3c59554bf0fb6e333c5c48c249e4302af4d96aa67a2caab438a7",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/motor_pmsm/pack.py": {
+      "git_blob": "0c3f618a7ea3ca569dfe01b77f0f112ec27f256f",
+      "git_content_sha256": "93fef134da918f8577f177da325e9987f196a46e6ef914f74f5db9f9552c21d9",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/registry.py": {
+      "git_blob": "c1c68f35e6b9dfbdaaade52d65237a2425f30a5a",
+      "git_content_sha256": "20ba98ccc059dc94682db4bbbbc89f185b2516616d792cbb047ad05f7111c775",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/__init__.py": {
+      "git_blob": "8630d7c025542053d2e6ebab3a397943290003a4",
+      "git_content_sha256": "db308d45389d39d4a3123ef974f7be67299bf0c3275653e19074c38031aa0cd5",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/aggregation.py": {
+      "git_blob": "690f69c882d04e59f26bc60d01e3e4d9b9a18ba6",
+      "git_content_sha256": "a565fdf6dba329301c8da31855f6fec2555ef92cdea6ca883ab799a50c2be6c8",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/calculator.py": {
+      "git_blob": "9f979edc0e1c4a603140299206249cec74c8b998",
+      "git_content_sha256": "048c1f17a75929dde057b1b74742840e0bd19613bd33c3e4ed1d8b41fbe49b50",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/indicators.py": {
+      "git_blob": "8aba8ec50f5d58e4300c264f2ce955225af5b2e3",
+      "git_content_sha256": "d351919b4accc3c04ab9bc0c484787f7e2352db3c63233861289190a76a522af",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/input_contract.py": {
+      "git_blob": "ac1152f0b628e16b94afdf01a6286cdc124099ce",
+      "git_content_sha256": "6879002e69cd45ef3784040d887c7a6accd8edfc78b649d88874792bfeda76dc",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/model.py": {
+      "git_blob": "097e66f4afc67193b7df7710c2dae6171cddcc7b",
+      "git_content_sha256": "89c06d18d0e77a0be5da94498d28c42fcec10c7055cacc85292b31e4535a3f7e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/normalizer.py": {
+      "git_blob": "ff976647c85902901cf84dc4d94aa2bd885391ac",
+      "git_content_sha256": "36f6335fd64de63ffc32ef60757321dfb40c583e1608fdf5037c079e9ee7f76c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/schema.py": {
+      "git_blob": "2c0db698867223428a8bf480c955b25f39463d6e",
+      "git_content_sha256": "240699b17a7aad19d1229d581e9bf8546e68378aafff51e3a42db8cfd11ba563",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/devices/transformer/validator.py": {
+      "git_blob": "1bf5e9e924f376f253779e80d134e0208d088fbe",
+      "git_content_sha256": "cae384a745ea6afa1dfde4bf63e04cb45c37ae403fe4d945d9075701e5015af0",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/__init__.py": {
+      "git_blob": "758410656c4ffde9173cc45abc32ee0d7383699a",
+      "git_content_sha256": "b9ab842a5dfca3ddeeb73e3c3a875ff092c10a288588c2264f40f6a5134cbb7e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/decimal_math.py": {
+      "git_blob": "1f458c5c740594073408de73ceffd76403222b76",
+      "git_content_sha256": "49a429b1237d373dbee60bec6d186243952eb525ad77201953b1db325ec8ea2c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/device_evaluators.py": {
+      "git_blob": "fa31f91550a8979256581ce17739969588c17299",
+      "git_content_sha256": "64a2d80846663e71d641a2ff7973c4b4886e4f31f5e84663fb151a8d9ff7d51c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/device_specs.py": {
+      "git_blob": "86c3c2c9a2092f0dbe3762b8dbb52a3d59c89988",
+      "git_content_sha256": "c31e616c1f50386ab6d4fea63da633b3b6d312c7bce184d142077085e0b00221",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/device_types.py": {
+      "git_blob": "44a3ed6f5b393282a88dff4728dcad585ce647b7",
+      "git_content_sha256": "b405baa017c358e9c93d394a9050f847e9b403c0f6a08a3b019e1d09b0e47ad2",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/elimination.py": {
+      "git_blob": "444420d1922e581ae94df81825a7750287b4a4b1",
+      "git_content_sha256": "0f4d0b4dacf05a9dddf8140a8d7f02bc646b2ecd8c3ffdb52d46c38f843b5218",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluator_registry.py": {
+      "git_blob": "798409b32839e089691ea400de57489aa8c997a5",
+      "git_content_sha256": "263a26760ab583f5fd5b737db2f0ea3557f5ecdb5bcbdeac2d14d46631e47cef",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/__init__.py": {
+      "git_blob": "39dd507786c0030682572dfc6ed3747cef081d70",
+      "git_content_sha256": "3be7dd6750a51b4b6da44c0be64b5ea5f153ab685d6de1d7a3e60b07389ffb06",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/blower.py": {
+      "git_blob": "2213f161365e01748c4cfa8dddf0fca23c8582fa",
+      "git_content_sha256": "8d3e8ef4b3010e246d816ce6229171eb9bb1c18c6691bf2e0eed88693a1afe89",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/boiler.py": {
+      "git_blob": "b7b51a6720bdc2a7c294a35e87c45ab4a96337ee",
+      "git_content_sha256": "e35e893f8b1d34d44a1bfcd0cbbd11272600e51ca28eb04045fe44b4fe4352cf",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/compressor.py": {
+      "git_blob": "047183a47b5bfdbdc68d4f67b42a2d15c5ca9b0b",
+      "git_content_sha256": "c7786315527c7d9dbac107679372ef7b2009c86813da31f988bc4745909e792b",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/fan.py": {
+      "git_blob": "7756ed451778ec47dc377059696f0da255fd953f",
+      "git_content_sha256": "b29a9408bbfe121f5c43aa591b751aeb7636f32e8689b84e86168b657f66f13c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/heat_treatment.py": {
+      "git_blob": "5a3eeb32ff37dd9aa3336ae570b010246abae14a",
+      "git_content_sha256": "4c7745b298d37775169cb66f966cb967621ca73345d71380400e57cb0a001c1b",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/hvac.py": {
+      "git_blob": "8a3b85b32a3146d51b3fb05d04a0213d35ae648e",
+      "git_content_sha256": "5e280fe73336f52a41c63788bced2a55d8b57803c06401401a52d4d35420ebd1",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/motor.py": {
+      "git_blob": "fdfbc45290a555b67bb4179b049024ccd720a741",
+      "git_content_sha256": "f83c5bd5b2512dcec965b5ecedcbe7645c163c9de40652596598816c9326f5e2",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/pump.py": {
+      "git_blob": "329d1d7a3fa96916dc54c46c645e4ca3523caa5e",
+      "git_content_sha256": "5624f8afffb96ad2bb214db7ac27c047f6f8e6fbac6352d44ec75454c3798c40",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/shared.py": {
+      "git_blob": "4a0abf6e25ff217d3adc287412d988b1de5fe64d",
+      "git_content_sha256": "ce465083cbc506257e413fef211a3f789f48c6d0878bd53fefa711fbdcc0ac62",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/evaluators/submersible.py": {
+      "git_blob": "1bc020ed49000534d6072892adbd0fbee13120cf",
+      "git_content_sha256": "00e76e860d6583bc715408959fc01f4a0d9a7b2ed98d7d5a6e3c991fc9d1ad08",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/grading.py": {
+      "git_blob": "4843c1274d3d5577ec8f00475c1674d17c6b23ad",
+      "git_content_sha256": "7aeb82a75860c59ddd2603c07418dd42c0b223cca7192da04fc9a76c73f6765b",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/indicator_engine.py": {
+      "git_blob": "c57a9acd97af4719ecb4110ca1a6ca22c0ee594b",
+      "git_content_sha256": "4e48b290878e310dffda1508302388b4a6c8e170972911e346d2e2c77da4801d",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/domain/evaluation/metadata.py": {
+      "git_blob": "66f554cb91e63bddf3d860d132425250b8c153e0",
+      "git_content_sha256": "9d4046594ddcf5734c90fe151a5e99ab51a453359ded50875d651df34b0e5951",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/entrypoint.py": {
+      "git_blob": "e892d4ee90b1d36ee0ad4feb7436ca44942a9f0d",
+      "git_content_sha256": "497c95dba002082251ee4f8786a5d73d05d2b6fae2ac2d870eb0f712579072c4",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/__init__.py": {
+      "git_blob": "10e8e156561c967e21139bdc0b18b879ee58886f",
+      "git_content_sha256": "a77d18aae22f87784e4abe9026cf8be54c23278e38e927818482d9de2cb33a3b",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/__init__.py": {
+      "git_blob": "4bba796937ee9d5195ab5d09b606fbe5d2bd2744",
+      "git_content_sha256": "cf0273ef588a41705c0d2715fbba53ccd56b5731ec5a2403a83bd552d83cc710",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/blank_template_filling.py": {
+      "git_blob": "24efe9d77e3fcf96375523d1637faf6079736104",
+      "git_content_sha256": "c13b4df5ad65d29eb2d33fd52f0872998a0f6420ef1535c520f5c8e91b4b8f33",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/boiler_row_source.py": {
+      "git_blob": "27a0c611ce071e47b47c10f7a335f9ad817d5905",
+      "git_content_sha256": "d2ce2a1b8f18831ab44a7f3de6b91f4f7b57040140e74b4323e0fcf3a3fdeda2",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/boiler_sheet_contract.py": {
+      "git_blob": "be780ac0e5694964b2141c65a8063a3d96e6750c",
+      "git_content_sha256": "d0aafa1098d3b326cc8ad9e799f3bb09c17946059c4d258a47ae099a1c0cf474",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/boiler_workbook_reader.py": {
+      "git_blob": "50d9eb64008462c3e8d1398e3111ea77e6e484d9",
+      "git_content_sha256": "ffe8d461e85c93a0ed3c1c29d3f834bed4d5885ebf5e8238ee35ccb59f4a268f",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/extended_sheets.py": {
+      "git_blob": "1172dace8e1fd325aaece7f2f83bcabb63cc46d8",
+      "git_content_sha256": "cce32419b647dd55a691df77395da67ebd65fcb9d200c8f1d46052c145686741",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/ooxml_reader.py": {
+      "git_blob": "6de0ea50dc27ea111ede34925eb080a0e03b7d30",
+      "git_content_sha256": "bb05a7e59fe94f8d3272fa158e83b5a5ed11105937944dc48928e2864750db4e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/pump_result_writer.py": {
+      "git_blob": "ce58895fa8b1088dde1557255d0561dc818f7e6c",
+      "git_content_sha256": "cbfc79bb4b1947bd788bc8649ef19d08c94ec7537ecde4514867f0171acf0fe5",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/pump_workbook_reader.py": {
+      "git_blob": "d7268eccd609a632004415b2d4aad3031e02bd34",
+      "git_content_sha256": "a5f6282b1c93edcf35b1d4a7f2f34c78f416766c6f62b209272c1d3d45b33ce9",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/result_invariants.py": {
+      "git_blob": "b6f2795eff321dac9a046c926314e0b0ffe5eebf",
+      "git_content_sha256": "8fd9f1d4d5b9a3631971cb8ac889ff452b4878971123ad75c9b2075d0e41a1b1",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/template_resource.py": {
+      "git_blob": "5111834877a8bfa44c07c9981fa90ab57305fadf",
+      "git_content_sha256": "1ebcc585b2f41a9ca883bbb251e369563a483df9769292cd2ee6236ee0b4118a",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/unified_result_writer.py": {
+      "git_blob": "e312f2ed7975734cc5a8d49c5ba7f6c404010148",
+      "git_content_sha256": "5c66c9f31be727b487871b46edb6398ed88bc69ce46f90f27efd5d65b00f7cae",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/unified_workbook_reader.py": {
+      "git_blob": "5b00029a273487fc598abfa4325446a314295b0e",
+      "git_content_sha256": "e7ad5c43fb8321e1cf654b0d46f69a63af01c3ec80e511fad9df89117f73c690",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/worksheet_patch.py": {
+      "git_blob": "c482387993de861096f348432bb3619216fb6fc3",
+      "git_content_sha256": "c582769ab3277d16ff76e8c3ee8af00e6a139ff3d5b31c199b4eadc72b7de64d",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/excel/xml_model.py": {
+      "git_blob": "6cc1c5be95c090900edea39611f3c377344c0b5d",
+      "git_content_sha256": "12e8fdab822520ae78ab83a9bcadff849411d6cc07320a3a40077f58ce68d349",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/external_launch.py": {
+      "git_blob": "f3f29641ae4aa9d011b2e141cd9e92b72ceb8dd5",
+      "git_content_sha256": "20c2ca8bc0cd0d2a5520c71089006113da96ce7b68b9e38da497ac2fa68335c3",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/__init__.py": {
+      "git_blob": "35ff5a6f59163e252913e4ebfdaa098614864b2c",
+      "git_content_sha256": "e758172371780c2412c23bcdd5e5fd512fdb73cc8f2372c81b715c2fe41fe733",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/app_data_paths.py": {
+      "git_blob": "326ff1e761391706ba80643ff902006099f46feb",
+      "git_content_sha256": "3f1b351e2c39843c9588340b4f7cc440cd0c289e3e7dd31458fe87cba92b4810",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/migrations.py": {
+      "git_blob": "bb5d2aae25dd426996601bdbafec4811fce0322c",
+      "git_content_sha256": "ffd2aa48f51a3e898b806977296c7a523fb972e470eaf58c8cd3ff7c0fee530c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/records_migrations.py": {
+      "git_blob": "a9ea159409edd8c0c6d38418b974183d3537cba1",
+      "git_content_sha256": "fd629aba3a0b140944d6dbbf410fe311ebe4dccf4013c1f82c20121b4e520237",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/sqlite_batch_record_repository.py": {
+      "git_blob": "e075f69e98712027debe86774fb84ab98a28776d",
+      "git_content_sha256": "4da46de63aac3cb5a89d642dc1c2fc956ed77f689496235f396b87b70e26acbf",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/sqlite_records_repository.py": {
+      "git_blob": "c6aabe4a7ea0bed34eeb45a06f2ba6b710a0431b",
+      "git_content_sha256": "d021d5586bdd19255ef50c2694060b811e1032038f13747c9b28bc4e543dc2f2",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/persistence/sqlite_settings_repository.py": {
+      "git_blob": "f44e981c901d3554e2cc2e8b5ba6ec99fd11364d",
+      "git_content_sha256": "10b5e970ddfec60e592e8c8dbc588b7a00cfb937dc2e6a535f77958388e42d9f",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/runtime_logging.py": {
+      "git_blob": "2b729f677345e99da162f513b7f735d7045df291",
+      "git_content_sha256": "d83d661ad75bafe944e41a8c88d23dd263bd94b118dd62dbbcfe070f53787b2a",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/__init__.py": {
+      "git_blob": "e6c7a94a4e3b7125b83355e5a3f4378f32418e86",
+      "git_content_sha256": "e02d66823548d94ac8caf76857ad68ee8001534860dafc6f7a78d2ed96e8b6e1",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/boiler_repository.py": {
+      "git_blob": "ca89ecb491b2d7875e9ce9159ff191980dcd92d3",
+      "git_content_sha256": "e6a0c3d9ed3f5399264e0c52766940f49654e1056e321a5b69b1a7ea8811c2f8",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/compressor_repository.py": {
+      "git_blob": "422b89a44e8a790758581f1b45f763a002b1338e",
+      "git_content_sha256": "3699ab33f1ae197506fb3bc47678ba1b76028cbce9fe6ff069ee20e441d7f7e6",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/json_repository.py": {
+      "git_blob": "821f2e9673902f069ff1590e8e47d2a27f48ef52",
+      "git_content_sha256": "cd03b2f203b727fe574d5d07da2cfd66cb06d33fe471150321eb4b43338363b7",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/motor_hv_repository.py": {
+      "git_blob": "36b21b7214f113df56e3bc6a8b246eb2dbac6ea7",
+      "git_content_sha256": "3e67a4db2b63a6cfe4d71f934a5316f9f71b581c4835b6a2e60529a2b12a5f67",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/motor_pmsm_repository.py": {
+      "git_blob": "19cbea60797c800aab1aca317198a8a849d92aef",
+      "git_content_sha256": "9cee2194be7f256feac6e8bfeb6bd4947dc01fe792759b1952be3c20a88b234c",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/motor_repository.py": {
+      "git_blob": "4372f8009adb3fc2bf273425d316937c567462a9",
+      "git_content_sha256": "bc39fea41d6699faa2ffa417dadce580d5d5f6c7c92f5286167ab4e4a7241fc1",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/pack_validator.py": {
+      "git_blob": "78d31e1d08be46c9fd9beb3a0f185f4cc5cb4272",
+      "git_content_sha256": "616c18e3ad7ab9f4b9ba678857ff89f8f82a21c9a752fb0b2fb5417dd6ff7b00",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/infrastructure/standards/transformer_repository.py": {
+      "git_blob": "e3ba7311ba3ae0e9fdab6ad8086d6e76fc4b97c9",
+      "git_content_sha256": "3888c6528b2dc30301d7a44687ea10d0389ab73de9858a1275ff6633f2d3ddb7",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/__init__.py": {
+      "git_blob": "4630358d8f6b2c2596b3092c99bb6df9efdf83cd",
+      "git_content_sha256": "eaa6313be5a20e79fea8e37123e7694f8ad25d9b97cda595b5ff6b8c93909d2f",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/__init__.py": {
+      "git_blob": "38af7d607dba2accf7905caf4f8f188942263352",
+      "git_content_sha256": "e8113fc5af62f1ed3674b4e5880528ad54e6205bda8b75948c14e37d9563eced",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/app.py": {
+      "git_blob": "d8c3edb0b710ffb851ad2b464171938a6e3ec7bd",
+      "git_content_sha256": "b3ca1782c3fffa269424244499925e79f70ce52be2ec555f98f0f230071bc3aa",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/assets/chevron-down.svg": {
+      "git_blob": "e798790deacc883f0dc50acbd410e9d6a89dd2be",
+      "git_content_sha256": "fef81e58bda162df7e8566c76a93eca169b63bf1f0a3fae3366d1f3a2433b495",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/presentation/qt/assets/icons.svg": {
+      "git_blob": "4807c5a2cedf1e5bd53a3f99cba148536d4cf444",
+      "git_content_sha256": "f78b7a6249ffe88eedcdf52c71c24299e306e73b067c191b5fb02ea901764712",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/presentation/qt/assets/qingzhou-logo.png": {
+      "git_blob": "5ebf6816ccbd8330e0def36ed42b9109534ecf50",
+      "git_content_sha256": "db557a6374a928b46bd3ab499c0a295ef147e87d79a273d1fde1f2d61f8bc24d",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/presentation/qt/labels.py": {
+      "git_blob": "a4582485afc8fbc7cf988112c9b4341d9bd6e49a",
+      "git_content_sha256": "021164c1b6795819f14be74319e4065980dfbd7589cf534c1850a1f15989792a",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/navigation.py": {
+      "git_blob": "4afcd83db21731e0ec9d1d5820c0f41f082e5910",
+      "git_content_sha256": "e947182a0336397d643428dbe5930de6e4e12f6b591feda2acc3dad649ca6e19",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/__init__.py": {
+      "git_blob": "ec30e53c9ca14733b7c78927914012cd46e4cd2a",
+      "git_content_sha256": "7450178bfa3bac3ded72849c638535abe50201740c405d5b4560f568771920af",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/analysis.py": {
+      "git_blob": "18a0e99f44050a66beccbe694a6e3c241881eb91",
+      "git_content_sha256": "0a27bce2e12d8c9d39406d262917c774b678bddb6386c11bdafae64d05b569df",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/batch.py": {
+      "git_blob": "9d7e5823c021ec1099571c3ebdf7c0b7abc4745f",
+      "git_content_sha256": "39a75fd5bec474e07ce2728d3820d82f57a64b982c4685a044892046625d27d8",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/boiler_analysis.py": {
+      "git_blob": "9be3799451ed43accfc90ec200b8f9d726dc7972",
+      "git_content_sha256": "d01f5ac8cef1cd0bae0a0bb180cf56e0f158a3389b7f2f199fc78b5c4d412fec",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/compressor_analysis.py": {
+      "git_blob": "d6be6b7927142427de18ba3b2e1eeaadd8224a7e",
+      "git_content_sha256": "bab4fc16cba28211fb1f522b33a63dd84344ff1aa67d6d0510da90351a57f563",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/extended_analysis.py": {
+      "git_blob": "2e136afefb4f6828401a2635b1b0b56dabcb7ae9",
+      "git_content_sha256": "a84f92c30f81861289f10cc66c76c520a93e657c0de76a319a4565520d2c9dea",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/home.py": {
+      "git_blob": "8aa16cd68c855e84f4bdbfc4ee3a79efa4918222",
+      "git_content_sha256": "cda88e7422750d3c2434df3183a3c95ce405cf44ae65b439387cfac4dd57c193",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/motor_analysis.py": {
+      "git_blob": "03e55c16aabb8b3e31d3e35011d0bd5b2f5285d3",
+      "git_content_sha256": "3379aebbf07d9908489c138829e8f7280c5dd74ebea6e3a0c76f542537d765e3",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/records.py": {
+      "git_blob": "c8711446aa9dc99c57a7cc35ed54970595df5845",
+      "git_content_sha256": "15d661f845e14f39197dccc4dd862f3eb87be0b6f75a29b207d7e69e2e09f6aa",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/settings.py": {
+      "git_blob": "a1cba91d94d3a06d6b4fb7178e30a5e25d3c06ce",
+      "git_content_sha256": "5dd5d1eec32992e4c173e367fe56a40cef07ee823774f48b7e42f75e4ee8e421",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/standards.py": {
+      "git_blob": "1b46552fa6372afe923479b06fb6f71bdc29acba",
+      "git_content_sha256": "376e78e13549470d993411817ecd01e62338dc1925cab168ad0cfa3e6f4de308",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/pages/transformer_analysis.py": {
+      "git_blob": "ffb02e4bcbf60adb7f379e03813033cdda04f7b7",
+      "git_content_sha256": "2ff5bcbc3df750550a1659697bad18cb3a2566e6799c902fd3c6f40efdd0f8ac",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/shell.py": {
+      "git_blob": "98f553a3ca30cb1eda9100fe9bceb09203cb1613",
+      "git_content_sha256": "8cc31f642893f66b8cf224e5f818e59a52b0c1216226fb2e79437b1685b40e6e",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/style.py": {
+      "git_blob": "accf124c05810593452130d0c57da402f1136e15",
+      "git_content_sha256": "ae8dc495ebf68583baa12a194551829512f98efc6c3b63a57f737e0488c37d64",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/tokens.py": {
+      "git_blob": "3a0eaaa9880cc98a4094c54b01234990efe6b683",
+      "git_content_sha256": "2b2277a5c2759eb94a201edb4ee9fd6881fd1dfcea4a099a58f835f806bb7961",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/__init__.py": {
+      "git_blob": "7af4b497def0149b2ed4aad9ccf3f72ef19c6c69",
+      "git_content_sha256": "b83a3fc689c688e5f6d1415773c8e42d6f4daf6bd0381683a25147f191dfb7aa",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/choice_combo.py": {
+      "git_blob": "a6788efcbad54713cebafb53a7ac4a6453ffd4df",
+      "git_content_sha256": "fde4b7cd1ae62614e7f23f2228a55937a4f5db25ed41b76c30d0dc4528c3eea4",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/collapsible.py": {
+      "git_blob": "99f63e06f058a526b6e5963a0f2a9d2ef6a7f9cd",
+      "git_content_sha256": "fde343c10c81e3a61c9bad9de21988702d68de202be8c569e67fe2398b581143",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/compact_table.py": {
+      "git_blob": "948464583dbedc3cfae9ca4f8c95898a153df427",
+      "git_content_sha256": "f7472b77c0ded02c3aa738a372f74ccd81c29f39c864b91ddff4668350e8f143",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/form_fields.py": {
+      "git_blob": "42b2096831d6e23c8a285f06a520d72dd3c5d2b4",
+      "git_content_sha256": "a45d373a25e9a06cd1b3c76b49fa7c199edbe3999839b7b2e20422b7dd653079",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/numeric_input.py": {
+      "git_blob": "fe071bf1f4ab92fc85507142f663bdb032344014",
+      "git_content_sha256": "453431e07ae22072a7d9220ce7d0bcd74af2ce848a89c18a204ea3d3cfd77ae9",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/page_layout.py": {
+      "git_blob": "46fd94148698a28113a334f597cd63d2a0f3451e",
+      "git_content_sha256": "c4345f5f30c05bf554a728b83ffbfb6a842bfff0d298a856d70c07911d570755",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/readable_detail.py": {
+      "git_blob": "bd091b153897392fe2dec0fc698d04603a19dedb",
+      "git_content_sha256": "48022bc0b11ceb2dd325ecad5604200c0bf5e5389827dbda04ecffb029bef600",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/presentation/qt/widgets/supplementary_info.py": {
+      "git_blob": "2e02c6ac9d381e6284c4f84e22eb03a7e7ac6356",
+      "git_content_sha256": "d741296081160ea9a2e0a8bf9179724a4bbdc0f5c9aa16eaea91b3489604ada7",
+      "check": "embedded_code_equal_to_compiled_git_blob"
+    },
+    "src/equipeffi/resources/TEMPLATE_MANIFEST.json": {
+      "git_blob": "c45af4523eaab18d5c3a55882020c8fdd85f4e7c",
+      "git_content_sha256": "06ce8112b89ac37965ebefa208de8c8e9f65ace7e73e83444b82fb1447aff722",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/elimination_catalog_batches_1_4.json": {
+      "git_blob": "8d400f6b5d22fe35812cb4f96793956c44290196",
+      "git_content_sha256": "3e6b8d95793b58a6db54fb40ebe0421629f1b60a4106fc463136130c4bfee031",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/elimination_catalog_industry_2024.json": {
+      "git_blob": "4512d5635b62f83ba70d5fd1f7961217b74e7a9d",
+      "git_content_sha256": "e47e3ff12e47e3ae139bc7443047a32145b4e6889b955a93d3c570e32b2927eb",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/air_water_candidate.json": {
+      "git_blob": "1fcf4406e8ab4ffc99466874bf32ed6c3fcad414",
+      "git_content_sha256": "daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/blower.json": {
+      "git_blob": "a629c7808125a43a37a3781bd649f90c5e736e74",
+      "git_content_sha256": "2215daf2b7257a29e346db03fcf82e28b970f9ddc45d20294633eac6898c2c26",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/boiler.json": {
+      "git_blob": "688186167cb26c76f3c704971a97e8c4fa02f65a",
+      "git_content_sha256": "32afa885d314913199769c8015eb8e05ddd04ed9cdfa10d6c52607122cf109c4",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/climate_candidate.json": {
+      "git_blob": "30f313142ae8419cd28212914482d615b92a98f6",
+      "git_content_sha256": "4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/compressor.json": {
+      "git_blob": "ebdd37ba20bbf6ea603f7743d9a42e064763967b",
+      "git_content_sha256": "3366af7981134cc6284c6fe30fffb35990e2cb81e51101df86bdc20fb16d2308",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/extended_rule_fingerprints.json": {
+      "git_blob": "6d73ef39374b4b8dbce119dd01b4ccd9b873ae37",
+      "git_content_sha256": "75ecc98c18f45e771006d9f93993df80fa16a22bd1f8eeed5891427968f2f931",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/fan.json": {
+      "git_blob": "209d73a528d0c185e5db478b300ed06a7042b3c7",
+      "git_content_sha256": "767e7c9a96916657d68f2f6e024dcf3def9bc4582042f7013f2aaaab18763d7a",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb18613_2020.json": {
+      "git_blob": "37200e71df231e01e5c0d0861dd3f3f0511abe4d",
+      "git_content_sha256": "c1119f56a4bcb6f4556990489e17f2e244dc5acd31237fc094513525252b8ce5",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb19153_2019_candidate.json": {
+      "git_blob": "e36f2a151a3abf9f83594f4c9132ecf005a6dccd",
+      "git_content_sha256": "8aa735c69b19a1ce97e69b1cbb4c522c4d3588253192bb3d0b6fd9e2afb433cc",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb20052_2024_v21.json": {
+      "git_blob": "898e6b2ee9f7d12f64106747239022e541d932ce",
+      "git_content_sha256": "04bba0c1b8e2bf00ff7c3a4b92cfacc7607939548deedfe768b5046289026a8f",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb24500_2020_candidate.json": {
+      "git_blob": "cadf330456f231368faf01a05a56dc75d592e922",
+      "git_content_sha256": "696c469873cca486b185422cc3dde60d2fa5663b5ec3080e73a04015e04debf5",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb30253_2024_candidate.json": {
+      "git_blob": "19db428613249ef5ae051680a3c6942dcc552fc1",
+      "git_content_sha256": "44114bbdb6c831cf4271b60af7935934e65786a9b0d3a1087199721c40e70cfa",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb30253_2024_pdf_verified_v1.json": {
+      "git_blob": "44930e4b71d6de82d852506cda58d1f7f308e025",
+      "git_content_sha256": "1795fabe85f2c664d5844e9fc082de202d5d80f557c740336aac993c1d812af2",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gb30254_2024_candidate.json": {
+      "git_blob": "8b9a4e3b25eb71fa76700b3bd1238c58775597c7",
+      "git_content_sha256": "1137696e9990abd6f302ba4a45e6b141fff325a7ce253b7ca1c507b0b2f2d2af",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gbt24674_2021_sewage_pump_points.json": {
+      "git_blob": "01c410c2727e65769420e7751d937210b3a3e3f0",
+      "git_content_sha256": "8caf1ccebd830f811f6a0a7da263a914661346deb0d5d453f4993a62f77b5122",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gbt25409_2025_small_pump_annex_a.json": {
+      "git_blob": "e3428b756127549c950abf080cd870714da1b930",
+      "git_content_sha256": "3dfcfc7253412b4a5d062696924fb529441e5a785341234ce341f772d5b3520a",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gbt25409_2025_small_pump_points.json": {
+      "git_blob": "b3044b20f803c0dac826ee370207ac1b47f68638",
+      "git_content_sha256": "b5ef3fb4e1309cfbe6a7c77f6de60bfdc16603bffc0a996aa000f7b4e1adebf6",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gbt2816_2014_well_pump_points.json": {
+      "git_blob": "f49e43e02b50e07c50e2d3182b130efb7088a624",
+      "git_content_sha256": "6c10aa700d6c27a9673a19be85d5abb92e3db5fe95df16b9a20aa2a1106b7d6c",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/gbt36561_2018_chapter7.json": {
+      "git_blob": "8d02ddae52741ff5baf84c8d3df329a2999c9ac9",
+      "git_content_sha256": "4e0580cee726a7ab4719bfe303233013dc074709e5b0e258fdfc85acd9562f56",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/grading_decisions_air_water.json": {
+      "git_blob": "efa552f055a17cc9669f96d5b166fc580db472d1",
+      "git_content_sha256": "d01aaa28e1bc7c9c23119f96236a980866a7b90ace7e6214b59e018cafff56a8",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/grading_decisions_climate.json": {
+      "git_blob": "e155376883fd1c3eea849f970558b15dc7e60352",
+      "git_content_sha256": "1257be76a138b77c502e1fcf9b26503df623ccbda4ee6de169c215b32b229fb7",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/grading_decisions_furnace.json": {
+      "git_blob": "09cfc6840583f33320c6ef97643882c623d26281",
+      "git_content_sha256": "88f43d26f742f69f0e8fee15c1f139815d799a94ed36fbaad45f23acafd9498a",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/heat_treatment.json": {
+      "git_blob": "0b43c3c990b03ad32a587229bc2808a929a1c4fb",
+      "git_content_sha256": "f0725dce7bdbb746ae4187d5bf0c338d9596c88be624a602c7b751f2a9801b51",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/hvac_thresholds.json": {
+      "git_blob": "b9dd0c09e1af8286619b32a22b57ac3825d84607",
+      "git_content_sha256": "fb94ae535eae2ee63a1e7f02d8cf7dd709d0e1901031c833cb3baa54e77cf1e9",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/jbt10608_2017_guarantee_points.json": {
+      "git_blob": "1fc4a840565486a59eb70963543e1c8ff8e5cf43",
+      "git_content_sha256": "c650359767c1eb9355f1390af2881ac909d15c36c53382d72b125e1aaba4f6fd",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/jbt11916_2025_centrifugal_basis.json": {
+      "git_blob": "fea1a52a2c0a54512c23e1d2ed4f9d53a64fd33b",
+      "git_content_sha256": "681d2c06aa7a5593ba5bbb9c9200048c20ee0c0e2de4c3b6ecd15c068605ad37",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/motor_hv.json": {
+      "git_blob": "2c9ce76641fd9d0a8f9997607b77b4a31490ebac",
+      "git_content_sha256": "9f910be6d457a61947f5dce643e61f983696e6d3b3e728fca82bab117b4fc9c9",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/pump.json": {
+      "git_blob": "6f7bdfdc4651e947a7e7314cbc788ef640b9c7aa",
+      "git_content_sha256": "5d91f01b1c5f26dc4f364a3156c4e974b159fa1005bd840489c0bc3465c18c0f",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/submersible.json": {
+      "git_blob": "da3a7d60f1a07b34b40851ba66e3ca8199203f25",
+      "git_content_sha256": "78362f3b5d8ea88d968b2e346a02cbf791ce3450f4c3c22d532e78a47b41b045",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/standards/transformer.json": {
+      "git_blob": "41e3eb453808e2a40aa4de7e5d3b8a2631cb99b6",
+      "git_content_sha256": "2085d91e0b89a759fba26b80fdf29317e4346a7e29c0a7417fc910a43164a855",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_1.xlsx": {
+      "git_blob": "2173b59aa1b1ea4a2035b9e6f73622a5effdc0d2",
+      "git_content_sha256": "4edafeaec9907598f1871d7d76faf0809451667f070a2870e95db263845029b0",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_10.xlsx": {
+      "git_blob": "4d9762e464f5f7217c427c33e998bf1e88790b35",
+      "git_content_sha256": "98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_2.xlsx": {
+      "git_blob": "f9f6c0ffcbf7ca68e2222179c96d89f68ad5b47c",
+      "git_content_sha256": "d009850015b4c5e132d9ff72d0ddb1649e67affeaa8f457b12187466c75cec0e",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_20261005.xlsx": {
+      "git_blob": "25ed5090ef90d3ef078020164717f4f2d723978b",
+      "git_content_sha256": "ee9dbe17a06081739cfb8ef0d330ce30b4634cba5ce29ccd1eab058d09348810",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_3.xlsx": {
+      "git_blob": "ca91df4d2b9042da424ece8d2f69ae8f815085e3",
+      "git_content_sha256": "a184dae19312606eac9d7539e9e632a8780fec3907ec7bd5adabfaa7794f30e6",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_4.xlsx": {
+      "git_blob": "3ba04458b424eaed4fcef4fe0c7d6e193c95f008",
+      "git_content_sha256": "edd4df72eae23bf35686a0026216815bf2842dd326ee98cd620074175124fcda",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_5.xlsx": {
+      "git_blob": "19abe0e6d6b72a6f235d1500ca0ecb93c8ce7117",
+      "git_content_sha256": "11f767efcf03d362ed1cfcf7fdfc17ed3909dbd4bc21c48971762ffa0a5cf059",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_6.xlsx": {
+      "git_blob": "9ff589e304dc12c2976452c3963aea77d29953bb",
+      "git_content_sha256": "6b85edccf4690d7878a277fd7648c77b20a4bfd277ebd80c9bd8127acf5587cc",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_7.xlsx": {
+      "git_blob": "b92109b4f0e4024ff9f19496b88acce73d5f474b",
+      "git_content_sha256": "ebaef4e0e7fd87f65127549b39eff2e446990f76d5cb79f6e0af06d9d552aabf",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_8.xlsx": {
+      "git_blob": "b12a075c159eaa543ec7b97bdf4874226dd4276a",
+      "git_content_sha256": "a0092102d91df6b4af6a24636001c84a9dd8c7e058742103ed883802eeead91f",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/resources/templates/设备能效分析空白模板_重构版V6_9.xlsx": {
+      "git_blob": "0e85d274eb4f53b2922c2cb99604b7c271442695",
+      "git_content_sha256": "6269601a538bf468cadb326b199f7412cc9a028cdb5bec96bcf06bf7c10823f3",
+      "check": "resource_equal_to_git_blob"
+    },
+    "src/equipeffi/standard_manifest.json": {
+      "git_blob": "f46ad077ef1c203682e3ba391cf0c4184be8d7bf",
+      "git_content_sha256": "13243aadfb7fb12475279c90f84bd2294c311af2f673473607f18defdff0e589",
+      "check": "resource_equal_to_git_blob"
+    },
+    "tools/native_entrypoint.py": {
+      "git_content_sha256": "0bd9a20eb3e0cbc9ba05ca701d201cc0cb5581cf6fad951cd44f387d44cc1b0b",
+      "check": "entrypoint_equal_to_compiled_git_blob"
+    }
+  },
+  "directory_digest": "e04383ddf95c99984a4db21b43ede5a83a63005559b79fbaf9d99658b88a8b63",
+  "file_count": 221
+}

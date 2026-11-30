@@ -1,0 +1,314 @@
+{
+  "standard": "GB 19577-2024",
+  "profile": "heat_pump_chiller",
+  "exe_sha256": "7efba887639eadb7cf6debb23d5265d6d2225ea81275c33f66eb5a6a9a881bb5",
+  "standard_cli": [
+    "--standard",
+    "GB 19577-2024"
+  ],
+  "record_id": "EQ-d9cfc454c3b8400eacfbcb978e6612d6",
+  "single": "1级",
+  "status": "SUCCESS",
+  "input": {
+    "category": "舒适型/水冷式",
+    "category_id": "heat_pump_chiller",
+    "cooling_capacity_kw": "300",
+    "labelled_metric": "6.00",
+    "labelled_secondary_metric": "5.30"
+  },
+  "result_snapshot": {
+    "details": {
+      "decision_ids": [
+        "D09"
+      ],
+      "decision_outcome": "GRADED",
+      "warnings": []
+    },
+    "explanation": "按额定指标判定。表1达到1级、表2达到1级，最终为1级（表1、表2）。 依据 D09。 限值：表1 IPLV 6.00 / 5.60 / 5.20；COPc — / — / 4.20；表2 COPc 5.30 / 5.10 / 4.20；IPLV — / — / 5.20",
+    "fields": [
+      [
+        "category",
+        "产品型式",
+        ""
+      ],
+      [
+        "cooling_capacity_kw",
+        "名义制冷量",
+        "kW"
+      ],
+      [
+        "heating_capacity_kw",
+        "名义制热量",
+        "kW"
+      ],
+      [
+        "design_condition",
+        "设计工况",
+        ""
+      ],
+      [
+        "labelled_metric",
+        "所属型式的标称能效指标",
+        ""
+      ],
+      [
+        "labelled_secondary_metric",
+        "标称附加指标1",
+        ""
+      ],
+      [
+        "labelled_tertiary_metric",
+        "标称附加指标2",
+        ""
+      ]
+    ],
+    "support_status": "SUPPORTED",
+    "thresholds": {
+      "表1": {
+        "COPc": [
+          null,
+          null,
+          "4.20"
+        ],
+        "IPLV": [
+          "6.00",
+          "5.60",
+          "5.20"
+        ]
+      },
+      "表2": {
+        "COPc": [
+          "5.30",
+          "5.10",
+          "4.20"
+        ],
+        "IPLV": [
+          null,
+          null,
+          "5.20"
+        ]
+      }
+    },
+    "ui_conclusion": "1级"
+  },
+  "reference_snapshot": {
+    "calculator_sha256": "73e366e8380c65d5990513a95c8a5a0190006606d0b92fb957960e58656f9d2c",
+    "calculator_version": "gb19577-2024.v4+73e366e8380c",
+    "canonical_version": "climate_candidate.json",
+    "decisions": [
+      {
+        "boundary": "允许数值等价的末尾零",
+        "default_places": 2,
+        "direction": "依对应指标",
+        "id": "D09",
+        "indirect_evaporative_places": 1,
+        "metric": "资料最终指标",
+        "missing": "超出规定精度为资料不足",
+        "precision": "不代修约",
+        "priority": "检查输入精度后按原值比较",
+        "sha256": "f61decf491c0973621090a42c36df200527cf370d063096e1110bd170a0f017a",
+        "source": "GB 21454 §5.6b、§§6.1.2～6.1.3；GB 19577 §5.3注",
+        "source_url": "docs/governance/GRADING_DECISIONS_20261128.md#D09",
+        "standard": [
+          "GB 19577-2024",
+          "GB 21454-2021"
+        ],
+        "support_status": "SUPPORTED",
+        "table": "两标准已规定精度的性能指标表"
+      }
+    ],
+    "numeric_profile_id": "EQUIPEFFI_CLIMATE_REPORTED_EXACT_V1",
+    "pack_sha256": "4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4",
+    "profile": "heat_pump_chiller",
+    "rule_version": "gb19577-2024.v4",
+    "sources": [
+      "GB 19577-2024 表1 第1源行",
+      "GB 19577-2024 表2 第1源行",
+      "GB 19577-2024 §4.2、§5.1",
+      "EQP-STD-GB19577-002"
+    ],
+    "standard_code": "GB 19577-2024",
+    "standard_year": "2024"
+  },
+  "batch_id": "BATCH-fe8be4b9de43",
+  "batch_result": "1级",
+  "batch_cell": "N4",
+  "batch_sheet": "热泵和冷水机组",
+  "batch_result_sha256": "d7eb8676ce7eefb14b6b417d16273934ea359837537609223529b6ad8973eda7",
+  "input_sha256": "f77871f13a3763297ff8f69c274521f65fe6000a6e4f2e745653ee18502baa8b",
+  "batch_summary": {
+    "boiler_minimum_limit": {
+      "quantities": {},
+      "rows": {}
+    },
+    "compatibility_messages": [
+      "「离心通风机」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「鼓风机」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「潜水电泵」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「热处理设备」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「多联式空调」第 4 行共 1 行未评价（标准未选用），原样保留。"
+    ],
+    "concluded_rows": 1,
+    "conclusion_quantities": {
+      "1级": 1
+    },
+    "conclusion_rows": {
+      "1级": 1
+    },
+    "data_row_count": 1,
+    "evaluated_quantity": 1,
+    "evaluation_provenance": {
+      "calculator_sha256": "73e366e8380c65d5990513a95c8a5a0190006606d0b92fb957960e58656f9d2c",
+      "calculator_version": "gb19577-2024.v4+73e366e8380c",
+      "canonical_version": "climate_candidate.json",
+      "numeric_profile_id": "EQUIPEFFI_CLIMATE_REPORTED_EXACT_V1",
+      "pack_sha256": "4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4",
+      "rule_version": "gb19577-2024.v4",
+      "standard_code": "GB 19577-2024",
+      "standard_year": "2024"
+    },
+    "execution_error_rows": 0,
+    "extended_row_evidence": {
+      "热泵和冷水机组": [
+        {
+          "category_id": "heat_pump_chiller",
+          "conclusion": "1级",
+          "decision_ids": [
+            "D09"
+          ],
+          "decision_outcome": "GRADED",
+          "decision_sha256": [
+            "f61decf491c0973621090a42c36df200527cf370d063096e1110bd170a0f017a"
+          ],
+          "evaluation_status": "SUCCESS",
+          "grade": "1级",
+          "provenance_index": 0,
+          "quantity": 1,
+          "row": 4,
+          "sources": [
+            "GB 19577-2024 表1 第1源行",
+            "GB 19577-2024 表2 第1源行",
+            "GB 19577-2024 §4.2、§5.1",
+            "EQP-STD-GB19577-002"
+          ],
+          "thresholds": {
+            "表1": {
+              "COPc": [
+                null,
+                null,
+                "4.20"
+              ],
+              "IPLV": [
+                "6.00",
+                "5.60",
+                "5.20"
+              ]
+            },
+            "表2": {
+              "COPc": [
+                "5.30",
+                "5.10",
+                "4.20"
+              ],
+              "IPLV": [
+                null,
+                null,
+                "5.20"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "input_error_quantity": 0,
+    "input_error_rows": 0,
+    "issues": [],
+    "schema_version": 2,
+    "sheets": [
+      {
+        "concluded_rows": 1,
+        "conclusion_quantities": {
+          "1级": 1
+        },
+        "conclusion_rows": {
+          "1级": 1
+        },
+        "data_row_count": 1,
+        "device_type": "heat_pump_chiller",
+        "evaluated_quantity": 1,
+        "evaluation_provenance": [
+          {
+            "calculator_sha256": "73e366e8380c65d5990513a95c8a5a0190006606d0b92fb957960e58656f9d2c",
+            "calculator_version": "gb19577-2024.v4+73e366e8380c",
+            "canonical_version": "climate_candidate.json",
+            "numeric_profile_id": "EQUIPEFFI_CLIMATE_REPORTED_EXACT_V1",
+            "pack_sha256": "4aa9254f681a38ac1ef647bc627cc20561a08e0bca7e50acca00f8fc54b7cfb4",
+            "rule_version": "gb19577-2024.v4",
+            "standard_code": "GB 19577-2024",
+            "standard_year": "2024"
+          }
+        ],
+        "execution_error_rows": 0,
+        "input_error_quantity": 0,
+        "input_error_rows": 0,
+        "issues": [],
+        "sheet_id": "heat_pump_chiller",
+        "sheet_name": "热泵和冷水机组",
+        "standard_code": "GB 19577-2024",
+        "template": {
+          "asset_sha256": "98252DE82C1F86BC6EF7F8DC26555E8F206CDDAB1095A663348182CD356E9466",
+          "filename": "设备能效分析空白模板_重构版V6_10.xlsx",
+          "template_contract_revision": "unified-v6.v10",
+          "template_id": "equipeffi.device-efficiency.V6.10",
+          "template_kind": "unified-multi-device-blank-template",
+          "template_version": "V6.10"
+        },
+        "total_quantity": 1,
+        "unevaluated_rows": 0
+      }
+    ],
+    "template": {
+      "asset_sha256": "98252DE82C1F86BC6EF7F8DC26555E8F206CDDAB1095A663348182CD356E9466",
+      "filename": "设备能效分析空白模板_重构版V6_10.xlsx",
+      "template_contract_revision": "unified-v6.v10",
+      "template_id": "equipeffi.device-efficiency.V6.10",
+      "template_kind": "unified-multi-device-blank-template",
+      "template_version": "V6.10"
+    },
+    "total_quantity": 1,
+    "unevaluated_rows": 0,
+    "unprocessed_rows": {
+      "多联式空调": [
+        4
+      ],
+      "潜水电泵": [
+        4
+      ],
+      "热处理设备": [
+        4
+      ],
+      "离心通风机": [
+        4
+      ],
+      "鼓风机": [
+        4
+      ]
+    },
+    "unprocessed_sheets": [
+      "变压器",
+      "电动机",
+      "空压机",
+      "离心泵",
+      "离心通风机",
+      "轴流通风机",
+      "鼓风机",
+      "潜水电泵",
+      "工业锅炉",
+      "热处理设备",
+      "热泵热水机",
+      "风管送风式空调",
+      "单元式空调",
+      "多联式空调"
+    ]
+  }
+}

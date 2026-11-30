@@ -1,0 +1,68 @@
+[
+  {
+    "standard": "GB 28381-2026",
+    "exe_sha256": "306dad2b0abfa995c0995adb2eae011f3777cac68c18419258c48771dd51733b",
+    "record_id": "EQ-b9a83a9f5804493e80aefa8259036d4d",
+    "status": "SUCCESS",
+    "single": "1级",
+    "batch_id": "BATCH-7e0921f907a1",
+    "batch_result": "1级",
+    "batch_result_sha256": "49c6d18dbfd0ec4054cb274fb32c792ed96a42a71bf78ea8a373199950d47c25",
+    "input_sha256": "9608e6f5c771e1e1051becf8899a350718ab74872ee61f5d1da38d7b9bba45d6"
+  },
+  {
+    "standard": "GB 19761-2020",
+    "exe_sha256": "306dad2b0abfa995c0995adb2eae011f3777cac68c18419258c48771dd51733b",
+    "record_id": "EQ-637f86b2370a4581aa79691cdc2fab62",
+    "status": "SUCCESS",
+    "single": "1级",
+    "batch_id": "BATCH-de0541414d6a",
+    "batch_result": "1级",
+    "batch_result_sha256": "8c07ca5142b6c71a6a7b2ea49a96324d9ecafe15306dc6edf9c489723351cff5",
+    "input_sha256": "9608e6f5c771e1e1051becf8899a350718ab74872ee61f5d1da38d7b9bba45d6"
+  },
+  {
+    "standard": "GB/T 36561-2018",
+    "exe_sha256": "306dad2b0abfa995c0995adb2eae011f3777cac68c18419258c48771dd51733b",
+    "record_id": "EQ-643440edc53a47769a0666cfcb418d65",
+    "status": "SUCCESS",
+    "single": "一等",
+    "batch_id": "BATCH-731312e26856",
+    "batch_result": "一等",
+    "batch_result_sha256": "a29d940982d8ffb76ef090adfed171e7b7a6103b58a1e18c1523165abce2d76c",
+    "input_sha256": "9608e6f5c771e1e1051becf8899a350718ab74872ee61f5d1da38d7b9bba45d6"
+  },
+  {
+    "standard": "GB 19577-2024",
+    "exe_sha256": "306dad2b0abfa995c0995adb2eae011f3777cac68c18419258c48771dd51733b",
+    "record_id": "EQ-05dad0ee79f14221a01a0afc5051cedd",
+    "status": "SUCCESS",
+    "single": "1级",
+    "batch_id": "BATCH-f579f7c5b7e2",
+    "batch_result": "1级",
+    "batch_result_sha256": "2d97c2ea6e11e97940e385b66721c6d50d39e563711cd927a72f0472b4ce6a49",
+    "input_sha256": "9608e6f5c771e1e1051becf8899a350718ab74872ee61f5d1da38d7b9bba45d6"
+  },
+  {
+    "standard": "GB 21454-2021",
+    "exe_sha256": "306dad2b0abfa995c0995adb2eae011f3777cac68c18419258c48771dd51733b",
+    "record_id": "EQ-730263aac9194ff5921d140f6f0dfc26",
+    "status": "SUCCESS",
+    "single": "1级",
+    "batch_id": "BATCH-81aa41daf408",
+    "batch_result": "1级",
+    "batch_result_sha256": "703468902583e0d683111b5bb9cbaf6811fdf9a83e800f7a53a51812a16d84b5",
+    "input_sha256": "9608e6f5c771e1e1051becf8899a350718ab74872ee61f5d1da38d7b9bba45d6"
+  },
+  {
+    "standard": "GB 32030-2022",
+    "exe_sha256": "306dad2b0abfa995c0995adb2eae011f3777cac68c18419258c48771dd51733b",
+    "record_id": "EQ-e1a51d1860b949b1aacb349cb076116a",
+    "status": "INSUFFICIENT_DATA",
+    "single": "无法判定",
+    "batch_id": "BATCH-6eb737c998b5",
+    "batch_result": "无法判定",
+    "batch_result_sha256": "4b9e8b0c4f911cc001a2441e5f90b16f7215539adde028e8fae0a8bee4e80250",
+    "input_sha256": "9608e6f5c771e1e1051becf8899a350718ab74872ee61f5d1da38d7b9bba45d6"
+  }
+]
