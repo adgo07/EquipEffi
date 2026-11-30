@@ -163,8 +163,8 @@ class ProductPointApplicationTests(unittest.TestCase):
                 visible = spec["visible_fields"]
                 self.assertIn("specified_unit_efficiency", visible({}))
                 self.assertNotIn("pump_motor_synchronous_speed", visible({}))
-                self.assertNotIn("specified_unit_efficiency", visible(inputs))
-                self.assertIn("pump_motor_synchronous_speed", visible(inputs))
+                self.assertEqual(profile == "submersible_large", "specified_unit_efficiency" in visible(inputs))
+                self.assertEqual(profile == "submersible_sewage", "pump_motor_synchronous_speed" in visible(inputs))
                 outcome = spec["evaluate"](inputs)
                 self.assertEqual(outcome["conclusion"], "1级")
                 refs = outcome["references"]
@@ -176,6 +176,17 @@ class ProductPointApplicationTests(unittest.TestCase):
                 self.assertEqual(missing["status"], "INSUFFICIENT_DATA")
                 self.assertEqual(missing["references"]["source_sha256"][filename], refs["source_sha256"][filename])
 
+    def test_large_report_basis_without_legacy_specific_speed(self):
+        category, inputs, filename, _, _ = application_cases()[0]
+        inputs = inputs | {"pump_large_specific_speed": ""}
+        spec = PROFILES[category]
+        thin = spec["evaluate"](inputs)
+        self.assertEqual("INSUFFICIENT_DATA", thin["status"])
+        self.assertIn("规定机组效率资料", thin["reason"])
+        report = spec["evaluate"](inputs | {"specified_unit_efficiency": "77.455"})
+        self.assertEqual("1级", report["conclusion"])
+        self.assertNotIn(filename, report["references"]["source_sha256"])
+        self.assertIn("用户资料的规定机组效率", report["references"]["sources"])
 
     def test_v69_product_point_grade_and_resource_are_preserved_in_one_batch(self):
         with TemporaryDirectory() as directory:

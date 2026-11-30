@@ -104,6 +104,12 @@ H/J/L 为 `labelled_metric`、`labelled_secondary_metric`、`labelled_tertiary_m
 
 ## 核查依据
 
+### 已实施的热处理占比推导
+
+GB/T 36561—2018 资料性附录给出各炉型的装填系数条件。式(A.4)、(A.5)、(A.7)、(A.9)用装载容积达到炉内工作区空间的75%、工件重量小于设备额定装载量的30%作为取1.5的条件；辊底炉式(A.8)的重量界限为50%，满足条件取1.3。软件从同批装载容积和工作空间容积（m³）、实际和额定装载重量（kg）分别求商。恰75%满足容积条件，恰30%或50%不满足相应重量条件。统计期合格工件实际重量另以吨输入。[井式炉原页](../standard_archive_20261024/gbt36561_2018/work_records/page-23.png) · [箱式与台车式原页](../standard_archive_20261024/gbt36561_2018/work_records/page-24.png) · [辊底炉和罩式炉原页](../standard_archive_20261024/gbt36561_2018/work_records/page-25.png)
+
+电热浴炉式(A.10)按同一工件的加热部分重量与单件总重量求商；比例达到50%按全重，否则按半重。单件重同时用于该式的重量系数。计算器用精确分数比较；结果说明保留代入的量、单位、占比和式号。旧工作簿仍能使用原占比。[电热浴炉原页](../standard_archive_20261024/gbt36561_2018/work_records/page-26.png)
+
 - 平台锁为 `ee5feb0cc34dbd99790500fadd0c4c932e202a20`。Architecture V2.1 要求 Domain/Application 独立于 Qt 与 Excel，Numeric v1 要求正式比较采用可复现的十进制语义及有来源的比较精度。当前暖通按各 Profile 的规定资料与比较精度运行，热处理采用精确有理数。若引入派生路径，应由共同 Application / Domain 接入并保留原值、派生值、来源和比较值。此次为只读字段核查，无中央 Contract 冲突或升级。
 - 相关既有问题包含 GB 19576-002、GB 37479-001/003、GB 21454-001～004、GB 29541-001～005、GB 19577-001～005 及 GB/T 36561-001/002/004～006/008～010/012/013。台账作为问题状态权威；本次采用既有决定与现有产品行为。 [标准问题台账](../../../STANDARD_ISSUES_REGISTER.md) · [PR #53 后六项独立验收](../stage_d_final_six/README.md)
 - 本轮核对 V6.10 六表实际第3行表头、模板清单、Qt 字段渲染规则和设备领域评价入口。源表与热处理专项 `tests.test_climate_source_workbooks`、`tests.test_furnace_chapter7` 共 25 项通过，0 失败、0 错误、0 跳过。本轮未另跑全量测试、compileall、实机 smoke 或性能测试。实机证据引用 PR #53 既有验收记录。

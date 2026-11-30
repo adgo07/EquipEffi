@@ -210,6 +210,25 @@ class ChapterSevenTest(unittest.TestCase):
         with self.assertRaisesRegex(EvaluationProblem, "K2"):
             formula_3_mass([dict(coefficients, qualified_mass="5")])
 
+    def test_loading_fractions_from_original_quantities(self):
+        base = dict(qualified_mass="10", process="退火", hold_time="10",
+                    loaded_volume_m3="3", work_zone_volume_m3="4",
+                    load_mass_kg="299.999", rated_load_mass_kg="1000")
+        self.assertEqual(appendix_mass("A.4", [base]), Fraction("19.5"))
+        self.assertEqual(appendix_mass("A.4", [dict(base, load_mass_kg="300")]), 13)
+        self.assertEqual(appendix_mass("A.4", [dict(base, loaded_volume_m3="2.999999")]), 13)
+        for changed in (dict(work_zone_volume_m3="0"), dict(loaded_volume_m3="5"),
+                        dict(load_mass_kg="", loading_weight="29.9999"), dict(loading_volume="74")):
+            with self.subTest(changed=changed), self.assertRaises(EvaluationProblem):
+                appendix_mass("A.4", [base | changed])
+        bath = dict(furnace="电热浴炉", qualified_mass="10", piece_weight="2",
+                    workshop="工具、模具专业生产厂或热处理专业厂")
+        for heated, expected in (("0.99999", "5"), ("1", "10"), ("1.00001", "10")):
+            outcome = evaluate("equivalent_mass", **bath, heated_piece_mass_kg=heated)
+            self.assertEqual(outcome["equivalent_mass"], expected)
+            self.assertIn("单件加热部分重量", outcome["reason"])
+        self.assertEqual(evaluate("equivalent_mass", **bath, heated_piece_mass_kg="3")["status"], "INVALID_INPUT")
+
     def test_appendix_loading_coefficient_thresholds_differ_by_furnace(self):
         group = dict(qualified_mass="10", process="退火", hold_time="10", loading_volume="75", loading_weight="29.999")
         self.assertEqual(appendix_mass("A.4", [group]), Fraction("19.5"))
@@ -311,7 +330,8 @@ class ChapterSevenTest(unittest.TestCase):
         self.assertNotIn("idle_power", idle({"special_furnace": "否", "idle_loss_ratio_percent": "20"}))
         mass = PROFILES["furnace_equivalent_mass"]["visible_fields"]
         bath = mass({"furnace": "电热浴炉"})
-        self.assertIn("heated_fraction", bath)
+        self.assertIn("heated_piece_mass_kg", bath)
+        self.assertNotIn("heated_fraction", bath)
         self.assertNotIn("process", bath)
         hardening = mass({"furnace": "箱式多用炉", "process": "渗碳"})
         self.assertIn("case_depth", hardening)

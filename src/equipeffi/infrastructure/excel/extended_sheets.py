@@ -55,13 +55,14 @@ def is_retained_chiller_field(contract, field):
 
 
 def is_retained_field(contract, field):
-    return ((contract["sheet_id"] == "heat_pump_chiller" and field.get("field_id") in _RETAINED_CHILLER_FIELDS)
+    return (field.get("retired", False)
+            or (contract["sheet_id"] == "heat_pump_chiller" and field.get("field_id") in _RETAINED_CHILLER_FIELDS)
             or (contract["sheet_id"] == "submersible_pump" and field.get("field_id") in _RETAINED_PUMP_FIELDS))
 
 
 def input_fields(contract):
     return tuple(field for field in contract["fields"]
-                 if field["role"] == "input" and not is_retained_chiller_field(contract, field))
+                 if field["role"] == "input" and not field.get("retired") and not is_retained_chiller_field(contract, field))
 
 
 def download_header(contract, field):
@@ -72,14 +73,71 @@ def download_header(contract, field):
     return header(field)
 
 
-def current_download_contract(contract):
-    """Use the retired P column for the new datum without moving any other column."""
+def _previous_download_contract(contract):
+    """The earlier V6.10 export used P for the distinct axial-pump flow point."""
     if contract["sheet_id"] != "submersible_pump":
         return contract
     key, label, unit, _ = AXIAL_FLOW_AT_SPECIFIED_HEAD
     fields = [field if field["field_id"] != "hydraulic_acceptance_grade1" else
               dict(field, field_id=key, label=label, unit=unit) for field in contract["fields"]]
     return dict(contract, fields=fields)
+
+
+def basic_input_profiles():
+    from ...domain.devices.extended.air_water import PROFILES as air_water
+    from ...domain.devices.extended.furnace import PROFILES as furnace
+
+    return air_water | furnace
+
+
+def current_download_contract(contract, profiles=None):
+    """Keep existing column addresses and add the current Application input fields."""
+    contract = _previous_download_contract(contract)
+    if contract["sheet_id"] not in {"centrifugal_fan", "axial_fan", "submersible_pump", "heat_treatment"}:
+        return contract
+    profiles = basic_input_profiles() if profiles is None else profiles
+    selected = [profiles[key] for key in contract.get("profiles", ()) if key in profiles]
+    retired = {key for profile in selected for key in profile.get("legacy_workbook_fields", ())}
+    active = {key for profile in selected for key, *_ in profile["fields"]
+              if key not in profile.get("legacy_workbook_fields", ())}
+    fields = [dict(field, retired=True) if field.get("field_id") in retired - active else field
+              for field in contract["fields"]]
+    existing = {(field["field_id"], field["label"], field["unit"]) for field in fields}
+    additions = {}
+    for profile in selected:
+        for key, label, unit, choices in profile["fields"]:
+            identity = (key, label, unit)
+            if key in profile.get("new_workbook_fields", ()) and identity not in existing:
+                options = additions.setdefault(identity, [])
+                options.extend(choice for choice in choices if choice not in options)
+    for (key, label, unit), choices in additions.items():
+        fields.append(dict(column=column_letter(len(fields) + 1), field_id=key, label=label, unit=unit,
+                           role="input", new_input=True, choices=tuple(choices)))
+    return dict(contract, fields=fields)
+
+
+def resolve_extended_contract(grid, contract, identity, profiles=None):
+    """Match every managed header in a known physical layout."""
+    name = contract["sheet_name"]
+    actual = grid[2] if len(grid) >= 3 else []
+
+    def matches(expected):
+        return actual[:len(expected)] == expected
+
+    if identity["template_version"] == "V6.10":
+        current = current_download_contract(contract, profiles)
+        previous = _previous_download_contract(contract)
+        for candidate in (current, previous, contract):
+            fields = candidate["fields"]
+            if matches([download_header(candidate, field) for field in fields]):
+                return dict(candidate, basic_inputs=candidate is current and current != previous, fields=[
+                    dict(field, retired=True) if is_retained_field(candidate, field) else field for field in fields])
+        if matches([header(field) + ("（保留）" if is_retained_chiller_field(contract, field) else "")
+                    for field in contract["fields"]]):
+            return contract
+    if matches([header(field) for field in contract["fields"]]):
+        return contract
+    raise OOXMLReadError(f"{name}列名或单位与模板不一致")
 
 
 def _excel_numeric_input(raw):
@@ -97,7 +155,6 @@ def _excel_numeric_input(raw):
 
 
 def read_extended(book, name, contract, profiles, identity):
-    fields = contract["fields"]
     applicable = {k: p for k,p in profiles.items() if profile_sheet(k,p) == name}
     version = identity.get("template_version")
     legacy = version == "V6.8"
@@ -106,12 +163,13 @@ def read_extended(book, name, contract, profiles, identity):
         frozen = V68_TEMPLATE_ENTRY if legacy else V69_TEMPLATE_ENTRY
         old_contract = next(sheet for sheet in frozen["sheets"] if sheet["sheet_name"] == name)
         expected_fields = old_contract["fields"]
-    elif contract["sheet_id"] == "submersible_pump":
-        key = AXIAL_FLOW_AT_SPECIFIED_HEAD[0]
-        expected_fields = sheet_fields({profile_id: dict(profile, fields=tuple(
-            field for field in profile["fields"] if field[0] != key)) for profile_id, profile in applicable.items()})
     else:
-        expected_fields = sheet_fields(applicable)
+        expected_fields = sheet_fields({
+            profile_id: dict(profile, fields=tuple(
+                field for field in profile["fields"]
+                if field[0] not in (*profile.get("new_workbook_fields", ()), AXIAL_FLOW_AT_SPECIFIED_HEAD[0])))
+            for profile_id, profile in applicable.items()})
+    fields = contract["fields"]
     if contract.get("sheet_id") == "heat_pump_chiller" and version == "V6.10":
         # Physical columns in V6.10 retain their positions, including retired inputs.
         def active_layout(columns):
@@ -124,31 +182,11 @@ def read_extended(book, name, contract, profiles, identity):
     if list(applicable) != contract["profiles"] or not fields_match:
         raise OOXMLReadError(f"{name}模板字段与评价输入约定不一致")
     grid = book.rows(name)
-    original_headers = [header(f) for f in fields]
-    allowed_headers = (original_headers,)
-    current_download_headers = None
-    actual_headers = list(grid[2][:len(fields)]) if len(grid) >= 3 else []
-    if version == "V6.10":
-        old_download_headers = [download_header(contract, f) for f in fields]
-        current = current_download_contract(contract)
-        current_download_headers = [download_header(current, f) for f in current["fields"]]
-        if actual_headers == current_download_headers:
-            contract, fields = current, current["fields"]
-        allowed_headers += (old_download_headers, current_download_headers)
-        allowed_headers += ([
-            header(f) + ("（保留）" if is_retained_chiller_field(contract, f) else "")
-            for f in fields
-        ],)
-    if actual_headers not in allowed_headers:
-        raise OOXMLReadError(f"{name}列名或单位与模板不一致")
+    contract = resolve_extended_contract(grid, contract, identity, applicable)
+    fields = contract["fields"]
     retained = [(i, f) for i, f in enumerate(fields)
-                if is_retained_chiller_field(contract, f)
-                or (version == "V6.10" and actual_headers[i] == download_header(contract, f)
-                    and is_retained_field(contract, f))]
+                if is_retained_chiller_field(contract, f) or f.get("retired")]
     inputs = [(i, f) for i, f in enumerate(fields) if f["role"] == "input" and (i, f) not in retained]
-    retained_keys = {field["field_id"] for _, field in retained}
-    if any(field["field_id"] == AXIAL_FLOW_AT_SPECIFIED_HEAD[0] for field in fields):
-        retained_keys.update(_RETAINED_PUMP_FIELDS)
     legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
                       if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}
     columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs}
@@ -177,11 +215,17 @@ def read_extended(book, name, contract, profiles, identity):
         key = by_label.get(label) if label or len(by_label) != 1 else next(iter(by_label.values()))
         values = {"category_id": key or label, "quantity": entries.get(("quantity","数量","台"),""),
                   "device_name": entries.get(("device_name","设备名称",""),"")}
+        excluded_profile_fields = ()
         if key:
-            for k,l,u,_ in profiles[key]["fields"]:
+            profile = profiles[key]
+            if contract.get("basic_inputs"):
+                excluded_profile_fields = profile.get("legacy_workbook_fields", ())
+            elif profile["standard"] == "GB 19761-2020":
+                values["_legacy_fan_input"] = "yes"
+            for k,l,u,_ in profile["fields"]:
                 # An old rated-flow measurement does not establish head at the
                 # prescribed flow. Keep the original in the source snapshot.
-                if k not in retained_keys:
+                if (k, l, u) in columns and k not in excluded_profile_fields:
                     values[k] = entries.get((k, l, u), "")
         else:
             errors.append(f"{columns['category_id', '类别', '']}{number}（类别）请从本表下拉列表选择设备类别。")
@@ -193,6 +237,10 @@ def read_extended(book, name, contract, profiles, identity):
         legacy_cells.extend(
             dict(cell=f"{field['column']}{number}", label=field["label"], unit=field["unit"], value=raw[i])
             for i, field in retained if i < len(raw) and raw[i] not in (None, "")
+        )
+        legacy_cells.extend(
+            dict(cell=f"{columns[field]}{number}", label=field[1], unit=field[2], value=value)
+            for field, value in entries.items() if field[0] in excluded_profile_fields
         )
         if legacy_cells:
             source_values["legacy_input_cells"] = legacy_cells

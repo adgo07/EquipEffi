@@ -1,5 +1,9 @@
 # 本轮关键资源基线
 
+## 基础参数推导规则指纹
+
+相对于 `b91a439`，GB 19761、GB 32030、GB/T 36561 计算器版本分别更新为 v4、v6、chapter7.v4。扩展规则清单 `extended_rule_fingerprints.json` 的 SHA-256 从 `75ecc98c18f45e771006d9f93993df80fa16a22bd1f8eeed5891427968f2f931` 更新为 `ed122c08a9ad428ca0ccb3c5d1daca146530206b0b743fa8ba5848e35a92ef48`。清单对风机额外记录 `fan_parameters.py`，可以离线复核。V6.10 内置原始模板继续保留，下载时按当前字段契约生成填报副本。
+
 ## 六标准 Stage D 规则资源
 
 以下为 Git 中实际交付的 LF 内容 SHA-256。历史记录仍保留保存时的规则身份。

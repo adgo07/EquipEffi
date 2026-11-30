@@ -3,6 +3,7 @@
 from collections import defaultdict
 from contextlib import closing
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
@@ -15,7 +16,9 @@ from openpyxl.utils.cell import get_column_letter, range_boundaries
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.domain.devices.extended.furnace import LEGACY_PRODUCT_ENERGY_KINDS, PRODUCT_ENERGY_KINDS
-from equipeffi.infrastructure.excel.extended_sheets import profile_sheet, read_extended
+from equipeffi.infrastructure.excel.extended_sheets import (
+    _previous_download_contract, current_download_contract, download_header, profile_sheet, read_extended,
+)
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.template_resource import V610ExtendedTemplateResource
 from equipeffi.infrastructure.excel.worksheet_patch import WorksheetPatch
@@ -51,7 +54,8 @@ def application_fields(profiles):
     }
     for profile in profiles:
         for key, label, unit, choices in profile["fields"]:
-            if key in profile.get("workbook_shared_fields", ()) or key == "flow_at_specified_head":
+            if key in (*profile.get("workbook_shared_fields", ()), *profile.get("new_workbook_fields", ()),
+                       "flow_at_specified_head"):
                 continue
             options = columns.setdefault((key, label, unit), [])
             options.extend(choice for choice in choices if choice not in options)
@@ -218,24 +222,41 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
             root = Path(directory)
             batch = create_batch_evaluation_service(paths=AppDataPaths(root / "data"))
             path = batch.export_blank_template(root / "source.xlsx")
+            contract = next(s for s in self.resource.entry["sheets"] if s["sheet_name"] == "热处理设备")
+            fields = {f["field_id"]: f["column"] for f in current_download_contract(contract)["fields"]}
             with closing(load_workbook(path)) as workbook:
                 furnace = workbook["热处理设备"]
                 cases = (
                     dict(B=1, C="电加热炉可比单耗", D="罩式炉", H=330, AA=1, AB="正火、退火、中温淬火",
-                         AJ=50, AK=50, AL="工具、模具专业生产厂或热处理专业厂", AN=300),
+                         AL="工具、模具专业生产厂或热处理专业厂", AN=300)
+                    | {fields["loaded_volume_m3"]: 1, fields["work_zone_volume_m3"]: 2,
+                       fields["load_mass_kg"]: 500, fields["rated_load_mass_kg"]: 1000},
                     dict(B=1, C="单位产品能耗", N="箱式炉", O="电加热", P=405, Q=400),
                     dict(B=1, C="电加热炉可比单耗", D="箱式多用炉", E=45, H=500, AA=1, AB="光亮淬火"),
                 )
                 for row, values in enumerate(cases, 4):
                     for col, value in values.items():
                         furnace[f"{col}{row}"] = value
+                for key, value in {
+                    "quantity": 1, "category_id": "电加热炉可比单耗", "rated_power": 75,
+                    "qualified_mass": 1, "process": "退火", "hold_time": 20,
+                    "loaded_volume_m3": 3, "work_zone_volume_m3": 4,
+                    "load_mass_kg": 300, "rated_load_mass_kg": 1000, "loading_weight": 1,
+                }.items():
+                    furnace[f"{fields[key]}7"] = value
+                furnace["D7"] = "井式中温炉"
+                furnace["H7"] = 750
+                self.assertTrue(furnace.column_dimensions[fields["loading_weight"]].hidden)
                 workbook.save(path)
             result = batch.evaluate_workbook(path)
             self.assertEqual(result.summary.input_error_rows, 0)
             self.assertEqual(result.summary.execution_error_rows, 0)
             with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
                 furnace = workbook["热处理设备"]
-                self.assertEqual([furnace[f"AV{row}"].value for row in (4, 5, 6)], ["一等", "不适用", "资料不足"])
+                self.assertEqual([furnace[f"AV{row}"].value for row in (4, 5, 6, 7)], ["一等", "不适用", "资料不足", "一等"])
+                notes = furnace[f"{fields['reason']}7"].value
+                self.assertIn("额定装载重量占比", notes)
+                self.assertIn("30%", notes)
 
     def test_all_downloaded_sheets_protect_and_validate_beyond_the_initial_table(self):
         colors = {"必填": "FFC6E0B4", "按类别填写": "FFE2F0D9", "选填": "FFFFF2CC",
@@ -247,7 +268,8 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 config = workbook["配置"]
                 columns = tuple(config.cell(1, column).value for column in range(280, 289))
                 self.assertEqual(columns[:4], ("设备表", "列", "字段角色", "显示名称"))
-                num_fields = sum(len(s.get("fields", ())) for s in self.resource.entry["sheets"])
+                num_fields = sum(len(current_download_contract(s).get("fields", ()))
+                                 for s in self.resource.entry["sheets"] if "header_row" in s)
                 seen = set()
                 for number in range(2, num_fields + 2):
                     name, col, role, _label, editable, kind, operator, formula1, formula2 = (
@@ -276,26 +298,43 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                                      ("潜水电泵", ("Q", "U"))):
                     self.assertFalse(workbook[name].protection.formatColumns)
                     self.assertTrue(all(workbook[name].column_dimensions[col].hidden for col in hidden))
-                for name in (CHILLER, "潜水电泵"):
+                for name in (CHILLER, "潜水电泵", "离心通风机", "轴流通风机", "热处理设备"):
                     sheet = workbook[name]
                     table = next(iter(sheet.tables.values()))
                     self.assertEqual([f.name for f in table.tableColumns], [cell.value for cell in sheet[3]])
+                for original in self.resource.entry["sheets"]:
+                    sheet = workbook[original["sheet_name"]]
+                    for field in current_download_contract(original).get("fields", ()):
+                        column = field["column"]
+                        if field.get("retired"):
+                            self.assertTrue(sheet.column_dimensions[column].hidden)
+                            self.assertTrue(sheet[column + "10003"].protection.locked)
+                            self.assertFalse(any(column + "10003" in rule for rule in sheet.data_validations.dataValidation))
+                        elif field.get("new_input"):
+                            self.assertFalse(sheet.column_dimensions[column].hidden)
+                            self.assertFalse(sheet.column_dimensions[column].protection.locked)
+                            validation, = [rule for rule in sheet.data_validations.dataValidation if column + "10003" in rule]
+                            if field["choices"]:
+                                self.assertEqual(validation.type, "list")
+                                self.assertEqual(validation.formula1, '"' + ",".join(field["choices"]) + '"')
 
     def test_submersible_legacy_evidence_routes_only_from_old_layout(self):
         name = "潜水电泵"
         contract = next(sheet for sheet in self.resource.entry["sheets"] if sheet["sheet_name"] == name)
         with TemporaryDirectory() as directory:
-            for layout in ("original", "previous_download", "current_download"):
+            for layout in ("original", "first_download", "axial_point_download", "current_download"):
                 with self.subTest(layout=layout):
                     path = Path(directory) / f"{layout}.xlsx"
-                    if layout != "original":
+                    if layout == "current_download":
                         self.resource.download_to(path)
                     else:
                         copyfile(self.resource.template_path, path)
                     with closing(load_workbook(path)) as workbook:
                         sheet = workbook[name]
-                        if layout == "previous_download":
-                            sheet["P3"] = "一级保证点流量与扬程验收（保留）"
+                        if layout in {"first_download", "axial_point_download"}:
+                            historical = _previous_download_contract(contract) if layout == "axial_point_download" else contract
+                            for field in historical["fields"]:
+                                sheet[f"{field['column']}3"] = download_header(historical, field)
                         for column, value in dict(B=1, C="小型潜水电泵", D="QDX和QD", E=2, F=60, G=50, P="1B").items():
                             sheet[f"{column}10003"] = value
                         workbook.save(path)
@@ -307,13 +346,65 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     self.assertEqual(row.input_errors, ())
                     if layout != "original":
                         self.assertNotIn("hydraulic_acceptance_grade1", row.values)
-                        if layout == "previous_download":
+                        if layout == "first_download":
                             evidence = row.source_values["legacy_input_cells"]
                             self.assertEqual([(cell["cell"], cell["value"]) for cell in evidence], [("P10003", "1B")])
                         else:
                             self.assertNotIn("flow_at_specified_head", row.values)
                     else:
                         self.assertEqual(row.values["hydraulic_acceptance_grade1"], "1B")
+
+    def test_basic_fan_inputs_and_legacy_ratios_are_distinguished_by_the_full_header(self):
+        name = "轴流通风机"
+        contract = next(s for s in self.resource.entry["sheets"] if s["sheet_name"] == name)
+        original = {f["field_id"]: f["column"] for f in contract["fields"]}
+        current = {f["field_id"]: f["column"] for f in current_download_contract(contract)["fields"]}
+        with TemporaryDirectory() as directory:
+            batch = create_batch_evaluation_service(paths=AppDataPaths(Path(directory) / "data"))
+            for is_current in (False, True):
+                path = Path(directory) / f"axial-{is_current}.xlsx"
+                if is_current:
+                    self.resource.download_to(path)
+                else:
+                    copyfile(self.resource.template_path, path)
+                with closing(load_workbook(path)) as workbook:
+                    sheet = workbook[name]
+                    for key, value in {
+                        "quantity": 1, "hub_ratio": "0.35", "size_number": 6, "fan_efficiency": 76,
+                        "fan_use": "一般用途", "inlet_box": "否", "diffuser": "否",
+                        "variable_pitch": "否", "reversible": "否",
+                    }.items():
+                        sheet[f"{original[key]}500"] = value
+                    if is_current:
+                        for key, value in {
+                            "fan_hub_section": "普通型", "fan_hub_diameter_mm": 210,
+                            "fan_axial_impeller_diameter_mm": 600,
+                        }.items():
+                            sheet[f"{current[key]}500"] = value
+                        self.assertTrue(sheet.column_dimensions[original["hub_ratio"]].hidden)
+                        self.assertTrue(sheet[f"{original['hub_ratio']}4"].protection.locked)
+                    workbook.save(path)
+                with OOXMLWorkbook(path) as book:
+                    row, = read_extended(book, name, contract, self.profiles, self.resource.identity).rows
+                self.assertEqual(row.input_errors, ())
+                if is_current:
+                    self.assertEqual(row.values["fan_hub_diameter_mm"], "210")
+                    self.assertEqual(row.values["fan_axial_impeller_diameter_mm"], "600")
+                    self.assertNotIn("hub_ratio", row.values)
+                    self.assertNotIn("_legacy_fan_input", row.values)
+                    self.assertEqual(row.source_values["legacy_input_cells"][0]["value"], "0.35")
+                else:
+                    self.assertEqual(row.values["hub_ratio"], "0.35")
+                    self.assertEqual(row.values["_legacy_fan_input"], "yes")
+                    self.assertNotIn("fan_hub_diameter_mm", row.values)
+                result = batch.evaluate_workbook(path)
+                self.assertEqual(result.summary.conclusion_rows, {"1级": 1})
+                with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
+                    sheet = workbook[name]
+                    self.assertEqual(sheet[f"{original['conclusion']}500"].value, "1级")
+                    self.assertEqual(sheet[f"{original['hub_ratio']}500"].value, "0.35")
+                    if is_current:
+                        self.assertEqual(sheet[f"{current['fan_hub_diameter_mm']}500"].value, 210)
 
     def test_current_download_accepts_d05_distinct_flow_point(self):
         with TemporaryDirectory() as directory:
@@ -360,6 +451,38 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 self.assertEqual([sheet[f"AI{row}"].value for row in range(4, 10)],
                                  ["3级", "未达3级", "资料不足", "输入错误", "未达3级", "未达3级"])
                 self.assertIn("P7（规定扬程下流量（m³/h））", sheet["AJ7"].value)
+
+    def test_downloaded_small_submersible_uses_suction_and_base_parameters(self):
+        name = "潜水电泵"
+        original = next(s for s in self.resource.entry["sheets"] if s["sheet_name"] == name)
+        fields = {f["field_id"]: f["column"] for f in current_download_contract(original)["fields"]}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            batch = create_batch_evaluation_service(paths=AppDataPaths(root / "data"))
+            source = batch.export_blank_template(root / "source.xlsx")
+            with closing(load_workbook(source)) as workbook:
+                sheet = workbook[name]
+                for row in (4, 5):
+                    for key, value in {
+                        "quantity": 1, "category_id": "小型潜水电泵", "rated_power": 3,
+                        "pump_variant": "QS", "pump_model": "QS25-24/2-3", "pump_unit_efficiency": "48.4993",
+                        "small_pump_motor_basis": "三相异步／充水式／2极", "thrust_disc_sliding_bearing": "否",
+                        "pump_large_specific_speed": 90,
+                    }.items():
+                        sheet[f"{fields[key]}{row}"] = value
+                sheet[f"{fields['small_pump_impeller_suction']}4"] = "单吸"
+                workbook.save(source)
+            result = batch.evaluate_workbook(source)
+            self.assertEqual(result.summary.input_error_rows, 0)
+            history = batch.open_batch_record(result.batch_record_id)
+            supported, missing = history.summary["extended_row_evidence"][name]
+            self.assertEqual(Fraction("48.4993"), Fraction(supported["exact_thresholds"][0]))
+            self.assertEqual(supported["legacy_input_cells"][0]["cell"], f"{fields['pump_large_specific_speed']}4")
+            self.assertNotIn("exact_thresholds", missing)
+            with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
+                sheet = workbook[name]
+                self.assertIn("达到1级效率限值", sheet[f"{fields['reason']}4"].value)
+                self.assertIn("叶轮为单吸或双吸", sheet[f"{fields['reason']}5"].value)
 
     def test_chiller_uses_rated_values_in_original_and_current_v610_downloads(self):
         for exported in (False, True):

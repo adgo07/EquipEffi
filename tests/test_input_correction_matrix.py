@@ -9,16 +9,17 @@ import unittest
 from openpyxl import load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_all_standard_batch_matrix import BASE_ROWS
-from tests.test_extended_product_flow import CASES
+from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
 
 
 # These are columns of the verified V6.10 contract. The same numerical edit can
 # mean different things: pump flow, transformer capacity, motor power or a COP.
 BASE_ERROR_COLUMNS = ("G", "G", "J", "J", "J", "G", "J")
 PROFILE_FIELD = {
-    "centrifugal_fan": "size_number", "blower_mechanical": "inlet_flow",
+    "centrifugal_fan": "fan_tip_diameter_mm", "blower_mechanical": "inlet_flow",
     "submersible_large": "rated_power", "furnace_comparable_electric": "equivalent_mass",
     "unitary_ac": "cooling_capacity_w", "duct_ac": "cooling_capacity_w",
     "multi_split_ac": "cooling_capacity_w", "heat_pump_water_heater": "heating_capacity_kw",
@@ -35,7 +36,10 @@ def correction_examples(template, extended):
             profile = "submersible_large"
             inputs = dict(pump_variant="离心式", rated_power=50, specified_unit_efficiency=60,
                           specified_head=10, head_at_rated_flow=10, pump_unit_efficiency=63)
+        if profile == "centrifugal_fan":
+            inputs = BASIC_CENTRIFUGAL_FAN
         contract = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
+        contract = current_download_contract(contract)
         fields = {(k, label, unit) for k, label, unit, _ in extended.profiles[profile]["fields"]}
         good = {}
         for field in contract["fields"]:

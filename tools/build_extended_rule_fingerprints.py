@@ -25,6 +25,8 @@ def build_manifest():
                 paths.append("domain/devices/extended/grading_decisions.py")
             if family == "climate":
                 paths.append("domain/evaluation/decimal_math.py")
+            if standard == "GB 19761-2020":
+                paths.append("domain/devices/extended/fan_parameters.py")
             if standard == "GB 32030-2022":
                 for module in ("large_pump_points", "mixed_submersible", "sewage_pump_points",
                                "small_pump_annex", "small_pump_points", "well_submersible"):

@@ -126,6 +126,8 @@ class ExtendedAnalysisService:
         if profile is None:
             return ExtendedResult("", "输入错误", "请选择已接入的设备类别。", "INVALID_INPUT", None, {}, {})
         inputs = {key: str(values[key] if values.get(key) is not None else "").strip() for key, *_ in profile["fields"]}
+        if profile.get("legacy_workbook_fields") and values.get("_legacy_fan_input") == "yes":
+            inputs["_legacy_fan_input"] = "yes"
         result = profile["evaluate"](inputs)
         conclusion = result["conclusion"]
         status = result.get("status") or {"无法判定": "INSUFFICIENT_DATA", "不在范围": "OUT_OF_STANDARD_SCOPE",

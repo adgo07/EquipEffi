@@ -35,7 +35,7 @@ from .result_invariants import (
     assert_non_main_elements_preserved,
     assert_result_payloads,
 )
-from .ooxml_reader import OOXMLWorkbook
+from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from .template_resource import (
     PUMP_SHEET,
     PUMP_SHEET_CONTRACT,
@@ -627,9 +627,6 @@ def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: di
     field_id = outcome.derived.get("invalid_field")
     location = f"「{sheet_name}」第{row}行"
     if field_id:
-        if contract.get("sheet_id") == "submersible_pump" and field_id == "flow_at_specified_head":
-            from .extended_sheets import current_download_contract
-            contract = current_download_contract(contract)
         candidates = [field for field in contract.get("fields", ()) if field.get("field_id") == field_id]
         if len(candidates) == 1:
             from .extended_sheets import header
@@ -844,8 +841,18 @@ class UnifiedResultWorkbookWriter:
             raise ResultWorkbookWriteError(
                 "结果包含未登记的工作表：" + "、".join(unknown))
 
+        from .extended_sheets import resolve_extended_contract
+
         selected: dict[str, dict[int, BatchRowOutcome]] = {}
         version = str(identity.get("template_version", ""))
+        with OOXMLWorkbook(source) as book:
+            for name in outcomes_by_sheet:
+                contract = sheet_contracts[name]
+                if contract.get("contract_revision") == "extended-input.v1":
+                    try:
+                        sheet_contracts[name] = resolve_extended_contract(book.rows(name), contract, identity)
+                    except OOXMLReadError as exc:
+                        raise ResultWorkbookWriteError(str(exc)) from exc
         for name, outcomes in outcomes_by_sheet.items():
             contract = sheet_contracts[name]
             if contract.get("status") != "CONNECTED":

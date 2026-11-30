@@ -12,7 +12,9 @@ from ...domain.devices.boiler.input_contract import (
     LOW_BIOMASS_QNET_LIMIT,
 )
 from ...domain.devices.extended.furnace import PRODUCT_ENERGY_KINDS
-from .extended_sheets import AXIAL_FLOW_AT_SPECIFIED_HEAD, current_download_contract, download_header, header, is_retained_field
+from .extended_sheets import (
+    AXIAL_FLOW_AT_SPECIFIED_HEAD, basic_input_profiles, current_download_contract, download_header, header, is_retained_field,
+)
 from .worksheet_patch import column_number, split_reference
 from .xml_model import MAIN_NS
 
@@ -37,15 +39,27 @@ _COMPACT = {
 }
 _PUMP_GUIDE = (
     "先填C类别、D结构型式、E额定功率、F机组效率。G填资料已有的产品标准规定机组效率；"
-    "按表查基准时填型号及规定点I/J，按类别补充对应资料。K:O为电机与附录条件；"
+    "按表查基准时填型号及规定点I/J，按类别补充对应资料。小型泵缺表内点时补型号、规定流量和扬程、电动机查表资料及叶轮吸入型式。"
+    "大中型泵用资料给出的规定机组效率。"
     "R为资料引用版次，U:AH为其他适用结构与工况。大中型轴流泵一、二级用J规定扬程及S规定流量下扬程；三级用I规定流量及P规定扬程下流量。"
     "可选缺列两侧的列标并右击「取消隐藏」。无需组织试验或自行确认试验合格。"
+)
+_CENTRIFUGAL_FAN_GUIDE = (
+    "类别选择表1、2或表4，按资料填写结构和稳定工作区最高效率。请从同一最高效率点取风量、风机压力、"
+    "进口密度和主轴转速，并填实测叶尖直径。机号和公称叶轮外径可择一填写。"
+    "风机压力可直接填写，或填写进、出口在同一基准下的滞止压力。"
+    "压缩性修正系数按已有设备资料填写。"
+)
+_AXIAL_FAN_GUIDE = (
+    "按资料填写用途、进气箱、扩散筒、动叶调节、可逆转和稳定工作区最高效率。"
+    "一般型的机号和公称叶轮外径可择一填写，叶轮和轮毂直径取同一断面；子午加速型取轮毂出口断面。"
 )
 _HEAT_GUIDE = (
     "C选第7章评价项目或附录A计算。G/J录入已有可比单耗（电炉kW·h/t，燃料炉kgce/t）；"
     "用统计量时显示H:I、K:M。H排除保护气氛发生装置用电。已有折合重量填I，缺重量时按相应炉型展开AA:AP填写工件资料。"
     "7.2单位产品能耗显示N:Q，表8炉型按7.1评价。温升填R:S，空炉升温填V并按需显示T:U；"
-    "空炉损耗用W功率比或显示X填损耗功率。附录A独立计算所需字段在Z:AU。"
+    "空炉损耗用W功率比或显示X填损耗功率。附录A独立计算从Z列起填写。"
+    "适用时按同一批次填实际装载量与对应容量，或按同一工件填加热部分重及单件总重。"
     "可选所需列组两侧的列标并右击「取消隐藏」，只填所选项目需要的资料。"
 )
 
@@ -193,9 +207,14 @@ def _sheet_validations(root, sheet, roles):
 
 def _extended_validation(field):
     key, unit, column = field["field_id"], field["unit"], field["column"]
+    if choices := field.get("choices"):
+        if any("," in choice or '"' in choice for choice in choices) or len(",".join(choices)) > 253:
+            raise ValueError(f"字段「{field['label']}」的选项需要使用单元格区域。")
+        return "list", None, '"' + ",".join(choices) + '"', None, "请从下拉列表选择。"
     if key in _OPTIONAL | {"pump_model", "basis_standard_version"}:
         return None
-    if key in {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle"}:
+    if key in {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle",
+               "fan_inlet_stagnation_pressure_pa", "fan_outlet_stagnation_pressure_pa"}:
         return "custom", None, f"ISNUMBER({column}4)", None, "请按表头单位填数值。"
     if key == "hub_ratio":
         return "custom", None, f"AND(ISNUMBER({column}4),{column}4>0,{column}4<1)", None, "请输入大于0且小于1的轮毂比。"
@@ -208,7 +227,8 @@ def _extended_validation(field):
         if key == "heated_fraction":
             return "custom", None, f"AND(ISNUMBER({column}4),{column}4>0,{column}4<=100)", None, "请输入大于0且不超过100的百分数点值。"
         return "decimal", "between", lower, "100", f"请输入{lower}至100的百分数点值，例如94.5。"
-    nonnegative = (key in {"static_pressure_pa", "shell_rise", "door_rise", "idle_power"}
+    nonnegative = (key in {"static_pressure_pa", "shell_rise", "door_rise", "idle_power",
+                           "loaded_volume_m3", "load_mass_kg"}
                    or key == "electricity" and field["label"] == "统计期实测耗电量")
     if nonnegative:
         return "decimal", "greaterThanOrEqual", "0", None, "请按表头单位填非负数值。"
@@ -248,6 +268,9 @@ def _device_sheet(root, sheet, styles):
         elif field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]:
             col.attrib.pop("hidden", None)
             col.set("width", "18")
+        elif field.get("new_input"):
+            col.set("width", "28")
+            col.set("customWidth", "1")
         if "profiles" in sheet and field.get("field_id") == "category_id":
             col.set("width", "30")
 
@@ -261,9 +284,10 @@ def _device_sheet(root, sheet, styles):
         if number == 3:
             row.set("ht", "42")
             row.set("customHeight", "1")
+        header_style = cells["C"].get("s", "0") if number == 3 else "0"
         for letter, cell in cells.items():
             role = roles.get(letter)
-            base = cell.get("s", "0")
+            base = cell.get("s", header_style)
             if number <= 3:
                 cell.set("s", styles.style(base, role if number == 3 else None, locked=True, header=number == 3))
             elif role:
@@ -298,11 +322,17 @@ def _guidance(notes, notices, config):
               f"超过{CONDENSING_EFFICIENCY_WARNING_PCT}由软件提示核对。低热值生物质锅炉填O设计限定值，其余类别O由软件回填。")
     chiller = notes[45][1].replace("按机组型式填标称与实测指标。", "按机组型式在H、J、L列填对应能效指标。")
     chiller += " 蒸汽双效机按资料明确的蒸汽档位选择型式，H列填单位制冷量加热源耗量（kg/(kW·h)）；只有压力读数时不可推定档位。"
-    device_guides = {"潜水电泵": _PUMP_GUIDE, "热处理设备": _HEAT_GUIDE, "热泵和冷水机组": "C列可留空。" + chiller}
+    device_guides = {
+        "离心通风机": _CENTRIFUGAL_FAN_GUIDE, "轴流通风机": _AXIAL_FAN_GUIDE,
+        "潜水电泵": _PUMP_GUIDE, "热处理设备": _HEAT_GUIDE, "热泵和冷水机组": "C列可留空。" + chiller,
+    }
     config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
     return {
         "电动机": {"F2": "设备参数 · 高压电机适用于连续工作制（S1），M列填写铭牌额定效率"},
+        "离心泵": {"F2": "流量、扬程和泵效率请取选型资料中的同一最高效率点"},
+        "离心通风机": {"A2": "先选类别，按同一最高效率点填写设备性能资料。基础参数和填写指引见「模板说明」。"},
+        "轴流通风机": {"A2": "C列可留空。一般型的叶轮与轮毂尺寸请取同一断面，详见「模板说明」。"},
         "潜水电泵": {"A2": "先填B:F，G:S按已有资料和类别选填。扩展字段及适用条件见「模板说明」潜水电泵项。"},
         "热处理设备": {"A2": "先在C列选评价项目。所需字段和展开方式见「模板说明」热处理设备项。"},
         "热泵和冷水机组": {"A2": "C列可留空。在D列选型式，H、J、L列填对应能效指标。"},
@@ -324,6 +354,7 @@ def _guidance(notes, notices, config):
             "B17": "普通效率填写1～100的百分数点值，例如95%填95。性能系数等按原单位填写。锅炉按下方专项说明填写。",
             "B21": _motor_guidance(notes[20][1]), "B22": boiler,
             "B23": "软件按相应标准评价，并回填评价结论及说明。按各评价项目填写设备资料已有指标。",
+            "B37": _CENTRIFUGAL_FAN_GUIDE, "B38": _AXIAL_FAN_GUIDE,
             "B40": _PUMP_GUIDE, "B41": _HEAT_GUIDE, "B46": chiller,
         },
         "配置": config_guides,
@@ -345,24 +376,33 @@ def _update_text(root, changes):
         _sort_cells(row)
 
 
-def _config_dictionary(root, config, sheets, metadata):
+def _config_dictionary(root, config, sheets, metadata, profiles):
     rows = {int(row.get("r")): row for row in root.find(_tag("sheetData"))}
     profile_headers = {
         name: {header(f): None if is_retained_field(sheet, f) else download_header(sheet, f)
                for f in sheet["fields"] if download_header(sheet, f) != header(f)}
         for sheet in sheets if "profiles" in sheet for name in (sheet["sheet_name"],)
     }
-    pump_headers = profile_headers.get("潜水电泵", {})
-    pump_headers["一级保证点流量与扬程验收"] = None
+    profile_layouts = {
+        (sheet["sheet_name"], profiles[key]["label"]): (sheet, profiles[key])
+        for sheet in sheets for key in sheet.get("profiles", ()) if key in profiles
+    }
     changes = {}
     for number, row in enumerate(config, 1):
-        if number <= 395 or not profile_headers.get(row[0]) or not isinstance(row[2], str):
+        if number <= 395 or not row[0] or not isinstance(row[2], str):
+            continue
+        layout = profile_layouts.get((row[0], row[1]))
+        if layout:
+            sheet, profile = layout
+            headers = {(f["field_id"], f["label"], f["unit"]): download_header(sheet, f)
+                       for f in sheet["fields"] if f["role"] == "input" and not is_retained_field(sheet, f)}
+            retired = profile.get("legacy_workbook_fields", ())
+            displayed = [headers[key, label, unit] for key, label, unit, _ in profile["fields"]
+                         if key not in retired and (key, label, unit) in headers]
+            changes[f"C{number}"] = "、".join(displayed)
             continue
         displayed = [label for field in row[2].split("、")
-                     if (label := profile_headers[row[0]].get(field, field))]
-        if row[0:2] == ["潜水电泵", "大中型潜水电泵"]:
-            _, label, unit, _ = AXIAL_FLOW_AT_SPECIFIED_HEAD
-            displayed.append(f"{label}（{unit}）")
+                     if (label := profile_headers.get(row[0], {}).get(field, field))]
         changes[f"C{number}"] = "、".join(displayed)
     _update_text(root, changes)
     headings = ("设备表", "列", "字段角色", "显示名称", "编辑权限", "验证类型", "验证条件", "验证参数1", "验证参数2")
@@ -438,12 +478,13 @@ def _sync_table_header(book, sheet, root, header_row):
     """Keep Table column names in step with the visible worksheet header."""
     name = sheet["sheet_name"]
     if "profiles" in sheet:
-        changes = {field["column"]: download_header(sheet, field) for field in sheet["fields"]
-                   if download_header(sheet, field) != header_row[column_number(field["column"]) - 1]}
+        target_headers = [download_header(sheet, field) for field in sheet["fields"]]
+        changes = {field["column"]: value for field, value in zip(sheet["fields"], target_headers)
+                   if column_number(field["column"]) > len(header_row)
+                   or value != header_row[column_number(field["column"]) - 1]}
         if changes:
             _update_text(root, {f"{col}3": text for col, text in changes.items()})
-            for col, text in changes.items():
-                header_row[column_number(col) - 1] = text
+        header_row = target_headers
     path = book._sheets[name]
     directory, basename = posixpath.split(path)
     relationships = ET.fromstring(book.archive.read(f"{directory}/_rels/{basename}.rels"))
@@ -452,10 +493,21 @@ def _sync_table_header(book, sheet, root, header_row):
     table_path = target.lstrip("/") if target.startswith("/") else posixpath.normpath(f"{directory}/{target}")
     table = ET.fromstring(book.archive.read(table_path))
     columns = table.find(_tag("tableColumns"))
-    if [item.get("name") for item in columns] == header_row[:len(columns)]:
+    if [item.get("name") for item in columns] == header_row:
         return {}
     for column, label in zip(columns, header_row):
         column.set("name", label)
+    if len(header_row) > len(columns):
+        for index, label in enumerate(header_row[len(columns):], len(columns) + 1):
+            ET.SubElement(columns, _tag("tableColumn"), id=str(index), name=label)
+        columns.set("count", str(len(columns)))
+        first, last = table.get("ref").split(":")
+        end_column = sheet["fields"][-1]["column"]
+        table.set("ref", f"{first}:{end_column}{split_reference(last)[1]}")
+        auto_filter = table.find(_tag("autoFilter"))
+        if auto_filter is not None:
+            filter_first, filter_last = auto_filter.get("ref").split(":")
+            auto_filter.set("ref", f"{filter_first}:{end_column}{split_reference(filter_last)[1]}")
     return {table_path: table}
 
 
@@ -472,7 +524,8 @@ def filling_replacements(book, entry):
     for font in style_root.find(_tag("fonts")):
         font[:] = sorted(font, key=lambda property: font_order.get(property.tag, len(font_order)))
     style_writer = _FillingStyles(style_root)
-    device_sheets = [current_download_contract(sheet) for sheet in entry["sheets"] if "header_row" in sheet]
+    profiles = basic_input_profiles()
+    device_sheets = [current_download_contract(sheet, profiles) for sheet in entry["sheets"] if "header_row" in sheet]
     parts = {sheet["sheet_name"]: read(book._sheets[sheet["sheet_name"]]) for sheet in device_sheets}
     metadata = {sheet["sheet_name"]: _device_sheet(parts[sheet["sheet_name"]], sheet, style_writer)
                 for sheet in device_sheets}
@@ -484,7 +537,7 @@ def filling_replacements(book, entry):
             root = parts[name] = read(book._sheets[name])
         _update_text(root, changes)
 
-    _config_dictionary(parts["配置"], config, device_sheets, metadata)
+    _config_dictionary(parts["配置"], config, device_sheets, metadata, profiles)
     legend = parts["注意事项"]
     for number, role in enumerate(("必填", "软件结果", "评价结论", "评价说明", "按类别填写", "选填"), 4):
         row = legend.find(f"{_tag('sheetData')}/{_tag('row')}[@r='{number}']")

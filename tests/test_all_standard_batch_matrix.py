@@ -10,9 +10,10 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
 from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource, V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-from tests.test_extended_product_flow import CASES
+from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
 
 # GB19762表3；GB20052表4；GB18613表1；GB30254表6；GB30253低压变频；
 # GB19153表1；GB24500表3低热值设计限定值。数量逐行累加，检出按行代替按台的汇总。
@@ -74,6 +75,10 @@ class AllStandardBatchMatrix(unittest.TestCase):
                     grade = "无法判定" if version == "V6.8" else "1级"
                 profile = self.extended.profiles[key]
                 entry = next(s for s in template.entry["sheets"] if key in s.get("profiles", ()))
+                if version == "V6.10":
+                    entry = current_download_contract(entry)
+                    if key == "centrifugal_fan":
+                        inputs = BASIC_CENTRIFUGAL_FAN
                 name = entry["sheet_name"]
                 applicable = {(k, label, unit) for k, label, unit, _ in profile["fields"]}
                 for field in entry["fields"]:

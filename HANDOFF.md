@@ -1,5 +1,9 @@
 # 锅炉Stage C交接
 
+## 基础参数推导
+
+在16项标准审查提交 `b91a439` 上接入风机、潜水电泵与热处理基础参数，并补充离心泵同点取值提示。单台与批量采用同一计算器，新下载模板和历史版 V6.10 按实际列头识别。[实施范围与逐项依据](docs/governance/basic_parameter_review/README.md#本轮已接入的基础输入)
+
 ## 2026-11-30 六项标准独立验收
 
 本轮从 c7dfe3a 核查 D01～D19。六项独立验收通过，交付代码 ceecb49 已核同一 Windows 候选包。唯一业务修复是热处理等外结果结构化标识；历史记录沿用保存的快照。[六项 Stage D 总验收](docs/governance/stage_d_final_six/README.md)。

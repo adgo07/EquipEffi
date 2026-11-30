@@ -10,11 +10,13 @@ from openpyxl import load_workbook
 from equipeffi.application.services.pump_batch_evaluation_service import PumpBatchEvaluationService
 from equipeffi.composition import create_batch_evaluation_service, create_pump_analysis_service
 from equipeffi.domain.devices.motor_hv.input_contract import HV_CATEGORY
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.pump_result_writer import PumpResultWorkbookWriter, publish_result_workbook
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
 from equipeffi.infrastructure.excel.template_resource import V61TransformerTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN
 
 
 class BatchWorkbookIsolationTests(TestCase):
@@ -91,17 +93,16 @@ class BatchWorkbookIsolationTests(TestCase):
     def test_extended_standard_reads_both_fan_sheets_and_preserves_another_standard(self):
         service = self._batch("GB 19761-2020")
         fan_id = "centrifugal_fan"
-        fan_values = dict(fan_use="一般用途", double_suction="否", inlet_box="否", size_number="2.5",
-                          pressure_coefficient="1.35", specific_speed="50", fan_efficiency="61")
         template = service.template_resource
         fan_contract = next(sheet for sheet in template.entry["sheets"] if fan_id in sheet.get("profiles", ()))
+        fan_contract = current_download_contract(fan_contract)
         fan_profile = service.extended.profiles[fan_id]
         columns = {(field["field_id"], field["label"], field["unit"]): field["column"]
                    for field in fan_contract["fields"]}
         fan_cells = {"A4": "离心风机", "B4": 2, "C4": fan_profile["label"]}
         fan_cells.update({
-            columns[key, label, unit] + "4": fan_values[key]
-            for key, label, unit, _ in fan_profile["fields"] if key in fan_values
+            columns[key, label, unit] + "4": BASIC_CENTRIFUGAL_FAN[key]
+            for key, label, unit, _ in fan_profile["fields"] if key in BASIC_CENTRIFUGAL_FAN
         })
         axial_contract = next(sheet for sheet in template.entry["sheets"] if sheet["sheet_name"] == "轴流通风机")
         axial_profile = service.extended.profiles[axial_contract["profiles"][0]]

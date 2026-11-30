@@ -520,13 +520,19 @@ class MotorWorkbookReader:
             template_identity=identity)
 
 
-def _populated_input_rows(source: Path, name: str, contract: dict) -> tuple[int, ...]:
-    from .extended_sheets import input_fields
+def _populated_input_rows(source: Path, name: str, contract: dict, identity: dict) -> tuple[int, ...]:
+    from .extended_sheets import input_fields, resolve_extended_contract
 
     first_row = int(contract["header_row"]) + 1
-    columns = {field["column"] for field in input_fields(contract)}
     with OOXMLWorkbook(source) as workbook:
         rows = workbook.rows(name)
+        if contract.get("contract_revision") == "extended-input.v1":
+            try:
+                contract = resolve_extended_contract(rows, contract, identity)
+            except OOXMLReadError:
+                # A deselected sheet is preserved even after edits to its headers.
+                pass
+        columns = {field["column"] for field in input_fields(contract)}
         metadata = workbook.cell_metadata(name, columns=columns)
     populated = {number for number, row in enumerate(rows[first_row - 1:], first_row)
                  if any(_cell(row, column) not in ("", None) for column in columns)}
@@ -594,7 +600,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 continue
             if selected is not None and name not in selected:
                 unprocessed.append(name)
-                rows = _populated_input_rows(source, name, sheet)
+                rows = _populated_input_rows(source, name, sheet, identity)
                 if rows:
                     unprocessed_rows[name] = rows
                 continue

@@ -24,6 +24,12 @@ from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 EVALUATION_DATE = date(2026, 11, 25)
+BASIC_CENTRIFUGAL_FAN = dict(
+    fan_use="一般用途", double_suction="否", inlet_box="否", fan_single_stage="是",
+    fan_nominal_impeller_diameter_mm="600", fan_tip_diameter_mm="600", fan_shaft_speed_rpm="1450",
+    fan_inlet_flow_m3h="7200", fan_total_pressure_pa="1200", fan_inlet_density_kg_m3="1.2",
+    fan_compressibility_factor="0.99", fan_efficiency="85",
+)
 CASES = (
     ("GB 19761-2020", "centrifugal_fan", dict(
         fan_use="一般用途", double_suction="否", inlet_box="否", size_number="2.5",
@@ -143,6 +149,10 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 self.assertGreaterEqual(category_index, 0)
                 page.category.setCurrentIndex(category_index)
                 app.processEvents()
+                if key == "centrifugal_fan":
+                    self.assertFalse(page.widgets["pressure_coefficient"].isVisibleTo(page))
+                    self.assertFalse(page.widgets["specific_speed"].isVisibleTo(page))
+                    values = BASIC_CENTRIFUGAL_FAN
                 if key == "submersible_small":
                     values = {field: value for field, value in values.items() if field != "hydraulic_acceptance_grade1"}
                     grade = "无法判定"
@@ -165,6 +175,10 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 self.assertEqual((standard, grade, date.today().isoformat()), (
                     record.standard_code, record.ui_conclusion, record.as_of,
                 ))
+                if key == "centrifugal_fan":
+                    self.assertIn("比转速约 56.141038", page.result.text())
+                    derivation = record.result_snapshot["details"]["parameter_derivation"]
+                    self.assertEqual("7200", derivation["input_values"]["fan_inlet_flow_m3h"])
                 if key == "submersible_small":
                     self.assertEqual("INSUFFICIENT_DATA", record.evaluation_status)
                     self.assertIn("达到1级效率限值", page.result.text())

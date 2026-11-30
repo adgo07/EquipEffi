@@ -255,7 +255,11 @@ class AnalysisPage(QWidget):
         for key, label, unit in POINT_FIELDS:
             edit = QLineEdit()
             numeric_field(edit, label, "pump_percent" if key == "efficiency" else "positive")
-            edit.setPlaceholderText("请输入设备参数数值")
+            if key in {"QBEP", "HBEP", "efficiency"}:
+                edit.setPlaceholderText("取同一最高效率点的资料值")
+                edit.setToolTip("流量、扬程和泵效率请取选型资料中的同一最高效率点。")
+            else:
+                edit.setPlaceholderText("请输入设备参数数值")
             fields.append((f"{label}（{unit}）", edit))
             self.point_inputs[key] = edit
         self._fields(group, fields)
