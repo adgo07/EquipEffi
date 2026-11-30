@@ -1,0 +1,4764 @@
+{
+  "standard": "GB/T 36561-2018",
+  "support_status": "SUPPORTED",
+  "source_sha256": {
+    "docs\\standards\\gbt36561_2018\\STANDARD_MAPPING.md": "e142534012fea8aedae2417f3b33b70e4faea00bdbd199ac8baea23d2c09bba5",
+    "docs\\standards\\gbt36561_2018\\data\\GBT36561_2018_TABLE_VALUES.xlsx": "8178e66e9a40aaf1cddfd38c33344dce28dff0c73d5e1ed07a386c8700ff40d7",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-11.png": "0801fcd7e9d29c22f9d8c735c9d23b7894a8d5ac6fdd80760486109a489b8e9e",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-12.png": "83b28f40657d2c6049eb68d1fe8b8d5c35b39158efa30a192bafd117df30a2eb",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-13.png": "cebc0d87cea3179e672b5c12161f966d9d0b054e458406f68f9eda74d03701cb",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-14.png": "99ce5a5491a92aa42b896830235102b247edf1e4e658c6905ce18493fafb29b1",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-15.png": "b7061e870433002952c15f338a6d023fb690d399d5abd6e9aeb74463f3b294af",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-21.png": "7f1acf0d38ad482949ec1409f5eba83d5666662f36883916c9b4537bdcf8a83c",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-22.png": "165ff0f5737592e19efe4c046722541a9cc058ae5354ffc7fc6b2fb57ecc3c61",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-23.png": "f6dc991d12ba0de7f1402ad98a0159e83d00b336053540485a51e4c71ae7c364",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-24.png": "5e6770ad1e2f42293f6eca4399b75d22f735820b56685cb363423b7b54599ddb",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-25.png": "63a9671e2cb7aec59f1c4f293fbb1942a8b06bbd6baffdc370eae9b5e24753dd",
+    "docs\\governance\\standard_archive_20261024\\gbt36561_2018\\work_records\\page-26.png": "9ce9ed7e9c9001d2385245ea7aa46c15ea30f50cb93ba34221cd85588474933d",
+    "src\\equipeffi\\domain\\devices\\extended\\furnace.py": "adee2890c3bf23e5caa5a773d30c3b29329b26a8d3892add7aaf9404b072518b",
+    "src\\equipeffi\\resources\\standards\\gbt36561_2018_chapter7.json": "4e0580cee726a7ab4719bfe303233013dc074709e5b0e258fdfc85acd9562f56",
+    "src\\equipeffi\\resources\\standards\\grading_decisions_furnace.json": "5a194ef8dea3a8e84dd661818a340a89e287542fd1e9e583a0d4d7119133da0f",
+    "src\\equipeffi\\resources\\standards\\extended_rule_fingerprints.json": "75ecc98c18f45e771006d9f93993df80fa16a22bd1f8eeed5891427968f2f931"
+  },
+  "summary": {
+    "application_pass": 73,
+    "application_fail": 0,
+    "batch_pass": 73,
+    "batch_fail": 0,
+    "batch_integrity_pass": 6,
+    "batch_integrity_fail": 0,
+    "qt_history_pass": 10,
+    "qt_history_fail": 0
+  },
+  "application": [
+    {
+      "case": "D10-table8",
+      "facts": {
+        "category_id": "furnace_product_energy",
+        "furnace": "箱式炉",
+        "heating": "电加热",
+        "actual": "405",
+        "benchmark": "400"
+      },
+      "expected": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不适用",
+        "NOT_APPLICABLE"
+      ],
+      "decision_ids": [
+        "D10"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "7.1",
+      "observed": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不适用",
+        "NOT_APPLICABLE"
+      ],
+      "observed_ids": [
+        "D10"
+      ],
+      "observed_limits": {},
+      "explanation": "该炉型列于表8，按第7.1条评价可比单耗。 依据 D10。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D10-companion",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式炉",
+        "rated_power": "30",
+        "reported_consumption": "420"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {
+        "一等": "≤400 kW·h/t",
+        "二等": "≤540 kW·h/t"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤400 kW·h/t",
+        "二等": "≤540 kW·h/t",
+        "三等": "≤660 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 420 kW·h/t。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D10-unknown",
+      "facts": {
+        "category_id": "furnace_product_energy",
+        "furnace": "炉型或7.2适用路径未核实"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D10"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D10"
+      ],
+      "observed_limits": {},
+      "explanation": "现有资料无法确认该设备是否适用第7.2条，请核实设备类别（EQP-STD-GBT36561-001）。 依据 D10。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D10-legacy",
+      "facts": {
+        "category_id": "furnace_product_energy",
+        "furnace": "表8所列或路由未核实的炉型"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D10"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D10"
+      ],
+      "observed_limits": {},
+      "explanation": "现有资料无法确认该设备是否适用第7.2条，请核实设备类别（EQP-STD-GBT36561-001）。 依据 D10。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D10-vacuum",
+      "facts": {
+        "category_id": "furnace_product_energy",
+        "furnace": "真空热处理炉",
+        "heating": "电加热",
+        "actual": "400",
+        "benchmark": "400"
+      },
+      "expected": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "GB/T 17358",
+      "observed": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "综合工艺能耗基准值": "≤400"
+      },
+      "explanation": "实际单位产品能耗与按 GB/T 17358 确定的同单位基准值比较。 限值：综合工艺能耗基准值 ≤400",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D10-induction",
+      "facts": {
+        "category_id": "furnace_product_energy",
+        "furnace": "感应加热设备",
+        "heating": "电加热",
+        "actual": "400.0001",
+        "benchmark": "400"
+      },
+      "expected": [
+        "SUCCESS",
+        "不符合",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "不符合",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "综合工艺能耗基准值": "≤400"
+      },
+      "explanation": "实际单位产品能耗与按 GB/T 17358 确定的同单位基准值比较。 限值：综合工艺能耗基准值 ≤400",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D10-fuel-benchmark",
+      "facts": {
+        "category_id": "furnace_product_energy",
+        "furnace": "其他已核实采用7.2的加热设备",
+        "heating": "燃料加热",
+        "actual": "100",
+        "benchmark": "100"
+      },
+      "expected": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "GB/T 19944",
+      "observed": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "综合工艺能耗基准值": "≤100"
+      },
+      "explanation": "实际单位产品能耗与按 GB/T 19944 确定的同单位基准值比较。 限值：综合工艺能耗基准值 ≤100",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D11-5234",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "fuel": "发生炉煤气",
+        "fuel_heat": "5234",
+        "fuel_volume": "325",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D11"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "55.138443",
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D11"
+      ],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按表8判定，可比单耗为 55.1384434284154497065648 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D11-5500",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "fuel": "发生炉煤气",
+        "fuel_heat": "5500",
+        "fuel_volume": "325",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D11"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "57.940664",
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D11"
+      ],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按表8判定，可比单耗为 57.9406646649379009144261 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D11-5652",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "fuel": "发生炉煤气",
+        "fuel_heat": "5652",
+        "fuel_volume": "325",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D11"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "59.541933",
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D11"
+      ],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按表8判定，可比单耗为 59.5419339429507301760611 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D11-5652.001",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "fuel": "发生炉煤气",
+        "fuel_heat": "5652.001",
+        "fuel_volume": "325",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D11"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "002",
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D11"
+      ],
+      "observed_limits": {},
+      "explanation": "表9第二个发生炉煤气区间的下限与括号内热值不一致。该燃料系数资料不足（EQP-STD-GBT36561-002）。 依据 D11。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D11-5861",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "fuel": "发生炉煤气",
+        "fuel_heat": "5861",
+        "fuel_volume": "325",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D11"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "002",
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D11"
+      ],
+      "observed_limits": {},
+      "explanation": "表9第二个发生炉煤气区间的下限与括号内热值不一致。该燃料系数资料不足（EQP-STD-GBT36561-002）。 依据 D11。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D12-A9-K4-zero",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "正火、退火、中温淬火",
+        "electricity": "330"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1"
+      },
+      "explanation_contains": "330 kW·h/t",
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤330 kW·h/t",
+        "二等": "≤370 kW·h/t",
+        "三等": "≤450 kW·h/t"
+      },
+      "explanation": "按附录式(A.9)计算折合重量 1 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 330 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D12-reported-mass",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "正火、退火、中温淬火",
+        "electricity": "330",
+        "equivalent_mass": "0.8"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "412.5 kW·h/t",
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤330 kW·h/t",
+        "二等": "≤370 kW·h/t",
+        "三等": "≤450 kW·h/t"
+      },
+      "explanation": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 412.5 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D12-reported-consumption",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "正火、退火、中温淬火",
+        "electricity": "330",
+        "reported_consumption": "370"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "按报告",
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤330 kW·h/t",
+        "二等": "≤370 kW·h/t",
+        "三等": "≤450 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 370 kW·h/t。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D12-conflicting-complete-inputs",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "正火、退火、中温淬火",
+        "electricity": "330",
+        "reported_consumption": "370",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "INVALID_INPUT",
+        "输入错误",
+        "INVALID_INPUT"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "不一致",
+      "observed": [
+        "INVALID_INPUT",
+        "输入错误",
+        "INVALID_INPUT"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {},
+      "explanation": "报告可比单耗与所填统计量计算值不一致，请核对单位、统计范围和资料。 依据 D12。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D12-atmosphere-main",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "500",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "排除保护气氛发生装置",
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D12-atmosphere-appendix",
+      "facts": {
+        "category_id": "furnace_appendix_energy",
+        "electricity": "500",
+        "unmetered_atmosphere": "是",
+        "fuel_mode": "无燃料"
+      },
+      "expected": [
+        "SUCCESS",
+        "已计算附录总耗能量",
+        "CALCULATED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "energy": "575"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "已计算附录总耗能量",
+        "CALCULATED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {},
+      "explanation": "按资料性附录式(A.3)计算总耗能量 575 kW·h。用于附录耗能展示。第7.1.2条可比单耗采用正文注3的耗电统计边界。 依据 D12。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-799.9999-18",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "799.9999",
+        "idle_loss_ratio_percent": "18"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D13"
+      ],
+      "limits": {
+        "一等": "≤18 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D13"
+      ],
+      "observed_limits": {
+        "一等": "≤18 %",
+        "二等": "≤20.7 %",
+        "三等": "≤23.4 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 18%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-750-None",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "750",
+        "idle_power": "10"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D13"
+      ],
+      "limits": {
+        "一等": "≤18 %",
+        "二等": "≤20.7 %",
+        "三等": "≤23.4 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D13"
+      ],
+      "observed_limits": {
+        "一等": "≤18 %",
+        "二等": "≤20.7 %",
+        "三等": "≤23.4 %"
+      },
+      "explanation": "实测空炉损耗功率与额定功率之比为 20%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-750-20.7001",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "750",
+        "idle_loss_ratio_percent": "20.7001"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D13"
+      ],
+      "limits": {
+        "二等": "≤20.7 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D13"
+      ],
+      "observed_limits": {
+        "一等": "≤18 %",
+        "二等": "≤20.7 %",
+        "三等": "≤23.4 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 20.7001%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-800-20",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "800",
+        "idle_loss_ratio_percent": "20"
+      },
+      "expected": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不在范围",
+        "NOT_APPLICABLE"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不在范围",
+        "NOT_APPLICABLE"
+      ],
+      "observed_ids": [],
+      "observed_limits": {},
+      "explanation": "该额定温度不触发表12注1修正，表12明示额定温度为950℃。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-950-20",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "950",
+        "idle_loss_ratio_percent": "20"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {
+        "一等": "≤20 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤20 %",
+        "二等": "≤23 %",
+        "三等": "≤26 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 20%。 限值：一等 ≤20 %；二等 ≤23 %；三等 ≤26 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-1050-20",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "1050",
+        "idle_loss_ratio_percent": "20"
+      },
+      "expected": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不在范围",
+        "NOT_APPLICABLE"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不在范围",
+        "NOT_APPLICABLE"
+      ],
+      "observed_ids": [],
+      "observed_limits": {},
+      "explanation": "该额定温度不触发表12注1修正，表12明示额定温度为950℃。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-1050.0001-23",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "1050.0001",
+        "idle_loss_ratio_percent": "23"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D13"
+      ],
+      "limits": {
+        "一等": "≤23 %",
+        "二等": "≤26.45 %",
+        "三等": "≤29.9 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D13"
+      ],
+      "observed_limits": {
+        "一等": "≤23 %",
+        "二等": "≤26.45 %",
+        "三等": "≤29.9 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 23%。按表12注1将各等级限值乘以 1.15，用已填比值评价。 依据 D13。 限值：一等 ≤23 %；二等 ≤26.45 %；三等 ≤29.9 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D13-1100-23.0001",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "1100",
+        "idle_loss_ratio_percent": "23.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D13"
+      ],
+      "limits": {
+        "一等": "≤23 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D13"
+      ],
+      "observed_limits": {
+        "一等": "≤23 %",
+        "二等": "≤26.45 %",
+        "三等": "≤29.9 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 23.0001%。按表12注1将各等级限值乘以 1.15，用已填比值评价。 依据 D13。 限值：一等 ≤23 %；二等 ≤26.45 %；三等 ≤29.9 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D14-9.9999",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "qualified_mass": "1",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "electricity": "750",
+        "furnace": "井式中温炉",
+        "rated_power": "75",
+        "process": "退火",
+        "hold_time": "9.9999"
+      },
+      "expected": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤460 kW·h/t",
+        "二等": "≤590 kW·h/t",
+        "三等": "≤700 kW·h/t"
+      },
+      "explanation": "按附录式(A.4)计算折合重量 1 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 750 kW·h/t。 依据 D12。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D14-10",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "qualified_mass": "1",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "electricity": "750",
+        "furnace": "井式中温炉",
+        "rated_power": "75",
+        "process": "退火",
+        "hold_time": "10"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.3"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤460 kW·h/t",
+        "二等": "≤590 kW·h/t",
+        "三等": "≤700 kW·h/t"
+      },
+      "explanation": "按附录式(A.4)计算折合重量 1.3 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 576.923076923076923076923 kW·h/t。 依据 D12。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D14-19.9999",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "qualified_mass": "1",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "electricity": "750",
+        "furnace": "井式中温炉",
+        "rated_power": "75",
+        "process": "退火",
+        "hold_time": "19.9999"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.3"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤460 kW·h/t",
+        "二等": "≤590 kW·h/t",
+        "三等": "≤700 kW·h/t"
+      },
+      "explanation": "按附录式(A.4)计算折合重量 1.3 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 576.923076923076923076923 kW·h/t。 依据 D12。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D14-20",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "qualified_mass": "1",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "electricity": "750",
+        "furnace": "井式中温炉",
+        "rated_power": "75",
+        "process": "退火",
+        "hold_time": "20"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12",
+        "D14"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.7"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12",
+        "D14"
+      ],
+      "observed_limits": {
+        "一等": "≤460 kW·h/t",
+        "二等": "≤590 kW·h/t",
+        "三等": "≤700 kW·h/t"
+      },
+      "explanation": "按附录式(A.4)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 441.176470588235294117647 kW·h/t。 依据 D12、D14。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D14-20.0001",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "qualified_mass": "1",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "electricity": "750",
+        "furnace": "井式中温炉",
+        "rated_power": "75",
+        "process": "退火",
+        "hold_time": "20.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12",
+        "D14"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.7"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12",
+        "D14"
+      ],
+      "observed_limits": {
+        "一等": "≤460 kW·h/t",
+        "二等": "≤590 kW·h/t",
+        "三等": "≤700 kW·h/t"
+      },
+      "explanation": "按附录式(A.4)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 441.176470588235294117647 kW·h/t。 依据 D12、D14。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D14-missing",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "qualified_mass": "1",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "electricity": "750",
+        "furnace": "井式中温炉",
+        "rated_power": "75",
+        "process": "退火"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "保温",
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {},
+      "explanation": "请填写退火保温时间。 依据 D12。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-box-499.9999",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式炉",
+        "rated_power": "30",
+        "process": "回火",
+        "qualified_mass": "1",
+        "electricity": "250",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process_temperature": "499.9999"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "0.4"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤400 kW·h/t",
+        "二等": "≤540 kW·h/t",
+        "三等": "≤660 kW·h/t"
+      },
+      "explanation": "按附录式(A.7)计算折合重量 0.4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 625 kW·h/t。 依据 D12。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-box-500",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式炉",
+        "rated_power": "30",
+        "process": "回火",
+        "qualified_mass": "1",
+        "electricity": "250",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process_temperature": "500"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12",
+        "D15"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12",
+        "D15"
+      ],
+      "observed_limits": {},
+      "explanation": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-box-500.0001",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式炉",
+        "rated_power": "30",
+        "process": "回火",
+        "qualified_mass": "1",
+        "electricity": "250",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process_temperature": "500.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "0.7"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤400 kW·h/t",
+        "二等": "≤540 kW·h/t",
+        "三等": "≤660 kW·h/t"
+      },
+      "explanation": "按附录式(A.7)计算折合重量 0.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 357.142857142857142857143 kW·h/t。 依据 D12。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-hood-回火",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "回火",
+        "process_temperature": "500",
+        "electricity": "250"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12",
+        "D15"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12",
+        "D15"
+      ],
+      "observed_limits": {},
+      "explanation": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-hood-时效",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "时效",
+        "process_temperature": "500",
+        "electricity": "250"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12",
+        "D15"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12",
+        "D15"
+      ],
+      "observed_limits": {},
+      "explanation": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-hood-去应力退火",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "process": "去应力退火",
+        "process_temperature": "500",
+        "electricity": "250"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12",
+        "D15"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12",
+        "D15"
+      ],
+      "observed_limits": {},
+      "explanation": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D15-elsewhere-A10",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "process": "淬火+回火",
+        "process_temperature": "500",
+        "auxiliary": "否",
+        "qualified_mass": "1",
+        "loading_volume": "0",
+        "loading_weight": "50",
+        "electricity": "500"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.7"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "按附录式(A.8)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 294.117647058823529411765 kW·h/t。 依据 D12。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-volume-0.1999",
+      "facts": {
+        "category_id": "furnace_heatup_time",
+        "furnace": "箱式炉",
+        "rated_temperature": "950",
+        "large_volume": "否",
+        "heatup_time": "0.75",
+        "heated_volume": "0.1999"
+      },
+      "expected": [
+        "SUCCESS",
+        "不符合",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {
+        "升温时间": "≤0.5 h"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "不符合",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "升温时间": "≤0.5 h"
+      },
+      "explanation": "按照表11上限比较空炉升温时间。 限值：升温时间 ≤0.5 h",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-volume-0.2",
+      "facts": {
+        "category_id": "furnace_heatup_time",
+        "furnace": "箱式炉",
+        "rated_temperature": "950",
+        "large_volume": "否",
+        "heatup_time": "0.75",
+        "heated_volume": "0.2"
+      },
+      "expected": [
+        "SUCCESS",
+        "不符合",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [
+        "D16"
+      ],
+      "limits": {
+        "升温时间": "≤0.5 h"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "不符合",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [
+        "D16"
+      ],
+      "observed_limits": {
+        "升温时间": "≤0.5 h"
+      },
+      "explanation": "容积位于表11共享端点，按较小容积档的上限比较。 依据 D16。 限值：升温时间 ≤0.5 h",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-volume-0.2001",
+      "facts": {
+        "category_id": "furnace_heatup_time",
+        "furnace": "箱式炉",
+        "rated_temperature": "950",
+        "large_volume": "否",
+        "heatup_time": "0.75",
+        "heated_volume": "0.2001"
+      },
+      "expected": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {
+        "升温时间": "≤1 h"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "升温时间": "≤1 h"
+      },
+      "explanation": "按照表11上限比较空炉升温时间。 限值：升温时间 ≤1 h",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-volume-1",
+      "facts": {
+        "category_id": "furnace_heatup_time",
+        "furnace": "箱式炉",
+        "rated_temperature": "950",
+        "large_volume": "否",
+        "heatup_time": "0.75",
+        "heated_volume": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "decision_ids": [
+        "D16"
+      ],
+      "limits": {
+        "升温时间": "≤1 h"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "observed_ids": [
+        "D16"
+      ],
+      "observed_limits": {
+        "升温时间": "≤1 h"
+      },
+      "explanation": "容积位于表11共享端点，按较小容积档的上限比较。 依据 D16。 限值：升温时间 ≤1 h",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-volume-1.0001",
+      "facts": {
+        "category_id": "furnace_heatup_time",
+        "furnace": "箱式炉",
+        "rated_temperature": "950",
+        "large_volume": "否",
+        "heatup_time": "0.75",
+        "heated_volume": "1.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {
+        "升温时间": "≤1.5 h"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "符合",
+        "COMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "升温时间": "≤1.5 h"
+      },
+      "explanation": "按照表11上限比较空炉升温时间。 限值：升温时间 ≤1.5 h",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-mass-0.0699",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "2000",
+        "qualified_mass": "1",
+        "process": "渗碳",
+        "case_depth": "0.60",
+        "piece_weight": "0.0699"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "5.5"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "按附录式(A.2)计算折合重量 5.5 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 363.636363636363636363636 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-mass-0.07",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "2000",
+        "qualified_mass": "1",
+        "process": "渗碳",
+        "case_depth": "0.60",
+        "piece_weight": "0.07"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12",
+        "D16"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "4"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12",
+        "D16"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "按附录式(A.2)计算折合重量 4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12、D16。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-mass-0.1",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "2000",
+        "qualified_mass": "1",
+        "process": "渗碳",
+        "case_depth": "0.60",
+        "piece_weight": "0.1"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12",
+        "D16"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "4"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12",
+        "D16"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "按附录式(A.2)计算折合重量 4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12、D16。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-mass-0.2",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "2000",
+        "qualified_mass": "1",
+        "process": "渗碳",
+        "case_depth": "0.60",
+        "piece_weight": "0.2"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12",
+        "D16"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "4"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12",
+        "D16"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "按附录式(A.2)计算折合重量 4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12、D16。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D16-mass-0.2001",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "2000",
+        "qualified_mass": "1",
+        "process": "渗碳",
+        "case_depth": "0.60",
+        "piece_weight": "0.2001"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "2.5"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "按附录式(A.2)计算折合重量 2.5 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 800 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D17-no-K8",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "500",
+        "qualified_mass": "1",
+        "process": "光亮淬火",
+        "case_depth": "",
+        "piece_weight": "0.30"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12",
+        "D17"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "010",
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12",
+        "D17"
+      ],
+      "observed_limits": {},
+      "explanation": "表A.3未给光亮淬火的渗层系数（EQP-STD-GBT36561-010）。 依据 D12、D17。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D17-with-report-mass",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "500",
+        "qualified_mass": "1",
+        "process": "光亮淬火",
+        "case_depth": "",
+        "piece_weight": "0.30",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D17-with-report-consumption",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式多用炉",
+        "rated_power": "45",
+        "electricity": "500",
+        "qualified_mass": "1",
+        "process": "光亮淬火",
+        "case_depth": "",
+        "piece_weight": "0.30",
+        "reported_consumption": "500"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤540 kW·h/t",
+        "二等": "≤680 kW·h/t",
+        "三等": "≤840 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 500 kW·h/t。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-electric-299.9999",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "reported_consumption": "299.9999"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 299.9999 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-electric-300",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "reported_consumption": "300"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "无法判定",
+        "UNDETERMINED"
+      ],
+      "decision_ids": [
+        "D18"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "无法判定",
+        "UNDETERMINED"
+      ],
+      "observed_ids": [
+        "D18"
+      ],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 300 kW·h/t。该数值正好落在表8一等与二等均未包含的边界。 依据 D18。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-electric-300.0001",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "reported_consumption": "300.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 300.0001 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-electric-520",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "reported_consumption": "520"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 520 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-electric-520.0001",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "reported_consumption": "520.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 520.0001 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-fuel-59.9999",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "reported_consumption": "59.9999"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 59.9999 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-fuel-60",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "reported_consumption": "60"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "无法判定",
+        "UNDETERMINED"
+      ],
+      "decision_ids": [
+        "D18"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "无法判定",
+        "UNDETERMINED"
+      ],
+      "observed_ids": [
+        "D18"
+      ],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 60 kgce/t。该数值正好落在表8一等与二等均未包含的边界。 依据 D18。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-fuel-60.0001",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "reported_consumption": "60.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "二等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 60.0001 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-fuel-170",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "reported_consumption": "170"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 170 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-fuel-170.0001",
+      "facts": {
+        "category_id": "furnace_comparable_fuel",
+        "furnace": "辊底炉",
+        "reported_consumption": "170.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "<60 kgce/t",
+        "二等": "≤100 kgce/t",
+        "三等": "≤170 kgce/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 170.0001 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-trolley-64.9999",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "台车炉",
+        "rated_power": "64.9999",
+        "reported_consumption": "380"
+      },
+      "expected": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不在范围",
+        "NOT_APPLICABLE"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "OUT_OF_STANDARD_SCOPE",
+        "不在范围",
+        "NOT_APPLICABLE"
+      ],
+      "observed_ids": [],
+      "observed_limits": {},
+      "explanation": "该炉型的额定参数超出表8列示规格。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-trolley-65",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "台车炉",
+        "rated_power": "65",
+        "reported_consumption": "380"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "无法判定",
+        "UNDETERMINED"
+      ],
+      "decision_ids": [
+        "D18"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "无法判定",
+        "UNDETERMINED"
+      ],
+      "observed_ids": [
+        "D18"
+      ],
+      "observed_limits": {},
+      "explanation": "表8台车炉要求额定功率>65 kW，恰为65 kW时该分项无法判定（EQP-STD-GBT36561-012）。 依据 D18。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-trolley-65.0001",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "台车炉",
+        "rated_power": "65.0001",
+        "reported_consumption": "380"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤390 kW·h/t",
+        "二等": "≤530 kW·h/t",
+        "三等": "≤650 kW·h/t"
+      },
+      "explanation": "按报告可比单耗评价。按表8判定，可比单耗为 380 kW·h/t。 限值：一等 ≤390 kW·h/t；二等 ≤530 kW·h/t；三等 ≤650 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D18-trolley-table12",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "台车炉",
+        "rated_power": "65",
+        "special_furnace": "否",
+        "rated_temperature": "950",
+        "idle_power": "13"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [],
+      "limits": {
+        "一等": "≤20 %"
+      },
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤20 %",
+        "二等": "≤25 %",
+        "三等": "≤30 %"
+      },
+      "explanation": "实测空炉损耗功率与额定功率之比为 20%。 限值：一等 ≤20 %；二等 ≤25 %；三等 ≤30 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "QA-heat-raw-electric",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "辊底炉",
+        "electricity": "520.0001",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "等外",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "<300 kW·h/t",
+        "二等": "≤400 kW·h/t",
+        "三等": "≤520 kW·h/t"
+      },
+      "explanation": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 520.0001 kW·h/t。 依据 D12。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "QA-heat-idle-limit-950",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "950",
+        "idle_loss_ratio_percent": "26.0001"
+      },
+      "expected": [
+        "SUCCESS",
+        "超出三等限值",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "超出三等限值",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [],
+      "observed_limits": {
+        "一等": "≤20 %",
+        "二等": "≤23 %",
+        "三等": "≤26 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 26.0001%。 限值：一等 ≤20 %；二等 ≤23 %；三等 ≤26 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "QA-heat-idle-limit-750",
+      "facts": {
+        "category_id": "furnace_idle_loss",
+        "furnace": "箱式炉",
+        "rated_power": "50",
+        "special_furnace": "否",
+        "rated_temperature": "750",
+        "idle_loss_ratio_percent": "23.4001"
+      },
+      "expected": [
+        "SUCCESS",
+        "超出三等限值",
+        "NONCOMPLIANT"
+      ],
+      "decision_ids": [
+        "D13"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "超出三等限值",
+        "NONCOMPLIANT"
+      ],
+      "observed_ids": [
+        "D13"
+      ],
+      "observed_limits": {
+        "一等": "≤18 %",
+        "二等": "≤20.7 %",
+        "三等": "≤23.4 %"
+      },
+      "explanation": "检验报告给出的空炉损耗功率比为 23.4001%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D19-blank-alloy",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "electricity": "390",
+        "process": "等温退火、球化退火",
+        "material": "合金钢"
+      },
+      "expected": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "decision_ids": [
+        "D12",
+        "D19"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "013",
+      "observed": [
+        "INSUFFICIENT_DATA",
+        "资料不足",
+        "INSUFFICIENT_DATA"
+      ],
+      "observed_ids": [
+        "D12",
+        "D19"
+      ],
+      "observed_limits": {},
+      "explanation": "表A.11该工艺的合金钢系数格为空白（EQP-STD-GBT36561-013）。 依据 D12、D19。",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D19-adjacent-high-carbon",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "electricity": "390",
+        "process": "等温退火、球化退火",
+        "material": "高碳钢"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.2"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤330 kW·h/t",
+        "二等": "≤370 kW·h/t",
+        "三等": "≤450 kW·h/t"
+      },
+      "explanation": "按附录式(A.9)计算折合重量 1.2 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 325 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D19-box-A8",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "箱式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "electricity": "390",
+        "process": "等温退火、球化退火",
+        "rated_power": "30",
+        "material": "合金钢"
+      },
+      "expected": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {
+        "equivalent_mass": "1.2"
+      },
+      "explanation_contains": null,
+      "observed": [
+        "SUCCESS",
+        "一等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤400 kW·h/t",
+        "二等": "≤540 kW·h/t",
+        "三等": "≤660 kW·h/t"
+      },
+      "explanation": "按附录式(A.7)计算折合重量 1.2 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 325 kW·h/t。 依据 D12。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    },
+    {
+      "case": "D19-alloy-report",
+      "facts": {
+        "category_id": "furnace_comparable_electric",
+        "furnace": "罩式炉",
+        "qualified_mass": "1",
+        "piece_size": "300",
+        "loading_volume": "50",
+        "loading_weight": "50",
+        "workshop": "工具、模具专业生产厂或热处理专业厂",
+        "electricity": "390",
+        "process": "等温退火、球化退火",
+        "material": "合金钢",
+        "equivalent_mass": "1"
+      },
+      "expected": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "decision_ids": [
+        "D12"
+      ],
+      "limits": {},
+      "details": {},
+      "explanation_contains": "390 kW·h/t",
+      "observed": [
+        "SUCCESS",
+        "三等",
+        "GRADED"
+      ],
+      "observed_ids": [
+        "D12"
+      ],
+      "observed_limits": {
+        "一等": "≤330 kW·h/t",
+        "二等": "≤370 kW·h/t",
+        "三等": "≤450 kW·h/t"
+      },
+      "explanation": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 390 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+      "checks": {
+        "status_conclusion_outcome": true,
+        "decision_ids": true,
+        "limits": true,
+        "details": true,
+        "explanation": true,
+        "standard_and_numeric_profile": true,
+        "grade": true
+      }
+    }
+  ],
+  "batch": {
+    "record_id": "BATCH-57d51e07fa2c",
+    "template_version": "V6.10",
+    "download_sha256": "31c46412c060d065481980f1b9b40ad7a7e97de9af1516340deba087dea2dea1",
+    "input_sha256": "dd06bbc94cc7457d75b88cab13beb0ae8f8d04c3ad44202975a5c7eb678b07ed",
+    "output_sha256": "6f776024ea1a024d8d2cb7cb1c608382788b4a00e1332b52cddf04d82063012b",
+    "checks": {
+      "all_rows": true,
+      "no_execution_errors": true,
+      "only_known_input_conflict": true,
+      "single_batch_record": true,
+      "no_single_records": true,
+      "input_preserved": true
+    },
+    "results": [
+      {
+        "case": "D10-table8",
+        "row": 4,
+        "expected": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不适用",
+          "NOT_APPLICABLE"
+        ],
+        "actual": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不适用",
+          "NOT_APPLICABLE"
+        ],
+        "ids": [
+          "D10"
+        ],
+        "note": "该炉型列于表8，按第7.1条评价可比单耗。 依据 D10。",
+        "passed": true
+      },
+      {
+        "case": "D10-companion",
+        "row": 5,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 420 kW·h/t。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D10-unknown",
+        "row": 6,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D10"
+        ],
+        "note": "现有资料无法确认该设备是否适用第7.2条，请核实设备类别（EQP-STD-GBT36561-001）。 依据 D10。",
+        "passed": true
+      },
+      {
+        "case": "D10-legacy",
+        "row": 7,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D10"
+        ],
+        "note": "现有资料无法确认该设备是否适用第7.2条，请核实设备类别（EQP-STD-GBT36561-001）。 依据 D10。",
+        "passed": true
+      },
+      {
+        "case": "D10-vacuum",
+        "row": 8,
+        "expected": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "ids": [],
+        "note": "实际单位产品能耗与按 GB/T 17358 确定的同单位基准值比较。 限值：综合工艺能耗基准值 ≤400",
+        "passed": true
+      },
+      {
+        "case": "D10-induction",
+        "row": 9,
+        "expected": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "ids": [],
+        "note": "实际单位产品能耗与按 GB/T 17358 确定的同单位基准值比较。 限值：综合工艺能耗基准值 ≤400",
+        "passed": true
+      },
+      {
+        "case": "D10-fuel-benchmark",
+        "row": 10,
+        "expected": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "ids": [],
+        "note": "实际单位产品能耗与按 GB/T 19944 确定的同单位基准值比较。 限值：综合工艺能耗基准值 ≤100",
+        "passed": true
+      },
+      {
+        "case": "D11-5234",
+        "row": 11,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D11"
+        ],
+        "note": "按表8判定，可比单耗为 55.1384434284154497065648 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D11-5500",
+        "row": 12,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D11"
+        ],
+        "note": "按表8判定，可比单耗为 57.9406646649379009144261 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D11-5652",
+        "row": 13,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D11"
+        ],
+        "note": "按表8判定，可比单耗为 59.5419339429507301760611 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D11-5652.001",
+        "row": 14,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D11"
+        ],
+        "note": "表9第二个发生炉煤气区间的下限与括号内热值不一致。该燃料系数资料不足（EQP-STD-GBT36561-002）。 依据 D11。",
+        "passed": true
+      },
+      {
+        "case": "D11-5861",
+        "row": 15,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D11"
+        ],
+        "note": "表9第二个发生炉煤气区间的下限与括号内热值不一致。该燃料系数资料不足（EQP-STD-GBT36561-002）。 依据 D11。",
+        "passed": true
+      },
+      {
+        "case": "D12-A9-K4-zero",
+        "row": 16,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.9)计算折合重量 1 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 330 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D12-reported-mass",
+        "row": 17,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 412.5 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D12-reported-consumption",
+        "row": 18,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 370 kW·h/t。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D12-conflicting-complete-inputs",
+        "row": 19,
+        "expected": [
+          "INVALID_INPUT",
+          "输入错误",
+          null
+        ],
+        "actual": [
+          "INVALID_INPUT",
+          "输入错误",
+          null
+        ],
+        "ids": [],
+        "note": "输入错误：「热处理设备」第19行。报告可比单耗与所填统计量计算值不一致，请核对单位、统计范围和资料。 依据 D12。",
+        "passed": true
+      },
+      {
+        "case": "D12-atmosphere-main",
+        "row": 20,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D12-atmosphere-appendix",
+        "row": 21,
+        "expected": [
+          "SUCCESS",
+          "已计算附录总耗能量",
+          "CALCULATED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "已计算附录总耗能量",
+          "CALCULATED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按资料性附录式(A.3)计算总耗能量 575 kW·h。用于附录耗能展示。第7.1.2条可比单耗采用正文注3的耗电统计边界。 依据 D12。",
+        "passed": true
+      },
+      {
+        "case": "D13-799.9999-18",
+        "row": 22,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D13"
+        ],
+        "note": "检验报告给出的空炉损耗功率比为 18%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+        "passed": true
+      },
+      {
+        "case": "D13-750-None",
+        "row": 23,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [
+          "D13"
+        ],
+        "note": "实测空炉损耗功率与额定功率之比为 20%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+        "passed": true
+      },
+      {
+        "case": "D13-750-20.7001",
+        "row": 24,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [
+          "D13"
+        ],
+        "note": "检验报告给出的空炉损耗功率比为 20.7001%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+        "passed": true
+      },
+      {
+        "case": "D13-800-20",
+        "row": 25,
+        "expected": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不在范围",
+          "NOT_APPLICABLE"
+        ],
+        "actual": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不在范围",
+          "NOT_APPLICABLE"
+        ],
+        "ids": [],
+        "note": "该额定温度不触发表12注1修正，表12明示额定温度为950℃。",
+        "passed": true
+      },
+      {
+        "case": "D13-950-20",
+        "row": 26,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "检验报告给出的空炉损耗功率比为 20%。 限值：一等 ≤20 %；二等 ≤23 %；三等 ≤26 %",
+        "passed": true
+      },
+      {
+        "case": "D13-1050-20",
+        "row": 27,
+        "expected": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不在范围",
+          "NOT_APPLICABLE"
+        ],
+        "actual": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不在范围",
+          "NOT_APPLICABLE"
+        ],
+        "ids": [],
+        "note": "该额定温度不触发表12注1修正，表12明示额定温度为950℃。",
+        "passed": true
+      },
+      {
+        "case": "D13-1050.0001-23",
+        "row": 28,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D13"
+        ],
+        "note": "检验报告给出的空炉损耗功率比为 23%。按表12注1将各等级限值乘以 1.15，用已填比值评价。 依据 D13。 限值：一等 ≤23 %；二等 ≤26.45 %；三等 ≤29.9 %",
+        "passed": true
+      },
+      {
+        "case": "D13-1100-23.0001",
+        "row": 29,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [
+          "D13"
+        ],
+        "note": "检验报告给出的空炉损耗功率比为 23.0001%。按表12注1将各等级限值乘以 1.15，用已填比值评价。 依据 D13。 限值：一等 ≤23 %；二等 ≤26.45 %；三等 ≤29.9 %",
+        "passed": true
+      },
+      {
+        "case": "D14-9.9999",
+        "row": 30,
+        "expected": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.4)计算折合重量 1 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 750 kW·h/t。 依据 D12。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D14-10",
+        "row": 31,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.4)计算折合重量 1.3 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 576.923076923076923076923 kW·h/t。 依据 D12。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D14-19.9999",
+        "row": 32,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.4)计算折合重量 1.3 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 576.923076923076923076923 kW·h/t。 依据 D12。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D14-20",
+        "row": 33,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12",
+          "D14"
+        ],
+        "note": "按附录式(A.4)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 441.176470588235294117647 kW·h/t。 依据 D12、D14。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D14-20.0001",
+        "row": 34,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12",
+          "D14"
+        ],
+        "note": "按附录式(A.4)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 441.176470588235294117647 kW·h/t。 依据 D12、D14。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D14-missing",
+        "row": 35,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "请填写退火保温时间。 依据 D12。",
+        "passed": true
+      },
+      {
+        "case": "D15-box-499.9999",
+        "row": 36,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.7)计算折合重量 0.4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 625 kW·h/t。 依据 D12。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D15-box-500",
+        "row": 37,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12",
+          "D15"
+        ],
+        "note": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+        "passed": true
+      },
+      {
+        "case": "D15-box-500.0001",
+        "row": 38,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.7)计算折合重量 0.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 357.142857142857142857143 kW·h/t。 依据 D12。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D15-hood-回火",
+        "row": 39,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12",
+          "D15"
+        ],
+        "note": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+        "passed": true
+      },
+      {
+        "case": "D15-hood-时效",
+        "row": 40,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12",
+          "D15"
+        ],
+        "note": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+        "passed": true
+      },
+      {
+        "case": "D15-hood-去应力退火",
+        "row": 41,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12",
+          "D15"
+        ],
+        "note": "500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+        "passed": true
+      },
+      {
+        "case": "D15-elsewhere-A10",
+        "row": 42,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.8)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 294.117647058823529411765 kW·h/t。 依据 D12。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D16-volume-0.1999",
+        "row": 43,
+        "expected": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "ids": [],
+        "note": "按照表11上限比较空炉升温时间。 限值：升温时间 ≤0.5 h",
+        "passed": true
+      },
+      {
+        "case": "D16-volume-0.2",
+        "row": 44,
+        "expected": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "ids": [
+          "D16"
+        ],
+        "note": "容积位于表11共享端点，按较小容积档的上限比较。 依据 D16。 限值：升温时间 ≤0.5 h",
+        "passed": true
+      },
+      {
+        "case": "D16-volume-0.2001",
+        "row": 45,
+        "expected": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "ids": [],
+        "note": "按照表11上限比较空炉升温时间。 限值：升温时间 ≤1 h",
+        "passed": true
+      },
+      {
+        "case": "D16-volume-1",
+        "row": 46,
+        "expected": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "ids": [
+          "D16"
+        ],
+        "note": "容积位于表11共享端点，按较小容积档的上限比较。 依据 D16。 限值：升温时间 ≤1 h",
+        "passed": true
+      },
+      {
+        "case": "D16-volume-1.0001",
+        "row": 47,
+        "expected": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "符合",
+          "COMPLIANT"
+        ],
+        "ids": [],
+        "note": "按照表11上限比较空炉升温时间。 限值：升温时间 ≤1.5 h",
+        "passed": true
+      },
+      {
+        "case": "D16-mass-0.0699",
+        "row": 48,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.2)计算折合重量 5.5 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 363.636363636363636363636 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D16-mass-0.07",
+        "row": 49,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12",
+          "D16"
+        ],
+        "note": "按附录式(A.2)计算折合重量 4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12、D16。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D16-mass-0.1",
+        "row": 50,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12",
+          "D16"
+        ],
+        "note": "按附录式(A.2)计算折合重量 4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12、D16。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D16-mass-0.2",
+        "row": 51,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12",
+          "D16"
+        ],
+        "note": "按附录式(A.2)计算折合重量 4 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12、D16。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D16-mass-0.2001",
+        "row": 52,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.2)计算折合重量 2.5 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 800 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D17-no-K8",
+        "row": 53,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12",
+          "D17"
+        ],
+        "note": "表A.3未给光亮淬火的渗层系数（EQP-STD-GBT36561-010）。 依据 D12、D17。",
+        "passed": true
+      },
+      {
+        "case": "D17-with-report-mass",
+        "row": 54,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 500 kW·h/t。 依据 D12。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D17-with-report-consumption",
+        "row": 55,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 500 kW·h/t。 限值：一等 ≤540 kW·h/t；二等 ≤680 kW·h/t；三等 ≤840 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-electric-299.9999",
+        "row": 56,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 299.9999 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-electric-300",
+        "row": 57,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "ids": [
+          "D18"
+        ],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 300 kW·h/t。该数值正好落在表8一等与二等均未包含的边界。 依据 D18。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-electric-300.0001",
+        "row": 58,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 300.0001 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-electric-520",
+        "row": 59,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 520 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-electric-520.0001",
+        "row": 60,
+        "expected": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 520.0001 kW·h/t。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-fuel-59.9999",
+        "row": 61,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 59.9999 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D18-fuel-60",
+        "row": 62,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "ids": [
+          "D18"
+        ],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 60 kgce/t。该数值正好落在表8一等与二等均未包含的边界。 依据 D18。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D18-fuel-60.0001",
+        "row": 63,
+        "expected": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 60.0001 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D18-fuel-170",
+        "row": 64,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 170 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D18-fuel-170.0001",
+        "row": 65,
+        "expected": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 170.0001 kgce/t。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "passed": true
+      },
+      {
+        "case": "D18-trolley-64.9999",
+        "row": 66,
+        "expected": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不在范围",
+          "NOT_APPLICABLE"
+        ],
+        "actual": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不在范围",
+          "NOT_APPLICABLE"
+        ],
+        "ids": [],
+        "note": "该炉型的额定参数超出表8列示规格。",
+        "passed": true
+      },
+      {
+        "case": "D18-trolley-65",
+        "row": 67,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "ids": [
+          "D18"
+        ],
+        "note": "表8台车炉要求额定功率>65 kW，恰为65 kW时该分项无法判定（EQP-STD-GBT36561-012）。 依据 D18。",
+        "passed": true
+      },
+      {
+        "case": "D18-trolley-65.0001",
+        "row": 68,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "按报告可比单耗评价。按表8判定，可比单耗为 380 kW·h/t。 限值：一等 ≤390 kW·h/t；二等 ≤530 kW·h/t；三等 ≤650 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D18-trolley-table12",
+        "row": 69,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [],
+        "note": "实测空炉损耗功率与额定功率之比为 20%。 限值：一等 ≤20 %；二等 ≤25 %；三等 ≤30 %",
+        "passed": true
+      },
+      {
+        "case": "QA-heat-raw-electric",
+        "row": 70,
+        "expected": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "等外",
+          "NONCOMPLIANT"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 520.0001 kW·h/t。 依据 D12。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "QA-heat-idle-limit-950",
+        "row": 71,
+        "expected": [
+          "SUCCESS",
+          "超出三等限值",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "超出三等限值",
+          "NONCOMPLIANT"
+        ],
+        "ids": [],
+        "note": "检验报告给出的空炉损耗功率比为 26.0001%。 限值：一等 ≤20 %；二等 ≤23 %；三等 ≤26 %",
+        "passed": true
+      },
+      {
+        "case": "QA-heat-idle-limit-750",
+        "row": 72,
+        "expected": [
+          "SUCCESS",
+          "超出三等限值",
+          "NONCOMPLIANT"
+        ],
+        "actual": [
+          "SUCCESS",
+          "超出三等限值",
+          "NONCOMPLIANT"
+        ],
+        "ids": [
+          "D13"
+        ],
+        "note": "检验报告给出的空炉损耗功率比为 23.4001%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+        "passed": true
+      },
+      {
+        "case": "D19-blank-alloy",
+        "row": 73,
+        "expected": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "actual": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "ids": [
+          "D12",
+          "D19"
+        ],
+        "note": "表A.11该工艺的合金钢系数格为空白（EQP-STD-GBT36561-013）。 依据 D12、D19。",
+        "passed": true
+      },
+      {
+        "case": "D19-adjacent-high-carbon",
+        "row": 74,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.9)计算折合重量 1.2 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 325 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D19-box-A8",
+        "row": 75,
+        "expected": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "按附录式(A.7)计算折合重量 1.2 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 325 kW·h/t。 依据 D12。 限值：一等 ≤400 kW·h/t；二等 ≤540 kW·h/t；三等 ≤660 kW·h/t",
+        "passed": true
+      },
+      {
+        "case": "D19-alloy-report",
+        "row": 76,
+        "expected": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "actual": [
+          "SUCCESS",
+          "三等",
+          "GRADED"
+        ],
+        "ids": [
+          "D12"
+        ],
+        "note": "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 390 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "passed": true
+      }
+    ]
+  },
+  "qt_history": {
+    "platform": "windows",
+    "records": [
+      {
+        "case": "D10-table8",
+        "record": "EQ-78d41a74fb6147b7b66db92e9b1c01ea",
+        "visible": true,
+        "display": "不适用\n该炉型列于表8，按第7.1条评价可比单耗。 依据 D10。",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：单位产品能耗\n评价日期：2026-11-30\n评价结论：不适用\n该炉型列于表8，按第7.1条评价可比单耗。 依据 D10。",
+        "observed": [
+          "OUT_OF_STANDARD_SCOPE",
+          "不适用",
+          "NOT_APPLICABLE"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D11-5500",
+        "record": "EQ-6a942fe7a31649699aed41f6eec57424",
+        "visible": true,
+        "display": "一等\n按表8判定，可比单耗为 57.9406646649379009144261 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：燃料加热炉可比单耗\n评价日期：2026-11-30\n评价结论：一等\n按表8判定，可比单耗为 57.9406646649379009144261 kgce/t。 依据 D11。 限值：一等 <60 kgce/t；二等 ≤100 kgce/t；三等 ≤170 kgce/t",
+        "observed": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D12-A9-K4-zero",
+        "record": "EQ-fae9edced75249eea784095980cb2e16",
+        "visible": true,
+        "display": "一等\n按附录式(A.9)计算折合重量 1 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 330 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：电加热炉可比单耗\n评价日期：2026-11-30\n评价结论：一等\n按附录式(A.9)计算折合重量 1 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 330 kW·h/t。 依据 D12。 限值：一等 ≤330 kW·h/t；二等 ≤370 kW·h/t；三等 ≤450 kW·h/t",
+        "observed": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D13-750-None",
+        "record": "EQ-7d26550fa42b44d790e382dfca338a90",
+        "visible": true,
+        "display": "二等\n实测空炉损耗功率与额定功率之比为 20%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：空炉损耗功率比\n评价日期：2026-11-30\n评价结论：二等\n实测空炉损耗功率与额定功率之比为 20%。按表12注1将各等级限值乘以 0.9，用已填比值评价。 依据 D13。 限值：一等 ≤18 %；二等 ≤20.7 %；三等 ≤23.4 %",
+        "observed": [
+          "SUCCESS",
+          "二等",
+          "GRADED"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D14-20",
+        "record": "EQ-2ea5887f835747229b09fb80bf3aeebf",
+        "visible": true,
+        "display": "一等\n按附录式(A.4)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 441.176470588235294117647 kW·h/t。 依据 D12、D14。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：电加热炉可比单耗\n评价日期：2026-11-30\n评价结论：一等\n按附录式(A.4)计算折合重量 1.7 t。耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。按表8判定，可比单耗为 441.176470588235294117647 kW·h/t。 依据 D12、D14。 限值：一等 ≤460 kW·h/t；二等 ≤590 kW·h/t；三等 ≤700 kW·h/t",
+        "observed": [
+          "SUCCESS",
+          "一等",
+          "GRADED"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D15-box-500",
+        "record": "EQ-0fb9c8b1629d44a3a823640ff84b2eed",
+        "visible": true,
+        "display": "资料不足\n500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：电加热炉可比单耗\n评价日期：2026-11-30\n评价结论：资料不足\n500℃未被表A.8或表A.11对应工艺区间覆盖（EQP-STD-GBT36561-005）。 依据 D12、D15。",
+        "observed": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D16-volume-0.2",
+        "record": "EQ-7c7b105ced364a628ee4aace424daf14",
+        "visible": true,
+        "display": "不符合\n容积位于表11共享端点，按较小容积档的上限比较。 依据 D16。 限值：升温时间 ≤0.5 h",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：空炉升温时间\n评价日期：2026-11-30\n评价结论：不符合\n容积位于表11共享端点，按较小容积档的上限比较。 依据 D16。 限值：升温时间 ≤0.5 h",
+        "observed": [
+          "SUCCESS",
+          "不符合",
+          "NONCOMPLIANT"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D17-no-K8",
+        "record": "EQ-22d748a99fdd4609ac7210ebe14dc2f8",
+        "visible": true,
+        "display": "资料不足\n表A.3未给光亮淬火的渗层系数（EQP-STD-GBT36561-010）。 依据 D12、D17。",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：电加热炉可比单耗\n评价日期：2026-11-30\n评价结论：资料不足\n表A.3未给光亮淬火的渗层系数（EQP-STD-GBT36561-010）。 依据 D12、D17。",
+        "observed": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D18-electric-300",
+        "record": "EQ-91a06a3cb81547f4943782513c3a46da",
+        "visible": true,
+        "display": "无法判定\n按报告可比单耗评价。按表8判定，可比单耗为 300 kW·h/t。该数值正好落在表8一等与二等均未包含的边界。 依据 D18。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：电加热炉可比单耗\n评价日期：2026-11-30\n评价结论：无法判定\n按报告可比单耗评价。按表8判定，可比单耗为 300 kW·h/t。该数值正好落在表8一等与二等均未包含的边界。 依据 D18。 限值：一等 <300 kW·h/t；二等 ≤400 kW·h/t；三等 ≤520 kW·h/t",
+        "observed": [
+          "INSUFFICIENT_DATA",
+          "无法判定",
+          "UNDETERMINED"
+        ],
+        "passed": true
+      },
+      {
+        "case": "D19-blank-alloy",
+        "record": "EQ-2e42b8fb96744db5adbbb05fbbebe850",
+        "visible": true,
+        "display": "资料不足\n表A.11该工艺的合金钢系数格为空白（EQP-STD-GBT36561-013）。 依据 D12、D19。",
+        "historic": "采用标准：GB/T 36561-2018\n设备类别：电加热炉可比单耗\n评价日期：2026-11-30\n评价结论：资料不足\n表A.11该工艺的合金钢系数格为空白（EQP-STD-GBT36561-013）。 依据 D12、D19。",
+        "observed": [
+          "INSUFFICIENT_DATA",
+          "资料不足",
+          "INSUFFICIENT_DATA"
+        ],
+        "passed": true
+      }
+    ]
+  }
+}

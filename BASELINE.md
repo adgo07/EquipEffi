@@ -1,5 +1,16 @@
 # 本轮关键资源基线
 
+## 六标准 Stage D 规则资源
+
+以下为 Git 中实际交付的 LF 内容 SHA-256。历史记录仍保留保存时的规则身份。
+
+|文件|c7dfe3a|ceecb49|
+|---|---|---|
+|extended_rule_fingerprints.json|`187ddd5bf4ea5a787eb6a02641d98a5221c2ccf64f2234507a6ddff7c55128ff`|`75ecc98c18f45e771006d9f93993df80fa16a22bd1f8eeed5891427968f2f931`|
+|grading_decisions_air_water.json|`bca850e78d9ca05155cf8bcf5d05aa870136798674b791dbf68dea9d14bfa7e7`|`d01aaa28e1bc7c9c23119f96236a980866a7b90ace7e6214b59e018cafff56a8`|
+|grading_decisions_climate.json|`3056ac5a60ddf2cca2d1fd9b757bc34794cc05d04e2f0572130afb76f86e7563`|`1257be76a138b77c502e1fcf9b26503df623ccbda4ee6de169c215b32b229fb7`|
+|grading_decisions_furnace.json|`d8ee2139812a98db00b9424f858bfd2d07ee1b8b2c06c4f41eb89b3ffd85d68c`|`88f43d26f742f69f0e8fee15c1f139815d799a94ed36fbaad45f23acafd9498a`|
+
 ## PR #52 后批准的分歧判据
 
 [D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。校验使用 SHA-256。
