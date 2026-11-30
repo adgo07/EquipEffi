@@ -3,19 +3,19 @@
     "id": "D03", "standard": "GB 19577-2024", "table": "表5蒸汽双效机",
     "metric": "单位制冷量加热源耗量", "unit": "kg/(kW·h)", "direction": "at_most",
     "priority": "表5具体耗量定义优先", "boundary": "等于上限达到该级", "missing": "仅按资料明确的蒸汽档位；裸压力不换算",
-    "precision": "按D09比较资料值", "support_status": "IMPLEMENTED", "source": "GB 19577 §3.4、§4.2、表5；CEL 033—2025 §2.2(4)及附件2"
+    "precision": "按D09比较资料值", "support_status": "SUPPORTED", "source": "GB 19577 §3.4、§4.2、表5；CEL 033—2025 §2.2(4)及附件2"
   },
   {
     "id": "D06", "standard": "GB 21454-2021", "table": "表3", "metric": "水环IPLV(C)，地埋管及地下水EER",
     "metrics_by_category": {"水冷 / 水环式": "IPLV(C)", "水冷 / 地埋管式": "EER", "水冷 / 地下水式": "EER"},
     "direction": "at_least", "priority": "水冷专条优先", "boundary": "按对应表行的容量界限",
-    "missing": "缺适用指标为资料不足", "precision": "按D09比较资料值", "support_status": "IMPLEMENTED", "source": "GB 21454 §3.1、§4.4、表3"
+    "missing": "缺适用指标为资料不足", "precision": "按D09比较资料值", "support_status": "SUPPORTED", "source": "GB 21454 §3.1、§4.4、表3"
   },
   {
     "id": "D09", "standard": ["GB 19577-2024", "GB 21454-2021"], "table": "两标准已规定精度的性能指标表",
     "metric": "资料最终指标", "direction": "依对应指标", "priority": "检查输入精度后按原值比较",
     "boundary": "允许数值等价的末尾零", "missing": "超出规定精度为资料不足",
-    "precision": "不代修约", "default_places": 2, "indirect_evaporative_places": 1, "support_status": "IMPLEMENTED",
+    "precision": "不代修约", "default_places": 2, "indirect_evaporative_places": 1, "support_status": "SUPPORTED",
     "source": "GB 21454 §5.6b、§§6.1.2～6.1.3；GB 19577 §5.3注"
   }
 ]

@@ -5,6 +5,17 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+# Scope is the accepted product mapping for each edition (heat treatment: chapter 7).
+SUPPORTED_EXTENDED_STANDARDS = frozenset({
+    "GB 19761-2020", "GB 28381-2026", "GB 32030-2022",
+    "GB 19577-2024", "GB 21454-2021", "GB/T 36561-2018",
+})
+
+
+def extended_support_status(code: str) -> str:
+    return "SUPPORTED" if code in SUPPORTED_EXTENDED_STANDARDS else "IMPLEMENTED"
+
+
 if TYPE_CHECKING:
     from .services.boiler_analysis_service import BoilerAnalysisService
     from .services.centrifugal_pump_analysis_service import CentrifugalPumpAnalysisService

@@ -8,7 +8,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from .application.services.record_history_service import BatchRecordHistoryService, RecordHistoryService
-from .application.standard_runtime import StandardCapability, StandardRuntime, resolve_registered_code
+from .application.standard_runtime import StandardCapability, StandardRuntime, extended_support_status, resolve_registered_code
 if TYPE_CHECKING:
     from .infrastructure.standards.json_repository import JsonStandardRepository
 
@@ -235,7 +235,7 @@ _STANDARD_FACTORIES = {
     _MOTOR_PMSM: ("motor", "IMPLEMENTED", _build_motor_pmsm),
     _COMPRESSOR: ("compressor", "IMPLEMENTED", _build_compressor),
     _BOILER: ("boiler", "IMPLEMENTED", _build_boiler),
-    **{code: ("extended", "IMPLEMENTED", partial(_build_extended, code))
+    **{code: ("extended", extended_support_status(code), partial(_build_extended, code))
        for code in _EXTENDED_FAMILIES},
 }
 

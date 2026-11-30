@@ -21,7 +21,7 @@ class ApprovedDecisionsTests(TestCase):
                 rule = decision(key)
                 self.assertEqual(rule["id"], key)
                 self.assertTrue(rule["source_url"].endswith("#" + key))
-                self.assertEqual(rule["support_status"], "IMPLEMENTED")
+                self.assertEqual(rule["support_status"], "SUPPORTED")
                 self.assertEqual(len(rule["sha256"]), 64)
         decision("D06")["metrics_by_category"].clear()
         self.assertEqual(decision("D06")["metrics_by_category"]["水冷 / 水环式"], "IPLV(C)")

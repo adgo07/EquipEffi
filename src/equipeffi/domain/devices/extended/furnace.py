@@ -172,7 +172,7 @@ def comparable_result(actual, limits, strict_first, unit, applied, *references, 
             conclusion, reason, *references, ISSUE_PREFIX + "012",
             thresholds=thresholds, status="INSUFFICIENT_DATA", decision_outcome="UNDETERMINED", **details,
         )
-    if applied and conclusion == "等外":
+    if conclusion == "等外":
         details["decision_outcome"] = "NONCOMPLIANT"
     return result(conclusion, reason, *references, thresholds=thresholds, **details)
 
@@ -397,7 +397,7 @@ def evaluate_idle_loss(values, applied):
     conclusion = grade(actual, limits)
     outcome = result(conclusion, reason, "7.5，表12及续表", "GB/T 30839.4", "GB/T 10066.4",
                      thresholds=formatted_limits(limits, "%"))
-    if factor is not None and conclusion == "超出三等限值":
+    if conclusion == "超出三等限值":
         outcome["decision_outcome"] = "NONCOMPLIANT"
     return outcome
 

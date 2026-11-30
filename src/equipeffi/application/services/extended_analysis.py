@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 from enum import Enum
 from uuid import uuid4
 
+from ..standard_runtime import extended_support_status
 from ..lifecycle import RecordSnapshot
 from ...domain.devices.extended.grading_decisions import decision
 
@@ -111,7 +112,7 @@ class ExtendedAnalysisService:
         for spec in self.profiles.values():
             groups[spec["standard"]].append(spec["label"])
         return [dict(standard_code=code, name=NAMES[code], edition=code[-4:],
-                     supported_categories=labels, support_status="IMPLEMENTED",
+                     supported_categories=labels, support_status=extended_support_status(code),
                      effective_date=EFFECTIVE_DATES[code])
                 for code, labels in groups.items()]
 
@@ -188,6 +189,7 @@ class ExtendedAnalysisService:
             rule_profile=key, as_of=request.as_of.isoformat(), evaluation_status=result.evaluation_status,
             grade=result.grade, ui_conclusion=result.ui_conclusion, input_snapshot=dict(request.values),
             result_snapshot=dict(ui_conclusion=result.ui_conclusion, explanation=result.explanation,
+                                 support_status=extended_support_status(result.standard_code),
                                  thresholds=result.thresholds, details=result.details, fields=[(k,l,u) for k,l,u,_ in profile["fields"]]),
             reference_snapshot=ref, ruleset_version=ref.get("rule_version","candidate.v1"),
             calculator_version=ref.get("calculator_version","candidate.v1"), numeric_profile_id=ref.get("numeric_profile_id",""),

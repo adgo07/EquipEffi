@@ -121,6 +121,20 @@ class ChapterSevenTest(unittest.TestCase):
         self.assertEqual(outcome["status"], "INSUFFICIENT_DATA")
         self.assertIn("002", outcome["reason"])
 
+    def test_exceeding_grade_three_has_one_decision_outcome_across_routes(self):
+        for indicator, facts, conclusion in (
+            ("comparable_electric", dict(furnace="辊底炉", reported_consumption="520.0001"), "等外"),
+            ("comparable_electric", dict(furnace="辊底炉", electricity="520.0001", equivalent_mass="1"), "等外"),
+            ("comparable_fuel", dict(furnace="辊底炉", reported_consumption="170.0001"), "等外"),
+            ("idle_loss", dict(furnace="箱式炉", rated_power="50", special_furnace="否",
+                               rated_temperature="950", idle_loss_ratio_percent="26.0001"), "超出三等限值"),
+            ("idle_loss", dict(furnace="箱式炉", rated_power="50", special_furnace="否",
+                               rated_temperature="750", idle_loss_ratio_percent="23.4001"), "超出三等限值"),
+        ):
+            with self.subTest(indicator=indicator, facts=facts):
+                outcome = evaluate(indicator, **facts)
+                self.assertEqual((outcome["conclusion"], outcome["decision_outcome"]), (conclusion, "NONCOMPLIANT"))
+
     def test_numeric_validation_and_missing_fields(self):
         arguments = dict(furnace="传送式连续炉", electricity="330")
         self.assertEqual(evaluate("comparable_electric", **arguments)["status"], "INSUFFICIENT_DATA")
