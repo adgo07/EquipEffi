@@ -39,8 +39,9 @@ def measured_limit(number, cell):
     if cell == "—":
         return None
     if cell == "-Δηgr":
-        # The signed efficiency tolerance is still unresolved for these two families.
-        return None
+        # GB/T 12785–2014 table 7 gives a -5% lower deviation. Apply the positive
+        # deduction in GB 32030 §§5.4.4, 5.5.3 as approved in D02.
+        return base * Fraction("0.95")
     if cell == "-Δη":
         if number == 1:
             # GB/T 25409–2025 §5.2.2, with report-guaranteed motor efficiency 82%.
@@ -100,10 +101,8 @@ class GB32030SourceWorkbookApplication(unittest.TestCase):
                                     self.assertEqual(result.evaluation_status, "INSUFFICIENT_DATA")
                                 else:
                                     self.assertEqual(result.grade, f"{grade}级")
-                            elif cell == "—":
+                            else:
                                 self.assertIsNone(result.grade)
-                            elif cell == "-Δηgr":
-                                self.assertEqual(result.evaluation_status, "INSUFFICIENT_DATA")
             worksheet = workbook["表5"]
             _, *data = worksheet.iter_rows(min_row=5, values_only=True)
             for grade, lower, _, upper, _, code in (row for row in data if isinstance(row[0], int)):
@@ -113,16 +112,14 @@ class GB32030SourceWorkbookApplication(unittest.TestCase):
                 with self.subTest(table=5, grade=grade, power=power, code=code):
                     key = "hydraulic_acceptance_grade1" if grade == 1 else "hydraulic_acceptance_grade23"
                     other_branch = {"1U": "1B", "1B": "1U", "2U": "2B", "2B": "2U"}[code]
-                    # At 100 kW and just above it, class 1 uses 75/74.5%; class 2
-                    # remains below those limits. Class 3 has no authorized limit.
-                    efficiency = Fraction("75") if grade == 1 else Fraction("74") if grade == 2 else Fraction("71")
+                    # At and above 100 kW, 75% reaches grade 1 and 74%
+                    # reaches grade 2. D02 places the grade-3 boundary at 68.4%.
+                    efficiency = Fraction({1: "75", 2: "74", 3: "68.4"}[grade])
                     correct = self.evaluate(4, power, "充水式", efficiency, {key: code})
                     wrong = self.evaluate(4, power, "充水式", efficiency, {key: other_branch})
                     self.assertIn(f"适用报告验收等级 {'1B、2B' if power <= 100 else '1U、2U'}",
                                   " ".join(correct.references["sources"]))
                     self.assertEqual(wrong.evaluation_status, "INSUFFICIENT_DATA")
-                    if grade == 3:
-                        self.assertEqual(correct.evaluation_status, "INSUFFICIENT_DATA")
-                    else:
-                        self.assertEqual(correct.grade, f"{grade}级")
+                    self.assertEqual(correct.evaluation_status, "SUCCESS")
+                    self.assertEqual(correct.grade, f"{grade}级")
         self.assertEqual(observed_counts, [75, 279])

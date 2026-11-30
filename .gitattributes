@@ -55,3 +55,4 @@ src/equipeffi/resources/standards/gbt24674_2021_sewage_pump_points.json text eol
 src/equipeffi/resources/standards/gbt25409_2025_small_pump_points.json text eol=lf
 src/equipeffi/resources/standards/gbt25409_2025_small_pump_annex_a.json text eol=lf
 src/equipeffi/resources/standards/extended_rule_fingerprints.json text eol=lf
+src/equipeffi/resources/standards/grading_decisions_*.json text eol=lf

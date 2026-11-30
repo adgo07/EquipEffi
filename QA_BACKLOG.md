@@ -1,5 +1,13 @@
 # EquipEffi QA_BACKLOG
 
+### QA-GRADING-D01-D19：显式判级规则（CLOSED）；逐标准 Stage D（按子范围留证）
+
+基线 24c91f7；已确认的同一输入、原判级、可选口径与预期见 [D01～D19](docs/governance/GRADING_DECISIONS_20261128.md)。影响通风机、潜水泵、冷水机组、多联机、鼓风机及热处理第7章。实施期间用原生 Excel 捕获 74.49 保存为 74.489999999999995 后三级误判。扩展设备数值格按 Excel 有效数字解释，批次保留原始值；同一原文件复验达三级，低于 92% 的邻例仍未达三级。六项其他标准的独立复核已落档。[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。
+
+### QA-EXT-HEAT-OUTCOME-001：热处理超出三等限值的结构化结论（CLOSED，2026-11-30）
+
+基线 `c7dfe3a`。表8辊底电炉报告单耗 520.0001 kW·h/t 显示「等外」，结构化结论为 `CALCULATED`；同值由 520.0001 kW·h ÷ 1 t 得到时为 `NONCOMPLIANT`。表12未触发温度修正时，「超出三等限值」也被标成 `CALCULATED`。依据表8和第7.5条表12的三等上限，超限结果应使用 `NONCOMPLIANT`，适用分项的等级、阈值、数值及用户可见结论沿用。复验见[热处理第7章验收](docs/governance/stage_d_final_six/furnace/README.md)。
+
 ### QA-INPUT-20261129：资料填报与异常值复核（CLOSED，2026-11-29）
 
 基线 834a614。修复前冷凝蒸汽锅炉填 0 可形成未达三级，999 可得一级且无异常提示；高压电机填 1.01% 无单位核对提示。Owner 同意模板核查并明确冷凝锅炉超过 120% 须提示。COP 等性能系数按机型、工况和单位单列。Microsoft Excel、WPS 与最终 Windows 候选实窗均已复验，见[填报与异常提示验收记录](docs/governance/INPUT_TEMPLATE_ACCEPTANCE_20261129.md)。

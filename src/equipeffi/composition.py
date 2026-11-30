@@ -8,7 +8,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from .application.services.record_history_service import BatchRecordHistoryService, RecordHistoryService
-from .application.standard_runtime import StandardCapability, StandardRuntime, resolve_registered_code
+from .application.standard_runtime import StandardCapability, StandardRuntime, extended_support_status, resolve_registered_code
 if TYPE_CHECKING:
     from .infrastructure.standards.json_repository import JsonStandardRepository
 
@@ -206,6 +206,9 @@ def _build_extended(code, _workspaces, records):
         filename = "gbt36561_2018_chapter7.json"
         _, digest = load_standard_data(filename)
         profiles = furnace.PROFILES.copy()
+    from .domain.devices.extended.grading_decisions import verify_standard_decisions
+
+    verify_standard_decisions(code)
     identity = {"canonical_version": filename, "pack_sha256": digest, **rule_identity(code)}
     return ExtendedAnalysisService(profiles, records, dict.fromkeys(profiles, identity))
 
@@ -232,7 +235,7 @@ _STANDARD_FACTORIES = {
     _MOTOR_PMSM: ("motor", "IMPLEMENTED", _build_motor_pmsm),
     _COMPRESSOR: ("compressor", "IMPLEMENTED", _build_compressor),
     _BOILER: ("boiler", "IMPLEMENTED", _build_boiler),
-    **{code: ("extended", "IMPLEMENTED", partial(_build_extended, code))
+    **{code: ("extended", extended_support_status(code), partial(_build_extended, code))
        for code in _EXTENDED_FAMILIES},
 }
 

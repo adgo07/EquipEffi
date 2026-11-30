@@ -1,0 +1,3765 @@
+{
+  "application": [
+    {
+      "name": "D01-表1-61",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "61",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-60.999999",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "60.999999",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-58",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "58",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-57.999999",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "57.999999",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-47",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "47",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-43",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "43",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-42.999999",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "42.999999",
+        "unit_efficiency": "42.3"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表1-缺通风效率",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "unit_efficiency": "90"
+      },
+      "expected": "资料不足",
+      "expected_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "actual": "资料不足",
+      "actual_limits": [
+        "61",
+        "58",
+        "43"
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "请填写稳定工作区最高通风机效率。 依据 D01。 限值：61 / 58 / 43",
+      "match": true
+    },
+    {
+      "name": "D01-表2-相邻区间",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "0.949999",
+        "specific_speed": "10",
+        "size_number": "2.5",
+        "fan_efficiency": "75",
+        "unit_efficiency": "41"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "75",
+        "72",
+        "62"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "75",
+        "72",
+        "62"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表2!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：75 / 72 / 62",
+      "match": true
+    },
+    {
+      "name": "D01-表2-横杠",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "0.3",
+        "specific_speed": "65",
+        "size_number": "2.5",
+        "fan_efficiency": "90"
+      },
+      "expected": "无法判定",
+      "expected_limits": null,
+      "actual": "无法判定",
+      "actual_limits": null,
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表2!E51:G51（原文PDF第5页）"
+      ],
+      "explanation": "适用表格未给出该组合的效率限值。 依据 D01。",
+      "match": true
+    },
+    {
+      "name": "D01-表4-单位口径",
+      "profile": "centrifugal_fan_external_rotor",
+      "input": {
+        "fan_motor": "三相单速且低于6极",
+        "pressure_coefficient": "1.4",
+        "specific_speed": "50",
+        "size_number": "2",
+        "unit_efficiency": "40",
+        "fan_efficiency": "60"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "43",
+        "40",
+        "30"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "43",
+        "40",
+        "30"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表4!E50:G50（原文PDF第6页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高机组效率与适用限值比较。 依据 D01。 限值：43 / 40 / 30",
+      "match": true
+    },
+    {
+      "name": "D01-表4-缺机组效率",
+      "profile": "centrifugal_fan_external_rotor",
+      "input": {
+        "fan_motor": "三相单速且低于6极",
+        "pressure_coefficient": "1.4",
+        "specific_speed": "50",
+        "size_number": "2",
+        "fan_efficiency": "60"
+      },
+      "expected": "资料不足",
+      "expected_limits": [
+        "43",
+        "40",
+        "30"
+      ],
+      "actual": "资料不足",
+      "actual_limits": [
+        "43",
+        "40",
+        "30"
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表4!E50:G50（原文PDF第6页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "请填写稳定工作区最高机组效率。 依据 D01。 限值：43 / 40 / 30",
+      "match": true
+    },
+    {
+      "name": "D01-表4-三相六极排除",
+      "profile": "centrifugal_fan_external_rotor",
+      "input": {
+        "fan_motor": "三相6极及以上",
+        "pressure_coefficient": "1.4",
+        "specific_speed": "50",
+        "size_number": "2",
+        "unit_efficiency": "70"
+      },
+      "expected": "无法判定",
+      "expected_limits": null,
+      "actual": "无法判定",
+      "actual_limits": null,
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "第4章a)6)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "所选外转子电动机型式不适用表4。请提供其他适用路径及其效率资料。 依据 D01。",
+      "match": true
+    },
+    {
+      "name": "D04-带筒定行",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "是",
+        "variable_pitch": "否",
+        "reversible": "否",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "74",
+        "unit_efficiency": "51"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "83",
+        "79",
+        "69"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "83",
+        "79",
+        "69"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "表3!E16:G16（原文PDF第5页）",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：83 / 79 / 69",
+      "match": true
+    },
+    {
+      "name": "D04-带筒等号",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "是",
+        "variable_pitch": "否",
+        "reversible": "否",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "69",
+        "unit_efficiency": "51"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "83",
+        "79",
+        "69"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "83",
+        "79",
+        "69"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "表3!E16:G16（原文PDF第5页）",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：83 / 79 / 69",
+      "match": true
+    },
+    {
+      "name": "D04-带筒低一末位",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "是",
+        "variable_pitch": "否",
+        "reversible": "否",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "68.999999",
+        "unit_efficiency": "51"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "83",
+        "79",
+        "69"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "83",
+        "79",
+        "69"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "表3!E16:G16（原文PDF第5页）",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：83 / 79 / 69",
+      "match": true
+    },
+    {
+      "name": "D04-无筒自身行",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "否",
+        "variable_pitch": "否",
+        "reversible": "否",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "76",
+        "unit_efficiency": "51"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "76",
+        "73",
+        "63"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "76",
+        "73",
+        "63"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "表3!E9:G9（原文PDF第5页）",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：76.00 / 73.00 / 63.00",
+      "match": true
+    },
+    {
+      "name": "D04-无筒低一末位",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "否",
+        "variable_pitch": "否",
+        "reversible": "否",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "75.999999",
+        "unit_efficiency": "51"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "76",
+        "73",
+        "63"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "76",
+        "73",
+        "63"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "表3!E9:G9（原文PDF第5页）",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：76.00 / 73.00 / 63.00",
+      "match": true
+    },
+    {
+      "name": "D04-无筒跨轮毂边界",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "否",
+        "variable_pitch": "否",
+        "reversible": "否",
+        "hub_ratio": "0.4",
+        "size_number": "6",
+        "fan_efficiency": "76",
+        "unit_efficiency": "51"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "78",
+        "75",
+        "66"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "78",
+        "75",
+        "66"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "表3!E12:G12（原文PDF第5页）",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：78.00 / 75.00 / 66.00",
+      "match": true
+    },
+    {
+      "name": "D04-专条优先",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "否",
+        "variable_pitch": "是",
+        "reversible": "是",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "83",
+        "unit_efficiency": "51"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "89.5",
+        "87",
+        "82"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "179/2",
+        "87",
+        "82"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "第4章b)5)、5.3b)5)",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：89.5 / 87 / 82",
+      "match": true
+    },
+    {
+      "name": "D04-专条等号",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "否",
+        "diffuser": "否",
+        "variable_pitch": "是",
+        "reversible": "是",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "89.5",
+        "unit_efficiency": "51"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "89.5",
+        "87",
+        "82"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "179/2",
+        "87",
+        "82"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D04"
+      ],
+      "sources": [
+        "第4章b)5)、5.3b)5)",
+        "第4章b)",
+        "5.3b)",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：89.5 / 87 / 82",
+      "match": true
+    },
+    {
+      "name": "D04-专条未决组合",
+      "profile": "axial_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "inlet_box": "是",
+        "diffuser": "否",
+        "variable_pitch": "是",
+        "reversible": "否",
+        "hub_ratio": "0.35",
+        "size_number": "6",
+        "fan_efficiency": "90",
+        "unit_efficiency": "51"
+      },
+      "expected": "无法判定",
+      "expected_limits": null,
+      "actual": "无法判定",
+      "actual_limits": null,
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D04"
+      ],
+      "sources": [
+        "EQP-STD-GB19761-001",
+        "EQP-STD-GB19761-002"
+      ],
+      "explanation": "该轴流结构涉及尚未确定适用关系的效率条款。 依据 D04。",
+      "match": true
+    },
+    {
+      "name": "D07-57",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "57"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003",
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D07-56.5",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "56.5"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003",
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D07-54",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "54"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003",
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D07-53.999999",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "53.999999"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003",
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D07-39",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "39"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003",
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D07-38.999999",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "38.999999"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "57",
+        "54",
+        "39"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003",
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D07-未决组合",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "是",
+        "inlet_box": "是",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "90"
+      },
+      "expected": "无法判定",
+      "expected_limits": null,
+      "actual": "无法判定",
+      "actual_limits": null,
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D01",
+        "D07"
+      ],
+      "sources": [
+        "EQP-STD-GB19761-001"
+      ],
+      "explanation": "该多项修正的结构组合尚未核实，无法确定效率限值。 依据 D01、D07。",
+      "match": true
+    },
+    {
+      "name": "通风机-仅双吸入",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "一般用途",
+        "double_suction": "是",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "40"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "60",
+        "57",
+        "40"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "60",
+        "57",
+        "40"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：60.00 / 57.00 / 40.00",
+      "match": true
+    },
+    {
+      "name": "通风机-仅暖通",
+      "profile": "centrifugal_fan",
+      "input": {
+        "fan_use": "暖通空调离心通风",
+        "double_suction": "否",
+        "inlet_box": "否",
+        "pressure_coefficient": "1.35",
+        "specific_speed": "50",
+        "size_number": "2.5",
+        "fan_efficiency": "40"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "60",
+        "57",
+        "40"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "60",
+        "57",
+        "40"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D01"
+      ],
+      "sources": [
+        "表1!E5:G5（原文PDF第4页）",
+        "第4章a)",
+        "5.3a)",
+        "EQP-STD-GB19761-003"
+      ],
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：60.00 / 57.00 / 40.00",
+      "match": true
+    },
+    {
+      "name": "D02-井用-68.4",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "74.5",
+        "73.3",
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "149/2",
+        "733/10",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-井用-68.399999",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.399999"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "74.5",
+        "73.3",
+        "68.4"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "149/2",
+        "733/10",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001"
+      ],
+      "explanation": "机组效率低于三级限定值。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-井用-71",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "71"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "74.5",
+        "73.3",
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "149/2",
+        "733/10",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-井用-无水力证据",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "资料不足",
+      "expected_limits": [
+        "74.5",
+        "73.3",
+        "68.4"
+      ],
+      "actual": "资料不足",
+      "actual_limits": [
+        "149/2",
+        "733/10",
+        "342/5"
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-混流-63.175",
+      "profile": "submersible_mixed",
+      "input": {
+        "pump_variant": "蜗壳式",
+        "rated_power": "45",
+        "specified_flow": "750",
+        "specified_head": "14",
+        "pump_model": "250QHW750-14-45",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "63.175"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "70.5",
+        "68.8",
+        "63.175"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "141/2",
+        "344/5",
+        "2527/40"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.5、表6；JB/T 10608-2017 3.3、4.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表6，列F，第7, 12, 17行",
+        "JB/T 10608-2017 表1，PDF 6，序18，250QHW750-14-45",
+        "5.5.3；GB/T 12785-2014 表7二级效率系数",
+        "EQP-STD-GB32030-001",
+        "5.5.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "match": true
+    },
+    {
+      "name": "D02-混流-63.174999",
+      "profile": "submersible_mixed",
+      "input": {
+        "pump_variant": "蜗壳式",
+        "rated_power": "45",
+        "specified_flow": "750",
+        "specified_head": "14",
+        "pump_model": "250QHW750-14-45",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "63.174999"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "70.5",
+        "68.8",
+        "63.175"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "141/2",
+        "344/5",
+        "2527/40"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.5、表6；JB/T 10608-2017 3.3、4.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表6，列F，第7, 12, 17行",
+        "JB/T 10608-2017 表1，PDF 6，序18，250QHW750-14-45",
+        "5.5.3；GB/T 12785-2014 表7二级效率系数",
+        "EQP-STD-GB32030-001"
+      ],
+      "explanation": "机组效率低于三级限定值。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "match": true
+    },
+    {
+      "name": "D02-混流-65",
+      "profile": "submersible_mixed",
+      "input": {
+        "pump_variant": "蜗壳式",
+        "rated_power": "45",
+        "specified_flow": "750",
+        "specified_head": "14",
+        "pump_model": "250QHW750-14-45",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "65"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "70.5",
+        "68.8",
+        "63.175"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "141/2",
+        "344/5",
+        "2527/40"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.5、表6；JB/T 10608-2017 3.3、4.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表6，列F，第7, 12, 17行",
+        "JB/T 10608-2017 表1，PDF 6，序18，250QHW750-14-45",
+        "5.5.3；GB/T 12785-2014 表7二级效率系数",
+        "EQP-STD-GB32030-001",
+        "5.5.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "match": true
+    },
+    {
+      "name": "D02-混流-无水力证据",
+      "profile": "submersible_mixed",
+      "input": {
+        "pump_variant": "蜗壳式",
+        "rated_power": "45",
+        "specified_flow": "750",
+        "specified_head": "14",
+        "pump_model": "250QHW750-14-45",
+        "hydraulic_acceptance_grade23": "",
+        "pump_unit_efficiency": "63.175"
+      },
+      "expected": "资料不足",
+      "expected_limits": [
+        "70.5",
+        "68.8",
+        "63.175"
+      ],
+      "actual": "资料不足",
+      "actual_limits": [
+        "141/2",
+        "344/5",
+        "2527/40"
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.5、表6；JB/T 10608-2017 3.3、4.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表6，列F，第7, 12, 17行",
+        "JB/T 10608-2017 表1，PDF 6，序18，250QHW750-14-45",
+        "5.5.3；GB/T 12785-2014 表7二级效率系数",
+        "EQP-STD-GB32030-001",
+        "5.5.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "match": true
+    },
+    {
+      "name": "D02-井用100kW",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "100",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "75",
+        "73.5",
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "75",
+        "147/2",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第8, 13, 18行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：75.00 / 73.50 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-井用越过100kW不能用2B",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "100.000001",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "资料不足",
+      "expected_limits": [
+        "74.5",
+        "73.3",
+        "68.4"
+      ],
+      "actual": "资料不足",
+      "actual_limits": [
+        "149/2",
+        "733/10",
+        "342/5"
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第9, 14, 19行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1U、2U"
+      ],
+      "explanation": "机组效率达到3级效率限值。缺少保证点流量和扬程通过2U的报告结论。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-井用越过100kW的2U",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充水式",
+        "rated_power": "100.000001",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2U",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "74.5",
+        "73.3",
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "149/2",
+        "733/10",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列F，第9, 14, 19行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1U、2U"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2U。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D05-三级双等号",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.4",
+        "flow_at_specified_head": "7323.2",
+        "pump_unit_efficiency": "74.49"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定扬程下流量达到规定流量的92%。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-三级效率低一末位",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.4",
+        "flow_at_specified_head": "7323.2",
+        "pump_unit_efficiency": "74.489999"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率低于三级限定值。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-三级流量低一末位",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.4",
+        "flow_at_specified_head": "7323.199999",
+        "pump_unit_efficiency": "74.49"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定扬程下流量低于规定流量的92%。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-无规定扬程下流量",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.8",
+        "flow_at_specified_head": "",
+        "pump_unit_efficiency": "74.49"
+      },
+      "expected": "资料不足",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "资料不足",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率达到3级效率限值。请提供资料明确记录的规定流量及规定扬程下流量，用于核对三级条件。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-一级双等号",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.528",
+        "flow_at_specified_head": "",
+        "pump_unit_efficiency": "79.5"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率达到1级效率限值。规定流量下扬程达到一、二级要求。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-二级双等号",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.528",
+        "flow_at_specified_head": "",
+        "pump_unit_efficiency": "78.8"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率达到2级效率限值。规定流量下扬程达到一、二级要求。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-一级效率但扬程低一末位",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "315",
+        "specified_flow": "7960",
+        "specified_head": "6.8",
+        "specified_unit_efficiency": "78",
+        "head_at_rated_flow": "6.527999",
+        "flow_at_specified_head": "7323.2",
+        "pump_unit_efficiency": "79.5"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "159/2",
+        "394/5",
+        "7449/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D05"
+      ],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列G，第8, 12, 16行",
+        "EQP-STD-GB32030-002",
+        "JB/T 11916-2025 5.2.2、5.2.3"
+      ],
+      "explanation": "机组效率达到1级效率限值。规定流量下扬程低于一、二级要求。规定扬程下流量达到规定流量的92%。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "GB32030-005-不自动代入3000",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "混流式（蜗壳）",
+        "rated_power": "200",
+        "specified_flow": "3000",
+        "specified_head": "6",
+        "head_at_rated_flow": "5.8",
+        "pump_unit_efficiency": "81",
+        "pump_basis_source": "按产品标准表计算"
+      },
+      "expected": "无法判定",
+      "expected_limits": null,
+      "actual": "无法判定",
+      "actual_limits": null,
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列H，第8, 12, 16行"
+      ],
+      "explanation": "大中型自动查表用于低压三相异步离心泵，请提供本设备的规定机组效率资料。",
+      "match": true
+    },
+    {
+      "name": "GB32030-005-报告基值78.4",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "混流式（蜗壳）",
+        "rated_power": "200",
+        "specified_flow": "3000",
+        "specified_head": "6",
+        "head_at_rated_flow": "5.8",
+        "pump_unit_efficiency": "81",
+        "specified_unit_efficiency": "78.4",
+        "pump_basis_source": "按资料填写"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "80.4",
+        "79.4",
+        "74.872"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "402/5",
+        "397/5",
+        "9359/125"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列H，第8, 12, 16行"
+      ],
+      "explanation": "机组效率达到1级效率限值。规定流量下的扬程达到相应等级要求。 限值：80.40 / 79.40 / 74.87",
+      "match": true
+    },
+    {
+      "name": "GB32030-005-报告基值81.22",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "混流式（蜗壳）",
+        "rated_power": "200",
+        "specified_flow": "3000",
+        "specified_head": "6",
+        "head_at_rated_flow": "5.8",
+        "pump_unit_efficiency": "81",
+        "specified_unit_efficiency": "81.22",
+        "pump_basis_source": "按资料填写"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "83.22",
+        "82.22",
+        "77.5651"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "4161/50",
+        "4111/50",
+        "775651/10000"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列H，第8, 12, 16行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：83.22 / 82.22 / 77.57",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_large离心式",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "离心式",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9.4",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "63",
+        "61.5",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "63",
+        "123/2",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列F，第6, 10, 14行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：63.00 / 61.50 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_large混流式（蜗壳）",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "混流式（蜗壳）",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "62.5",
+        "61.3",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "125/2",
+        "613/10",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列H，第6, 10, 14行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：62.50 / 61.30 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_large混流式（导叶）",
+      "profile": "submersible_large",
+      "input": {
+        "pump_variant": "混流式（导叶）",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "62",
+        "61",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "62",
+        "61",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.2、表2；JB/T 11916-2025 5.2.2、5.2.3",
+        "第2章、第7章；GB/T 12785-2014",
+        "表2，列I，第6, 10, 14行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：62.00 / 61.00 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_sewage旋流式",
+      "profile": "submersible_sewage",
+      "input": {
+        "pump_variant": "旋流式",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9.4",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "62.5",
+        "61.3",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "125/2",
+        "613/10",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.3、表3；GB/T 24674-2021 5.2.4、5.2.6",
+        "第2章、第7章；GB/T 12785-2014",
+        "表3，列F，第8, 14, 20行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：62.50 / 61.30 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_sewage轴流式",
+      "profile": "submersible_sewage",
+      "input": {
+        "pump_variant": "轴流式",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "63.5",
+        "61.8",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "127/2",
+        "309/5",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.3、表3；GB/T 24674-2021 5.2.4、5.2.6",
+        "第2章、第7章；GB/T 12785-2014",
+        "表3，列G，第8, 14, 20行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：63.50 / 61.80 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_sewage混流式",
+      "profile": "submersible_sewage",
+      "input": {
+        "pump_variant": "混流式",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9.4",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "64",
+        "62",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "64",
+        "62",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.3、表3；GB/T 24674-2021 5.2.4、5.2.6",
+        "第2章、第7章；GB/T 12785-2014",
+        "表3，列H，第8, 14, 20行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：64.00 / 62.00 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表2–3-submersible_sewage其他式",
+      "profile": "submersible_sewage",
+      "input": {
+        "pump_variant": "其他式",
+        "rated_power": "50",
+        "specified_unit_efficiency": "60",
+        "specified_head": "10",
+        "head_at_rated_flow": "9.4",
+        "pump_unit_efficiency": "57.3"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "65",
+        "62.5",
+        "57.3"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "65",
+        "125/2",
+        "573/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.3、表3；GB/T 24674-2021 5.2.4、5.2.6",
+        "第2章、第7章；GB/T 12785-2014",
+        "表3，列I，第8, 14, 20行"
+      ],
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：65.00 / 62.50 / 57.30",
+      "match": true
+    },
+    {
+      "name": "表1-QDX和QD",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "QDX和QD",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "256/5",
+        "251/5",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "256/5",
+        "251/5",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列F，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：51.20 / 50.20 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表1-QX和Q",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "QX和Q",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "261/5",
+        "507/10",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "261/5",
+        "507/10",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列G，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：52.20 / 50.70 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表1-QY",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "QY",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "517/10",
+        "101/2",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "517/10",
+        "101/2",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列H，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：51.70 / 50.50 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表1-QS",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "QS",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "256/5",
+        "251/5",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "256/5",
+        "251/5",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列I，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：51.20 / 50.20 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表1-QXR",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "QXR",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "507/10",
+        "50",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "507/10",
+        "50",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列J，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：50.70 / 50.00 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表1-QXL",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "QXL",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "517/10",
+        "101/2",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "517/10",
+        "101/2",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列K，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：51.70 / 50.50 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表1-其他",
+      "profile": "submersible_small",
+      "input": {
+        "pump_variant": "其他",
+        "rated_power": "3",
+        "specified_unit_efficiency": "49.2",
+        "rated_motor_efficiency": "75.5",
+        "pump_unit_efficiency": "46",
+        "hydraulic_acceptance_grade23": "2B"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "261/5",
+        "507/10",
+        "5608349/122500"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "261/5",
+        "507/10",
+        "5608349/122500"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "5.1、表1；GB/T 25409-2025 4.3、5.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表1，列L，第6, 9, 12行",
+        "用户资料的规定机组效率",
+        "5.1.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 限值：52.20 / 50.70 / 45.78",
+      "match": true
+    },
+    {
+      "name": "表4-充油式",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "充油式",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "75",
+        "73.5",
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "75",
+        "147/2",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列G，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：75.00 / 73.50 / 68.40",
+      "match": true
+    },
+    {
+      "name": "表4-屏蔽式",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "屏蔽式",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "75",
+        "73.5",
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "75",
+        "147/2",
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列H，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：75.00 / 73.50 / 68.40",
+      "match": true
+    },
+    {
+      "name": "表4-单相",
+      "profile": "submersible_well",
+      "input": {
+        "pump_variant": "单相",
+        "rated_power": "15",
+        "rated_motor_efficiency": "90",
+        "specified_pump_efficiency": "80",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "68.4"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        null,
+        null,
+        "68.4"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        null,
+        null,
+        "342/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.4、表4；GB/T 2816-2014、GB/T 2818-2014",
+        "第2章、第7章；GB/T 12785-2014",
+        "表4，列I，第7, 12, 17行",
+        "用户资料的规定点泵效率",
+        "用户资料的GB/T 2818-2014电机额定效率保证值",
+        "5.4.4 式(2)",
+        "EQP-STD-GB32030-001",
+        "5.4.5、表5",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：— / — / 68.40",
+      "match": true
+    },
+    {
+      "name": "表6-导叶",
+      "profile": "submersible_mixed",
+      "input": {
+        "pump_variant": "导叶式",
+        "rated_power": "45",
+        "specified_unit_efficiency": "65",
+        "hydraulic_acceptance_grade23": "2B",
+        "pump_unit_efficiency": "61.75"
+      },
+      "expected": "3级",
+      "expected_limits": [
+        "68.5",
+        "66.8",
+        "61.75"
+      ],
+      "actual": "3级",
+      "actual_limits": [
+        "137/2",
+        "334/5",
+        "247/4"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "3级",
+      "record_saved": true,
+      "decisions": [
+        "D02"
+      ],
+      "sources": [
+        "5.5、表6；JB/T 10608-2017 3.3、4.2.2",
+        "第2章、第7章；GB/T 12785-2014",
+        "表6，列G，第7, 12, 17行",
+        "用户资料的规定机组效率",
+        "5.5.3；GB/T 12785-2014 表7二级效率系数",
+        "EQP-STD-GB32030-001",
+        "5.5.4",
+        "GB/T 12785-2014 表7；适用报告验收等级 1B、2B"
+      ],
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：68.50 / 66.80 / 61.75",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_mechanical-750-30-82.528",
+      "profile": "blower_mechanical",
+      "input": {
+        "medium_use": "一般用途空气",
+        "inlet_flow": "750",
+        "discharge_pressure": "30",
+        "polytropic_efficiency": "82.528"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "28059/340",
+        "26699/340",
+        "25339/340"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "28059/340",
+        "26699/340",
+        "25339/340"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "表1，列B:D，第6, 7行",
+        "第5章、附录A"
+      ],
+      "explanation": "按多变效率与适用限值比较。 限值：82.53 / 78.53 / 74.53",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_mechanical-750-30-82.5264705",
+      "profile": "blower_mechanical",
+      "input": {
+        "medium_use": "一般用途空气",
+        "inlet_flow": "750",
+        "discharge_pressure": "30",
+        "polytropic_efficiency": "82.5264705"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "28059/340",
+        "26699/340",
+        "25339/340"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "28059/340",
+        "26699/340",
+        "25339/340"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "表1，列B:D，第6, 7行",
+        "第5章、附录A"
+      ],
+      "explanation": "按多变效率与适用限值比较。 限值：82.53 / 78.53 / 74.53",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_axial-60000-30-87.30",
+      "profile": "blower_axial",
+      "input": {
+        "medium_use": "一般用途空气",
+        "inlet_flow": "60000",
+        "discharge_pressure": "30",
+        "polytropic_efficiency": "87.30"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "87.3",
+        "84.3",
+        "81.3"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "873/10",
+        "843/10",
+        "813/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "表2，列B:D，第5行"
+      ],
+      "explanation": "按多变效率与适用限值比较。 限值：87.30 / 84.30 / 81.30",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_suspended-500-30-70.19",
+      "profile": "blower_suspended",
+      "input": {
+        "medium_use": "一般用途空气",
+        "inlet_flow": "500",
+        "discharge_pressure": "30",
+        "overall_efficiency": "70.19"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "70.19",
+        "67.69",
+        "65.19"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "7019/100",
+        "6769/100",
+        "6519/100"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "表3，列B:D，第5行"
+      ],
+      "explanation": "按整机效率与适用限值比较。 限值：70.19 / 67.69 / 65.19",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_positive-1-9.8-45-28.9",
+      "profile": "blower_roots_positive",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "1",
+        "pressure_rise": "9.8",
+        "inlet_temperature": "45",
+        "specific_energy": "28.9"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "28.9",
+        "32.4",
+        "36.8"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "289/10",
+        "162/5",
+        "184/5"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表4，列C，第5, 6, 7行"
+      ],
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：28.9 / 32.4 / 36.8",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_positive-1-78.4-45-28.9",
+      "profile": "blower_roots_positive",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "1",
+        "pressure_rise": "78.4",
+        "inlet_temperature": "45",
+        "specific_energy": "28.9"
+      },
+      "expected": "无法判定",
+      "expected_limits": [
+        null,
+        null,
+        null
+      ],
+      "actual": "无法判定",
+      "actual_limits": [
+        null,
+        null,
+        null
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表4，列J，第5, 6, 7行",
+        "EQP-STD-GB28381-005"
+      ],
+      "explanation": "该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_negative-1-14.7-45-40.95",
+      "profile": "blower_roots_negative",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "1",
+        "pressure_rise": "14.7",
+        "inlet_temperature": "45",
+        "specific_energy": "40.95"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "36.9",
+        "40.95",
+        "46.1"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "369/10",
+        "819/20",
+        "461/10"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表5，列D，第5, 6, 7行"
+      ],
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：36.9 / 40.95 / 46.1",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_negative-1-14.7-45.000001-40.95",
+      "profile": "blower_roots_negative",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "1",
+        "pressure_rise": "14.7",
+        "inlet_temperature": "45.000001",
+        "specific_energy": "40.95"
+      },
+      "expected": "不在范围",
+      "expected_limits": null,
+      "actual": "不在范围",
+      "actual_limits": null,
+      "expected_status": "OUT_OF_STANDARD_SCOPE",
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [],
+      "sources": [
+        "第1章"
+      ],
+      "explanation": "进口温度超过罗茨鼓风机适用范围的45℃。",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_negative-1-36-45-40.95",
+      "profile": "blower_roots_negative",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "1",
+        "pressure_rise": "36",
+        "inlet_temperature": "45",
+        "specific_energy": "40.95"
+      },
+      "expected": "无法判定",
+      "expected_limits": [
+        null,
+        null,
+        null
+      ],
+      "actual": "无法判定",
+      "actual_limits": [
+        null,
+        null,
+        null
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表5，列H:I，第5, 6, 7行",
+        "第5章、附录A",
+        "EQP-STD-GB28381-005"
+      ],
+      "explanation": "该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2-39.2-70",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "2",
+        "pressure_rise": "39.2",
+        "specific_energy": "70"
+      },
+      "expected": "无法判定",
+      "expected_limits": [
+        null,
+        null,
+        null
+      ],
+      "actual": "无法判定",
+      "actual_limits": [
+        null,
+        null,
+        null
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列C，第5, 6, 7行",
+        "EQP-STD-GB28381-005"
+      ],
+      "explanation": "该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2.25-39.2-70",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "2.25",
+        "pressure_rise": "39.2",
+        "specific_energy": "70"
+      },
+      "expected": "无法判定",
+      "expected_limits": [
+        null,
+        null,
+        null
+      ],
+      "actual": "无法判定",
+      "actual_limits": [
+        null,
+        null,
+        null
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列C，第5, 6, 7, 8, 9, 10行",
+        "第5章、附录A",
+        "EQP-STD-GB28381-005"
+      ],
+      "explanation": "该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2-83-70",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "2",
+        "pressure_rise": "83",
+        "specific_energy": "70"
+      },
+      "expected": "无法判定",
+      "expected_limits": [
+        null,
+        null,
+        null
+      ],
+      "actual": "无法判定",
+      "actual_limits": [
+        null,
+        null,
+        null
+      ],
+      "expected_status": "INSUFFICIENT_DATA",
+      "status": "INSUFFICIENT_DATA",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列G:H，第5, 6, 7行",
+        "第5章、附录A",
+        "EQP-STD-GB28381-005"
+      ],
+      "explanation": "该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2.5-39.2-71.8",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "2.5",
+        "pressure_rise": "39.2",
+        "specific_energy": "71.8"
+      },
+      "expected": "1级",
+      "expected_limits": [
+        "71.8",
+        "75.4",
+        "79"
+      ],
+      "actual": "1级",
+      "actual_limits": [
+        "359/5",
+        "377/5",
+        "79"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "1级",
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列C，第8, 9, 10行"
+      ],
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：71.8 / 75.4 / 79.0",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2.5-39.2-71.800001",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "2.5",
+        "pressure_rise": "39.2",
+        "specific_energy": "71.800001"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "71.8",
+        "75.4",
+        "79"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "359/5",
+        "377/5",
+        "79"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列C，第8, 9, 10行"
+      ],
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：71.8 / 75.4 / 79.0",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2.5-39.2-79.000001",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "2.5",
+        "pressure_rise": "39.2",
+        "specific_energy": "79.000001"
+      },
+      "expected": "未达3级",
+      "expected_limits": [
+        "71.8",
+        "75.4",
+        "79"
+      ],
+      "actual": "未达3级",
+      "actual_limits": [
+        "359/5",
+        "377/5",
+        "79"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": null,
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列C，第8, 9, 10行"
+      ],
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：71.8 / 75.4 / 79.0",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-9.5-124.11-195",
+      "profile": "blower_screw",
+      "input": {
+        "medium_use": "一般用途空气",
+        "standard_flow": "9.5",
+        "pressure_rise": "124.11",
+        "specific_energy": "195"
+      },
+      "expected": "2级",
+      "expected_limits": [
+        "1632277/8400",
+        "1713823/8400",
+        "1795463/8400"
+      ],
+      "actual": "2级",
+      "actual_limits": [
+        "1632277/8400",
+        "1713823/8400",
+        "1795463/8400"
+      ],
+      "expected_status": "SUCCESS",
+      "status": "SUCCESS",
+      "grade": "2级",
+      "record_saved": true,
+      "decisions": [
+        "D08"
+      ],
+      "sources": [
+        "表6，列I:J，第23, 24, 25, 26, 27, 28行",
+        "第5章、附录A"
+      ],
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：194.32 / 204.03 / 213.75",
+      "match": true
+    }
+  ],
+  "workbook": [
+    {
+      "name": "D04-专条优先",
+      "edition": "下载",
+      "sheet": "轴流通风机",
+      "row": 4,
+      "actual": "3级",
+      "expected": "3级",
+      "single_expected": "3级",
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：89.5 / 87 / 82",
+      "match": true
+    },
+    {
+      "name": "D07-56.5",
+      "edition": "下载",
+      "sheet": "离心通风机",
+      "row": 4,
+      "actual": "2级",
+      "expected": "2级",
+      "single_expected": "2级",
+      "explanation": "按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "match": true
+    },
+    {
+      "name": "D02-井用-68.4",
+      "edition": "下载",
+      "sheet": "潜水电泵",
+      "row": 4,
+      "actual": "资料不足",
+      "expected": "资料不足",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-混流-63.175",
+      "edition": "下载",
+      "sheet": "潜水电泵",
+      "row": 5,
+      "actual": "资料不足",
+      "expected": "资料不足",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "match": true
+    },
+    {
+      "name": "D02-井用越过100kW的2U",
+      "edition": "下载",
+      "sheet": "潜水电泵",
+      "row": 6,
+      "actual": "资料不足",
+      "expected": "资料不足",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D05-三级双等号",
+      "edition": "下载",
+      "sheet": "潜水电泵",
+      "row": 7,
+      "actual": "3级",
+      "expected": "3级",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。规定扬程下流量达到规定流量的92%。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "D05-无规定扬程下流量",
+      "edition": "下载",
+      "sheet": "潜水电泵",
+      "row": 8,
+      "actual": "资料不足",
+      "expected": "资料不足",
+      "single_expected": "资料不足",
+      "explanation": "机组效率达到3级效率限值。请提供资料明确记录的规定流量及规定扬程下流量，用于核对三级条件。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    },
+    {
+      "name": "GB32030-005-报告基值81.22",
+      "edition": "下载",
+      "sheet": "潜水电泵",
+      "row": 9,
+      "actual": "3级",
+      "expected": "3级",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：83.22 / 82.22 / 77.57",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_negative-1-14.7-45-40.95",
+      "edition": "下载",
+      "sheet": "鼓风机",
+      "row": 4,
+      "actual": "2级",
+      "expected": "2级",
+      "single_expected": "2级",
+      "explanation": "按容积比能与适用限值比较。 依据 D08。 限值：36.9 / 40.95 / 46.1",
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2.25-39.2-70",
+      "edition": "下载",
+      "sheet": "鼓风机",
+      "row": 5,
+      "actual": "无法判定",
+      "expected": "无法判定",
+      "single_expected": "无法判定",
+      "explanation": "该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "match": true
+    },
+    {
+      "name": "D02-井用-68.4",
+      "edition": "历史原版",
+      "sheet": "潜水电泵",
+      "row": 4,
+      "actual": "3级",
+      "expected": "3级",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D02-混流-63.175",
+      "edition": "历史原版",
+      "sheet": "潜水电泵",
+      "row": 5,
+      "actual": "3级",
+      "expected": "3级",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2B。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "match": true
+    },
+    {
+      "name": "D02-井用越过100kW的2U",
+      "edition": "历史原版",
+      "sheet": "潜水电泵",
+      "row": 6,
+      "actual": "3级",
+      "expected": "3级",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。保证点流量和扬程验收符合2U。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "match": true
+    },
+    {
+      "name": "D05-三级双等号",
+      "edition": "历史原版",
+      "sheet": "潜水电泵",
+      "row": 7,
+      "actual": "资料不足",
+      "expected": "资料不足",
+      "single_expected": "3级",
+      "explanation": "机组效率达到3级效率限值。请提供资料明确记录的规定流量及规定扬程下流量，用于核对三级条件。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "match": true
+    }
+  ],
+  "qt": [
+    {
+      "name": "D01-表1-47",
+      "visible_fields": [
+        "fan_use",
+        "double_suction",
+        "inlet_box",
+        "size_number",
+        "pressure_coefficient",
+        "specific_speed",
+        "fan_efficiency"
+      ],
+      "expected": "3级",
+      "actual": "3级",
+      "details": "3级\n按稳定工作区最高通风机效率与适用限值比较。 依据 D01。 限值：61 / 58 / 43",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D01-表4-单位口径",
+      "visible_fields": [
+        "fan_motor",
+        "size_number",
+        "pressure_coefficient",
+        "specific_speed",
+        "unit_efficiency"
+      ],
+      "expected": "2级",
+      "actual": "2级",
+      "details": "2级\n按稳定工作区最高机组效率与适用限值比较。 依据 D01。 限值：43 / 40 / 30",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D04-专条优先",
+      "visible_fields": [
+        "fan_use",
+        "inlet_box",
+        "diffuser",
+        "variable_pitch",
+        "fan_efficiency"
+      ],
+      "expected": "3级",
+      "actual": "3级",
+      "details": "3级\n按稳定工作区最高通风机效率与适用限值比较。 依据 D01、D04。 限值：89.5 / 87 / 82",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D07-56.5",
+      "visible_fields": [
+        "fan_use",
+        "double_suction",
+        "inlet_box",
+        "size_number",
+        "pressure_coefficient",
+        "specific_speed",
+        "fan_efficiency"
+      ],
+      "expected": "2级",
+      "actual": "2级",
+      "details": "2级\n按稳定工作区最高通风机效率与适用限值比较。多项修正逐等级采用最大单项减幅。 依据 D01、D07。 限值：57.00 / 54.00 / 39.00",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D02-井用-68.4",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "rated_motor_efficiency",
+        "specified_pump_efficiency",
+        "pump_model",
+        "specified_flow",
+        "specified_head",
+        "pump_rated_speed",
+        "basis_standard_version"
+      ],
+      "expected": "资料不足",
+      "actual": "资料不足",
+      "details": "资料不足\n机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D02-混流-63.175",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "specified_unit_efficiency",
+        "pump_model",
+        "specified_flow",
+        "specified_head",
+        "basis_standard_version"
+      ],
+      "expected": "资料不足",
+      "actual": "资料不足",
+      "details": "资料不足\n机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：70.50 / 68.80 / 63.18",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D02-井用越过100kW的2U",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "rated_motor_efficiency",
+        "specified_pump_efficiency",
+        "pump_model",
+        "specified_flow",
+        "specified_head",
+        "pump_rated_speed",
+        "basis_standard_version"
+      ],
+      "expected": "资料不足",
+      "actual": "资料不足",
+      "details": "资料不足\n机组效率达到3级效率限值。资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。 依据 D02。 限值：74.50 / 73.30 / 68.40",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D05-三级双等号",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "specified_unit_efficiency",
+        "specified_head",
+        "head_at_rated_flow",
+        "pump_basis_source",
+        "specified_flow",
+        "flow_at_specified_head",
+        "basis_standard_version"
+      ],
+      "expected": "3级",
+      "actual": "3级",
+      "details": "3级\n机组效率达到3级效率限值。规定扬程下流量达到规定流量的92%。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "D05-无规定扬程下流量",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "specified_unit_efficiency",
+        "specified_head",
+        "head_at_rated_flow",
+        "pump_basis_source",
+        "specified_flow",
+        "flow_at_specified_head",
+        "basis_standard_version"
+      ],
+      "expected": "资料不足",
+      "actual": "资料不足",
+      "details": "资料不足\n机组效率达到3级效率限值。请提供资料明确记录的规定流量及规定扬程下流量，用于核对三级条件。 依据 D05。 限值：79.50 / 78.80 / 74.49",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "GB32030-005-不自动代入3000",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "specified_head",
+        "head_at_rated_flow",
+        "pump_basis_source",
+        "specified_flow",
+        "pump_supply_voltage",
+        "pump_supply_frequency",
+        "pump_motor_synchronous_speed",
+        "pump_large_motor_kind",
+        "pump_large_construction",
+        "pump_large_motor_fill",
+        "pump_large_specific_speed",
+        "pump_large_vfd",
+        "thrust_disc_sliding_bearing",
+        "pump_large_cooling_loop",
+        "basis_standard_version"
+      ],
+      "expected": "无法判定",
+      "actual": "无法判定",
+      "details": "无法判定\n大中型自动查表用于低压三相异步离心泵，请提供本设备的规定机组效率资料。",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "GB32030-005-报告基值81.22",
+      "visible_fields": [
+        "pump_variant",
+        "rated_power",
+        "pump_unit_efficiency",
+        "specified_unit_efficiency",
+        "specified_head",
+        "head_at_rated_flow",
+        "pump_basis_source",
+        "basis_standard_version"
+      ],
+      "expected": "3级",
+      "actual": "3级",
+      "details": "3级\n机组效率达到3级效率限值。规定流量下的扬程达到三级要求。 限值：83.22 / 82.22 / 77.57",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_roots_negative-1-14.7-45-40.95",
+      "visible_fields": [
+        "medium_use",
+        "standard_flow",
+        "pressure_rise",
+        "specific_energy",
+        "inlet_temperature"
+      ],
+      "expected": "2级",
+      "actual": "2级",
+      "details": "2级\n按容积比能与适用限值比较。 依据 D08。 限值：36.9 / 40.95 / 46.1",
+      "record_saved": true,
+      "match": true
+    },
+    {
+      "name": "鼓风机-blower_screw-2.25-39.2-70",
+      "visible_fields": [
+        "medium_use",
+        "standard_flow",
+        "pressure_rise",
+        "specific_energy"
+      ],
+      "expected": "无法判定",
+      "actual": "无法判定",
+      "details": "无法判定\n该组合的表值或插值端点有空缺。无该工作点限值，无法判定；不替换为最近有效行。 依据 D08。 限值：— / — / —",
+      "record_saved": true,
+      "match": true
+    }
+  ],
+  "summary": {
+    "application": 86,
+    "workbook": 14,
+    "qt": 13,
+    "failures": 0
+  }
+}

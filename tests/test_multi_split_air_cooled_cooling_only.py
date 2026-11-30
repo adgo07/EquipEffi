@@ -55,10 +55,11 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
         self.assertEqual("1级", result.grade)
         self.assertEqual({"SEER": ["5.10", "4.70", "4.40"]}, result.thresholds)
 
-    def test_water_cooled_cooling_only_keeps_its_open_issue(self):
-        result = self.evaluate(category="水冷 / 水环式", water_cooling_mode="单冷型", iplv_c="8")
-        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
-        self.assertIn("水冷单冷", result.explanation)
+    def test_water_cooled_cooling_only_uses_table_three_metric(self):
+        result = self.evaluate(category="水冷 / 水环式", water_cooling_mode="单冷型",
+                               cooling_capacity_w="28000", iplv_c="6.20")
+        self.assertEqual("2级", result.grade)
+        self.assertIn("D06", result.explanation)
         self.assertIn("EQP-STD-GB21454-001", str(result.references))
 
     def test_qt_shows_and_uses_only_the_applicable_metrics(self):

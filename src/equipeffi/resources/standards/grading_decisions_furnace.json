@@ -1,0 +1,94 @@
+[
+  {
+    "id": "D10", "standard": "GB/T 36561-2018", "table": "7.2，表8",
+    "metric": "单位产品能耗", "direction": "lower_is_better",
+    "priority": "表8所列炉型采用7.1，其余经确认适用的设备采用7.2",
+    "boundary": "已识别为表8炉型时7.2不适用",
+    "missing": "炉型或适用路径未核实则资料不足", "precision": "精确比较",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-001；标准PDF第11～13页"
+  },
+  {
+    "id": "D11", "standard": "GB/T 36561-2018", "table": "表9，式(2)",
+    "metric": "发生炉煤气折标准煤系数", "direction": "lower_is_better",
+    "priority": "两种热值单位一致的首行优先",
+    "boundary": "5234～5652 kJ/m³含端点，系数为首行的0.95",
+    "missing": "第二行下限单位矛盾继续保留，单独命中第二行时资料不足",
+    "precision": "精确比较，不修约折算结果", "support_status": "SUPPORTED",
+    "source": "EQP-STD-GBT36561-002；标准PDF第12页", "fuel": "发生炉煤气",
+    "first_row_kj_m3": [5234, 5652]
+  },
+  {
+    "id": "D12", "standard": "GB/T 36561-2018", "table": "7.1.2注3、7.1.4，资料性附录A",
+    "metric": "合格工件折合重量、统计期耗电量", "direction": "lower_is_better",
+    "priority": "已有合法报告可比单耗或折合重量优先；缺折合重量时按相应炉型附录计算",
+    "boundary": "主文评价电量按7.1.2注3排除保护气氛发生装置，A.3耗能独立显示",
+    "missing": "无合法折合重量且缺适用附录输入时资料不足",
+    "precision": "精确有理数，不用附录展示值回填计算", "support_status": "SUPPORTED",
+    "source": "EQP-STD-GBT36561-006；标准PDF第12、21～26页",
+    "mass_furnaces": {
+      "传送式连续炉": "传送/震底/推送/滚筒连续电阻炉", "震底式连续炉": "传送/震底/推送/滚筒连续电阻炉",
+      "推送式连续炉": "传送/震底/推送/滚筒连续电阻炉", "滚筒式连续炉": "传送/震底/推送/滚筒连续电阻炉",
+      "箱式多用炉": "箱式多用炉", "井式中温炉": "中温井式炉", "井式回火炉": "井式回火炉",
+      "井式气体渗碳（氮）炉": "井式气体渗碳（氮）炉", "箱式炉": "箱式/台车式电阻炉",
+      "台车炉": "箱式/台车式电阻炉", "热处理电热浴炉": "电热浴炉", "辊底炉": "辊底式炉", "罩式炉": "罩式炉"
+    }
+  },
+  {
+    "id": "D13", "standard": "GB/T 36561-2018", "table": "表12续表注1",
+    "metric": "空炉损耗功率比", "direction": "lower_is_better",
+    "priority": "修正表列限值，按原实测比比较", "boundary": "低于800℃或高于1050℃严格触发，950℃直接比较",
+    "missing": "其他温度缺适用限值依据", "precision": "分数精确乘限值，无中间修约",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-009；标准PDF第14～15页",
+    "reference_temperature": 950, "lower_temperature": 800, "upper_temperature": 1050,
+    "lower_factor": "0.9", "upper_factor": "1.15"
+  },
+  {
+    "id": "D14", "standard": "GB/T 36561-2018", "table": "表A.5，式(A.4)",
+    "metric": "井式炉退火保温K1", "direction": "derived_value",
+    "priority": "保温≥20 h时具体档优先于≥10 h档", "boundary": "恰20 h包含于具体档",
+    "missing": "缺保温时长则资料不足", "precision": "精确比较时长",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-004；标准PDF第22～23页",
+    "specific_band": "≥20"
+  },
+  {
+    "id": "D15", "standard": "GB/T 36561-2018", "table": "表A.8、A.11",
+    "metric": "回火、时效、去应力退火K1", "direction": "derived_value",
+    "priority": "保留原表两侧严格不等号", "boundary": "恰500℃无适用系数",
+    "missing": "缺系数时折合重量无法判定，不给分项等级", "precision": "精确比较温度",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-005；标准PDF第24、26页",
+    "temperature": 500, "formulas": ["A.7", "A.9"], "processes": ["回火", "时效", "去应力退火"]
+  },
+  {
+    "id": "D16", "standard": "GB/T 36561-2018", "table": "表11、表A.4",
+    "metric": "空炉升温时间上限、单件重K9", "direction": "lower_is_better",
+    "priority": "表11共享端点取较小容积档；A.4按两侧明确不等式重建中间区间",
+    "boundary": "中间质量档0.07～0.20 kg含两端",
+    "missing": "缺容积或单件重资料时相应分项资料不足", "precision": "精确比较",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-008；标准PDF第14、21～22页",
+    "volume_shared_endpoint": "smaller_band", "printed_mass_band": "≤0.2～0.07", "mass_interval_kg": ["0.07", "0.20"]
+  },
+  {
+    "id": "D17", "standard": "GB/T 36561-2018", "table": "表A.2、A.3，式(A.2)",
+    "metric": "光亮淬火K8", "direction": "derived_value", "priority": "接受已有合规报告中的折合重量",
+    "boundary": "光亮淬火原表无K8", "missing": "资料性附录无系数时不自动折算，不补1",
+    "precision": "无默认系数", "support_status": "SUPPORTED",
+    "source": "EQP-STD-GBT36561-010；标准PDF第21～22页", "process": "光亮淬火"
+  },
+  {
+    "id": "D18", "standard": "GB/T 36561-2018", "table": "表8",
+    "metric": "辊底炉可比单耗、台车炉规格", "direction": "lower_is_better",
+    "priority": "保留原表严格比较，表12适用阈值独立",
+    "boundary": "辊底炉恰300 kW·h/t或60 kgce/t缺分等；台车炉恰65 kW缺表8适用规格",
+    "missing": "仅受影响的可比单耗分项无法判定", "precision": "精确比较，不提前修约",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-012；标准PDF第11、14页",
+    "strict_power_furnace": "台车炉", "strict_power_kw": 65
+  },
+  {
+    "id": "D19", "standard": "GB/T 36561-2018", "table": "表A.11、式(A.9)",
+    "metric": "罩式炉合金钢等温退火或球化退火K1", "direction": "derived_value",
+    "priority": "已有合规折合重量仍可用于表8主文评价",
+    "boundary": "表A.11合金钢单元格独立且为空白",
+    "missing": "不借高碳钢或表A.8相邻系数，附录折合重量资料不足", "precision": "无默认系数",
+    "support_status": "SUPPORTED", "source": "EQP-STD-GBT36561-013；标准PDF第24～26页"
+  }
+]

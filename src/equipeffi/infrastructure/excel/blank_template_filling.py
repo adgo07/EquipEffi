@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 import posixpath
+import re
 from xml.etree import ElementTree as ET
 
 from ...domain.devices.boiler.input_contract import (
@@ -10,7 +11,8 @@ from ...domain.devices.boiler.input_contract import (
     CONDENSING_HEATS,
     LOW_BIOMASS_QNET_LIMIT,
 )
-from .extended_sheets import download_header, header, is_retained_field
+from ...domain.devices.extended.furnace import PRODUCT_ENERGY_KINDS
+from .extended_sheets import AXIAL_FLOW_AT_SPECIFIED_HEAD, current_download_contract, download_header, header, is_retained_field
 from .worksheet_patch import column_number, split_reference
 from .xml_model import MAIN_NS
 
@@ -36,13 +38,14 @@ _COMPACT = {
 _PUMP_GUIDE = (
     "先填C类别、D结构型式、E额定功率、F机组效率。G填资料已有的产品标准规定机组效率；"
     "按表查基准时填型号及规定点I/J，按类别补充对应资料。K:O为电机与附录条件；"
-    "R为资料引用版次，U:AH为其他适用结构与工况；S仅在资料有规定流量下扬程且分支需要时填写。"
+    "R为资料引用版次，U:AH为其他适用结构与工况。大中型轴流泵一、二级用J规定扬程及S规定流量下扬程；三级用I规定流量及P规定扬程下流量。"
     "可选缺列两侧的列标并右击「取消隐藏」。无需组织试验或自行确认试验合格。"
 )
 _HEAT_GUIDE = (
     "C选第7章评价项目或附录A计算。G/J录入已有可比单耗（电炉kW·h/t，燃料炉kgce/t）；"
-    "需用统计量时显示H:I、K:M，综合能耗显示N:Q。温升填R:S，空炉升温填V并按需显示T:U；"
-    "空炉损耗用W功率比或显示X填损耗功率。附录A所需字段在Z:AU。"
+    "用统计量时显示H:I、K:M。H排除保护气氛发生装置用电。已有折合重量填I，缺重量时按相应炉型展开AA:AP填写工件资料。"
+    "7.2单位产品能耗显示N:Q，表8炉型按7.1评价。温升填R:S，空炉升温填V并按需显示T:U；"
+    "空炉损耗用W功率比或显示X填损耗功率。附录A独立计算所需字段在Z:AU。"
     "可选所需列组两侧的列标并右击「取消隐藏」，只填所选项目需要的资料。"
 )
 
@@ -143,10 +146,12 @@ def _sort_cells(row):
 def _sheet_validations(root, sheet, roles):
     container = root.find(_tag("dataValidations"))
     rules = {}
+    new_pump_columns = {field["column"] for field in sheet["fields"]
+                        if field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]}
     for rule in list(container):
         start = rule.get("sqref").split(":", 1)[0]
         column, _ = split_reference(start)
-        if roles.get(column) == "旧表保留" or column in rules:
+        if roles.get(column) == "旧表保留" or column in rules or column in new_pump_columns:
             container.remove(rule)
             continue
         rule.set("sqref", f"{column}4:{column}{_LAST_ROW}")
@@ -240,6 +245,9 @@ def _device_sheet(root, sheet, styles):
         col.set("style", column_styles[letter])
         if index in compact or role == "旧表保留":
             col.set("hidden", "1")
+        elif field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]:
+            col.attrib.pop("hidden", None)
+            col.set("width", "18")
         if "profiles" in sheet and field.get("field_id") == "category_id":
             col.set("width", "30")
 
@@ -289,6 +297,7 @@ def _guidance(notes, notices, config):
     boiler = ("F选类，G选燃料，L填热效率。普通锅炉填1～100，冷凝锅炉可超过100，"
               f"超过{CONDENSING_EFFICIENCY_WARNING_PCT}由软件提示核对。低热值生物质锅炉填O设计限定值，其余类别O由软件回填。")
     chiller = notes[45][1].replace("按机组型式填标称与实测指标。", "按机组型式在H、J、L列填对应能效指标。")
+    chiller += " 蒸汽双效机按资料明确的蒸汽档位选择型式，H列填单位制冷量加热源耗量（kg/(kW·h)）；只有压力读数时不可推定档位。"
     device_guides = {"潜水电泵": _PUMP_GUIDE, "热处理设备": _HEAT_GUIDE, "热泵和冷水机组": "C列可留空。" + chiller}
     config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
@@ -343,12 +352,19 @@ def _config_dictionary(root, config, sheets, metadata):
                for f in sheet["fields"] if download_header(sheet, f) != header(f)}
         for sheet in sheets if "profiles" in sheet for name in (sheet["sheet_name"],)
     }
-    _update_text(root, {
-        f"C{number}": "、".join(label for field in row[2].split("、")
-                                 if (label := profile_headers[row[0]].get(field, field)))
-        for number, row in enumerate(config, 1)
-        if number > 395 and profile_headers.get(row[0]) and isinstance(row[2], str)
-    })
+    pump_headers = profile_headers.get("潜水电泵", {})
+    pump_headers["一级保证点流量与扬程验收"] = None
+    changes = {}
+    for number, row in enumerate(config, 1):
+        if number <= 395 or not profile_headers.get(row[0]) or not isinstance(row[2], str):
+            continue
+        displayed = [label for field in row[2].split("、")
+                     if (label := profile_headers[row[0]].get(field, field))]
+        if row[0:2] == ["潜水电泵", "大中型潜水电泵"]:
+            _, label, unit, _ = AXIAL_FLOW_AT_SPECIFIED_HEAD
+            displayed.append(f"{label}（{unit}）")
+        changes[f"C{number}"] = "、".join(displayed)
+    _update_text(root, changes)
     headings = ("设备表", "列", "字段角色", "显示名称", "编辑权限", "验证类型", "验证条件", "验证参数1", "验证参数2")
     columns = ("JT", "JU", "JV", "JW", "JX", "JY", "JZ", "KA", "KB")
     dimension = root.find(_tag("dimension"))
@@ -403,12 +419,27 @@ def _config_dictionary(root, config, sheets, metadata):
             _sort_cells(rows[number])
 
 
+def _update_furnace_product_energy_options(config, workbook, validation):
+    """Refresh the existing dedicated §7.2 dropdown in the generated copy."""
+    name = validation.findtext(_tag("formula1"))
+    named_range = next(node for node in workbook.find(_tag("definedNames")) if node.get("name") == name)
+    span = re.fullmatch(r"('配置'!|配置!)\$([A-Z]+)\$(\d+):\$\2\$\d+", named_range.text)
+    if span is None:
+        raise ValueError("热处理单位产品能耗设备类别下拉范围无效。")
+    prefix, column, first = span.groups()
+    start = int(first)
+    stop = start + len(PRODUCT_ENERGY_KINDS) - 1
+    _update_text(config, {f"{column}{number}": label
+                          for number, label in enumerate(PRODUCT_ENERGY_KINDS, start)})
+    named_range.text = f"{prefix}${column}${start}:${column}${stop}"
+
+
 def _sync_table_header(book, sheet, root, header_row):
     """Keep Table column names in step with the visible worksheet header."""
     name = sheet["sheet_name"]
     if "profiles" in sheet:
-        changes = {field["column"]: download_header(sheet, field)
-                   for field in sheet["fields"] if download_header(sheet, field) != header(field)}
+        changes = {field["column"]: download_header(sheet, field) for field in sheet["fields"]
+                   if download_header(sheet, field) != header_row[column_number(field["column"]) - 1]}
         if changes:
             _update_text(root, {f"{col}3": text for col, text in changes.items()})
             for col, text in changes.items():
@@ -441,7 +472,7 @@ def filling_replacements(book, entry):
     for font in style_root.find(_tag("fonts")):
         font[:] = sorted(font, key=lambda property: font_order.get(property.tag, len(font_order)))
     style_writer = _FillingStyles(style_root)
-    device_sheets = [sheet for sheet in entry["sheets"] if "header_row" in sheet]
+    device_sheets = [current_download_contract(sheet) for sheet in entry["sheets"] if "header_row" in sheet]
     parts = {sheet["sheet_name"]: read(book._sheets[sheet["sheet_name"]]) for sheet in device_sheets}
     metadata = {sheet["sheet_name"]: _device_sheet(parts[sheet["sheet_name"]], sheet, style_writer)
                 for sheet in device_sheets}
@@ -462,6 +493,10 @@ def filling_replacements(book, entry):
 
     parts_by_path = {book._sheets[name]: node for name, node in parts.items()}
     parts_by_path[style_part] = style_root
+    workbook_part = "xl/workbook.xml"
+    workbook = read(workbook_part)
+    _update_furnace_product_energy_options(parts["配置"], workbook, metadata["热处理设备"][0]["N"])
+    parts_by_path[workbook_part] = workbook
     for sheet in device_sheets:
         name = sheet["sheet_name"]
         parts_by_path.update(_sync_table_header(book, sheet, parts[name], book.rows(name)[2]))

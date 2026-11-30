@@ -198,7 +198,7 @@ class BoilerAnalysisService:
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="工业锅炉能效限定值及能效等级", edition="2020", effective_date="2021-06-01",
-                    support_status="IMPLEMENTED", scope_text="固定式水介质蒸汽／热水锅炉；有机热载体未开放。", notes="已实现，待验收")
+                    support_status="IMPLEMENTED", scope_text="固定式水介质蒸汽／热水锅炉；有机热载体未开放。", notes="已实现，待独立验收")
 
     def _record_ruleset_version(self) -> str:
         return str(self._pack.get("mapping_revision", self.ruleset_version))

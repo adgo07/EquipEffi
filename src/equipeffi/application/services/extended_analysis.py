@@ -2,9 +2,12 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
+from enum import Enum
 from uuid import uuid4
 
+from ..standard_runtime import extended_support_status
 from ..lifecycle import RecordSnapshot
+from ...domain.devices.extended.grading_decisions import decision
 
 
 _THREE_GRADE_CLIMATE_STANDARDS = {
@@ -23,6 +26,35 @@ def _user_conclusion(code, status, conclusion):
         if status == "SUCCESS" and conclusion == "低于能效限定值":
             return "未达3级"
     return conclusion
+
+
+class DecisionOutcome(str, Enum):
+    GRADED = "GRADED"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    UNDETERMINED = "UNDETERMINED"
+    NONCOMPLIANT = "NONCOMPLIANT"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+    COMPLIANT = "COMPLIANT"
+    CALCULATED = "CALCULATED"
+    INVALID_INPUT = "INVALID_INPUT"
+
+
+def _decision_outcome(result, status, conclusion, grade):
+    if status == "INVALID_INPUT":
+        return "INVALID_INPUT"
+    if result.get("decision_outcome"):
+        return result["decision_outcome"]
+    if status == "OUT_OF_STANDARD_SCOPE":
+        return "NOT_APPLICABLE"
+    if status == "INSUFFICIENT_DATA":
+        return "INSUFFICIENT_DATA"
+    if grade:
+        return "GRADED"
+    if conclusion in {"不符合", "未达3级", "低于能效限定值"}:
+        return "NONCOMPLIANT"
+    if conclusion == "符合":
+        return "COMPLIANT"
+    return "CALCULATED"
 
 
 def _invalid_supplied_value(profile, inputs):
@@ -80,7 +112,7 @@ class ExtendedAnalysisService:
         for spec in self.profiles.values():
             groups[spec["standard"]].append(spec["label"])
         return [dict(standard_code=code, name=NAMES[code], edition=code[-4:],
-                     supported_categories=labels, support_status="IMPLEMENTED",
+                     supported_categories=labels, support_status=extended_support_status(code),
                      effective_date=EFFECTIVE_DATES[code])
                 for code, labels in groups.items()]
 
@@ -115,7 +147,18 @@ class ExtendedAnalysisService:
             refs.setdefault("numeric_profile_id", result["numeric_profile"])
         refs.update(standard_code=code, standard_year=code[-4:], profile=values["category_id"])
         grade = result.get("grade") or (conclusion if conclusion in {"1级","2级","3级","4级","5级","一等","二等","三等"} else None)
+        outcome = DecisionOutcome(_decision_outcome(result, status, conclusion, grade)).value
+        identifiers = tuple(dict.fromkeys(result.get("decision_ids", ())))
+        if identifiers:
+            decisions = [decision(identifier) for identifier in identifiers]
+            refs["decisions"] = decisions
+        if identifiers or result.get("decision_outcome"):
+            conclusion = {"NOT_APPLICABLE": "不适用", "UNDETERMINED": "无法判定",
+                          "INSUFFICIENT_DATA": "资料不足"}.get(outcome, conclusion)
+        result["decision_outcome"] = outcome
         explanation = result["reason"]
+        if identifiers:
+            explanation += " 依据 " + "、".join(identifiers) + "。"
         limits = result.get("thresholds")
         if limits:
             def display(value):
@@ -146,6 +189,7 @@ class ExtendedAnalysisService:
             rule_profile=key, as_of=request.as_of.isoformat(), evaluation_status=result.evaluation_status,
             grade=result.grade, ui_conclusion=result.ui_conclusion, input_snapshot=dict(request.values),
             result_snapshot=dict(ui_conclusion=result.ui_conclusion, explanation=result.explanation,
+                                 support_status=extended_support_status(result.standard_code),
                                  thresholds=result.thresholds, details=result.details, fields=[(k,l,u) for k,l,u,_ in profile["fields"]]),
             reference_snapshot=ref, ruleset_version=ref.get("rule_version","candidate.v1"),
             calculator_version=ref.get("calculator_version","candidate.v1"), numeric_profile_id=ref.get("numeric_profile_id",""),

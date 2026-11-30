@@ -47,26 +47,23 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
         values = {k: str(v) for k, v in facts.items() if v is not None}
         return self.service.evaluate(ExtendedRequest(dict(category_id=profile, **values), date(2026, 11, 25)))
 
-    def check_levels(self, profile, table, row, facts, thresholds, pending=False):
+    def check_levels(self, profile, table, row, facts, thresholds, upper_limit=False):
         width = len(next(iter(thresholds.values())))
         for grade in range(1, width + 2):
             at = min(grade, width) - 1
             values = {k: Decimal(str(v[at])) for k, v in thresholds.items()}
             if grade > width:
                 key = next(iter(values))
-                values[key] -= Decimal("0.1") if table == 7 and profile == "heat_pump_chiller" else Decimal("0.01")
+                step = Decimal("0.1") if table == 7 and profile == "heat_pump_chiller" else Decimal("0.01")
+                values[key] += step if upper_limit else -step
             with self.subTest(profile=profile, table=table, row=row, branch=facts.get("category"), grade=grade):
                 actual = self.assess(profile, facts | values)
                 self.assertTrue(any(f"表{table} 第{row}源行" in ref for ref in actual.references["sources"]))
-                if pending:
-                    expected = "无法判定" if width == 3 else "无法评价"
-                elif grade <= width:
+                if grade <= width:
                     expected = f"{grade}级"
                 else:
                     expected = "未达3级" if width == 3 else "低于能效限定值"
                 self.assertEqual(actual.ui_conclusion, expected)
-                if pending:
-                    self.assertEqual(actual.evaluation_status, "INSUFFICIENT_DATA")
 
     def test_all_unitary_rows(self):
         p = "unitary_ac"
@@ -154,4 +151,4 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
                         facts.update(labelled_tertiary_metric=r[11], measured_tertiary_metric=r[11])
                     self.check_levels(p, table, index, facts,
                                       {"labelled_metric": primary, "measured_metric": primary},
-                                      pending=kind.startswith("饱和蒸汽"))
+                                      upper_limit=kind.startswith("饱和蒸汽"))

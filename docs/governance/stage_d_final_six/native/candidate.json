@@ -1,0 +1,29 @@
+{
+  "commit": "ceecb49eeea64110b0c9e84af40f73cb4d405380",
+  "exe_sha256": "7efba887639eadb7cf6debb23d5265d6d2225ea81275c33f66eb5a6a9a881bb5",
+  "zip_sha256": "d1d3ac600306f501c4bdfc5bba4bd757f260235af71d8231c560252643ae9828",
+  "directory_sha256": "e04383ddf95c99984a4db21b43ede5a83a63005559b79fbaf9d99658b88a8b63",
+  "directory_file_count": 221,
+  "zip_members_verified_against_directory": true,
+  "source_entries_verified": 220,
+  "qt_capable": true,
+  "status_ready": true,
+  "qt_environment": {
+    "surface": "PySide6 Qt",
+    "available": true,
+    "status_ready": true,
+    "template_available": true,
+    "pump_profiles": {
+      "pump_water": {
+        "available": true,
+        "support_status": "SUPPORTED",
+        "pack_id": "gb19762_2025_water_v1"
+      },
+      "pump_chemical": {
+        "available": true,
+        "support_status": "SUPPORTED",
+        "pack_id": "gb19762_2025_chemical_v1"
+      }
+    }
+  }
+}

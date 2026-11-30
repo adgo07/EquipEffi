@@ -23,7 +23,7 @@ class CompressorAnalysisPage(QWidget):
         self.heading = QLabel("空压机分析")
         self.heading.setObjectName("pageHeading")
         outer.addWidget(self.heading)
-        title = QLabel("GB 19153-2019《容积式空气压缩机能效限定值及能效等级》 · 已实现，待验收")
+        title = QLabel("GB 19153-2019《容积式空气压缩机能效限定值及能效等级》 · 已实现，待独立验收")
         title.setWordWrap(True)
         outer.addWidget(title)
         scroll = QScrollArea()

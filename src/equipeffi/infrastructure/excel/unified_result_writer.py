@@ -627,6 +627,9 @@ def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: di
     field_id = outcome.derived.get("invalid_field")
     location = f"「{sheet_name}」第{row}行"
     if field_id:
+        if contract.get("sheet_id") == "submersible_pump" and field_id == "flow_at_specified_head":
+            from .extended_sheets import current_download_contract
+            contract = current_download_contract(contract)
         candidates = [field for field in contract.get("fields", ()) if field.get("field_id") == field_id]
         if len(candidates) == 1:
             from .extended_sheets import header

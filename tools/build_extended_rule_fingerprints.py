@@ -20,6 +20,9 @@ def build_manifest():
         for standard in standards:
             paths = ["application/services/extended_analysis.py", "domain/devices/extended/reference_data.py",
                      f"domain/devices/extended/{family}.py"]
+            if standard in {"GB 19761-2020", "GB 28381-2026", "GB 32030-2022", "GB 19577-2024",
+                            "GB 21454-2021", "GB/T 36561-2018"}:
+                paths.append("domain/devices/extended/grading_decisions.py")
             if family == "climate":
                 paths.append("domain/evaluation/decimal_math.py")
             if standard == "GB 32030-2022":
@@ -30,6 +33,14 @@ def build_manifest():
             # identically in a Windows worktree and in Linux CI.
             sources = {path: sha256((PACKAGE / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
                        for path in paths}
+            resource = f"resources/standards/grading_decisions_{family}.json"
+            rule_hashes = {}
+            for rule in json.loads((PACKAGE / resource).read_bytes()):
+                codes = rule["standard"]
+                if standard in ([codes] if isinstance(codes, str) else codes):
+                    encoded = json.dumps(rule, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                    rule_hashes[rule["id"]] = sha256(encoded).hexdigest()
+            sources.update({f"{resource}#{key}": value for key, value in rule_hashes.items()})
             digest = sha256(json.dumps(sources, sort_keys=True).encode("ascii")).hexdigest()
             manifest[standard] = {"sha256": digest, "sources": sources}
     return manifest

@@ -2,7 +2,7 @@
 
 审查基线为合并后的 master `2a17aaf`。11 月 29 日已确认冷水机组只看额定（标称）值，D03、D09 示例据此更新。以下 19 组只涉及当前产品输入和判级。优先级按影响范围、是否会把范围外或未达标设备判为达标、能否凭已有资料落地排序。P1 先定指标、适用表和三级门槛，P2 处理已知的特定场景，P3 处理表格端点或原文空缺。每个编号的完整输入、两种算法、主线实际处理及原页链接见下文同名条目。表中“资料不足”“不在范围”和“未达三级”各有独立含义。
 
-可直接按编号回复，例如“同意 P1 各项建议，D04 保持待证；其余按建议”。同意保留资料不足，只批准软件遇到该输入时的行为；基础标准疑点仍需出版者勘误或权威试验资料。未收到决定前，以下建议均不写入计算规则。
+PR #52 合并后，Owner 已批准 D01～D19 的建议。下文“主线”“现行”“待决定”均指批准前的对照基线。实施与复验见[本轮记录](GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。D05 以最终决定为准，只有资料已给规定扬程下流量时才核对 92% 条件。
 
 |优先级 / 编号|设备与具体分歧|同一输入的结果|建议拍板|
 |---|---|---|---|
@@ -30,6 +30,8 @@
 
 ## GB 19761—2020 通风机
 
+<a id="D07"></a>
+
 ### D07 · 离心通风机同时满足两项修正｜EQP-STD-GB19761-001
 
 第4章 a)3)、a)4) 分别对双吸入、暖通用途规定一级和二级减1个百分点、三级减3个百分点，a)5) 对进口有进气箱规定各级减4个百分点。§5.3 a)3)～5)重复三级规定，原页未规定同时满足时如何合并。
@@ -37,6 +39,8 @@
 **输入与结果**　暖通空调离心通风机，非双吸入，进口有进气箱，ψ=1.35、nₛ=50、机号2.5，稳定工作区最高通风机效率56.5%。表1首行首机号段为（61、58、43）%。主线返回**无法判定**。A 两项百分点相加，阈值为（56、53、36）%，结果**1级**。B 逐等级采用减幅最大的单项，阈值为（57、54、39）%，结果**2级**。只采用暖通单项则为（60、57、40）%，结果**3级**。
 
 **建议决定**　先确认哪些设备结构组合可以叠加。在没有相互独立的减幅依据时，采用 B，避免同一阈值重复放宽。若批准 A，明确暖通和双吸入各自是否计一次，并将许可组合写入项目规则。 [第4章及表1原页 PDF 4](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_04.png>) · [§5.3 后段原页 PDF 8](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_08.png>) · [台账 001](<../../STANDARD_ISSUES_REGISTER.md>)
+
+<a id="D04"></a>
 
 ### D04 · 轴流通风机的扩散筒基准与特例优先级｜EQP-STD-GB19761-001、002
 
@@ -50,6 +54,8 @@
 
 **建议决定**　普通轴流采用前两行 A。带筒时使用原文点名行，无筒时按设备实际轮毂比和机号选表3后加2个百分点。对第三行建议专用阈值优先，继续单列其他尚无依据的组合。 [第4章原页 PDF 4](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_04.png>) · [表3原页 PDF 5](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_05.png>) · [§5.3 后段原页 PDF 8](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_08.png>) · [台账 002](<../../STANDARD_ISSUES_REGISTER.md>)
 
+<a id="D01"></a>
+
 ### D01 · 能效判级采用通风机效率还是机组效率｜EQP-STD-GB19761-003
 
 §5.3 总句写最高机组效率，第4章 a)1)、a)2)、b)1)、b)2)、表1～3及§5.3分项采用通风机效率。表4及 a)6)明确使用机组效率，适用于所列外转子电动机直联前向多翼分支。
@@ -59,6 +65,8 @@
 **建议决定**　采用 A。表1～3用稳定工作区最高通风机效率，符合表4适用条件的设备用最高机组效率。 [第4章与表1原页 PDF 4](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_04.png>) · [式(4)和§5.3 总句原页 PDF 7](<../../docs/governance/device_full_acceptance_20261013/fans_submersible/gb19761_2020/page_07.png>) · [台账 003](<../../STANDARD_ISSUES_REGISTER.md>) · [标准发布登记](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5046802371AE72DD293FF49D92B4913)
 
 ## GB 28381—2026 鼓风机
+
+<a id="D08"></a>
 
 ### D08 · 工作点命中横杠或插值端点缺值｜EQP-STD-GB28381-005
 
@@ -72,6 +80,8 @@
 
 ## GB 32030—2022 潜水电泵
 
+<a id="D02"></a>
+
 ### D02 · 井用和混流潜水电泵三级效率容差的符号｜EQP-STD-GB32030-001
 
 主标准表4和表6的三级均为规定效率减容差。井用 §5.4.4 式(2)指向 GB/T 12785—2014 表7二级效率系数，原页写有符号下偏差 −5%。混流 §5.5.3 通过 JB/T 10608—2017 §4.2.2 指向同一试验方法二级。主标准明确采用的流量和扬程验收条件仍需报告证明。
@@ -82,6 +92,8 @@
 |混流蜗壳式，型号250QHW750-14-45，45 kW、750 m³/h、14 m。JB/T 10608 表1序18印66.5%，实测机组效率65%、2B通过。主标准表6一级70.5%、二级68.8%。|三级 `66.5%−66.5%×5%=63.175%`，**3级**。|三级 `66.5%−66.5%×(−5%)=69.825%`，65% **未达3级**，且三级门槛高于二级。|
 
 两例主线均因三级扣减待确认返回**无法判定**，旧模板手填扣减不会生成阈值。**建议决定**　项目采用 A，即先把下偏差换成正的扣减量，或等价地把有符号下偏差加到基值上。将判断适用到已确认受表7二级效率系数约束的支路，保留引用链和流量/扬程验收要求。 [主标准 §§5.4～5.5 PDF 6–8](<../../../标准原文/10. GB 32030-2022_潜水电泵能效限定值及能效等级.pdf>) · [GB/T 12785 表7原页 PDF 15](<../../docs/governance/standard_archive_20261024/gb32030_2022/work_records/S01_key_p15.png>) · [JB/T 10608 表1序18 PDF 6、§4.2.2 PDF 9](<../../../标准原文/10.潜水电泵相关/JB10608-2017 混流潜水电泵.pdf>) · [引用审查](<../../docs/standards/gb32030_2022/REFERENCE_INPUT_AUDIT_20261125.md>)
+
+<a id="D05"></a>
 
 ### D05 · 大中型轴流三级采用哪一个工况｜EQP-STD-GB32030-002
 
@@ -111,6 +123,8 @@ GB 32030—2022 §5.2.4 要求三级在规定流量下的扬程符合 JB/T 11916
 
 ## 暖通
 
+<a id="D09"></a>
+
 ### D09 · 高精度资料的修约时点和中点
 
 合并 EQP-STD-GB21454-002 和 EQP-STD-GB19577-004。GB 21454 5.6b 和 6.1.2～6.1.3 规定相关指标精度为0.01，GB 19577 5.3注通常要求0.01，间接蒸发冷却0.1。主标准未给出可统一采用的中点规则。候选对这两项接收已按规定精度处理的数据。[GB 21454 5.6/6.1](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/21454/p06.png) · [GB 19577 5.3](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/19577/p13.png) · [候选代码](https://github.com/adgo07/EquipEffi/blob/2a17aaf/src/equipeffi/domain/devices/extended/climate.py)
@@ -122,9 +136,13 @@ GB 32030—2022 §5.2.4 要求三级在规定流量下的扬程符合 JB/T 11916
 
 **建议 A（现行）**。若选 B，明确 HALF_UP 为软件口径，只处理上游静压等修正已完成的最终指标，保留原始值与比较值。[GB 21454 表1](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/21454/p04.png) · [GB 19577 表1/2](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/19577/p09.png)
 
+<a id="D06"></a>
+
 ### D06 · 水冷单冷多联机的指标
 
 EQP-STD-GB21454-001 剩余水冷单冷部分。3.1末句称单冷式只考核 SEER，4.4/表3专列水冷机，水环用 IPLV(C)，地埋管和地下水用 EER，表3没有 SEER 等级列。例为水冷水环单冷、名义制冷量28000 W，报告 IPLV(C) 6.20，表3首行 7.00/5.90/5.20。**A（建议）** 用水冷专条与表3，5.90≤6.20<7.00，二级。**B（现行）** 在发布机构明确前保留资料不足，即使有该 IPLV(C) 也没有可用的水冷 SEER 阈值。表1小容量风冷双指标已有决定。[3.1](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/21454/p03.png) · [4.4](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/21454/p04.png) · [表3](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/device_full_acceptance_20261013/hvac/21454/p05.png)
+
+<a id="D03"></a>
 
 ### D03 · 蒸汽吸收式冷水机耗量方向与档位证据
 
@@ -132,44 +150,64 @@ EQP-STD-GB19577-001，联动005压力口径。3.4定义最大耗量，4.2总述�
 
 ## GB/T 36561—2018 热处理第7章
 
+<a id="D10"></a>
+
 ### D10 · 7.2 的适用路径（001）
 
 7.2写“除表9所列炉型外”。表9实际列燃料，表8列可比单耗炉型。例为30 kW电箱式炉，报告可比单耗420 kW·h/t，另有同批产品实际单位产品能耗405 kW·h/t、按GB/T 17358核定的同单位演示基准400。**A（建议）** 用表8界定炉型，按400<420≤540得二等，7.2对此炉型不适用。**B（现行）** 表8二等仍可独立出具，但用户单独发起7.2评价时返回路径未确定。若从“表9未列炉型”字面套用7.2，将追加405>400的“不符合”。真空炉、感应设备是7.2明列示例。[表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png) · [表9 PDF12](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-12.png) · [7.2 PDF13](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-13.png)
+
+<a id="D11"></a>
 
 ### D11 · 发生炉煤气重叠热值（002）
 
 式(2)/表9给出5234～5652 kJ/m³、1250～1350 kcal/m³ 时 α=0.95，第二行印586～9211 kJ/m³、1400～2200 kcal/m³，α=1.00。两个单位表达在第二行低限不相容。例为燃料加热辊底炉，热值5500 kJ/m³，统计期325 m³，折合工件1 t。α=0.95 时，5500×325×0.95/(29308×1)≈57.94 kgce/t，一等（<60）。α=1.00 时约60.99，二等（>60～100）。**A（建议）** 第一行两套计量表达一致且该点低于第二行的 kcal 下限，优先其 α=0.95，例得一等。第二行的下限仍待补证。**B（现行）** 重叠点继续无法判定。燃料油原表与正文均采用体积和体积热值，质量数据需同基准换算依据。[式(2)/表9 PDF12](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-12.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
 
+<a id="D14"></a>
+
 ### D14 · 中温井式炉保温 20 h（004）
 
 A.5退火按<10、≥10、≥20 h分别为1.0、1.3、1.7。例为75 kW井式中温电炉，退火20 h，合格工件1 t，装载容积和重量占比各50%（K5=1），耗电750 kW·h。**A（建议）** ≥20 h行优先，式(A.4) Gz=1×1.7×1=1.7 t，750/1.7≈441.18，一等（≤460）。**B** 取≥10 h行，750/1.3≈576.92，二等（>460～590）。现行拒绝在两档间自动择一。[式(A.4) PDF22](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-22.png) · [表 A.5 PDF23](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-23.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
 
+<a id="D15"></a>
+
 ### D15 · 500℃ 工艺温度缺口（005）
 
 A.8/A.11列中低温回火、时效<500℃为0.4，高温回火、去应力退火>500℃为0.7。例为30 kW箱式电炉，回火500℃，合格工件1 t，装载容积与重量占比各50%，无同炉辅助工序，电量250 kW·h。**A（建议，现行）** K1 缺值，资料不足。**B** 对明确回火用低温组闭合500℃，Gz=1×0.4=0.4 t，250/0.4=625 为三等（>540～660）。若把等号给高温组，250/0.7≈357.14 则是一等。时效和去应力退火各自只有一侧工艺行，B 不顺带推导这两个工艺的缺口。[A.8 PDF24](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-24.png) · [A.11 PDF26](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-26.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
+
+<a id="D12"></a>
 
 ### D12 · 附录计算值能否作为正文评价输入（006，两项独立决定）
 
 - **折合重量。** 7.1.4式(3)把K1～K12连乘，罩式炉资料性式(A.9)为 Σ[Gi×(K1+K4)]×K5×K10，A.12的≤300 mm取K4=0。例为罩式电炉常规退火合格件1 t，尺寸300 mm，两项装载占比各50%，专业厂，耗电330 kW·h。**A（建议）** 承认 A.9 是该炉型可提供的折算，1×(1+0)×1×1=1 t，330/1=330为一等。**B** 正文分等只接收按式(3)有独立依据的报告折合重量，本例仅有附录数据，资料不足。A.12的0直接填入式(3)会得到零质量，330/0无定义。现行附录/通式与评价输入各自提供。[式(3) PDF12](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-12.png) · [式(A.9) PDF25](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-25.png) · [A.12 PDF26](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-26.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
 - **耗能边界。** 7.1.2注3排除保护气氛发生装置耗电，资料性A.3计入，气氛站无法单独计量时用1.15。例为45 kW箱式多用电炉，气氛站供气且不可单计，本炉用电500 kW·h、已确认折合重量1 t、无另计燃料。**A（建议）** 正文用注3，500/1=500，一等（≤540），附录值单独显示。**B** 以A.3作为该炉正文分等输入，500×1.15/1=575，二等（>540～680）。[注3 PDF12](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-12.png) · [A.3 PDF22](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-22.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
 
+<a id="D16"></a>
+
 ### D16 · 表11共享端点与 A.4 逆序区间（008，两项独立决定）
 
 - **共享端点。** 表11箱式炉950℃相邻≤0.2、0.2～1.0、1.0～2.5 m³对应0.5、1.0、1.5 h。例取0.20 m³、实测0.75 h、无须供需商定。**A（建议）** 公共端点进较小容积档，尊重首行明确写出的≤，本例0.75>0.50为不符合，同一规则下1.00 m³按1.00 h。**B（现行）** 共享端点而阈值有差异时无法判定。井式950℃、0.2 m³等双限值相同的点仍直接比较。[表11 PDF14](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-14.png)
 - **逆序区间。** 表A.4单件重>0.2、≤0.2～0.07、<0.07 kg，各K9=1、1.6、2.2。例为45 kW箱式多用电炉渗碳，单件0.10 kg、渗层0.60 mm、合格件1 t，K1=2.5、K8=1.0，耗电2000 kW·h。**A（建议）** 用两侧明确不等式确定中间档0.07≤m≤0.20，Gz=1×2.5×1×1.6=4 t，2000/4=500，一等。**B（现行）** K9未确定，中间档和端点无法判定。[式(A.2) PDF21](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-21.png) · [A.2～A.4 PDF22](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-22.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
 
+<a id="D13"></a>
+
 ### D13 · 空炉损耗比的温度修正对象（009）
 
 表12箱式≤75 kW、950℃基准为20/23/26%，续表注1说明额定<800℃乘0.9、>1050℃乘1.15。例为50 kW、750℃普通箱式炉，实测损耗10 kW，R=10/50×100=20%。**A（建议）** 修正表列上限得18/20.7/23.4%，18<20≤20.7，二等。**B** 修正实测比，20×0.9=18%≤20%，一等。当前触发修正时无法判定。该决定仅包含严格触发的两端，其他非950℃温度仍需适用阈值依据。[7.5/表12 PDF14](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-14.png) · [续表注1 PDF15](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-15.png)
+
+<a id="D17"></a>
 
 ### D17 · 光亮淬火没有渗层的 K8（010）
 
 式(A.2)要求K8，A.2给光亮淬火K1=1.0，A.3只给渗碳和碳氮共渗。例为45 kW箱式多用电炉，无渗层的光亮淬火，单件0.30 kg对应K9=1，合格量1 t，耗电500 kW·h。**A** 对确认无渗层时项目取K8=1，Gz=1×1×1×1=1 t，500 kW·h/t一等。**B（建议，现行）** 缺有源K8，附录无法给出折合重量，允许已有其他合规折合重量的报告参与评价。[式(A.2) PDF21](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-21.png) · [A.2～A.4 PDF22](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-22.png) · [表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)
 
+<a id="D18"></a>
+
 ### D18 · 表8严格边界（012，两项独立决定）
 
 - **辊底炉恰300/60。** 电加热一等<300 kW·h/t、二等>300～400，燃料一等<60 kgce/t、二等>60～100。两个设备的报告分别恰填300、60。**A（建议，现行）** 无适用等级，无法判定。**B** 把边界补给二等，300≤300≤400及60≤60≤100均二等。
 - **台车电炉恰65 kW。** 表8写>65 kW，独立的表12损耗比规格写≥65 kW。例为65 kW台车电炉，报告可比单耗380 kW·h/t。**A（建议，现行）** 表8无规格行，单耗无法定等。**B** 软件将表8规格补至65 kW，380≤390，一等。[表8 PDF11](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png) · [表12 PDF14](https://github.com/adgo07/EquipEffi/blob/2a17aaf/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-14.png)
+
+<a id="D19"></a>
 
 ### D19 · 罩式炉合金钢独立空格（013）
 

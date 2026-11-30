@@ -3,6 +3,7 @@
 from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
 from fractions import Fraction
 from functools import partial, wraps
+from .grading_decisions import decision
 from .reference_data import load_standard_data
 import re
 
@@ -20,8 +21,9 @@ DECIMAL_TEXT = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-
 
 
 class EvaluationProblem(ValueError):
-    def __init__(self, reason, status="INSUFFICIENT_DATA"):
+    def __init__(self, reason, status="INSUFFICIENT_DATA", *, decision_outcome=None):
         self.status = status
+        self.decision_outcome = decision_outcome
         super().__init__(reason)
 
 
@@ -43,10 +45,16 @@ def indicator(*references):
     def decorate(evaluate):
         @wraps(evaluate)
         def run(values):
+            applied = set()
             try:
-                return evaluate(values)
+                outcome = evaluate(values, applied)
             except EvaluationProblem as problem:
-                return result("无法判定", str(problem), *references, status=problem.status)
+                outcome = result("无法判定", str(problem), *references, status=problem.status)
+                if problem.decision_outcome:
+                    outcome["decision_outcome"] = problem.decision_outcome
+            if applied:
+                outcome["decision_ids"] = sorted(applied)
+            return outcome
         return run
     return decorate
 
@@ -116,7 +124,7 @@ def grade(actual, thresholds, *, strict_first=False, exceed="超出三等限值"
 
 def formatted_limits(thresholds, unit, prefix="", *, strict_first=False):
     return {
-        f"{prefix}{label}": f"{'<' if index == 0 and strict_first else '≤'}{limit} {unit}"
+        f"{prefix}{label}": f"{'<' if index == 0 and strict_first else '≤'}{labelled_value(Fraction(limit))} {unit}"
         for index, (label, limit) in enumerate(zip(GRADES, thresholds, strict=True))
     }
 
@@ -125,7 +133,7 @@ FUEL_FURNACES = ("辊底炉", "罩式炉")
 FUEL_CHOICES = tuple(dict.fromkeys(row[0] for row in SOURCE["table_9"]))
 
 
-def comparable_limits(values, heating):
+def comparable_limits(values, heating, applied):
     choices = SOURCE["table_8"] if heating == ELECTRIC else FUEL_FURNACES
     kind = read_choice(values, "furnace", "炉型", choices)
     rows = SOURCE["table_8"][kind]
@@ -141,22 +149,31 @@ def comparable_limits(values, heating):
         limits = next((limits for specification, limits in rows if matches(specification, actual)), None)
         if limits is None:
             reason = "该炉型的额定参数超出表8列示规格。"
-            if kind == "台车炉" and actual == 65:
-                reason = "表8台车炉要求额定功率>65 kW，恰为65 kW不在该分支。"
+            boundary = decision("D18")
+            if kind == boundary["strict_power_furnace"] and actual == boundary["strict_power_kw"]:
+                applied.add("D18")
+                threshold = boundary["strict_power_kw"]
+                raise EvaluationProblem(
+                    f"表8台车炉要求额定功率>{threshold} kW，恰为{threshold} kW时该分项无法判定（{ISSUE_PREFIX}012）。",
+                    decision_outcome="UNDETERMINED",
+                )
             raise EvaluationProblem(reason, "OUT_OF_STANDARD_SCOPE")
     return limits, kind in SOURCE["table_8_strict_first_grade"]
 
 
-def comparable_result(actual, limits, strict_first, unit, *references, **details):
+def comparable_result(actual, limits, strict_first, unit, applied, *references, **details):
     conclusion = grade(actual, limits, strict_first=strict_first, exceed="等外")
     thresholds = formatted_limits(limits, unit, strict_first=strict_first)
     reason = f"按表8判定，可比单耗为 {labelled_value(actual)} {unit}。"
     if conclusion == "无法判定":
+        applied.add("D18")
         reason += "该数值正好落在表8一等与二等均未包含的边界。"
         return result(
             conclusion, reason, *references, ISSUE_PREFIX + "012",
-            thresholds=thresholds, status="INSUFFICIENT_DATA", **details,
+            thresholds=thresholds, status="INSUFFICIENT_DATA", decision_outcome="UNDETERMINED", **details,
         )
+    if conclusion == "等外":
+        details["decision_outcome"] = "NONCOMPLIANT"
     return result(conclusion, reason, *references, thresholds=thresholds, **details)
 
 
@@ -166,68 +183,111 @@ def reported_consumption(values):
     return None
 
 
-def comparable_assessment(reported, derived, limits, strict_first, unit, reference):
+def comparable_assessment(reported, derived, limits, strict_first, unit, reference, applied):
     if reported is not None and derived is not None and reported != derived:
         raise EvaluationProblem("报告可比单耗与所填统计量计算值不一致，请核对单位、统计范围和资料。",
                                 "INVALID_INPUT")
-    outcome = comparable_result(reported if reported is not None else derived, limits, strict_first, unit, reference)
+    outcome = comparable_result(reported if reported is not None else derived, limits, strict_first, unit, applied, reference)
     if reported is not None:
         outcome["reason"] = "按报告可比单耗评价。" + outcome["reason"]
     return outcome
 
 
+def comparable_mass(values, applied):
+    if supplied(values, "equivalent_mass") or not supplied(values, "qualified_mass"):
+        return read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True), None
+    appendix_kind = decision("D12")["mass_furnaces"].get(str(values.get("furnace", "")).strip())
+    if not appendix_kind:
+        raise EvaluationProblem("现有炉型无适用附录折算，请提供报告折合重量。")
+    applied.add("D12")
+    formula = MASS_FORMULAS[appendix_kind]
+    mass = appendix_mass(formula, [values], applied=applied)
+    return mass, formula
+
+
+def supplied(values, key):
+    value = values.get(key)
+    return value is not None and bool(str(value).strip())
+
+
+def annotate_appendix_mass(outcome, mass, formula):
+    if formula is not None:
+        outcome["reason"] = f"按附录式({formula})计算折合重量 {labelled_value(mass)} t。" + outcome["reason"]
+        outcome["references"] += (f"7.1.4，资料性附录式({formula})", ISSUE_PREFIX + "006")
+        outcome["equivalent_mass"] = labelled_value(mass)
+    return outcome
+
+
 @indicator("7.1.1～7.1.2，式(1)，表8")
-def evaluate_electric(values):
-    limits, strict_first = comparable_limits(values, ELECTRIC)
+def evaluate_electric(values, applied):
+    limits, strict_first = comparable_limits(values, ELECTRIC, applied)
     reported = reported_consumption(values)
     derived = None
-    if reported is None or all(values.get(key) for key in ("electricity", "equivalent_mass")):
-        energy = read_number(values, "electricity", "统计期总耗电量", strictly_positive=True)
-        mass = read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True)
+    mass, formula = None, None
+    if reported is None or all(supplied(values, key) for key in ("electricity", "equivalent_mass")):
+        energy = read_number(values, "electricity", "按7.1.2注3统计的耗电量", strictly_positive=True)
+        mass, formula = comparable_mass(values, applied)
+        applied.add("D12")
         derived = energy / mass
-    return comparable_assessment(reported, derived, limits, strict_first, "kW·h/t", "7.1.1～7.1.2，式(1)，表8")
+    outcome = comparable_assessment(reported, derived, limits, strict_first, "kW·h/t", "7.1.1～7.1.2，式(1)，表8", applied)
+    if derived is not None:
+        outcome["reason"] = "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。" + outcome["reason"]
+    return annotate_appendix_mass(outcome, mass, formula)
 
 
-def fuel_factor(fuel, heat):
+def fuel_factor(fuel, heat, applied):
     rows = [row for row in SOURCE["table_9"] if row[0] == fuel]
     matching = [row for row in rows if row[1] <= heat <= row[2]]
     if not matching:
         raise EvaluationProblem("低位发热值超出所选燃料在表9的范围。", "OUT_OF_STANDARD_SCOPE")
-    if fuel == "发生炉煤气":
-        high_branch = rows[1]
-        if high_branch in matching:
-            raise EvaluationProblem(
-                "表9第二个发生炉煤气区间的下限与括号内热值不一致，且与首段重叠。"
-                f"该燃料系数待明确（{ISSUE_PREFIX}002）。"
-            )
+    policy = decision("D11")
+    if fuel == policy["fuel"]:
+        applied.add("D11")
+        first = next((row for row in matching if row[1:3] == policy["first_row_kj_m3"]), None)
+        if first is not None:
+            return Fraction(first[-1])
+        raise EvaluationProblem(
+            "表9第二个发生炉煤气区间的下限与括号内热值不一致。"
+            f"该燃料系数资料不足（{ISSUE_PREFIX}002）。"
+        )
     return Fraction(matching[0][-1])
 
 
 @indicator("7.1.1、7.1.3，式(2)，表8～9")
-def evaluate_fuel(values):
-    limits, strict_first = comparable_limits(values, FUEL)
+def evaluate_fuel(values, applied):
+    limits, strict_first = comparable_limits(values, FUEL, applied)
     reported = reported_consumption(values)
     derived = None
-    if reported is None or all(values.get(key) for key in ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass")):
+    mass, formula = None, None
+    if reported is None or all(supplied(values, key) for key in ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass")):
         fuel = read_choice(values, "fuel", "燃料", FUEL_CHOICES)
         heat = read_number(values, "fuel_heat", "体积低位发热值", strictly_positive=True)
         quantity = read_number(values, "fuel_volume", "统计期燃料体积", strictly_positive=True)
-        mass = read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True)
-        factor = fuel_factor(fuel, heat)
+        mass, formula = comparable_mass(values, applied)
+        factor = fuel_factor(fuel, heat, applied)
         derived = heat * quantity * factor / (29308 * mass)
-    return comparable_assessment(reported, derived, limits, strict_first, "kgce/t", "7.1.1、7.1.3，式(2)，表8")
+    outcome = comparable_assessment(reported, derived, limits, strict_first, "kgce/t", "7.1.1、7.1.3，式(2)，表8", applied)
+    return annotate_appendix_mass(outcome, mass, formula)
 
 
-PRODUCT_ENERGY_KINDS = ("真空热处理炉", "感应加热设备", "其他已核实采用7.2的加热设备", "表8所列或路由未核实的炉型")
+LEGACY_UNKNOWN_ENERGY_KIND = "表8所列或路由未核实的炉型"
+UNKNOWN_ENERGY_KIND = "炉型或7.2适用路径未核实"
+LEGACY_PRODUCT_ENERGY_KINDS = ("真空热处理炉", "感应加热设备", "其他已核实采用7.2的加热设备", LEGACY_UNKNOWN_ENERGY_KIND)
+PRODUCT_ENERGY_KINDS = (*LEGACY_PRODUCT_ENERGY_KINDS[:-1], UNKNOWN_ENERGY_KIND, *SOURCE["table_8"])
 ENERGY_REFERENCES = {ELECTRIC: "GB/T 17358", FUEL: "GB/T 19944"}
 
 
 @indicator("7.2", "GB/T 17358 / GB/T 19944")
-def evaluate_product_energy(values):
-    kind = read_choice(values, "furnace", "设备类别", PRODUCT_ENERGY_KINDS)
-    if kind == PRODUCT_ENERGY_KINDS[-1]:
+def evaluate_product_energy(values, applied):
+    kind = read_choice(values, "furnace", "设备类别", (*PRODUCT_ENERGY_KINDS, LEGACY_UNKNOWN_ENERGY_KIND))
+    if kind in SOURCE["table_8"]:
+        applied.add("D10")
+        return result("不适用", "该炉型列于表8，按第7.1条评价可比单耗。", "7.2，表8", ISSUE_PREFIX + "001",
+                      status="OUT_OF_STANDARD_SCOPE", decision_outcome="NOT_APPLICABLE")
+    if kind in (UNKNOWN_ENERGY_KIND, LEGACY_UNKNOWN_ENERGY_KIND):
+        applied.add("D10")
         raise EvaluationProblem(
-            f"7.2引用的表9为燃料系数表，现有资料无法确认该设备的分项评价路径（{ISSUE_PREFIX}001）。"
+            f"现有资料无法确认该设备是否适用第7.2条，请核实设备类别（{ISSUE_PREFIX}001）。"
         )
     heating = read_choice(values, "heating", "加热方式", ENERGY_REFERENCES)
     reference = ENERGY_REFERENCES[heating]
@@ -241,7 +301,7 @@ def evaluate_product_energy(values):
 
 
 @indicator("7.3，表10", "GB/T 30839.4", "GB/T 10066.4")
-def evaluate_surface_rise(values):
+def evaluate_surface_rise(values, _applied):
     kind = read_choice(values, "furnace", "炉型", SOURCE["table_10"])
     temperature = read_number(values, "rated_temperature", "额定温度", strictly_positive=True)
     rows = SOURCE["table_10"][kind]
@@ -267,7 +327,7 @@ def evaluate_surface_rise(values):
 
 
 @indicator("7.4，表11", "GB/T 15318", "GB/T 10066.4")
-def evaluate_heatup_time(values):
+def evaluate_heatup_time(values, applied):
     kind = read_choice(values, "furnace", "炉型", SOURCE["table_11"])
     negotiated = read_choice(values, "large_volume", "是否为需供需商定的较大容积炉", YES_NO)
     if negotiated == "是":
@@ -275,26 +335,30 @@ def evaluate_heatup_time(values):
     actual = read_number(values, "heatup_time", "空炉升温时间", strictly_positive=True)
     kinds = SOURCE["table_11"][kind]
     if "" in kinds:
-        candidates = {Fraction(kinds[""][0][1])}
+        candidates = [Fraction(kinds[""][0][1])]
     else:
         temperature = read_number(values, "rated_temperature", "额定温度", strictly_positive=True)
         volume = read_number(values, "heated_volume", "有效加热容积", strictly_positive=True)
         rows = next((rows for nominal, rows in kinds.items() if temperature == Fraction(nominal)), ())
-        # 先收集可能的源行。共享端点仅在所有相邻限值一致时给出结论。
-        candidates = {Fraction(limit) for specification, limit in rows if matches(specification, volume)}
-    if len(candidates) > 1:
-        raise EvaluationProblem(f"该容积正好落在表11共享端点，两个可能限值不同（{ISSUE_PREFIX}008）。")
+        # 表11源行按容积从小到大排列。
+        candidates = [Fraction(limit) for specification, limit in rows if matches(specification, volume)]
     if not candidates:
         raise EvaluationProblem("该设备的额定温度或有效加热容积无表11限值。", "OUT_OF_STANDARD_SCOPE")
-    limit = candidates.pop()
+    reason = "按照表11上限比较空炉升温时间。"
+    if len(set(candidates)) > 1:
+        if decision("D16")["volume_shared_endpoint"] != "smaller_band":
+            raise RuntimeError("不支持的表11共享端点判定规则。")
+        applied.add("D16")
+        reason = "容积位于表11共享端点，按较小容积档的上限比较。"
+    limit = candidates[0]
     return result(
-        "符合" if actual <= limit else "不符合", "按照表11上限比较空炉升温时间。",
+        "符合" if actual <= limit else "不符合", reason,
         "7.4，表11", "GB/T 15318", "GB/T 10066.4", thresholds={"升温时间": f"≤{labelled_value(limit)} h"},
     )
 
 
 @indicator("7.5，表12及续表", "GB/T 30839.4", "GB/T 10066.4")
-def evaluate_idle_loss(values):
+def evaluate_idle_loss(values, applied):
     kind = read_choice(values, "furnace", "炉型", SOURCE["table_12"])
     special = read_choice(values, "special_furnace", "是否为特大型或有特殊要求的电阻炉", YES_NO)
     if special == "是":
@@ -304,10 +368,13 @@ def evaluate_idle_loss(values):
     limits = next((limits for specification, limits in SOURCE["table_12"][kind] if matches(specification, rated)), None)
     if limits is None:
         raise EvaluationProblem("该炉型的额定功率不在表12列示规格内。", "OUT_OF_STANDARD_SCOPE")
-    if temperature < 800 or temperature > 1050:
-        factor = "0.9" if temperature < 800 else "1.15"
-        raise EvaluationProblem(f"表12注1规定温度修正系数 {factor}，修正对象尚待明确（{ISSUE_PREFIX}009）。")
-    if temperature != 950:
+    policy = decision("D13")
+    factor = None
+    if temperature < policy["lower_temperature"]:
+        factor = policy["lower_factor"]
+    elif temperature > policy["upper_temperature"]:
+        factor = policy["upper_factor"]
+    elif temperature != policy["reference_temperature"]:
         raise EvaluationProblem("该额定温度不触发表12注1修正，表12明示额定温度为950℃。", "OUT_OF_STANDARD_SCOPE")
     has_power = bool(str(values.get("idle_power", "")).strip())
     has_ratio = bool(str(values.get("idle_loss_ratio_percent", "")).strip())
@@ -323,10 +390,16 @@ def evaluate_idle_loss(values):
             raise EvaluationProblem("检验报告比值与功率计算值不一致，请按有依据的口径择一填写。", "INVALID_INPUT")
         actual = reported
         reason = f"检验报告给出的空炉损耗功率比为 {labelled_value(actual)}%。"
-    return result(
-        grade(actual, limits), reason,
-        "7.5，表12及续表", "GB/T 30839.4", "GB/T 10066.4", thresholds=formatted_limits(limits, "%"),
-    )
+    if factor is not None:
+        limits = [Fraction(limit) * Fraction(factor) for limit in limits]
+        applied.add("D13")
+        reason += f"按表12注1将各等级限值乘以 {factor}，用已填比值评价。"
+    conclusion = grade(actual, limits)
+    outcome = result(conclusion, reason, "7.5，表12及续表", "GB/T 30839.4", "GB/T 10066.4",
+                     thresholds=formatted_limits(limits, "%"))
+    if conclusion == "超出三等限值":
+        outcome["decision_outcome"] = "NONCOMPLIANT"
+    return outcome
 
 
 
@@ -375,12 +448,15 @@ def workshop_factor(values):
     return Fraction(workshops[read_choice(values, "workshop", "车间类别", workshops)])
 
 
-def temperature_factor(values, rows):
+def temperature_factor(values, rows, *, formula=None, process=None, applied=None):
     temperature = read_number(values, "process_temperature", "工艺或回火温度", strictly_positive=True)
-    if temperature == 500 and rows in (
-        SOURCE["table_a8"]["回火"], SOURCE["table_a8"]["时效"], SOURCE["table_a8"]["去应力退火"],
-    ):
-        raise EvaluationProblem(f"500℃未被表A.8或表A.11对应工艺区间覆盖（{ISSUE_PREFIX}005）。")
+    policy = decision("D15")
+    if (formula in policy["formulas"] and process in policy["processes"]
+            and temperature == policy["temperature"]):
+        applied.add("D15")
+        raise EvaluationProblem(
+            f"{policy['temperature']}℃未被表A.8或表A.11对应工艺区间覆盖（{ISSUE_PREFIX}005）。"
+        )
     return select_factor(temperature, rows)
 
 
@@ -391,19 +467,22 @@ def select_factor(value, rows):
     return Fraction(factors[0])
 
 
-def principal_factor(values, formula, process):
+def principal_factor(values, formula, process, applied):
     factor = MASS_PROCESSES[formula][process]
     if isinstance(factor, str):
         return Fraction(factor)
     if isinstance(factor, dict):
         material = read_choice(values, "material", "工件材质", factor)
         if factor[material] is None:
+            applied.add("D19")
             raise EvaluationProblem(f"表A.11该工艺的合金钢系数格为空白（{ISSUE_PREFIX}013）。")
         return Fraction(factor[material])
     if formula == "A.4":
         hours = read_number(values, "hold_time", "退火保温时间", strictly_positive=True)
-        if hours >= 20:
-            raise EvaluationProblem(f"退火保温时间同时落在表A.5的≥10 h及≥20 h区间（{ISSUE_PREFIX}004）。")
+        band = decision("D14")["specific_band"]
+        if matches(band, hours):
+            applied.add("D14")
+            return select_factor(hours, [row for row in factor if row[0] == band])
         return select_factor(hours, factor)
     if formula == "A.9" and process == "去氢处理":
         qualifier = read_choice(values, "first_large_forging_heat", "大型锻件的第一热处理", YES_NO)
@@ -411,18 +490,24 @@ def principal_factor(values, formula, process):
             raise EvaluationProblem("表A.11的去氢处理系数只适用于大型锻件的第一热处理。", "OUT_OF_STANDARD_SCOPE")
         hours = read_number(values, "hold_time", "去氢保温时间", strictly_positive=True)
         return select_factor(hours, factor)
-    return temperature_factor(values, factor)
+    return temperature_factor(values, factor, formula=formula, process=process, applied=applied)
 
 
-def multipurpose_factors(values, process):
-    if process == "光亮淬火":
+def multipurpose_factors(values, process, applied):
+    if process == decision("D17")["process"]:
+        applied.add("D17")
         raise EvaluationProblem(f"表A.3未给光亮淬火的渗层系数（{ISSUE_PREFIX}010）。")
     depth = read_number(values, "case_depth", "渗层深度", strictly_positive=True)
     mass = read_number(values, "piece_weight", "工件单件重", strictly_positive=True)
-    if Fraction("0.07") <= mass <= Fraction("0.2"):
-        raise EvaluationProblem(f"表A.4中间单件重区间的写法待明确（{ISSUE_PREFIX}008）。")
+    policy = decision("D16")
+    lower, upper = map(Fraction, policy["mass_interval_kg"])
     k8 = select_factor(depth, SOURCE["table_a3"][process])
-    valid_rows = [row for row in SOURCE["table_a4"] if row[0] != "≤0.2～0.07"]
+    printed_band = policy["printed_mass_band"]
+    if lower <= mass <= upper:
+        applied.add("D16")
+        k9 = next(Fraction(factor) for band, factor in SOURCE["table_a4"] if band == printed_band)
+        return k8, k9
+    valid_rows = [row for row in SOURCE["table_a4"] if row[0] != printed_band]
     return k8, select_factor(mass, valid_rows)
 
 
@@ -436,7 +521,7 @@ def nitriding_factor(values, process):
     return Fraction(k1) * Fraction(k8)
 
 
-def appendix_mass_group(values, formula):
+def appendix_mass_group(values, formula, applied):
     mass = read_number(values, "qualified_mass", "合格工件实际重量", strictly_positive=True)
     if formula == "A.10":
         unit_mass = read_number(values, "piece_weight", "工件单件重", strictly_positive=True)
@@ -446,13 +531,13 @@ def appendix_mass_group(values, formula):
     process = read_choice(values, "process", "热处理工艺", MASS_PROCESSES[formula])
     if formula == "A.6":
         return mass * nitriding_factor(values, process)
-    k1 = principal_factor(values, formula, process)
+    k1 = principal_factor(values, formula, process, applied)
     if formula == "A.1":
         bearing = read_choice(values, "workpiece_type", "工件品种", BEARING_FACTORS)
         equipment = read_choice(values, "equipment", "设备类型", EQUIPMENT_FACTORS)
         return mass * k1 * Fraction(BEARING_FACTORS[bearing]) * Fraction(EQUIPMENT_FACTORS[equipment])
     if formula == "A.2":
-        k8, k9 = multipurpose_factors(values, process)
+        k8, k9 = multipurpose_factors(values, process, applied)
         return mass * k1 * k8 * k9
     if formula == "A.8":
         auxiliary = read_choice(values, "auxiliary", "是否同炉完成前后清洗等辅助工序", YES_NO)
@@ -471,11 +556,12 @@ def appendix_mass_group(values, formula):
     return mass * (k1 + k4), k5, k10
 
 
-def appendix_mass(formula, groups):
+def appendix_mass(formula, groups, *, applied=None):
     """返回折合重量；groups 为同一炉的合格工件组，按工艺和折算条件分组。"""
     if not groups:
         raise EvaluationProblem("请至少提供一组合格工件。")
-    contributions = [appendix_mass_group(values, formula) for values in groups]
+    applied = set() if applied is None else applied
+    contributions = [appendix_mass_group(values, formula, applied) for values in groups]
     if formula != "A.9":
         return sum(contributions)
     factors = {(k5, k10) for _, k5, k10 in contributions}
@@ -486,14 +572,13 @@ def appendix_mass(formula, groups):
 
 
 @indicator("7.1.4，资料性附录A")
-def evaluate_equivalent_mass(values):
+def evaluate_equivalent_mass(values, applied):
     kind = read_choice(values, "furnace", "折合重量适用炉型", MASS_FORMULAS)
     formula = MASS_FORMULAS[kind]
-    mass = appendix_mass(formula, [values])
+    mass = appendix_mass(formula, [values], applied=applied)
     reason = f"按资料性附录式({formula})计算该组合格工件，折合重量为 {labelled_value(mass)} t。"
     references = [f"7.1.4，资料性附录式({formula})"]
     if formula == "A.9":
-        reason += "式(A.9)对工艺和尺寸系数求和，与正文式(3)乘积路径的适用关系待明确。"
         references.append(ISSUE_PREFIX + "006")
     return result("已计算折合重量", reason, *references, equivalent_mass=labelled_value(mass))
 
@@ -517,12 +602,13 @@ ENERGY_FUEL_MODES = ("无燃料", "按体积计量", "按质量计量")
 
 
 @indicator("7.1.2 注3，资料性附录A.3", ISSUE_PREFIX + "006")
-def evaluate_appendix_energy(values):
+def evaluate_appendix_energy(values, applied):
     measured = read_number(values, "electricity", "统计期实测耗电量")
     station = read_choice(values, "unmetered_atmosphere", "气氛站供气且发生装置无法单独计量", YES_NO)
     fuel = read_choice(values, "fuel_mode", "燃料计量方式", ENERGY_FUEL_MODES)
     if station == "是":
         measured *= Fraction("1.15")
+        applied.add("D12")
     if fuel != "无燃料":
         denominator = "m³" if fuel == "按体积计量" else "kg"
         heat = read_number(values, "fuel_heat", f"燃料低位发热值（kJ/{denominator}）", strictly_positive=True)
@@ -531,7 +617,7 @@ def evaluate_appendix_energy(values):
     if measured <= 0:
         raise EvaluationProblem("统计期总耗能量须大于0。", "INVALID_INPUT")
     reason = f"按资料性附录式(A.3)计算总耗能量 {labelled_value(measured)} kW·h。"
-    reason += "正文7.1.2注3与该式的气氛发生装置统计边界关系待明确。"
+    reason += "用于附录耗能展示。第7.1.2条可比单耗采用正文注3的耗电统计边界。"
     return result(
         "已计算附录总耗能量", reason, "7.1.2 注3，资料性附录A.3", ISSUE_PREFIX + "006",
         energy=labelled_value(measured),
@@ -543,6 +629,7 @@ def electric_fields(values):
     fields = ["furnace", "reported_consumption"]
     if not values.get("reported_consumption", "").strip():
         fields.extend(("electricity", "equivalent_mass"))
+        fields.extend(comparable_mass_fields(values))
     if kind == "热处理电热浴炉":
         fields.append("rated_temperature")
     elif kind in SOURCE["table_8"] and kind not in FUEL_FURNACES and SOURCE["table_8"][kind][0][0] is not None:
@@ -554,7 +641,15 @@ def fuel_fields(values):
     fields = ["furnace", "reported_consumption"]
     if not values.get("reported_consumption", "").strip():
         fields.extend(("fuel", "fuel_heat", "fuel_volume", "equivalent_mass"))
+        fields.extend(comparable_mass_fields(values))
     return fields
+
+
+def product_energy_fields(values):
+    kind = values.get("furnace")
+    if kind in SOURCE["table_8"] or kind in (UNKNOWN_ENERGY_KIND, LEGACY_UNKNOWN_ENERGY_KIND):
+        return ("furnace",)
+    return "furnace", "heating", "actual", "benchmark"
 
 
 def heatup_fields(values):
@@ -616,6 +711,17 @@ def mass_fields(values):
     elif isinstance(factor, list):
         fields.append("process_temperature")
     return fields
+
+
+def comparable_mass_fields(values):
+    if supplied(values, "equivalent_mass"):
+        return ()
+    kind = decision("D12")["mass_furnaces"].get(values.get("furnace"))
+    if not kind:
+        return ()
+    if not supplied(values, "qualified_mass"):
+        return ("qualified_mass",)
+    return mass_fields(values | {"furnace": kind})[1:]
 
 
 def appendix_energy_fields(values):
@@ -746,12 +852,19 @@ PROFILES = {
 for profile_id, visible_fields in {
     "furnace_comparable_electric": electric_fields,
     "furnace_comparable_fuel": fuel_fields,
+    "furnace_product_energy": product_energy_fields,
     "furnace_heatup_time": heatup_fields,
     "furnace_idle_loss": idle_fields,
     "furnace_equivalent_mass": mass_fields,
     "furnace_appendix_energy": appendix_energy_fields,
 }.items():
     PROFILES[profile_id]["visible_fields"] = visible_fields
+
+shared_mass_fields = PROFILES["furnace_equivalent_mass"]["fields"][1:]
+for profile_id in ("furnace_comparable_electric", "furnace_comparable_fuel"):
+    PROFILES[profile_id]["fields"] += shared_mass_fields
+    PROFILES[profile_id]["workbook_shared_fields"] = frozenset(field[0] for field in shared_mass_fields)
+PROFILES["furnace_product_energy"]["accepted_aliases"] = {"furnace": (LEGACY_UNKNOWN_ENERGY_KIND,)}
 
 for profile_id in ("furnace_equivalent_mass", "furnace_appendix_energy"):
     PROFILES[profile_id]["calculation_aid"] = True

@@ -789,7 +789,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：已实现，待验收")
+            basic.append("保存时软件状态：已实现，待独立验收")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
@@ -819,7 +819,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：已实现，待验收")
+            basic.append("保存时软件状态：已实现，待独立验收")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():

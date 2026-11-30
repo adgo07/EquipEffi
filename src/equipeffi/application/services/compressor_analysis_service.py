@@ -182,7 +182,7 @@ class CompressorAnalysisService:
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="容积式空气压缩机能效限定值及能效等级", edition="2019", effective_date="2020-07-01",
-                    support_status="IMPLEMENTED", scope_text="六类容积式空气压缩机，表1至表6。", notes="已实现，待验收")
+                    support_status="IMPLEMENTED", scope_text="六类容积式空气压缩机，表1至表6。", notes="已实现，待独立验收")
 
     def _record_ruleset_version(self) -> str:
         return str(self._pack.get("mapping_revision", self.ruleset_version))

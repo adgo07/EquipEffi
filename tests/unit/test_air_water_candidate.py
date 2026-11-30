@@ -4,6 +4,7 @@ from fractions import Fraction
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
 from equipeffi.domain.devices.extended.air_water import PROFILES, _reference
 
@@ -36,14 +37,20 @@ class AirWaterCandidateTests(unittest.TestCase):
         values.update(size_number=4, pressure_coefficient="0.30", specific_speed=70)
         self.assertEqual(evaluate("centrifugal_fan", **values)["status"], "INSUFFICIENT_DATA")
 
-    def test_fan_single_correction_and_multiple_pending(self):
+    def test_fan_single_correction_and_multiple_take_maximum(self):
         values = dict(fan_use="暖通空调离心通风", double_suction="否", inlet_box="否",
                       size_number=2.5, pressure_coefficient=1.35, specific_speed=50, fan_efficiency=60)
         result = evaluate("centrifugal_fan", **values)
         self.assertEqual(result["conclusion"], "1级")
         self.assertEqual(result["references"]["exact_thresholds"], ("60", "57", "40"))
-        values["inlet_box"] = "是"
-        self.assertIn("EQP-STD-GB19761-001", evaluate("centrifugal_fan", **values)["references"]["sources"])
+        values.update(inlet_box="是", fan_efficiency="56.5")
+        result = evaluate("centrifugal_fan", **values)
+        self.assertEqual(("2级", ("57", "54", "39"), ["D01", "D07"]),
+                         (result["conclusion"], result["references"]["exact_thresholds"], result["decision_ids"]))
+        for facts in (values | {"double_suction": "是"}, values | {"double_suction": "是", "inlet_box": "否"}):
+            result = evaluate("centrifugal_fan", **facts)
+            self.assertEqual(("UNDETERMINED", ["D01", "D07"]), (result["decision_outcome"], result["decision_ids"]))
+            self.assertNotIn("thresholds", result)
 
     def test_axial_only_determined_configurations(self):
         values = dict(fan_use="一般用途", inlet_box="否", diffuser="否",
@@ -51,8 +58,16 @@ class AirWaterCandidateTests(unittest.TestCase):
         self.assertEqual(evaluate("axial_fan", **values)["conclusion"], "1级")
         values.update(variable_pitch="否", diffuser="是", hub_ratio=0.55, size_number=10, fan_efficiency=69)
         self.assertEqual(evaluate("axial_fan", **values)["conclusion"], "3级")
-        values.update(hub_ratio=0.35, size_number=6)
-        self.assertEqual(evaluate("axial_fan", **values)["status"], "INSUFFICIENT_DATA")
+        values.update(hub_ratio=0.35, size_number=6, fan_efficiency=74)
+        result = evaluate("axial_fan", **values)
+        self.assertEqual(("3级", ("83", "79", "69"), ["D01", "D04"]),
+                         (result["conclusion"], result["thresholds"], result["decision_ids"]))
+        values.update(diffuser="否", fan_efficiency=76)
+        self.assertEqual(evaluate("axial_fan", **values)["thresholds"], ("76.00", "73.00", "63.00"))
+        values.update(variable_pitch="是", reversible="是", fan_efficiency=83)
+        self.assertEqual(evaluate("axial_fan", **values)["conclusion"], "3级")
+        values["inlet_box"] = "是"
+        self.assertEqual(evaluate("axial_fan", **values)["decision_outcome"], "UNDETERMINED")
 
     def test_fan_table_4_uses_unit_efficiency(self):
         values = dict(fan_motor="三相单速且低于6极", size_number=2, pressure_coefficient=1.4, specific_speed=50)
@@ -60,6 +75,8 @@ class AirWaterCandidateTests(unittest.TestCase):
         self.assertEqual(result["thresholds"], ("43", "40", "30"))
         self.assertEqual(result["conclusion"], "2级")
         self.assertEqual(evaluate("centrifugal_fan_external_rotor", fan_efficiency=40, **values)["status"], "INSUFFICIENT_DATA")
+        uncertain = evaluate("centrifugal_fan_external_rotor", fan_motor="不确定类别")
+        self.assertEqual(("INSUFFICIENT_DATA", ["D01"]), (uncertain["decision_outcome"], uncertain["decision_ids"]))
 
     def test_turbine_outside_or_scope(self):
         values = dict(medium_use="一般用途空气", inlet_flow=500, discharge_pressure=29, pressure_ratio="1.30",
@@ -98,6 +115,7 @@ class AirWaterCandidateTests(unittest.TestCase):
                               specific_energy=70)
             self.assertEqual(result["status"], "INSUFFICIENT_DATA")
             self.assertIn("EQP-STD-GB28381-005", result["references"]["sources"])
+            self.assertEqual(("UNDETERMINED", ["D08"]), (result["decision_outcome"], result["decision_ids"]))
 
     def test_pump_added_percentage_points_and_power_endpoint(self):
         values = dict(pump_variant="QXR", specified_unit_efficiency=60, grade3_efficiency_allowance=2,
@@ -151,7 +169,7 @@ class AirWaterCandidateTests(unittest.TestCase):
                 self.assertIn("head_at_rated_flow", visible)
                 self.assertNotIn("grade3_efficiency_allowance", visible)
 
-    def test_large_axial_grade_three_head_and_flow_basis_is_pending(self):
+    def test_large_axial_uses_two_distinct_points(self):
         values = dict(
             pump_variant="轴流式", rated_power=50, specified_unit_efficiency=60,
             specified_head=10, head_at_rated_flow="9.6",
@@ -163,15 +181,51 @@ class AirWaterCandidateTests(unittest.TestCase):
                 self.assertEqual(result["status"], "INSUFFICIENT_DATA")
                 self.assertIn("EQP-STD-GB32030-002", result["references"]["sources"])
                 self.assertEqual(result["references"]["exact_thresholds"][2], "573/10")
+                self.assertEqual(("INSUFFICIENT_DATA", ["D05"]), (result["decision_outcome"], result["decision_ids"]))
+        values = dict(pump_variant="轴流式", rated_power=315, specified_unit_efficiency=78,
+                      specified_head="6.8", specified_flow=7960, pump_unit_efficiency="74.49")
+        for measured, expected in (("7323.2", "3级"), ("7323.19999999999", "未达3级"), ("7330", "3级")):
+            with self.subTest(measured=measured):
+                result = evaluate("submersible_large", flow_at_specified_head=measured, **values)
+                self.assertEqual(expected, result["conclusion"])
+        self.assertEqual("3级", evaluate("submersible_large", flow_at_specified_head="7323.2",
+                                        **(values | {"specified_head": ""}))["conclusion"])
+        higher = values | {"pump_unit_efficiency": "79.5", "flow_at_specified_head": "7330"}
+        self.assertEqual("INSUFFICIENT_DATA", evaluate("submersible_large", **higher)["decision_outcome"])
+        self.assertEqual("1级", evaluate("submersible_large", head_at_rated_flow="6.528", **higher)["conclusion"])
+        self.assertEqual("3级", evaluate("submersible_large", head_at_rated_flow="6.5279999999", **higher)["conclusion"])
 
-    def test_well_grade_three_sign_is_undetermined(self):
+    def test_well_grade_three_uses_drop_and_report(self):
         values = dict(pump_variant="充水式", rated_power=10, rated_motor_efficiency=90, specified_pump_efficiency=80)
         good = evaluate("submersible_well", pump_unit_efficiency=74, hydraulic_acceptance_grade1="1B", **values)
-        pending = evaluate("submersible_well", pump_unit_efficiency=71, hydraulic_acceptance_grade23="2B", **values)
+        third = evaluate("submersible_well", pump_unit_efficiency="68.4", hydraulic_acceptance_grade23="2B", **values)
+        missing = evaluate("submersible_well", pump_unit_efficiency="68.4", **values)
         self.assertEqual(good["conclusion"], "1级")
-        self.assertEqual(pending["references"]["exact_thresholds"][0], "74")
-        self.assertEqual(pending["status"], "INSUFFICIENT_DATA")
-        self.assertIn("EQP-STD-GB32030-001", pending["references"]["sources"])
+        self.assertEqual(third["references"]["exact_thresholds"][2], "342/5")
+        self.assertEqual(("3级", ["D02"]), (third["conclusion"], third["decision_ids"]))
+        self.assertEqual(missing["decision_outcome"], "INSUFFICIENT_DATA")
+        self.assertIn("EQP-STD-GB32030-001", third["references"]["sources"])
+
+    def test_mixed_grade_three_uses_drop_and_report(self):
+        facts = dict(pump_variant="蜗壳式", rated_power=45, pump_model="250QHW750-14-45",
+                     specified_flow=750, specified_head=14, hydraulic_acceptance_grade23="2B")
+        result = evaluate("submersible_mixed", pump_unit_efficiency="63.175", **facts)
+        self.assertEqual(("3级", ["D02"], "2527/40"),
+                         (result["conclusion"], result["decision_ids"], result["references"]["exact_thresholds"][2]))
+        self.assertEqual("未达3级", evaluate("submersible_mixed", pump_unit_efficiency="63.1749999", **facts)["conclusion"])
+
+    def test_dynamic_grade_three_rejects_inverted_thresholds(self):
+        from equipeffi.domain.devices.extended import air_water
+
+        wrong_rule = air_water.decision("D02") | {"grade3_efficiency_relative_drop": "-0.05"}
+        with patch.object(air_water, "decision", return_value=wrong_rule):
+            with self.assertRaisesRegex(ValueError, "扣减比例须大于0"):
+                air_water.standard_pack("GB 32030-2022")
+            result = evaluate("submersible_well", pump_variant="充水式", rated_power=15,
+                              rated_motor_efficiency=90, specified_pump_efficiency=80,
+                              pump_unit_efficiency=80, hydraulic_acceptance_grade1="1B")
+        self.assertEqual(("UNDETERMINED", "无法判定"), (result["decision_outcome"], result["conclusion"]))
+        self.assertIn("三级限值高于", result["reason"])
 
     def test_input_outcomes_not_conflated(self):
         incomplete = evaluate("submersible_small", pump_variant="QXR")

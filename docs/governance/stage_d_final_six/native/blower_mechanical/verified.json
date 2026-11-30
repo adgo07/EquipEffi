@@ -1,0 +1,239 @@
+{
+  "standard": "GB 28381-2026",
+  "profile": "blower_mechanical",
+  "exe_sha256": "7efba887639eadb7cf6debb23d5265d6d2225ea81275c33f66eb5a6a9a881bb5",
+  "standard_cli": [
+    "--standard",
+    "GB 28381-2026"
+  ],
+  "record_id": "EQ-f9a6ef84771c4ebead18b1cd47c0432c",
+  "single": "1级",
+  "status": "SUCCESS",
+  "input": {
+    "category_id": "blower_mechanical",
+    "discharge_pressure": "30",
+    "inlet_flow": "500",
+    "medium_use": "一般用途空气",
+    "polytropic_efficiency": "82.10",
+    "pressure_ratio": ""
+  },
+  "result_snapshot": {
+    "details": {
+      "decision_outcome": "GRADED"
+    },
+    "explanation": "按多变效率与适用限值比较。 限值：82.10 / 78.10 / 74.10",
+    "fields": [
+      [
+        "medium_use",
+        "介质及用途",
+        ""
+      ],
+      [
+        "inlet_flow",
+        "进口容积流量",
+        "m³/h"
+      ],
+      [
+        "discharge_pressure",
+        "排气表压",
+        "kPa"
+      ],
+      [
+        "pressure_ratio",
+        "整机压比",
+        ""
+      ],
+      [
+        "polytropic_efficiency",
+        "多变效率",
+        "%"
+      ]
+    ],
+    "support_status": "SUPPORTED",
+    "thresholds": [
+      "82.10",
+      "78.10",
+      "74.10"
+    ],
+    "ui_conclusion": "1级"
+  },
+  "reference_snapshot": {
+    "calculator_sha256": "49342f724f4783ba21145fe552db9db75ad3ed706e64276a97a9a020be0889d1",
+    "calculator_version": "gb28381-2026.v2+49342f724f47",
+    "canonical_version": "air_water_candidate.json",
+    "exact_thresholds": [
+      "821/10",
+      "781/10",
+      "741/10"
+    ],
+    "numeric_profile_id": "EQUIPEFFI_AIR_WATER_EXACT_RATIO_V1",
+    "pack_sha256": "daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04",
+    "profile": "blower_mechanical",
+    "rule_version": "gb28381-2026.v2",
+    "source_sha256": {
+      "gb28381_2026/table_values.json": "4952ae9ebc502cc4c965be00324fe78d5ccd80392ac8a68e6ff17c3c898f7e34"
+    },
+    "sources": [
+      "表1，列B:D，第5行"
+    ],
+    "standard_code": "GB 28381-2026",
+    "standard_year": "2026"
+  },
+  "batch_id": "BATCH-f39232d5c1cc",
+  "batch_result": "1级",
+  "batch_cell": "N4",
+  "batch_sheet": "鼓风机",
+  "batch_result_sha256": "8db3c51b750535a2c14eef76314cfc3be8903670dc1d114ed6f07aa0e509bc0d",
+  "input_sha256": "f77871f13a3763297ff8f69c274521f65fe6000a6e4f2e745653ee18502baa8b",
+  "batch_summary": {
+    "boiler_minimum_limit": {
+      "quantities": {},
+      "rows": {}
+    },
+    "compatibility_messages": [
+      "「离心通风机」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「潜水电泵」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「热处理设备」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「热泵和冷水机组」第 4 行共 1 行未评价（标准未选用），原样保留。",
+      "「多联式空调」第 4 行共 1 行未评价（标准未选用），原样保留。"
+    ],
+    "concluded_rows": 1,
+    "conclusion_quantities": {
+      "1级": 1
+    },
+    "conclusion_rows": {
+      "1级": 1
+    },
+    "data_row_count": 1,
+    "evaluated_quantity": 1,
+    "evaluation_provenance": {
+      "calculator_sha256": "49342f724f4783ba21145fe552db9db75ad3ed706e64276a97a9a020be0889d1",
+      "calculator_version": "gb28381-2026.v2+49342f724f47",
+      "canonical_version": "air_water_candidate.json",
+      "numeric_profile_id": "EQUIPEFFI_AIR_WATER_EXACT_RATIO_V1",
+      "pack_sha256": "daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04",
+      "rule_version": "gb28381-2026.v2",
+      "source_sha256": {
+        "gb28381_2026/table_values.json": "4952ae9ebc502cc4c965be00324fe78d5ccd80392ac8a68e6ff17c3c898f7e34"
+      },
+      "standard_code": "GB 28381-2026",
+      "standard_year": "2026"
+    },
+    "execution_error_rows": 0,
+    "extended_row_evidence": {
+      "鼓风机": [
+        {
+          "category_id": "blower_mechanical",
+          "conclusion": "1级",
+          "decision_outcome": "GRADED",
+          "evaluation_status": "SUCCESS",
+          "exact_thresholds": [
+            "821/10",
+            "781/10",
+            "741/10"
+          ],
+          "grade": "1级",
+          "provenance_index": 0,
+          "quantity": 1,
+          "row": 4,
+          "sources": [
+            "表1，列B:D，第5行"
+          ]
+        }
+      ]
+    },
+    "input_error_quantity": 0,
+    "input_error_rows": 0,
+    "issues": [],
+    "schema_version": 2,
+    "sheets": [
+      {
+        "concluded_rows": 1,
+        "conclusion_quantities": {
+          "1级": 1
+        },
+        "conclusion_rows": {
+          "1级": 1
+        },
+        "data_row_count": 1,
+        "device_type": "blower",
+        "evaluated_quantity": 1,
+        "evaluation_provenance": [
+          {
+            "calculator_sha256": "49342f724f4783ba21145fe552db9db75ad3ed706e64276a97a9a020be0889d1",
+            "calculator_version": "gb28381-2026.v2+49342f724f47",
+            "canonical_version": "air_water_candidate.json",
+            "numeric_profile_id": "EQUIPEFFI_AIR_WATER_EXACT_RATIO_V1",
+            "pack_sha256": "daa168648d5c5e45bd4474d0b4af0ab4a95291160605d79ac5f0aaa942ec3c04",
+            "rule_version": "gb28381-2026.v2",
+            "source_sha256": {
+              "gb28381_2026/table_values.json": "4952ae9ebc502cc4c965be00324fe78d5ccd80392ac8a68e6ff17c3c898f7e34"
+            },
+            "standard_code": "GB 28381-2026",
+            "standard_year": "2026"
+          }
+        ],
+        "execution_error_rows": 0,
+        "input_error_quantity": 0,
+        "input_error_rows": 0,
+        "issues": [],
+        "sheet_id": "blower",
+        "sheet_name": "鼓风机",
+        "standard_code": "GB 28381-2026",
+        "template": {
+          "asset_sha256": "98252DE82C1F86BC6EF7F8DC26555E8F206CDDAB1095A663348182CD356E9466",
+          "filename": "设备能效分析空白模板_重构版V6_10.xlsx",
+          "template_contract_revision": "unified-v6.v10",
+          "template_id": "equipeffi.device-efficiency.V6.10",
+          "template_kind": "unified-multi-device-blank-template",
+          "template_version": "V6.10"
+        },
+        "total_quantity": 1,
+        "unevaluated_rows": 0
+      }
+    ],
+    "template": {
+      "asset_sha256": "98252DE82C1F86BC6EF7F8DC26555E8F206CDDAB1095A663348182CD356E9466",
+      "filename": "设备能效分析空白模板_重构版V6_10.xlsx",
+      "template_contract_revision": "unified-v6.v10",
+      "template_id": "equipeffi.device-efficiency.V6.10",
+      "template_kind": "unified-multi-device-blank-template",
+      "template_version": "V6.10"
+    },
+    "total_quantity": 1,
+    "unevaluated_rows": 0,
+    "unprocessed_rows": {
+      "多联式空调": [
+        4
+      ],
+      "潜水电泵": [
+        4
+      ],
+      "热处理设备": [
+        4
+      ],
+      "热泵和冷水机组": [
+        4
+      ],
+      "离心通风机": [
+        4
+      ]
+    },
+    "unprocessed_sheets": [
+      "变压器",
+      "电动机",
+      "空压机",
+      "离心泵",
+      "离心通风机",
+      "轴流通风机",
+      "潜水电泵",
+      "工业锅炉",
+      "热处理设备",
+      "热泵和冷水机组",
+      "热泵热水机",
+      "风管送风式空调",
+      "单元式空调",
+      "多联式空调"
+    ]
+  }
+}

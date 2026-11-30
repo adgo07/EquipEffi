@@ -148,6 +148,32 @@ class QtStandardSelectionTests(unittest.TestCase):
         page.calculation_aids.click()
         self.assertNotEqual(page.category.findData("furnace_idle_loss"), -1)
 
+    def test_heat_treatment_uses_appendix_only_until_reported_weight_is_entered(self):
+        window = self.window("GB/T 36561-2018")
+        window.open_analysis(standard_code="GB/T 36561-2018")
+        page = window.extended_page
+        page.category.setCurrentIndex(page.category.findData("furnace_comparable_electric"))
+        furnace = page.widgets["furnace"]
+        furnace.setCurrentIndex(furnace.findData("罩式炉"))
+        self.assertTrue(page.form.isRowVisible(page.field_rows["qualified_mass"]))
+        self.assertFalse(page.form.isRowVisible(page.field_rows["workshop"]))
+        page.widgets["qualified_mass"].setText("1")
+        self.assertTrue(page.form.isRowVisible(page.field_rows["workshop"]))
+        for key, item in {"process": "正火、退火、中温淬火", "workshop": "工具、模具专业生产厂或热处理专业厂"}.items():
+            widget = page.widgets[key]
+            widget.setCurrentIndex(widget.findData(item))
+        for key, value in {"electricity": "330", "piece_size": "300", "loading_volume": "50", "loading_weight": "50"}.items():
+            page.widgets[key].setText(value)
+        page.button.click()
+        self.assertTrue(page.result.text().startswith("一等"))
+        self.assertIn("附录式(A.9)", page.result.text())
+        self.assertIsNotNone(page.record_id)
+        page.widgets["equivalent_mass"].setText("0.8")
+        self.assertFalse(page.form.isRowVisible(page.field_rows["qualified_mass"]))
+        page.button.click()
+        self.assertTrue(page.result.text().startswith("三等"))
+        self.assertIn("412.5", page.result.text())
+
     def test_unavailable_standard_keeps_another_standard_open(self):
         def missing(*_):
             raise OSError("internal missing pack path")

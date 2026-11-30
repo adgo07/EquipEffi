@@ -194,7 +194,7 @@ class SettingsPage(QWidget):
 
     def _standard_lines(self) -> list[str]:
         if self.capabilities is not None:
-            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待验收"}
+            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待独立验收"}
             installed = []
             for item in self.capabilities:
                 if not item.available:
@@ -234,16 +234,16 @@ class SettingsPage(QWidget):
         if self.motor_service is not None:
             overviews = getattr(self.motor_service, "standard_overviews",
                                 lambda: [self.motor_service.standard_overview()])()
-            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待验收"}
+            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待独立验收"}
             standards = [f"{entry['standard_code']}（{status_labels[entry['support_status']]}）"
                          for entry in overviews if entry.get("support_status") in status_labels]
             if standards:
                 lines.append("电动机：" + "；".join(standards))
         if self.boiler_service is not None:
-            lines.append("锅炉：GB 24500-2020（已实现，待验收；有机热载体未开放）")
+            lines.append("锅炉：GB 24500-2020（已实现，待独立验收；有机热载体未开放）")
         if self.compressor_service is not None:
             compressor = self.compressor_service.standard_overview()
-            lines.append(f"空压机：{compressor['standard_code']}（已实现，待验收）")
+            lines.append(f"空压机：{compressor['standard_code']}（已实现，待独立验收）")
         if self.extended_service is not None:
             lines.extend(f"{item['name']}：{item['standard_code']}" for item in self.extended_service.standard_overviews())
         return lines

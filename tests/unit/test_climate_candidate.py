@@ -84,7 +84,7 @@ class ClimateCandidateTests(unittest.TestCase):
                 hspf="3.4", cop_minus12="2.20", cop_minus20="1.79",
             )
             self.assertEqual(expected, result["conclusion"])
-        for mode, expected in (("单冷型", "无法评价"), ("热泵型", "1级")):
+        for mode, expected in (("单冷型", "1级"), ("热泵型", "1级")):
             result = self.evaluate(
                 "multi_split_ac", category="水冷 / 地下水式", water_cooling_mode=mode, eer="5.00",
             )
@@ -160,7 +160,7 @@ class ClimateCandidateTests(unittest.TestCase):
             multi_split({"category": "水冷 / 地下水式", "water_cooling_mode": "热泵型"}),
         )
         self.assertEqual(
-            ["category", "water_cooling_mode"],
+            ["category", "water_cooling_mode", "eer"],
             multi_split({"category": "水冷 / 地下水式", "water_cooling_mode": "单冷型"}),
         )
         water_heater = PROFILES["heat_pump_water_heater"]["visible_fields"]

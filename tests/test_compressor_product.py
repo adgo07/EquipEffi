@@ -208,7 +208,7 @@ class CompressorProductTests(unittest.TestCase):
                     motor=create_motor_analysis_service(paths=paths),
                     compressor=create_compressor_analysis_service(paths=paths))
                 self.assertIn("空压机",window.windowTitle())
-                self.assertIn("空压机：GB 19153-2019（已实现，待验收）",window.settings_page.about.text())
+                self.assertIn("空压机：GB 19153-2019（已实现，待独立验收）",window.settings_page.about.text())
                 codes={entry["standard_code"] for entry in window.standards_page._catalog}
                 self.assertEqual(codes,{"GB 19762-2025","GB 20052-2024","GB 18613-2020","GB 30254-2024","GB 30253-2024","GB 19153-2019"})
             finally:
