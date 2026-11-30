@@ -55,12 +55,16 @@ class BoilerProductTests(unittest.TestCase):
             batch = create_batch_evaluation_service(paths=paths)
             src = save_input(root / "input.xlsx", {4: {
                 "D": 1, "F": "固定式水介质蒸汽锅炉／室燃天然气冷凝（低位效率）",
-                "G": "天然气", "I": "0.1", "L": "120.0001",
+                "I": "0.1", "L": "120.0001",
             }})
             run = batch.evaluate_workbook(src)
             with closing(load_workbook(run.result_workbook, data_only=True)) as output:
                 self.assertIn("超过 120%", output["工业锅炉"]["S4"].value)
                 self.assertEqual("1级", output["工业锅炉"]["P4"].value)
+                self.assertIsNone(output["工业锅炉"]["G4"].value)
+            normalized_input = run.summary.boiler_row_evidence[0]["normalized_input"]
+            self.assertEqual((normalized_input["fuel"], normalized_input["fuel_source"]), ("天然气", "CATEGORY"))
+            self.assertIn(normalized_input["raw_input"]["fuel"], (None, ""))
 
     def test_record_immutable_repeated_legal_failures_and_today(self):
         with TemporaryDirectory() as d:
@@ -242,8 +246,9 @@ class BoilerProductTests(unittest.TestCase):
         with TemporaryDirectory() as d:
             paths=AppDataPaths(Path(d));page=BoilerAnalysisPage(create_boiler_analysis_service(paths=paths))
             page.category.setCurrentIndex(page.category.findData("steam_biomass"))
+            self.assertNotIn("fuel", page.field_inputs)
             for key,value in BASE.items():
-                if key=="category_id":continue
+                if key in {"category_id", "fuel"}:continue
                 widget=page.field_inputs[key]
                 if isinstance(widget,QComboBox):widget.setCurrentIndex(widget.findData(value))
                 else:widget.setText(value)
@@ -256,11 +261,18 @@ class BoilerProductTests(unittest.TestCase):
             self.assertFalse(page.field_inputs["design_limit_pct"].isEnabled())
             self.assertEqual(page.field_inputs["design_limit_pct"].text(),"")
             page.category.setCurrentIndex(page.category.findData("steam_gas_condensing_lower"))
-            for key,value in dict(fuel="天然气",rated_pressure_mpa="0.1",efficiency_pct="103").items():
+            self.assertNotIn("fuel", page.field_inputs)
+            for key,value in dict(rated_pressure_mpa="0.1",efficiency_pct="103").items():
                 w=page.field_inputs[key]
                 if isinstance(w,QComboBox):w.setCurrentIndex(w.findData(value))
                 else:w.setText(value)
-            self.assertEqual(page.evaluate().grade,"1")
+            result = page.evaluate()
+            self.assertEqual(result.grade, "1")
+            self.assertEqual((result.raw_values["fuel"], result.raw_values["fuel_source"]), ("天然气", "CATEGORY"))
+            self.assertNotIn("fuel", result.raw_values["raw_input"])
+            self.assertEqual(page._last_outcome.record.calculator_version, "gb24500-boiler-v1.2.0-candidate")
+            page.category.setCurrentIndex(page.category.findData("steam_layer_coal"))
+            self.assertIsInstance(page.field_inputs["fuel"], QComboBox)
             page.category.setEditText("未选择的类别文本")
             self.assertFalse(page.stale_label.isHidden())
             self.assertEqual(page.evaluate().evaluation_status,"INVALID_INPUT")

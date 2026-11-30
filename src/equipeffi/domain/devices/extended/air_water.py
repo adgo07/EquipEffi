@@ -529,6 +529,10 @@ _BLOWER_FLOW = _field("inlet_flow", "进口容积流量", "m³/h")
 _BLOWER_STANDARD_FLOW = _field("standard_flow", "标准容积流量", "m³/min")
 _BLOWER_PRESSURE = _field("discharge_pressure", "排气表压", "kPa")
 _BLOWER_RATIO = _field("pressure_ratio", "整机压比")
+_BLOWER_INLET_ABSOLUTE = _field("blower_inlet_absolute_pressure", "进气绝对全压力", "kPa")
+_BLOWER_DISCHARGE_ABSOLUTE = _field("blower_discharge_absolute_pressure", "排气绝对全压力", "kPa")
+_BLOWER_ABSOLUTE_PRESSURES = (_BLOWER_INLET_ABSOLUTE, _BLOWER_DISCHARGE_ABSOLUTE)
+_BLOWER_RATIO_SOURCE = "GB 28381—2026 第3章引用 GB/T 4975—2018 第4.9～4.11条"
 _BLOWER_RISE = _field("pressure_rise", "升压", "kPa")
 _BLOWER_TEMPERATURE = _field("inlet_temperature", "进口温度", "℃")
 _BLOWER_POLYTROPIC = _field("polytropic_efficiency", "多变效率", "%")
@@ -595,14 +599,43 @@ def _blower(values, *, number):
     if not flow_axis[0] <= flow <= flow_axis[-1]:
         return _out(f"{flow_field[1]}超出所选鼓风机分支的适用范围。", ("第1章",))
     pressure = None
+    ratio_evidence = None
+    pressure_warning = None
     if number <= 3:
         gauge = _number(values, _BLOWER_PRESSURE, optional=True)
-        ratio = _number(values, _BLOWER_RATIO, optional=True)
+        reported_ratio = _number(values, _BLOWER_RATIO, optional=True)
+        inlet, discharge = (_number(values, field, optional=True) for field in _BLOWER_ABSOLUTE_PRESSURES)
+        ratio = reported_ratio
+        if inlet is not None and discharge is not None:
+            ratio = discharge / inlet
+            displayed = selection_display(ratio)
+            display_value = f"约 {displayed}" if Fraction(displayed) != ratio else displayed
+            ratio_evidence = {
+                "formula": "p_discharge_absolute_total / p_inlet_absolute_total",
+                "inlet_kpa": str(inlet),
+                "discharge_kpa": str(discharge),
+                "exact_value": str(ratio),
+                "display_value": display_value,
+            }
+            if reported_ratio is not None:
+                ratio_evidence["reported_value"] = values[_BLOWER_RATIO[0]]
+                if reported_ratio != ratio:
+                    pressure_warning = (
+                        f"资料填报的整机压比 {values[_BLOWER_RATIO[0]]} 与绝对全压力计算值有差异，"
+                        "范围核对采用计算值。请核对设备资料中的工况和精度。"
+                    )
+        elif (inlet is not None or discharge is not None) and (gauge is not None or ratio is not None):
+            pressure_warning = "进、排气绝对全压力只填了一项，范围核对使用已填的排气表压或资料压比。"
         if not ((gauge is not None and 30 <= gauge <= 200)
                 or (ratio is not None and Fraction("1.3") <= ratio <= 3)):
             if gauge is None or ratio is None:
-                return _unavailable("请提供排气表压或整机压比以确认透平鼓风机的适用范围。", ("第1章",))
-            return _out("排气表压与整机压比均超出透平鼓风机适用范围。", ("第1章",))
+                result = _unavailable(
+                    "请提供排气表压、整机压比或同一工况的进、排气绝对全压力，以确认透平鼓风机的适用范围。",
+                    ("第1章",),
+                )
+            else:
+                result = _out("排气表压与整机压比均超出透平鼓风机适用范围。", ("第1章",))
+            return _with_blower_pressure_evidence(result, ratio_evidence, pressure_warning)
         metric_field = _BLOWER_EFF if number == 3 else _BLOWER_POLYTROPIC
     else:
         pressure = _number(values, _BLOWER_RISE)
@@ -619,7 +652,28 @@ def _blower(values, *, number):
         return _with_decisions(result, "D08", outcome="UNDETERMINED")
     metric = _number(values, metric_field)
     result = _grade(metric, limits, f"按{metric_field[1]}与适用限值比较。", refs, lower_is_better=number >= 4)
-    return _with_decisions(result, "D08") if number >= 4 else result
+    if number >= 4:
+        return _with_decisions(result, "D08")
+    return _with_blower_pressure_evidence(result, ratio_evidence, pressure_warning)
+
+
+def _with_blower_pressure_evidence(result, evidence, warning):
+    if evidence is not None:
+        result["references"]["sources"] += (_BLOWER_RATIO_SOURCE,)
+        result["derived_pressure_ratio"] = evidence
+        result["reason"] += f" 整机压比 {evidence['display_value']}，由同一工况的进、排气绝对全压力计算。"
+    if warning:
+        result["warnings"] = (warning,)
+    return result
+
+
+def _blower_visible_pressure_fields(values):
+    inlet, discharge = (field[0] for field in _BLOWER_ABSOLUTE_PRESSURES)
+    if values.get(inlet, "").strip() or values.get(discharge, "").strip():
+        return values.keys() - {_BLOWER_RATIO[0]}
+    if values.get(_BLOWER_RATIO[0], "").strip():
+        return values.keys() - {inlet, discharge}
+    return values.keys()
 
 
 _PUMP_POWER = _field("rated_power", "额定功率", "kW")
@@ -1200,12 +1254,18 @@ for _number_blower, _key, _label in (
     (6, "blower_screw", "螺杆鼓风机"),
 ):
     if _number_blower <= 3:
-        _fields = (_BLOWER_FLOW, _BLOWER_PRESSURE, _BLOWER_RATIO, _BLOWER_EFF if _number_blower == 3 else _BLOWER_POLYTROPIC)
+        _fields = (_BLOWER_FLOW, _BLOWER_PRESSURE, _BLOWER_RATIO, *_BLOWER_ABSOLUTE_PRESSURES,
+                   _BLOWER_EFF if _number_blower == 3 else _BLOWER_POLYTROPIC)
     else:
         _fields = (_BLOWER_STANDARD_FLOW, _BLOWER_RISE, _BLOWER_ENERGY)
         if _number_blower in (4, 5):
             _fields += (_BLOWER_TEMPERATURE,)
     PROFILES[_key] = _profile("GB 28381-2026", _label, (_BLOWER_SCOPE, *_fields), partial(_blower, number=_number_blower))
+    if _number_blower <= 3:
+        PROFILES[_key].update(
+            visible_fields=_blower_visible_pressure_fields,
+            new_workbook_fields=tuple(field[0] for field in _BLOWER_ABSOLUTE_PRESSURES),
+        )
 
 for _number_pump, _key, _label in (
     (1, "submersible_small", "小型潜水电泵"),

@@ -130,6 +130,8 @@ class BoilerAnalysisService:
         normalized.update(
             input_contract_revision=REVISION,
             raw_input=snapshot_value(values))
+        if "fuel_source" in evaluated.references:
+            normalized.update(fuel=evaluated.references["fuel"], fuel_source=evaluated.references["fuel_source"])
         normalized["normalized_numeric_values"] = {}
         fields = CONTRACT.visible_fields(values.get("category_id"), values)
         for f in fields:
@@ -169,8 +171,9 @@ class BoilerAnalysisService:
             corrections = []
             for key in evaluated.invalid_fields:
                 field = active.get(key)
-                if key == "fuel" and field:
-                    corrections.append("请从该锅炉类别可用的燃料品种中选择")
+                if key == "fuel":
+                    corrections.append("请从该锅炉类别可用的燃料品种中选择" if field else
+                                       "燃料品种与所选锅炉类别不一致，请核对类别或清空燃料品种")
                 elif key == "category_id":
                     corrections.append("请选择有效的锅炉类别")
                 elif field and field.unit:

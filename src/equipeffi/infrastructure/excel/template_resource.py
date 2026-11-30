@@ -1702,7 +1702,8 @@ class V67BoilerTemplateResource(V66CompressorTemplateResource):
             if not _matches_config_range(names, name, f"${col}$2:${col}${len(CONTRACT.categories) + 1}"):
                 issues.append("锅炉类别命名范围不一致")
         for n, c in enumerate(CONTRACT.categories, 1):
-            expected = (c.label, c.category_id, ",".join(f.field_id for f in CONTRACT.visible_fields(c.category_id) if f.required),
+            workbook_fields = CONTRACT.visible_fields(c.category_id, historical_workbook=True)
+            expected = (c.label, c.category_id, ",".join(f.field_id for f in workbook_fields if f.required),
                         "t/h" if c.form == "steam" else "MW" if c.form == "hot_water" else "")
             if tuple(str(config[n][_column_index(col)] or "") for col in ("FL", "FM", "FN", "FO")) != expected:
                 issues.append("锅炉配置类别/字段/容量单位与Application不一致")

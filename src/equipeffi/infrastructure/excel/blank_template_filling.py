@@ -316,26 +316,40 @@ def _device_sheet(root, sheet, styles):
     return _sheet_validations(root, sheet, roles), roles
 
 
-def _guidance(notes, notices, config):
+def _guidance(notes, notices, config, device_sheets):
     base = "第4行起填，数量为正整数。填至预设表格尾行后直接在下一行继续，输入列的校验和可编辑性已覆盖整列。"
-    boiler = ("F选类，G选燃料，L填热效率。普通锅炉填1～100，冷凝锅炉可超过100，"
+    boiler_fuel = "G列仅层状燃煤或流化床燃煤需要选择具体煤种，其余类别可留空。"
+    boiler = (f"F选类别，{boiler_fuel}L填额定工况热效率。普通锅炉填1～100，冷凝锅炉可超过100，"
               f"超过{CONDENSING_EFFICIENCY_WARNING_PCT}由软件提示核对。低热值生物质锅炉填O设计限定值，其余类别O由软件回填。")
     chiller = notes[45][1].replace("按机组型式填标称与实测指标。", "按机组型式在H、J、L列填对应能效指标。")
     chiller += " 蒸汽双效机按资料明确的蒸汽档位选择型式，H列填单位制冷量加热源耗量（kg/(kW·h)）；只有压力读数时不可推定档位。"
+    additions = {s["sheet_name"] for s in device_sheets if any(f.get("new_input") for f in s["fields"])}
+    pressure_note = "透平式可填写资料所列压比，也可填写同一工况的进、排气绝对全压力（kPa）。"
+    point_note = "有资料指标可直接填；按表头提供同一工况的容量和机组输入功率，也可计算相应单点指标。综合、季节指标照资料填写。"
+    if "热泵和冷水机组" in additions:
+        chiller += point_note
+    climate_notes = {
+        row[0]: row[1] + point_note for row in notes[41:45] if row[0] in additions
+    }
     device_guides = {
         "离心通风机": _CENTRIFUGAL_FAN_GUIDE, "轴流通风机": _AXIAL_FAN_GUIDE,
         "潜水电泵": _PUMP_GUIDE, "热处理设备": _HEAT_GUIDE, "热泵和冷水机组": "C列可留空。" + chiller,
+        "鼓风机": notes[38][1] + pressure_note, **climate_notes,
     }
     config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
     return {
         "电动机": {"F2": "设备参数 · 高压电机适用于连续工作制（S1），M列填写铭牌额定效率"},
         "离心泵": {"F2": "流量、扬程和泵效率请取选型资料中的同一最高效率点"},
+        "工业锅炉": {"F2": boiler_fuel},
+        "鼓风机": {"A2": pressure_note + "罗茨、螺杆机按所属类别填写。"},
+        **{name: {"A2": "C列可留空。" + point_note} for name in climate_notes},
         "离心通风机": {"A2": "先选类别，按同一最高效率点填写设备性能资料。基础参数和填写指引见「模板说明」。"},
         "轴流通风机": {"A2": "C列可留空。一般型的叶轮与轮毂尺寸请取同一断面，详见「模板说明」。"},
         "潜水电泵": {"A2": "先填B:F，G:S按已有资料和类别选填。扩展字段及适用条件见「模板说明」潜水电泵项。"},
         "热处理设备": {"A2": "先在C列选评价项目。所需字段和展开方式见「模板说明」热处理设备项。"},
-        "热泵和冷水机组": {"A2": "C列可留空。在D列选型式，H、J、L列填对应能效指标。"},
+        "热泵和冷水机组": {"A2": "C列可留空。在D列选型式，H、J、L列填对应能效指标。" +
+                       (point_note if "热泵和冷水机组" in additions else "")},
         "注意事项": {
             "B3": base, "B4": "普通效率填1～100的百分数点值，例如94.5。性能系数、比功率和比能按表头单位填写。",
             "B5": boiler, "G3": "各设备表颜色图例", "G4": "每个数据行必填", "H4": "绿色", "I4": "数量与需选择的设备类别",
@@ -355,9 +369,12 @@ def _guidance(notes, notices, config):
             "B21": _motor_guidance(notes[20][1]), "B22": boiler,
             "B23": "软件按相应标准评价，并回填评价结论及说明。按各评价项目填写设备资料已有指标。",
             "B37": _CENTRIFUGAL_FAN_GUIDE, "B38": _AXIAL_FAN_GUIDE,
+            "B39": device_guides["鼓风机"],
+            **{f"B{number}": climate_notes[row[0]] for number, row in enumerate(notes[41:45], 42)
+               if row[0] in climate_notes},
             "B40": _PUMP_GUIDE, "B41": _HEAT_GUIDE, "B46": chiller,
         },
-        "配置": config_guides,
+        "配置": config_guides | {"FN1": "锅炉历史模板必填字段"},
     }
 
 
@@ -387,6 +404,10 @@ def _config_dictionary(root, config, sheets, metadata, profiles):
         (sheet["sheet_name"], profiles[key]["label"]): (sheet, profiles[key])
         for sheet in sheets for key in sheet.get("profiles", ()) if key in profiles
     }
+    additions_by_sheet = {
+        sheet["sheet_name"]: [download_header(sheet, f) for f in sheet["fields"] if f.get("new_input")]
+        for sheet in sheets
+    }
     changes = {}
     for number, row in enumerate(config, 1):
         if number <= 395 or not row[0] or not isinstance(row[2], str):
@@ -403,6 +424,7 @@ def _config_dictionary(root, config, sheets, metadata, profiles):
             continue
         displayed = [label for field in row[2].split("、")
                      if (label := profile_headers.get(row[0], {}).get(field, field))]
+        displayed.extend(additions_by_sheet.get(row[0], ()))
         changes[f"C{number}"] = "、".join(displayed)
     _update_text(root, changes)
     headings = ("设备表", "列", "字段角色", "显示名称", "编辑权限", "验证类型", "验证条件", "验证参数1", "验证参数2")
@@ -443,6 +465,8 @@ def _config_dictionary(root, config, sheets, metadata, profiles):
             condition = conditions[role]
             if field["role"] == "conditional_input":
                 condition = "低热值生物质锅炉填写设计限定值，其余类别由软件回填"
+            if name == "工业锅炉" and key == "fuel":
+                condition = "层状燃煤或流化床燃煤须填写具体煤种，其余类别可留空"
             old = old_fields.get((name, key, field["label"]))
             source = tuple(str(value or "") for value in old[14:16]) if old else ("", "")
             data_type = {"whole": "整数", "decimal": "数值", "list": "枚举"}.get(kind, "按表头")
@@ -530,7 +554,7 @@ def filling_replacements(book, entry):
     metadata = {sheet["sheet_name"]: _device_sheet(parts[sheet["sheet_name"]], sheet, style_writer)
                 for sheet in device_sheets}
     config = book.rows("配置")
-    guide = _guidance(book.rows("模板说明"), book.rows("注意事项"), config)
+    guide = _guidance(book.rows("模板说明"), book.rows("注意事项"), config, device_sheets)
     for name, changes in guide.items():
         root = parts.get(name)
         if root is None:

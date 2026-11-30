@@ -93,10 +93,20 @@ def basic_input_profiles():
 def current_download_contract(contract, profiles=None):
     """Keep existing column addresses and add the current Application input fields."""
     contract = _previous_download_contract(contract)
-    if contract["sheet_id"] not in {"centrifugal_fan", "axial_fan", "submersible_pump", "heat_treatment"}:
+    if contract.get("contract_revision") != "extended-input.v1":
         return contract
-    profiles = basic_input_profiles() if profiles is None else profiles
-    selected = [profiles[key] for key in contract.get("profiles", ()) if key in profiles]
+    if profiles is None:
+        if contract["sheet_id"] == "heat_treatment":
+            from ...domain.devices.extended.furnace import PROFILES as profiles
+        else:
+            from ...domain.devices.extended.air_water import PROFILES as profiles
+    selected = [profiles[key] for key in contract["profiles"] if key in profiles]
+    if not selected:
+        # Exporting an all-device blank must not open unrelated climate rule packs.
+        from ...domain.devices.extended.climate import WORKBOOK_ADDITIONS
+        for key in contract["profiles"]:
+            if added := WORKBOOK_ADDITIONS.get(key):
+                selected.append({"fields": added, "new_workbook_fields": tuple(field[0] for field in added)})
     retired = {key for profile in selected for key in profile.get("legacy_workbook_fields", ())}
     active = {key for profile in selected for key, *_ in profile["fields"]
               if key not in profile.get("legacy_workbook_fields", ())}
@@ -132,6 +142,11 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
             if matches([download_header(candidate, field) for field in fields]):
                 return dict(candidate, basic_inputs=candidate is current and current != previous, fields=[
                     dict(field, retired=True) if is_retained_field(candidate, field) else field for field in fields])
+            if candidate is current:
+                added_labels = {field["label"] for field in fields if field.get("new_input")}
+                if any(isinstance(value, str) and
+                       (value in added_labels or value.rsplit("（", 1)[0] in added_labels) for value in actual):
+                    raise OOXMLReadError(f"{name}基础参数列名、单位或顺序与模板不一致")
         if matches([header(field) + ("（保留）" if is_retained_chiller_field(contract, field) else "")
                     for field in contract["fields"]]):
             return contract

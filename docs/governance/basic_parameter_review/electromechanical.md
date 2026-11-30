@@ -19,6 +19,8 @@
 
 建议继续保留原始额定阻抗和两项损耗，明确 J/K 单位 W、参考温度和资料来源。表23/24可选阻抗适合收在补充资料中。复核涉及 GB20052-001～009 的已登记选表、阻抗、参考温度与辅助参数边界，执行以 D-06 延后温度转换及冻结的 V2.1 主映射和35表资产为准。
 
+原 PDF 第11、14、15页核实表8、14标题明确限定低压35、66 kV，表15同一容量的普通和66/69 kV组确有不同限值。例如120000 kVA的一级空载/负载限值为普通组 43/304 kW，特殊组 45/303 kW。表8/14虽在类别名称显示低压要求，冻结主映射保留实际低压额定电压解歧，接入设计还使用该值检查类别冲突。表29～35类别只限定电压范围。上述校验继续接受铭牌实际值。[冻结主映射](../../standards/gb20052_v21/GB20052_变压器主映射表_V2.1.md)
+
 证据包括[变压器标准档案和冻结资产入口](../../standards/gb20052_2024/README.md)、[字段与条件选项](../../../src/equipeffi/domain/devices/transformer/input_contract.py#L144)、[Qt 收集](../../../src/equipeffi/presentation/qt/pages/transformer_analysis.py#L186)、[Excel 列映射](../../../src/equipeffi/infrastructure/excel/unified_workbook_reader.py#L98)、[选组及损耗比较](../../../src/equipeffi/domain/devices/transformer/calculator.py#L115)。
 
 ## GB 18613—2020 电动机
@@ -66,6 +68,8 @@
 
 建议保持两种轴互斥，Excel 的共享 K/L 列说明各适用类别，额定转速与测试转速分别解释。GB30253-003 的 600 r/min 口径仍为临时解释，现行逻辑不可因此扩展到其他表或输入；其余关联 GB30253-001/002/004、MOTOR-009。
 
+原 PDF 第5～6页复核了 A/B 的50 Hz适用范围、C/D的额定转速范围，以及C/D试验用额定转矩和90%额定转速。A/B只用极数轴，C/D/E只用额定转速轴。现有判级路径没有同时要求填极数和同步转速的分支，最高转速、额定转速及试验点转速继续各按原值取用。
+
 证据包括[标准映射与轴适用范围](../../standards/gb30253_2024/STANDARD_MAPPING.md)、[五分支字段契约](../../../src/equipeffi/domain/devices/motor_pmsm/input_contract.py#L35)、[共享 Qt 表单](../../../src/equipeffi/presentation/qt/pages/motor_analysis.py#L153)、[Excel 条件字段投影](../../../src/equipeffi/infrastructure/excel/unified_workbook_reader.py#L238)、[表组与双轴算法](../../../src/equipeffi/domain/devices/motor_pmsm/calculator.py#L102)。
 
 ## GB 19153—2019 容积式空气压缩机
@@ -83,6 +87,8 @@
 
 GB 19153 §6.3.2 式(1)的机组比功率是 `K14 × Pcorr / qV,corr`，需要同工况下按试验规程修正的机组功率与容积流量及对应修正系数。表2还要按 §6.3.3 式(3)和表7取得 100%、70%、40% 三个试验点并以 25%、50%、25% 加权。当前 G 是选档额定值，H 是可选流量，上述基础数据未齐。若日后批准增加试验计算，须显式区分“检测报告已给出比功率”和“具备同试验项目的可计算数据”两种来源，把计算放在正式内核并保留来源、工况、修正和比较精度。现阶段可以把 H 标成“可选，仅记录”，K 按类别提示报告取值，主驱动合计说明输入范围。关联 GB19153-001～005，Owner D01 已明确第4.3附加条件、试验修正和变频试验点重算的产品边界。
 
+原 PDF 第16～18页再次核对了温度修正式、表7权重和资料性附录 A。附录中的换算需要等熵效率或输功效率及对应吸气绝压、排气表压，当前表单同样缺少这些量。
+
 证据包括[标准 §6.3 和表7映射](../../standards/gb19153_2019/STANDARD_MAPPING.md#L98)、[Owner D01](../../standards/gb19153_2019/OWNER_DECISIONS.md)、[Qt 字段契约](../../../src/equipeffi/domain/devices/compressor/input_contract.py#L37)、[Excel Reader](../../../src/equipeffi/infrastructure/excel/unified_workbook_reader.py#L631)、[精确比较](../../../src/equipeffi/domain/devices/compressor/calculator.py#L76)。
 
 ## GB 24500—2020 工业锅炉
@@ -90,7 +96,7 @@ GB 19153 §6.3.2 式(1)的机组比功率是 `K14 × Pcorr / qV,corr`，需要�
 | Qt / V6.10 工业锅炉 | 类别 | 用途与来源 |
 | --- | --- | --- |
 | 锅炉类别 / F | 基础 | 固定式水介质、蒸汽/热水、燃烧方式及冷凝热值基准由资料选择。有机热载体保留入口提示，混烧输出无法判定。 |
-| 能源或燃料品种 / G | 基础 | 非混烧已接通分支必填，煤种和技术条件共同决定表1/2分支。燃气、油、电、生物质等分支多已有唯一可用燃料选项，可省去重复选择并把已确定值留在快照。 |
+| 能源或燃料品种 / G | 基础或类别确定 | 表1/2 的层燃煤和流化床仍填具体煤种，结合煤质选择表内分支。表3 生物质、表4 室燃各项及 §5.2 电加热已经由锅炉类别确定燃料。Qt 省略重复字段，Excel G 可留空。 |
 | 额定蒸发量 / 额定热功率 / H | 基础 | 蒸汽取铭牌 t/h，热水取铭牌 MW。热水各已接通计级分支用于 §1 范围，层燃煤和生物质还按表1/3分档。相应蒸汽分支之外通常可选登记。分档为表1蒸汽 ≤20 t/h 或热水 ≤14 MW，表3蒸汽 ≤10 t/h 或热水 ≤7 MW。 |
 | 额定蒸汽或出水压力 / I | 基础 | MPa，作范围检查。蒸汽为 ≥0.1 且 <3.8 MPa，热水检查下限；混烧分支没有强制填写同组资料。 |
 | 收到基低位发热量 / J | 上游 | 取对应燃料化验资料 kJ/kg，层燃煤/流化床选分支，生物质决定是否触发低热值特例。 |
@@ -105,12 +111,18 @@ GB 19153 §6.3.2 式(1)的机组比功率是 `K14 × Pcorr / qV,corr`，需要�
 
 ## 共用求值入口与审查边界
 
+### 锅炉燃料录入去重
+
+原 PDF 第4～6页核实，表1/2 按具体煤种及煤质分列，表3直接列生物质，表4直接列室燃天然气、燃油、煤，§5.2 单列电加热。现有类别已表达表3、表4和电锅炉的能源，所选类别与已有燃料字段一致时两种填写方式得到同一结果。旧 Excel G 仍接受与类别相符的原值，已提供且冲突的值提示修正。实际采用的燃料及来源保存在结果和规范化快照，原输入照实记录。混烧、低热值生物质和初始排放仍按 EQP-STD-GB24500-001/002 的现有决定处理。[原文核验记录](../../governance/standard_archive_20261024/gb24500_2020/SOURCE_AND_VERIFICATION.md)
+
 Qt 各页从 Domain 输入契约生成类别及条件字段，调用 Application 的 `analyze_and_record`。Excel Reader 读原字段后由 `WorkbookEvaluationService` 构造相同请求，经各设备 Application 服务调用同一 Calculator，并将结果写入新 Workbook。三种电动机用一张表，经显式类别共享 `MotorProductService` 路由。核查各字段和计算路径以[批次路由及设备行处理](../../../src/equipeffi/application/services/workbook_evaluation_service.py#L328)、[普通电机 Application](../../../src/equipeffi/application/services/motor_analysis_service.py#L194)、[变压器 Application](../../../src/equipeffi/application/services/transformer_analysis_service.py#L90)、[永磁电机 Application](../../../src/equipeffi/application/services/motor_pmsm_analysis_service.py#L44)、[空压机 Application](../../../src/equipeffi/application/services/compressor_analysis_service.py#L102)、[锅炉 Application](../../../src/equipeffi/application/services/boiler_analysis_service.py#L106)和[写回实现](../../../src/equipeffi/infrastructure/excel/unified_result_writer.py)为准。
 
 平台预检查使用 locked central SHA `ee5feb0cc34dbd99790500fadd0c4c932e202a20` 的 Numeric Contract v1，现行中央 UI 指南按 `829853a943c421e0b9864d84f3d94970d2ddf688` 读取。任何后续业务计算应明确输入单位、转换和 Numeric Profile，保持比较值完整，显示修约与比较隔离，Qt/Excel 共用正式业务入口。本次仅审查本仓字段语义，涉及既有标准解释的出处和产品边界如上，未新增或改变解释。未发现需改中央 Contract 的冲突。
 
 ## 验证记录
 
+- 锅炉去重使用 `gb24500-boiler-v1.2.0-candidate`。原版程序缺燃料时返回输入错误。新版按类别取得燃料，完整值、限值及相符显式填写的等级一致。使用旧程序创建的 SQLite 记录在新程序回读时逐字段一致，记录版本仍为 v1.1。现行 V6.10 下载结构通过校验，G 列原位保留，并在设备页和填写说明标明适用条件。
+- 锅炉去重回归使用 Python 3.13.3 和 PySide6 6.11.1，核心及产品 unittest 共19项，通过19，失败0，错误0，跳过0。验证了七种类别的蒸汽、热水分支、显式冲突、两种燃煤缺项、历史版 Excel 及 Qt 离屏表单。
 - 已确认本地审查提交和 PR #53 合并提交的树均为 `5272c33af51d7b7b614349a63714f6da33665e49`。V6.10 的各结果列与模板清单核对，正文源文件链接可解析。
 - Python 3.12.14 定向 unittest 共 8 项，通过 8，失败 0，错误 0，跳过 0。包括变压器电压/阻抗的 Excel 与 Application 一致性、低压电机频率和极数批次回归、三种电动机混合 Excel、高压电机的两项离屏 Qt 测试、空压机同核批次、锅炉同核批次与 Qt 条件字段。另用本机 Python 3.13.3 作了 39 项核心补充检查，全部通过。
 - 本轮执行代码与契约审查及定向回归。全量 unittest、compileall、正式 smoke、性能检查、Excel 桌面程序人工操作及标准原页重新逐格校对均未运行。
