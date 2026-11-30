@@ -16,6 +16,7 @@ from .extended_sheets import (
     AXIAL_FLOW_AT_SPECIFIED_HEAD, basic_input_profiles, current_download_contract, download_header, header, is_retained_field,
 )
 from .worksheet_patch import column_number, split_reference
+from .template_resource import MOTOR_POWER_FIELD, MOTOR_POWER_HEADER
 from .xml_model import MAIN_NS
 
 
@@ -46,13 +47,13 @@ _PUMP_GUIDE = (
 )
 _CENTRIFUGAL_FAN_GUIDE = (
     "类别选择表1、2或表4，按资料填写结构和稳定工作区最高效率。请从同一最高效率点取风量、风机压力、"
-    "进口密度和主轴转速，并填实测叶尖直径。机号和公称叶轮外径可择一填写。"
+    "进口密度和主轴转速，并填对应叶尖外径。机号和公称叶轮外径可择一填写。"
     "风机压力可直接填写，或填写进、出口在同一基准下的滞止压力。"
-    "压缩性修正系数按已有设备资料填写。"
+    "压缩性修正系数按已有设备资料填写。已有适用的最高效率可直接填；效率留空时，表1～2可填同一峰值点的叶轮输入功率，表4可填该点的电动机输入功率。"
 )
 _AXIAL_FAN_GUIDE = (
     "按资料填写用途、进气箱、扩散筒、动叶调节、可逆转和稳定工作区最高效率。"
-    "一般型的机号和公称叶轮外径可择一填写，叶轮和轮毂直径取同一断面；子午加速型取轮毂出口断面。"
+    "一般型可直接填资料轮毂比，也可按对应断面的叶轮和轮毂直径计算；子午加速型取轮毂出口断面。机号和公称叶轮外径择一填写。"
 )
 _HEAT_GUIDE = (
     "C选第7章评价项目或附录A计算。G/J录入已有可比单耗（电炉kW·h/t，燃料炉kgce/t）；"
@@ -82,7 +83,7 @@ def _role(sheet, field):
     if field["role"] in {"input", "conditional_input"}:
         if key == "quantity" or key in {"category", "category_id"} and len(sheet.get("profiles", ())) != 1:
             return "必填"
-        if key in _OPTIONAL or key == "category_id":
+        if key in _OPTIONAL or key in {"category_id", MOTOR_POWER_FIELD["field_id"], "fan_peak_input_power_kw"}:
             return "选填"
         return "按类别填写"
     if key == "conclusion" or field["label"] == "能效等级":
@@ -181,10 +182,10 @@ def _sheet_validations(root, sheet, roles):
             rule.find(_tag("formula1")).text = formula
         rules["L"].set("error", "请输入大于等于1的百分数点值，非冷凝锅炉不得超过100。")
         rules["O"].set("error", "仅低热值生物质锅炉可填设计热效率，填正数。其余类别由软件回填。")
-    if "profiles" in sheet:
+    if "profiles" in sheet or sheet["sheet_id"] == "motor":
         for field in sheet["fields"]:
             column = field["column"]
-            if column in rules or roles[column] not in _EDITABLE:
+            if column in rules or roles[column] not in _EDITABLE or (sheet["sheet_id"] == "motor" and not field.get("new_input")):
                 continue
             validation = _extended_validation(field)
             if validation is None:
@@ -339,13 +340,13 @@ def _guidance(notes, notices, config, device_sheets):
     config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
     return {
-        "电动机": {"F2": "设备参数 · 高压电机适用于连续工作制（S1），M列填写铭牌额定效率"},
+        "电动机": {"F2": "高压电机适用于连续工作制（S1）。M列优先填铭牌额定效率；适用类别缺少效率时，J列填轴输出功率，U列填同点电机端额定有功输入功率。"},
         "离心泵": {"F2": "流量、扬程和泵效率请取选型资料中的同一最高效率点"},
         "工业锅炉": {"F2": boiler_fuel},
         "鼓风机": {"A2": pressure_note + "罗茨、螺杆机按所属类别填写。"},
         **{name: {"A2": "C列可留空。" + point_note} for name in climate_notes},
         "离心通风机": {"A2": "先选类别，按同一最高效率点填写设备性能资料。基础参数和填写指引见「模板说明」。"},
-        "轴流通风机": {"A2": "C列可留空。一般型的叶轮与轮毂尺寸请取同一断面，详见「模板说明」。"},
+        "轴流通风机": {"A2": "C列可留空。轮毂比可直接填；按尺寸计算时，叶轮与轮毂直径须取对应断面。"},
         "潜水电泵": {"A2": "先填B:F，G:S按已有资料和类别选填。扩展字段及适用条件见「模板说明」潜水电泵项。"},
         "热处理设备": {"A2": "先在C列选评价项目。所需字段和展开方式见「模板说明」热处理设备项。"},
         "热泵和冷水机组": {"A2": "C列可留空。在D列选型式，H、J、L列填对应能效指标。" +
@@ -381,7 +382,7 @@ def _guidance(notes, notices, config, device_sheets):
 def _motor_guidance(text):
     return text.replace("高压三相笼型异步电动机候选已实现，待验收；",
                         "高压三相笼型异步电动机适用于连续工作制（S1）；").replace(
-                            "M额定效率1～100", "M填铭牌额定效率1～100")
+                            "M额定效率1～100", "M填铭牌额定效率1～100") + " 适用类别的M列可留空，由J列额定轴输出功率与U列同工况额定有功输入功率计算。U列取同一电机边界；空调器风扇用无刷直流电动机仍填铭牌效率。"
 
 
 def _update_text(root, changes):
@@ -501,6 +502,9 @@ def _update_furnace_product_energy_options(config, workbook, validation):
 def _sync_table_header(book, sheet, root, header_row):
     """Keep Table column names in step with the visible worksheet header."""
     name = sheet["sheet_name"]
+    if sheet["sheet_id"] == "motor":
+        header_row = [*header_row, MOTOR_POWER_HEADER]
+        _update_text(root, {"U3": MOTOR_POWER_HEADER})
     if "profiles" in sheet:
         target_headers = [download_header(sheet, field) for field in sheet["fields"]]
         changes = {field["column"]: value for field, value in zip(sheet["fields"], target_headers)
@@ -550,6 +554,8 @@ def filling_replacements(book, entry):
     style_writer = _FillingStyles(style_root)
     profiles = basic_input_profiles()
     device_sheets = [current_download_contract(sheet, profiles) for sheet in entry["sheets"] if "header_row" in sheet]
+    device_sheets = [dict(s, fields=[*s["fields"], MOTOR_POWER_FIELD]) if s["sheet_id"] == "motor" else s
+                     for s in device_sheets]
     parts = {sheet["sheet_name"]: read(book._sheets[sheet["sheet_name"]]) for sheet in device_sheets}
     metadata = {sheet["sheet_name"]: _device_sheet(parts[sheet["sheet_name"]], sheet, style_writer)
                 for sheet in device_sheets}

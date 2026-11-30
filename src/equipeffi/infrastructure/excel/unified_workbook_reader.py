@@ -28,6 +28,8 @@ from .template_resource import (
     MOTOR_V63_SHEET_CONTRACT,
     MOTOR_V64_SHEET_CONTRACT,
     MOTOR_V65_SHEET_CONTRACT,
+    MOTOR_POWER_FIELD,
+    has_motor_power_column,
     TEMPLATE_MANIFEST,
     TRANSFORMER_SHEET_CONTRACT,
     validate_v6_template,
@@ -451,6 +453,9 @@ class MotorWorkbookReader:
                             else _MOTOR_V63_INPUT_FIELDS) | {"I"}
         with OOXMLWorkbook(source) as workbook:
             grid = workbook.rows(str(contract["sheet_name"]))
+            has_input_power = len(grid) >= 3 and has_motor_power_column(version, grid[2])
+            if has_input_power:
+                input_columns.add("U")
             cell_metadata = workbook.cell_metadata(
                 str(contract["sheet_name"]), columns=input_columns)
         source_errors_by_row = errors_from_cells(cell_metadata)
@@ -464,6 +469,12 @@ class MotorWorkbookReader:
                                          start=header_index + 2):
             values = values_from_row(raw)
             source_errors = list(source_errors_by_row.get(row_number, ()))
+            if has_input_power:
+                values[MOTOR_POWER_FIELD["field_id"]] = _cell(raw, "U")
+                cell = cell_metadata.get(f"U{row_number}")
+                if cell and (cell.has_formula or cell.cell_type == "e" or
+                             (cell.raw_value and (cell.is_date or cell.is_percentage))):
+                    source_errors.append(("U", f"U{row_number}（同工况额定有功输入功率）须填写固定的kW数值。"))
             category = values.get("category_id")
             source_values = dict(values) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category in BRANCHES else None
             supplied_category = _cell(raw, "F")
@@ -492,6 +503,9 @@ class MotorWorkbookReader:
                     if source_values is None:
                         source_values = dict(values)
             for column, _message in source_errors:
+                if column == "U":
+                    values[MOTOR_POWER_FIELD["field_id"]] = ""
+                    continue
                 for key in key_for_column(column):
                     if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} or key in values:
                         values[key] = ""
@@ -533,6 +547,8 @@ def _populated_input_rows(source: Path, name: str, contract: dict, identity: dic
                 # A deselected sheet is preserved even after edits to its headers.
                 pass
         columns = {field["column"] for field in input_fields(contract)}
+        if name == "电动机" and len(rows) >= 3 and has_motor_power_column(identity.get("template_version"), rows[2]):
+            columns.add("U")
         metadata = workbook.cell_metadata(name, columns=columns)
     populated = {number for number, row in enumerate(rows[first_row - 1:], first_row)
                  if any(_cell(row, column) not in ("", None) for column in columns)}

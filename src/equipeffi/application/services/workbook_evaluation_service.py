@@ -18,7 +18,10 @@ from .batch_workbook_service import (
 from .pump_batch_evaluation_service import PUMP_STANDARD_CODE, _BatchProvenance, evaluate_pump_row
 from .transformer_analysis_service import TransformerAnalysisRequest, snapshot_value
 from .transformer_basis_formatter import format_transformer_basis_lines
-from .motor_analysis_service import HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category
+from .motor_analysis_service import (
+    HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category, motor_power_efficiency_evidence,
+)
+from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT
 from .motor_pmsm_analysis_service import pmsm_input_units
 from ...domain.devices.motor.input_contract import MOTOR_CATEGORIES
 
@@ -354,17 +357,20 @@ class WorkbookEvaluationService(BatchWorkbookService):
         return self._device_row(row, as_of, summary, references, self.transformer,
                                 TransformerAnalysisRequest, format_transformer_basis_lines)
 
-    def _motor_row(self, row, as_of, batch, pmsm_evidence):
+    def _motor_row(self, row, as_of, batch, motor_evidence):
         from .motor_analysis_service import MotorAnalysisRequest
         from .motor_basis_formatter import format_motor_basis_lines
         evidence = None
         source = row.source_values or row.values
         category = source.get("category_id")
-        if pmsm_evidence is not None and is_pmsm_category(category):
-            evidence = {"row": row.row_number, "category_id": category, "raw_input": snapshot_value(source),
-                        "input_units": pmsm_input_units(category), "standard_code": PMSM_STANDARD}
+        pmsm = is_pmsm_category(category)
         code = _motor_standard(row) or next(
             code for code in _MOTOR_DEVICE_TYPES if code in self._available_codes)
+        if motor_evidence is not None and (pmsm or row.values.get(RATED_ACTIVE_INPUT) not in (None, "")):
+            evidence = {"row": row.row_number, "category_id": category, "raw_input": snapshot_value(source),
+                        "standard_code": code}
+            if pmsm:
+                evidence["input_units"] = pmsm_input_units(category)
         request_type = partial(MotorAnalysisRequest, standard_code=code)
         outcome = self._device_row(row, as_of, batch.summary, batch.references, self.motor,
                                    request_type, format_motor_basis_lines, evidence=evidence)
@@ -374,7 +380,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
                             is_input_error=outcome.is_input_error, is_execution_error=outcome.is_execution_error)
             if outcome.is_input_error or outcome.is_execution_error:
                 evidence["messages"] = list(outcome.messages)
-            pmsm_evidence.append(evidence)
+            if power_basis := outcome.derived.get("rated_efficiency_from_power"):
+                evidence["rated_efficiency_from_power"] = power_basis
+            if pmsm or power_basis:
+                motor_evidence.append(evidence)
         return outcome
 
     def _extended_row(self, row, as_of, batch, row_evidence):
@@ -492,6 +501,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
                                    for key, lookup in result.references.get("grade_lookups", {}).items()},
                 )
         derived = {}
+        if result.standard_code in _MOTOR_DEVICE_TYPES and (power_basis := motor_power_efficiency_evidence(result.trace)):
+            derived["rated_efficiency_from_power"] = power_basis
         if finalizable and reference:
             if extended:
                 derived["evaluation_provenance"] = reference
@@ -509,6 +520,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     evidence["exact_thresholds"] = facts["exact_thresholds"]
                 elif result.thresholds:
                     evidence["thresholds"] = result.thresholds
+                if "parameter_derivation" in result.details:
+                    evidence["parameter_derivation"] = result.details["parameter_derivation"]
         messages = tuple(message for message in (
             result.explanation, *basis_formatter(result.trace))
             if message)
@@ -517,7 +530,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
             messages=messages, derived=derived,
             thresholds=result.thresholds, quantity=quantity)
 
-    def _persist_workbook(self, result, identity, pmsm_evidence=None, compressor_evidence=None,
+    def _persist_workbook(self, result, identity, motor_evidence=None, compressor_evidence=None,
                           extended_evidence=None):
         summary = result.summary
         active = [sheet for sheet in summary.sheets if sheet["data_row_count"]]
@@ -535,8 +548,13 @@ class WorkbookEvaluationService(BatchWorkbookService):
         payload = summary.as_dict() | {"template": dict(identity)}
         if getattr(summary, "boiler_row_evidence", None):
             payload["boiler_row_evidence"] = summary.boiler_row_evidence
-        if pmsm_evidence:
-            payload["motor_pmsm_row_evidence"] = pmsm_evidence
+        if motor_evidence:
+            pmsm_evidence = [row for row in motor_evidence if row["standard_code"] == PMSM_STANDARD]
+            power_evidence = [row for row in motor_evidence if "rated_efficiency_from_power" in row]
+            if pmsm_evidence:
+                payload["motor_pmsm_row_evidence"] = pmsm_evidence
+            if power_evidence:
+                payload["motor_power_row_evidence"] = power_evidence
         if compressor_evidence:
             payload["compressor_row_evidence"] = compressor_evidence
         if extended_evidence:

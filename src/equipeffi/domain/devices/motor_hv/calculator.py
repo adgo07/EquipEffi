@@ -9,8 +9,10 @@ import json
 import re
 from typing import Any, Mapping
 
+from ..motor.rated_efficiency import RATED_ACTIVE_INPUT, rated_efficiency_from_power, rated_power_evidence
+
 PROFILE_ID = "EQUIPEFFI_MOTOR_HV_EXACT_LINEAR_V1"
-CALCULATOR_VERSION = "gb30254-motor-hv-v1.0.0-candidate"
+CALCULATOR_VERSION = "gb30254-motor-hv-v1.1.0-candidate"
 _LEXEME = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 _NUMERIC = ("rated_voltage_v", "rated_frequency_hz", "rated_output_power_kw", "poles", "rated_efficiency_pct")
 _COOLING = (("IC01", "IC11", "IC21", "IC31", "IC81W"), ("IC611", "IC616", "IC511", "IC516"), ("IC411",))
@@ -127,6 +129,20 @@ class Gb30254MotorCalculator:
                     parsed[name] = raw.strip()
                 else:
                     invalid.append(name)
+        input_power = values.get(RATED_ACTIVE_INPUT)
+        output_power = parsed.get("rated_output_power_kw")
+        if ("rated_efficiency_pct" in missing and input_power not in (None, "")
+                and isinstance(output_power, Fraction) and parsed.get("category_id") == "gb30254_cage_induction"):
+            try:
+                active_power = numeric.parse(input_power)
+                efficiency = rated_efficiency_from_power(output_power, active_power)
+                parsed["rated_efficiency_pct"] = efficiency
+                missing.remove("rated_efficiency_pct")
+                refs["rated_efficiency_from_power"] = rated_power_evidence(
+                    output_power, active_power, efficiency, numeric.display(efficiency))
+            except ValueError as error:
+                invalid.append(RATED_ACTIVE_INPUT)
+                refs["rated_efficiency_power_error"] = str(error)
         if invalid:
             return result("INVALID_INPUT", "INPUT_INVALID", invalid_fields=tuple(invalid))
         category = parsed.get("category_id")

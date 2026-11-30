@@ -188,6 +188,47 @@ class ExtendedProductFlowTests(unittest.TestCase):
                     self.assertEqual(page.result.text().split("\n", 1)[1], record.result_snapshot["explanation"])
         self.assertEqual((len(CASES), 0), self.record_counts())
 
+    def test_qt_axial_ratios_and_centrifugal_peak_efficiency(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication, QComboBox
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        page = ExtendedAnalysisPage(self.service, SimpleNamespace(open_records=lambda **kw: None))
+        self.addCleanup(page.close)
+        page.show()
+        page.select_standard("GB 19761-2020")
+
+        def fill(category, values):
+            page.category.setCurrentIndex(page.category.findData(category))
+            app.processEvents()
+            for key, value in values.items():
+                widget = page.widgets[key]
+                if isinstance(widget, QComboBox):
+                    widget.setCurrentIndex(widget.findData(value))
+                else:
+                    widget.setText(value)
+
+        fill("axial_fan", dict(fan_use="一般用途", inlet_box="否", diffuser="否", variable_pitch="否",
+                               reversible="否", size_number="6", hub_ratio="0.4", fan_efficiency="76"))
+        self.assertTrue(page.form.isRowVisible(page.field_rows["hub_ratio"]))
+        self.assertFalse(page.form.isRowVisible(page.field_rows["fan_hub_diameter_mm"]))
+        page.evaluate()
+        record = self.service.records.load_record(page.record_id)
+        self.assertEqual("2级", record.ui_conclusion)
+        self.assertEqual("设备技术资料", record.result_snapshot["details"]["parameter_derivation"]["hub_ratio"]["source"])
+
+        fill("centrifugal_fan", BASIC_CENTRIFUGAL_FAN | {"fan_efficiency": "", "fan_peak_input_power_kw": "2.97"})
+        power_row = page.field_rows["fan_peak_input_power_kw"]
+        self.assertEqual("最高效率点叶轮输入功率（kW）", page.form.labelForField(power_row).text())
+        page.evaluate()
+        record = self.service.records.load_record(page.record_id)
+        self.assertEqual("2级", record.ui_conclusion)
+        self.assertEqual("80", record.result_snapshot["details"]["parameter_derivation"]["efficiency"]["value"])
+        page.category.setCurrentIndex(page.category.findData("centrifugal_fan_external_rotor"))
+        power_row = page.field_rows["fan_peak_input_power_kw"]
+        self.assertEqual("最高效率点电动机输入功率（kW）", page.form.labelForField(power_row).text())
+
     def test_v610_performance_warning_does_not_prevent_grading_or_batch_record(self):
         template = V610ExtendedTemplateResource()
         batch = create_batch_evaluation_service(paths=self.paths, extended=self.service)

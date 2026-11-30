@@ -260,6 +260,9 @@ _FAN_HUB = _field("hub_ratio", "轮毂比")
 _FAN_EFF = _field("fan_efficiency", "稳定工作区最高通风机效率", "%")
 _FAN_UNIT_EFF = _field("unit_efficiency", "稳定工作区最高机组效率", "%")
 _FAN_METRIC_FIELDS = {field[0]: field for field in (_FAN_EFF, _FAN_UNIT_EFF)}
+_FAN_PEAK_POWER = _field("fan_peak_input_power_kw", "效率峰值点输入功率（叶轮／外转子电动机）", "kW")
+_FAN_IMPELLER_POWER = _field(_FAN_PEAK_POWER[0], "最高效率点叶轮输入功率", "kW")
+_FAN_MOTOR_POWER = _field(_FAN_PEAK_POWER[0], "最高效率点电动机输入功率", "kW")
 _FAN_SUCTION = _field("double_suction", "是否双吸入", choices=_YES_NO)
 _FAN_BOX = _field("inlet_box", "进口是否带进气箱", choices=_YES_NO)
 _FAN_DIFFUSER = _field("diffuser", "出口是否带扩散筒", choices=_YES_NO)
@@ -360,17 +363,27 @@ def _fan_centrifugal_parameters(values, double_suction):
 
 def _fan_axial_parameters(values):
     size, size_trace = _fan_size(values)
-    section = _get_choice(values, _FAN_HUB_SECTION)
-    impeller = _number(values, _FAN_AXIAL_IMPELLER_DIAMETER)
-    hub = _number(values, _FAN_HUB_DIAMETER)
-    if hub >= impeller:
-        raise InvalidInput("轮毂直径必须小于对应断面的叶轮直径。")
-    ratio = hub / impeller
+    ratio = _number(values, _FAN_HUB, optional=True)
+    dimensional_input = tuple(values.get(field[0], "").strip() for field in _FAN_AXIAL_BASIC)
+    if ratio is None and not any(dimensional_input):
+        raise MissingInput("请填写轮毂比，或提供轴流叶轮结构及对应断面的轮毂和叶轮直径。")
+    ratio_trace = {"source": "设备技术资料"}
+    if ratio is None or all(dimensional_input):
+        section = _get_choice(values, _FAN_HUB_SECTION)
+        impeller = _number(values, _FAN_AXIAL_IMPELLER_DIAMETER)
+        hub = _number(values, _FAN_HUB_DIAMETER)
+        if hub >= impeller:
+            raise InvalidInput("轮毂直径必须小于对应断面的叶轮直径。")
+        calculated = hub / impeller
+        if ratio is not None and ratio != calculated:
+            raise InvalidInput("资料轮毂比与所填尺寸计算值不一致，请核对对应断面或只填写一种来源。")
+        ratio = calculated
+        ratio_trace = {"formula": "Dhub / Dimpeller",
+                       "section": "轮毂出口" if section == "子午加速型" else "普通轮毂测量断面"}
     trace = dict(
         input_values={field[0]: values[field[0]] for field in _FAN_AXIAL_ROW_FIELDS if values.get(field[0])},
         size_number=size_trace,
-        hub_ratio={"formula": "Dhub / Dimpeller", "value": str(ratio),
-                   "section": "轮毂出口" if section == "子午加速型" else "普通轮毂测量断面"},
+        hub_ratio={**ratio_trace, "value": str(ratio)},
         sources=("GB/T 3235—2008 4.1、4.3.1和表3", "GB 19761—2020 表3注"),
         summary=f"机号 {selection_display(size)}，轮毂比约 {selection_display(ratio)}。",
     )
@@ -383,6 +396,36 @@ def _fan_result(result, trace):
         result["references"]["sources"] += trace["sources"]
         result["reason"] += trace["summary"]
     return result
+
+
+def _fan_centrifugal_efficiency(values, metric_field, trace):
+    supplied = _number(values, metric_field, optional=True)
+    if supplied is not None:
+        return supplied
+    unit_efficiency = metric_field == _FAN_UNIT_EFF
+    power_field = _FAN_MOTOR_POWER if unit_efficiency else _FAN_IMPELLER_POWER
+    power = _number(values, power_field, optional=True)
+    if trace is None or power is None:
+        raise MissingInput(f"请填写{metric_field[1]}，或提供设备资料中同一最高效率点的风量、风机压力、"
+                           f"压缩性修正系数和{power_field[1]}。")
+    flow = _number(values, _FAN_STAGNATION_FLOW) / 3600
+    pressure = Fraction(trace["total_pressure_pa"]["value"])
+    factor = _number(values, _FAN_COMPRESSIBILITY)
+    percentage = flow * pressure * factor / (10 * power)
+    if not 1 <= percentage <= 100:
+        raise InvalidInput("按同点资料算得的效率须在1%～100%，请核对风量、风机压力、压缩性修正系数和输入功率。")
+    symbol = "Pe" if unit_efficiency else "Pr"
+    source = "GB 19761—2020 5.2.2式(3)" if unit_efficiency else "GB 19761—2020 5.2.1式(1)"
+    trace["input_values"][power_field[0]] = values[power_field[0]]
+    trace["efficiency"] = {
+        "metric": metric_field[0],
+        "power": power_field[1],
+        "formula": f"100 × (q_m3h / 3600) × pF × kp / (1000 × {symbol})",
+        "value": str(percentage),
+    }
+    trace["sources"] += (source,)
+    trace["summary"] += f"同点资料计算效率约 {selection_display(percentage)}%。"
+    return percentage
 
 
 def _fan_row(table_numbers, coefficient, speed, size):
@@ -468,7 +511,7 @@ def _fan_centrifugal(values, *, external=False):
     reason = f"按{metric_field[1]}与适用限值比较。"
     refs = (source, "第4章a)", "5.3a)", "EQP-STD-GB19761-003")
     try:
-        metric = _number(values, metric_field)
+        metric = _fan_centrifugal_efficiency(values, metric_field, trace)
     except MissingInput as error:
         return _fan_result(_with_decisions(_unavailable(str(error), refs, limits), *ids), trace)
     if "D07" in ids:
@@ -499,8 +542,6 @@ def _fan_axial(values):
             return _with_decisions(result, "D04", outcome="UNDETERMINED")
         if diffuser:
             hub, size = map(Fraction, rule["diffuser_designated_point"])
-        elif _fan_uses_legacy_values(values, (_FAN_HUB,), _FAN_AXIAL_BASIC):
-            hub, size = _number(values, _FAN_HUB), _number(values, _FAN_WHEEL)
         else:
             hub, size, trace = _fan_axial_parameters(values)
         thresholds, source, _ = _fan_row((3,), hub, 0, size)
@@ -1171,24 +1212,25 @@ def _profile(standard, label, fields, evaluator):
 
 
 def _fan_axial_visible_fields(values):
-    hidden = {_FAN_HUB[0]}
+    hidden = set()
     if values.get("variable_pitch") == "是" and all(values.get(key) == "否" for key in ("inlet_box", "diffuser")):
         hidden.add(_FAN_REVERSIBLE[0])
         hidden.update(field[0] for field in _FAN_AXIAL_ROW_FIELDS)
     elif values.get("diffuser") == "是":
         hidden.update(field[0] for field in _FAN_AXIAL_ROW_FIELDS)
+    elif values.get(_FAN_HUB[0], "").strip() and not any(
+        values.get(field[0], "").strip() for field in _FAN_AXIAL_BASIC
+    ):
+        hidden.update(field[0] for field in _FAN_AXIAL_BASIC)
     return values.keys() - hidden
-
-
-def _fan_axial_validation_fields(values):
-    active = _fan_axial_visible_fields(values)
-    if (_FAN_WHEEL[0] in active and _fan_uses_legacy_values(values, (_FAN_HUB,), _FAN_AXIAL_BASIC)):
-        active.add(_FAN_HUB[0])
-    return active
 
 
 def _fan_centrifugal_visible_fields(values):
     active = values.keys() - {_FAN_PSI[0], _FAN_NS[0]}
+    if any(values.get(field[0], "").strip() for field in (_FAN_EFF, _FAN_UNIT_EFF)) and not values.get(
+        _FAN_PEAK_POWER[0], ""
+    ).strip():
+        active.discard(_FAN_PEAK_POWER[0])
     pressure_pair = (_FAN_INLET_PRESSURE[0], _FAN_OUTLET_PRESSURE[0])
     if values.get(_FAN_PRESSURE[0], "").strip() and not any(values.get(key, "").strip() for key in pressure_pair):
         active.difference_update(pressure_pair)
@@ -1221,27 +1263,28 @@ def _validate_pump_fields(values, keys, number):
 PROFILES = {
     "centrifugal_fan": _profile("GB 19761-2020", "离心通风机（表1、2）", (
         _FAN_CENTRIFUGAL_USE, _FAN_SUCTION, _FAN_BOX, _FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_PSI, _FAN_NS,
-        *_FAN_CENTRIFUGAL_BASIC, _FAN_EFF,
+        *_FAN_CENTRIFUGAL_BASIC, _FAN_EFF, _FAN_PEAK_POWER,
     ), _fan_centrifugal),
     "centrifugal_fan_external_rotor": _profile("GB 19761-2020", "外转子直联前向多翼离心通风机", (
         _FAN_EXTERNAL, _FAN_SUCTION, _FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_PSI, _FAN_NS,
-        *_FAN_CENTRIFUGAL_BASIC, _FAN_UNIT_EFF,
+        *_FAN_CENTRIFUGAL_BASIC, _FAN_UNIT_EFF, _FAN_PEAK_POWER,
     ), partial(_fan_centrifugal, external=True)),
     "axial_fan": _profile("GB 19761-2020", "轴流通风机", (
         _FAN_AXIAL_USE, _FAN_BOX, _FAN_DIFFUSER, _FAN_VARIABLE, _FAN_REVERSIBLE, *_FAN_AXIAL_ROW_FIELDS, _FAN_EFF,
     ), _fan_axial),
 }
 for _fan_key in ("centrifugal_fan", "centrifugal_fan_external_rotor"):
+    _fan_power = _FAN_MOTOR_POWER if _fan_key.endswith("external_rotor") else _FAN_IMPELLER_POWER
     PROFILES[_fan_key].update(
         validation_fields=partial(_fan_centrifugal_validation_fields, external=_fan_key.endswith("external_rotor")),
         visible_fields=_fan_centrifugal_visible_fields,
+        field_labels=lambda _, power=_fan_power: {power[0]: f"{power[1]}（{power[2]}）"},
         legacy_workbook_fields=(_FAN_PSI[0], _FAN_NS[0]),
-        new_workbook_fields=tuple(field[0] for field in (_FAN_NOMINAL_WHEEL, *_FAN_CENTRIFUGAL_BASIC)),
+        new_workbook_fields=tuple(field[0] for field in (_FAN_NOMINAL_WHEEL, *_FAN_CENTRIFUGAL_BASIC, _FAN_PEAK_POWER)),
     )
 PROFILES["axial_fan"].update(
-    validation_fields=_fan_axial_validation_fields,
+    validation_fields=_fan_axial_visible_fields,
     visible_fields=_fan_axial_visible_fields,
-    legacy_workbook_fields=(_FAN_HUB[0],),
     new_workbook_fields=tuple(field[0] for field in (_FAN_NOMINAL_WHEEL, *_FAN_AXIAL_BASIC)),
 )
 

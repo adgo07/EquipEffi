@@ -19,6 +19,44 @@ class MotorProductFlowTests(unittest.TestCase):
         self.addCleanup(environment.stop)
         os.environ.pop("EQUIPEFFI_ENABLE_MOTOR_CANDIDATE", None)
 
+    def test_rated_power_route_compares_full_values_and_preserves_source(self):
+        facts = (
+            (dict(category_id="three_phase_induction", rated_voltage_v="380", rated_frequency_hz="50",
+                  poles="4", rated_output_power_kw="0.14"), "0.196", "71.43", "3"),
+            (dict(category_id="gb30254_cage_induction", rated_voltage_v="3000", rated_frequency_hz="50",
+                  poles="2", cooling_method="IC01", rated_output_power_kw="200"), "212.77", "94.00", "2"),
+            (dict(category_id="gb30253_lv_vfd", rated_voltage_v="380", rated_speed_rpm="550",
+                  rated_output_power_kw="0.65"), "0.79", "82.28", "1"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            service = create_motor_analysis_service(paths=AppDataPaths(Path(directory)))
+            for values, active_input, display, grade in facts:
+                with self.subTest(category=values["category_id"]):
+                    outcome = service.analyze_and_record(MotorAnalysisRequest(
+                        values | {"rated_efficiency_pct": "", "rated_active_input_power_kw": active_input}))
+                    self.assertEqual((outcome.result.grade, outcome.record_status), (grade, "SAVED"))
+                    self.assertIn(f"{display}%", outcome.result.explanation)
+                    self.assertIn("rated_active_input_power_kw", outcome.record.input_snapshot)
+                    comparison_trace = outcome.result.trace
+                    if isinstance(comparison_trace, list):
+                        comparison_trace = comparison_trace[0]
+                    self.assertEqual(comparison_trace["rated_efficiency_from_power"]["display_text"], display)
+                    self.assertEqual(service.evaluate(MotorAnalysisRequest(values)).evaluation_status,
+                                     "INSUFFICIENT_DATA")
+                    invalid = service.analyze_and_record(MotorAnalysisRequest(
+                        values | {"rated_active_input_power_kw": "0.001"}))
+                    self.assertEqual(invalid.result.invalid_fields, ("rated_active_input_power_kw",))
+                    self.assertIsNone(invalid.record)
+            hv, _, display, _ = facts[1]
+            direct = service.evaluate(MotorAnalysisRequest(
+                hv | {"rated_efficiency_pct": display, "rated_active_input_power_kw": "0.001"}))
+            self.assertEqual(direct.grade, "1")
+            self.assertNotIn("rated_efficiency_from_power", direct.trace)
+            brushless = dict(category_id="ac_fan_brushless_dc", rated_output_power_kw="0.075",
+                             max_nameplate_speed_rpm="1400", rated_active_input_power_kw="0.1")
+            self.assertEqual(service.evaluate(MotorAnalysisRequest(brushless)).invalid_fields,
+                             ("rated_active_input_power_kw",))
+
     def test_environment_disabled_batch_keeps_pump_transformer_and_rejects_motor(self):
         from equipeffi.infrastructure.excel.template_resource import V62MotorTemplateResource
 

@@ -9,6 +9,7 @@ from ....application.services.motor_analysis_service import (
     MotorAnalysisRequest, STANDARD_CODE as LV_STANDARD,
 )
 from ....application.services.motor_basis_formatter import format_motor_basis_lines
+from ....domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
@@ -173,9 +174,9 @@ class MotorAnalysisPage(QWidget):
             self.fields_group.hide()
             return
         self.scope_hint.setText(self.contract.scope_hint(category))
+        power_row = None
         for field in self.contract.visible_fields(category):
-            title = "效率" if field.field_id == "rated_efficiency_pct" else field.label
-            label = title + ("（必填）" if field.required else "")
+            label = field.label + ("（必填）" if field.required else "")
             if field.unit:
                 label += f"（{field.unit}）"
             options = self.contract.options(category, field.field_id)
@@ -197,6 +198,10 @@ class MotorAnalysisPage(QWidget):
                     widget.setPlaceholderText("如50或5～120；范围文本按不在范围处理")
                 elif field.field_id == "poles":
                     widget.setPlaceholderText("请输入铭牌极数" if pmsm else "正偶数，如2、4、10；表外极数按不在范围处理")
+                elif field.field_id == RATED_ACTIVE_INPUT:
+                    widget.setPlaceholderText("缺效率时，填厂商标明的同额定点电机端有功输入")
+                    widget.setAccessibleDescription("按同额定点的机械输出和电机端有功输入计算效率。")
+                    power_row = self.fields_form.rowCount()
             widget.setObjectName(f"motorField_{field.field_id}")
             field_row(self.fields_form, label, widget)
             previous = self._category_values.get(category, {}).get(field.field_id)
@@ -208,6 +213,18 @@ class MotorAnalysisPage(QWidget):
             restore_rejection(widget, self._category_rejections.get(category, {}).get(field.field_id, False))
             (widget.currentIndexChanged if isinstance(widget, QComboBox) else widget.textChanged).connect(self._mark_stale)
             self.field_inputs[field.field_id] = widget
+        if power_row is not None:
+            direct = self.field_inputs["rated_efficiency_pct"]
+            direct.setPlaceholderText("有额定效率时直接填写")
+            power = self.field_inputs[RATED_ACTIVE_INPUT]
+
+            def update_power_row(text):
+                available = not text.strip()
+                power.setEnabled(available)
+                self.fields_form.setRowVisible(power_row, available)
+
+            direct.textChanged.connect(update_power_row)
+            update_power_row(direct.text())
         self.fields_group.setVisible(self.fields_form.rowCount() > 0)
 
     def _collect_values(self):
@@ -216,6 +233,8 @@ class MotorAnalysisPage(QWidget):
             raise ValueError("请先选择设备类别。")
         values = {"category_id": category, "input_contract_revision": motor_input_revision(category)}
         for key, widget in self.field_inputs.items():
+            if not widget.isEnabled():
+                continue
             value = widget.currentData() if isinstance(widget, QComboBox) else widget.text()
             if value is not None and str(value).strip():
                 values[key] = value
@@ -232,7 +251,7 @@ class MotorAnalysisPage(QWidget):
         for label in (self.summary, self.thresholds_label, self.explanation, self.record_label):
             label.clear()
         try:
-            if not validate_numeric_fields(self.field_inputs.values()):
+            if not validate_numeric_fields(widget for widget in self.field_inputs.values() if widget.isEnabled()):
                 self.conclusion.setText("请修正标出的数值输入。此次未形成分析记录。")
                 return None
             values = self._collect_values()

@@ -1,8 +1,9 @@
 """Application projection of the GB 30253 candidate evaluation and snapshots."""
 from copy import deepcopy
 
-from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, motor_efficiency_warnings, snapshot_value
-from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
+from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, motor_efficiency_warnings, motor_power_efficiency_message, snapshot_value
+from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION, RATED_ACTIVE_INPUT_FIELD
+from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT
 from ...domain.devices.motor_pmsm.calculator import Gb30253MotorCalculator, ISSUE_003, RULE_VERSION
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE
 from ...domain.devices.motor_pmsm.pack import PACK_ID, PmsmPack
@@ -84,10 +85,14 @@ class MotorPmsmAnalysisService(MotorAnalysisService):
         if evaluated.missing_fields:
             explanation += " 缺少：" + "、".join(fields[key].label for key in evaluated.missing_fields) + "。"
         if evaluated.invalid_fields:
+            fields[RATED_ACTIVE_INPUT] = RATED_ACTIVE_INPUT_FIELD
             explanation += " " + "；".join(
-                motor_correction_hint(fields.get(key), permanent_magnet=True)
+                (refs.get("rated_efficiency_power_error") or motor_correction_hint(fields.get(key)))
+                if key == RATED_ACTIVE_INPUT else motor_correction_hint(fields.get(key), permanent_magnet=True)
                 for key in evaluated.invalid_fields
             ) + "。"
+        if RATED_ACTIVE_INPUT in normalized:
+            normalized["input_units"][RATED_ACTIVE_INPUT] = "kW"
         if refs.get("above_effective_max_power"):
             explanation += f" 表1的12极有效功率上限为{refs['effective_max_power_kw']} kW。"
         if refs["standard_issues"].get(ISSUE_003) == "PROVISIONAL":
@@ -100,12 +105,14 @@ class MotorPmsmAnalysisService(MotorAnalysisService):
             "grade_lookups": refs.get("grade_lookups", {}), "standard_issues": refs["standard_issues"],
             "poles": normalized.get("poles"), "rated_speed_rpm": normalized.get("rated_speed_rpm"),
         }
+        if power_basis := refs.get("rated_efficiency_from_power"):
+            trace["rated_efficiency_from_power"] = power_basis
         warnings = motor_efficiency_warnings(values, evaluated.evaluation_status)
         return MotorAnalysisResult(
             product_category=branch.category.label if branch else str(category or ""), as_of=request.as_of,
             evaluation_status=evaluated.evaluation_status, grade=evaluated.grade,
             ui_conclusion=evaluated.ui_conclusion, thresholds=thresholds,
-            explanation=" ".join((explanation.strip(), *warnings)).strip(),
+            explanation=" ".join(filter(None, (explanation.strip(), motor_power_efficiency_message(refs), *warnings))),
             input_warnings=warnings, missing_fields=evaluated.missing_fields,
             invalid_fields=evaluated.invalid_fields, reason_codes=evaluated.reason_codes,
             trace=trace, raw_values=snapshot_value(normalized), references=refs,

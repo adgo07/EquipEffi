@@ -5,11 +5,12 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any, Mapping
 
+from ..motor.rated_efficiency import RATED_ACTIVE_INPUT, rated_efficiency_from_power, rated_power_evidence
 from .input_contract import BRANCHES, COOLING_GROUPS, PmsmBranch
 from .numeric import PROFILE_ID, PROFILE_VERSION, efficiency_display, exact_decimal, fraction_snapshot, frequency_evidence
 from .pack import STANDARD_ID, Axis, Column, PmsmPack, PmsmPackError, Row, Table
 
-CALCULATOR_VERSION = "gb30253-motor-pmsm-v1.0.0-candidate"
+CALCULATOR_VERSION = "gb30253-motor-pmsm-v1.1.0-candidate"
 RULE_VERSION = "motor-pmsm-rule.v1"
 ISSUE_001 = "EQP-STD-GB30253-001"
 ISSUE_002 = "EQP-STD-GB30253-002"
@@ -177,6 +178,20 @@ class Gb30253MotorCalculator:
         branch = BRANCHES[category]
         refs["branch"] = branch.code
         parsed, missing, invalid = _parse_inputs(values, branch)
+        input_power = values.get(RATED_ACTIVE_INPUT)
+        output_power = parsed.get("rated_output_power_kw")
+        if "rated_efficiency_pct" in missing and input_power not in (None, "") and output_power is not None:
+            try:
+                active_power = exact_decimal(input_power)
+                efficiency = rated_efficiency_from_power(output_power, active_power)
+                parsed["rated_efficiency_pct"] = efficiency
+                parsed[RATED_ACTIVE_INPUT] = active_power
+                missing = tuple(key for key in missing if key != "rated_efficiency_pct")
+                refs["rated_efficiency_from_power"] = rated_power_evidence(
+                    output_power, active_power, efficiency, efficiency_display(efficiency))
+            except ValueError as error:
+                invalid += (RATED_ACTIVE_INPUT,)
+                refs["rated_efficiency_power_error"] = str(error)
         normalized.update({key: fraction_snapshot(value) for key, value in parsed.items()
                            if isinstance(value, Fraction)})
         if invalid:

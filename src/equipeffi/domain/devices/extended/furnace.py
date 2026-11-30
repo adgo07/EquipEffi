@@ -656,8 +656,10 @@ def evaluate_appendix_energy(values, applied):
 def electric_fields(values):
     kind = values.get("furnace")
     fields = ["furnace", "reported_consumption"]
-    if not values.get("reported_consumption", "").strip():
-        fields.extend(("electricity", "equivalent_mass"))
+    alternative = ("electricity", "equivalent_mass")
+    if not supplied(values, "reported_consumption") or any(supplied(values, key) for key in alternative):
+        fields.extend(alternative)
+    if not supplied(values, "reported_consumption"):
         fields.extend(comparable_mass_fields(values))
     if kind == "热处理电热浴炉":
         fields.append("rated_temperature")
@@ -668,8 +670,10 @@ def electric_fields(values):
 
 def fuel_fields(values):
     fields = ["furnace", "reported_consumption"]
-    if not values.get("reported_consumption", "").strip():
-        fields.extend(("fuel", "fuel_heat", "fuel_volume", "equivalent_mass"))
+    alternative = ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass")
+    if not supplied(values, "reported_consumption") or any(supplied(values, key) for key in alternative):
+        fields.extend(alternative)
+    if not supplied(values, "reported_consumption"):
         fields.extend(comparable_mass_fields(values))
     return fields
 
@@ -694,7 +698,7 @@ def idle_fields(values):
     fields = ["furnace", "special_furnace"]
     if values.get("special_furnace") != "是":
         fields.extend(("rated_power", "rated_temperature", "idle_loss_ratio_percent"))
-        if not values.get("idle_loss_ratio_percent", "").strip():
+        if not supplied(values, "idle_loss_ratio_percent") or supplied(values, "idle_power"):
             fields.append("idle_power")
     return fields
 

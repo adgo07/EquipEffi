@@ -163,6 +163,13 @@ BOILER_SHEET_CONTRACT = next(sheet for sheet in V67_TEMPLATE_ENTRY["sheets"] if 
 
 
 MOTOR_V65_SHEET_CONTRACT = next(sheet for sheet in V65_TEMPLATE_ENTRY["sheets"] if sheet.get("sheet_id") == "motor")
+MOTOR_POWER_FIELD = {"field_id": "rated_active_input_power_kw", "label": "同工况额定有功输入功率",
+                     "unit": "kW", "column": "U", "role": "input", "new_input": True}
+MOTOR_POWER_HEADER = f"{MOTOR_POWER_FIELD['label']}\n({MOTOR_POWER_FIELD['unit']})"
+
+
+def has_motor_power_column(version, header):
+    return version == "V6.10" and len(header) > 20 and header[20] == MOTOR_POWER_HEADER
 PUMP_SHEET_CONTRACT: dict[str, Any] = next(
     sheet for sheet in V6_TEMPLATE_ENTRY["sheets"]
     if sheet.get("sheet_id") == "centrifugal_pump"
@@ -1399,6 +1406,7 @@ class V64MotorTemplateResource(V6TemplateResource):
         category_name = category_names["defined_name"]
         category_ids = category_names["category_ids_defined_name"]
         cooling_name = cooling_names["defined_name"]
+        historical_fields = getattr(contract, "historical_workbook_fields", contract.visible_fields)
         try:
             with OOXMLWorkbook(candidate) as workbook:
                 grid = workbook.rows("电动机")
@@ -1414,7 +1422,7 @@ class V64MotorTemplateResource(V6TemplateResource):
                 if field_id:
                     required = [c.category_id for c in contract.categories if any(
                         f.field_id == field.get("category_field_ids", {}).get(c.category_id, field_id)
-                        and f.required for f in contract.visible_fields(c.category_id))]
+                        and f.required for f in historical_fields(c.category_id))]
                     if field.get("required_for_categories", []) != required:
                         issues.append(f"{version}字段{field_id}必填条件与Application不一致")
             expected = [(c.category_id, c.label) for c in contract.categories]
@@ -1439,7 +1447,15 @@ class V64MotorTemplateResource(V6TemplateResource):
             validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
             by_column = {span[0]: node for node in validations
                          if (span := _validation_span(node.get("sqref", ""))) and span[1] >= 103}
-            if len(by_column) != len(validations) or set(by_column) != {"D","F","G","H","I","J","K","L","M"}:
+            expected_columns = {"D","F","G","H","I","J","K","L","M"}
+            if has_motor_power_column(version, grid[2]):
+                expected_columns.add("U")
+                rule = by_column.get("U")
+                if (rule is None or rule.get("type") != "decimal" or rule.get("operator") != "greaterThan"
+                        or rule.findtext(f"{ns}formula1") != "0"
+                        or _validation_span(rule.get("sqref", "")) != ("U", 1048576)):
+                    issues.append("电动机U列须按kW填正数")
+            if len(by_column) != len(validations) or set(by_column) != expected_columns:
                 issues.append(f"{version}输入校验列不一致")
             for column, formula in (("F", category_name), ("I", cooling_name)):
                 node = by_column.get(column)
@@ -1477,7 +1493,7 @@ def _v65_category_config_issues(config, motor, contract):
     expected_speed = {}
     for index, category in enumerate(contract.categories, 1):
         category_id = category.category_id
-        fields = contract.visible_fields(category_id)
+        fields = contract.historical_workbook_fields(category_id)
         branch = BRANCHES.get(category_id)
         speed_field = next((field.field_id for field in fields if field.field_id in
                             {"rated_speed_rpm", "max_nameplate_speed_rpm"}), "")

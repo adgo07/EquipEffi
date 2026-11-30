@@ -234,9 +234,15 @@ def _read_metric(profile, row, metric, key, label, values, derivations, places=N
         "capacity_field": capacity_label, "power_field": power_label,
         "exact_ratio": str(ratio), "comparison_value": str(comparison),
     }
-    if precision_review:
-        derivations[metric].update(comparison_source="reported", required_decimal_places=places)
+    if reported is not None:
+        comparison = _comparison_value(reported, 2, rounded)
+        derivations[metric].update(
+            comparison_source="reported", reported_value=str(reported), comparison_value=str(comparison),
+        )
+        if precision_review:
+            derivations[metric]["required_decimal_places"] = places
         return comparison, reported
+    derivations[metric]["comparison_source"] = "calculated"
     return comparison, ratio
 
 
@@ -250,11 +256,14 @@ def _attach_point_evidence(result, derivations):
     points = []
     with localcontext(Context(prec=30, rounding=ROUND_HALF_UP)):
         for metric, evidence in derivations.items():
-            if evidence.get("comparison_source") == "reported":
+            if "required_decimal_places" in evidence:
                 result.setdefault("warnings", []).append(
                     f"{metric}的计算商 {evidence['exact_ratio']} W/W 超出规定精度（{evidence['required_decimal_places']} 位小数），"
                     f"采用资料值 {evidence['comparison_value']} W/W。请核对容量、功率和资料指标。"
                 )
+                continue
+            if evidence["comparison_source"] == "reported":
+                result["reason"] = f"采用资料{metric} {evidence['reported_value']} W/W，同工况计算核对一致。" + result["reason"]
                 continue
             value = Fraction(evidence["comparison_value"])
             display = Decimal(value.numerator) / Decimal(value.denominator)
@@ -605,8 +614,11 @@ def _append_metric_fields(fields, profile, row, metric_fields, values, *, valida
         if point is None:
             continue
         capacity, power, _ = point
-        complete = values.get(power) and values.get(capacity)
-        if not values.get(key) or (validation and complete):
+        if validation:
+            show_point = values.get(power) and values.get(capacity)
+        else:
+            show_point = values.get(power) or (capacity not in fields and values.get(capacity))
+        if not values.get(key) or show_point:
             fields.extend(field for field in (capacity, power) if field not in fields)
 
 

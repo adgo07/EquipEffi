@@ -361,9 +361,10 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
         current = {f["field_id"]: f["column"] for f in current_download_contract(contract)["fields"]}
         with TemporaryDirectory() as directory:
             batch = create_batch_evaluation_service(paths=AppDataPaths(Path(directory) / "data"))
-            for is_current in (False, True):
-                path = Path(directory) / f"axial-{is_current}.xlsx"
-                if is_current:
+            for layout in ("original", "basic_locked_ratio", "current"):
+                has_dimensions = layout != "original"
+                path = Path(directory) / f"axial-{layout}.xlsx"
+                if has_dimensions:
                     self.resource.download_to(path)
                 else:
                     copyfile(self.resource.template_path, path)
@@ -375,24 +376,31 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                         "variable_pitch": "否", "reversible": "否",
                     }.items():
                         sheet[f"{original[key]}500"] = value
-                    if is_current:
+                    if has_dimensions:
                         for key, value in {
                             "fan_hub_section": "普通型", "fan_hub_diameter_mm": 210,
                             "fan_axial_impeller_diameter_mm": 600,
                         }.items():
                             sheet[f"{current[key]}500"] = value
-                        self.assertTrue(sheet.column_dimensions[original["hub_ratio"]].hidden)
-                        self.assertTrue(sheet[f"{original['hub_ratio']}4"].protection.locked)
+                        if layout == "basic_locked_ratio":
+                            sheet["J3"] = "轮毂比（保留）"
+                            sheet["J500"] = "0.99"
+                        else:
+                            self.assertFalse(sheet.column_dimensions["J"].hidden)
+                            self.assertFalse(sheet["J4"].protection.locked)
                     workbook.save(path)
                 with OOXMLWorkbook(path) as book:
                     row, = read_extended(book, name, contract, self.profiles, self.resource.identity).rows
                 self.assertEqual(row.input_errors, ())
-                if is_current:
+                if has_dimensions:
                     self.assertEqual(row.values["fan_hub_diameter_mm"], "210")
                     self.assertEqual(row.values["fan_axial_impeller_diameter_mm"], "600")
-                    self.assertNotIn("hub_ratio", row.values)
                     self.assertNotIn("_legacy_fan_input", row.values)
-                    self.assertEqual(row.source_values["legacy_input_cells"][0]["value"], "0.35")
+                    if layout == "basic_locked_ratio":
+                        self.assertNotIn("hub_ratio", row.values)
+                        self.assertEqual(row.source_values["legacy_input_cells"][0]["value"], "0.99")
+                    else:
+                        self.assertEqual(row.values["hub_ratio"], "0.35")
                 else:
                     self.assertEqual(row.values["hub_ratio"], "0.35")
                     self.assertEqual(row.values["_legacy_fan_input"], "yes")
@@ -402,8 +410,8 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
                     sheet = workbook[name]
                     self.assertEqual(sheet[f"{original['conclusion']}500"].value, "1级")
-                    self.assertEqual(sheet[f"{original['hub_ratio']}500"].value, "0.35")
-                    if is_current:
+                    self.assertEqual(sheet[f"{original['hub_ratio']}500"].value, "0.99" if layout == "basic_locked_ratio" else "0.35")
+                    if has_dimensions:
                         self.assertEqual(sheet[f"{current['fan_hub_diameter_mm']}500"].value, 210)
 
     def test_current_download_accepts_d05_distinct_flow_point(self):

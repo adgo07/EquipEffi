@@ -102,6 +102,37 @@ class FanBaseParametersTests(unittest.TestCase):
                 speed = result.details["parameter_derivation"]["approximations"]["specific_speed"]
                 self.assertEqual(Decimal(50), Decimal(speed))
 
+    def test_centrifugal_efficiency_uses_peak_impeller_power_and_total_flow(self):
+        calculated = CENTRIFUGAL | {"fan_efficiency": "", "fan_peak_input_power_kw": "2.97"}
+        for suction, limits in (("否", ("85", "80", "75")), ("是", ("83.00", "78.00", "70.00"))):
+            with self.subTest(suction=suction):
+                result = self.evaluate("centrifugal_fan", calculated | {"double_suction": suction})
+                self.assertEqual(("2级", limits), (result.grade, result.thresholds))
+                self.assertEqual("80", result.details["parameter_derivation"]["efficiency"]["value"])
+                self.assertIn("同点资料计算效率约 80%", result.explanation)
+        below = self.evaluate("centrifugal_fan", calculated | {"fan_peak_input_power_kw": "2.970000001"})
+        self.assertEqual("3级", below.grade)
+        direct = self.evaluate("centrifugal_fan", calculated | {"fan_efficiency": "85"})
+        self.assertEqual("1级", direct.grade)
+        self.assertNotIn("efficiency", direct.details["parameter_derivation"])
+        invalid = self.evaluate("centrifugal_fan", calculated | {"fan_peak_input_power_kw": "1"})
+        self.assertEqual("INVALID_INPUT", invalid.evaluation_status)
+        self.assertIn("同点资料算得的效率", invalid.explanation)
+
+    def test_table4_uses_peak_motor_input_power(self):
+        pressure = Decimal("58.87339441")
+        flow = Decimal("0.147183486025")
+        power = flow * pressure / 500
+        facts = CENTRIFUGAL | dict(fan_motor="三相单速且低于6极", fan_nominal_impeller_diameter_mm="250",
+                                   fan_tip_diameter_mm="250", fan_shaft_speed_rpm="500",
+                                   fan_total_pressure_pa=str(pressure), fan_inlet_flow_m3h=str(flow * 3600),
+                                   fan_compressibility_factor="1", fan_peak_input_power_kw=str(power))
+        result = self.evaluate("centrifugal_fan_external_rotor", facts)
+        self.assertEqual("2级", result.grade)
+        evidence = result.details["parameter_derivation"]["efficiency"]
+        self.assertEqual(("unit_efficiency", "50"), (evidence["metric"], evidence["value"]))
+        self.assertIn("Pe", evidence["formula"])
+
     def test_pressure_bands_can_differ_at_the_same_displayed_value(self):
         facts = CENTRIFUGAL | dict(fan_tip_diameter_mm="600", fan_shaft_speed_rpm="1000",
                                    fan_inlet_flow_m3h="4800", fan_compressibility_factor="1")
@@ -133,6 +164,29 @@ class FanBaseParametersTests(unittest.TestCase):
         for contradiction in ({"size_number": "7"}, {"fan_hub_diameter_mm": "600"}):
             self.assertEqual("INVALID_INPUT", self.evaluate("axial_fan", AXIAL | contradiction).evaluation_status)
         self.assertEqual("INSUFFICIENT_DATA", self.evaluate("axial_fan", AXIAL | {"fan_hub_section": ""}).evaluation_status)
+
+    def test_axial_hub_ratio_from_technical_data_does_not_require_diameters(self):
+        supplied = {key: value for key, value in AXIAL.items()
+                    if key not in {"fan_hub_section", "fan_hub_diameter_mm", "fan_axial_impeller_diameter_mm"}}
+        supplied["hub_ratio"] = "0.4"
+        direct = self.evaluate("axial_fan", supplied)
+        calculated = self.evaluate("axial_fan", AXIAL)
+        self.assertEqual((calculated.grade, calculated.thresholds), (direct.grade, direct.thresholds))
+        self.assertEqual({"source": "设备技术资料", "value": "2/5"},
+                         direct.details["parameter_derivation"]["hub_ratio"])
+        previous = supplied | {"fan_nominal_impeller_diameter_mm": "", "size_number": "6",
+                               "_legacy_fan_input": "yes"}
+        self.assertEqual(direct.thresholds, self.evaluate("axial_fan", previous).thresholds)
+
+    def test_axial_complete_hub_ratio_sources_are_compared_at_full_precision(self):
+        consistent = self.evaluate("axial_fan", AXIAL | {"hub_ratio": "0.4"})
+        self.assertEqual(("78.00", "75.00", "66.00"), consistent.thresholds)
+        conflict = self.evaluate("axial_fan", AXIAL | {"hub_ratio": "0.39999999999999999999"})
+        self.assertEqual("INVALID_INPUT", conflict.evaluation_status)
+        self.assertIn("资料轮毂比与所填尺寸计算值不一致", conflict.explanation)
+        invalid = self.evaluate("axial_fan", AXIAL | {"hub_ratio": "1"})
+        self.assertEqual("INVALID_INPUT", invalid.evaluation_status)
+        self.assertIn("轮毂比应小于1", invalid.explanation)
 
     def test_axial_fixed_threshold_paths_do_not_require_geometry(self):
         common = dict(fan_use="一般用途", inlet_box="否", diffuser="否", variable_pitch="是", fan_efficiency="90")

@@ -137,16 +137,33 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
     if identity["template_version"] == "V6.10":
         current = current_download_contract(contract, profiles)
         previous = _previous_download_contract(contract)
-        for candidate in (current, previous, contract):
+        basic_layouts = [current]
+        if contract["sheet_id"] == "axial_fan":
+            basic_layouts.append(dict(current, fields=[
+                dict(field, retired=True) if field["field_id"] == "hub_ratio" else field
+                for field in current["fields"]]))
+        elif contract["sheet_id"] == "centrifugal_fan":
+            basic_layouts.append(dict(current, fields=[
+                field for field in current["fields"] if field["field_id"] != "fan_peak_input_power_kw"]))
+        for candidate in basic_layouts:
             fields = candidate["fields"]
             if matches([download_header(candidate, field) for field in fields]):
-                return dict(candidate, basic_inputs=candidate is current and current != previous, fields=[
+                if candidate is not current and len(fields) < len(current["fields"]):
+                    late_labels = {f["label"] for f in current["fields"][len(fields):]}
+                    if any(isinstance(v, str) and (v in late_labels or v.rsplit("（", 1)[0] in late_labels)
+                           for v in actual[len(fields):]):
+                        raise OOXMLReadError(f"{name}新增基础参数列的单位或顺序与模板不一致")
+                return dict(candidate, basic_inputs=candidate != previous, fields=[
                     dict(field, retired=True) if is_retained_field(candidate, field) else field for field in fields])
-            if candidate is current:
-                added_labels = {field["label"] for field in fields if field.get("new_input")}
-                if any(isinstance(value, str) and
-                       (value in added_labels or value.rsplit("（", 1)[0] in added_labels) for value in actual):
-                    raise OOXMLReadError(f"{name}基础参数列名、单位或顺序与模板不一致")
+        added_labels = {field["label"] for field in current["fields"] if field.get("new_input")}
+        if any(isinstance(value, str) and
+               (value in added_labels or value.rsplit("（", 1)[0] in added_labels) for value in actual):
+            raise OOXMLReadError(f"{name}基础参数列名、单位或顺序与模板不一致")
+        for candidate in (previous, contract):
+            fields = candidate["fields"]
+            if matches([download_header(candidate, field) for field in fields]):
+                return dict(candidate, fields=[
+                    dict(field, retired=True) if is_retained_field(candidate, field) else field for field in fields])
         if matches([header(field) + ("（保留）" if is_retained_chiller_field(contract, field) else "")
                     for field in contract["fields"]]):
             return contract

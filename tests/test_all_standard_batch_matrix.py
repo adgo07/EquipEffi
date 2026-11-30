@@ -40,6 +40,7 @@ class AllStandardBatchMatrix(unittest.TestCase):
 
     def test_point_data_matches_single_history_and_the_exported_workbook(self):
         cases = (
+            ("centrifugal_fan", "2级", BASIC_CENTRIFUGAL_FAN | {"fan_efficiency": "", "fan_peak_input_power_kw": "2.97"}),
             ("blower_mechanical", "1级", dict(medium_use="一般用途空气", inlet_flow="500", polytropic_efficiency="84",
                                           blower_inlet_absolute_pressure="100", blower_discharge_absolute_pressure="130", pressure_ratio="1.2")),
             ("unitary_ac", "1级", dict(category="通讯基站", cooling_capacity_w="3200", cooling_input_w="1000")),
@@ -88,6 +89,48 @@ class AllStandardBatchMatrix(unittest.TestCase):
         labels[-1] = "错误压力单位"
         with self.assertRaises(OOXMLReadError):
             resolve_extended_contract([[], [], labels], entry, template.identity)
+
+    def test_motor_nameplate_or_power_in_new_and_historical_downloads(self):
+        template = self.batch.template_resource
+        samples = (
+            ({"F": "three_phase_induction", "G": 380, "H": 50, "J": 0.14, "K": 4}, .196, "3级"),
+            ({"F": "gb30254_cage_induction", "G": 3000, "H": 50, "I": "IC01", "J": 200, "K": 2}, 212.77, "2级"),
+            ({"F": "gb30253_lv_vfd", "G": 380, "J": .65, "L": 550}, .79, "1级"),
+        )
+        source = template.download_to(self.root / "dual-motor.xlsx")
+        with closing(load_workbook(source)) as book:
+            sheet = book["电动机"]
+            self.assertFalse(sheet["U4"].protection.locked)
+            self.assertTrue(any("U10000" in rule for rule in sheet.data_validations.dataValidation))
+            for n, (inputs, power, _) in enumerate(samples, 4):
+                for column, value in dict(inputs, D=1, U=power).items():
+                    sheet[f"{column}{n}"] = value
+            for column, value in dict(samples[1][0], D=1, M=94, U=212.77).items():
+                sheet[f"{column}7"] = value
+            sheet["U8"] = "=2+2"
+            book.save(source)
+        report = self.batch.evaluate_workbook(source)
+        self.assertEqual((5, 1, 0), (report.summary.data_row_count, report.summary.input_error_rows,
+                                     report.summary.execution_error_rows))
+        with closing(load_workbook(report.result_workbook, read_only=True)) as book:
+            sheet = book["电动机"]
+            for n, (_, power, expected) in enumerate(samples, 4):
+                self.assertEqual(expected, sheet[f"Q{n}"].value)
+                self.assertEqual(power, sheet[f"U{n}"].value)
+                self.assertIsNone(sheet[f"M{n}"].value)
+                self.assertIn("功率", sheet[f"T{n}"].value)
+            self.assertEqual("1级", sheet["Q7"].value)
+            self.assertIn("U8", sheet["T8"].value or "")
+
+        old_source = self.root / "old-motor.xlsx"
+        with closing(load_workbook(template.template_path)) as old:
+            sheet = old["电动机"]
+            for column, value in dict(samples[1][0], D=1, U=212.77).items():
+                sheet[f"{column}4"] = value
+            old.save(old_source)
+        old_report = self.batch.evaluate_workbook(old_source)
+        with closing(load_workbook(old_report.result_workbook, read_only=True)) as old:
+            self.assertNotEqual("2级", old["电动机"]["Q4"].value)
 
     def test_corrected_pump_record_distinguishes_old_code_even_with_same_lookup_table(self):
         values = dict(category_id="submersible_large", pump_variant="离心式", rated_power=50,
