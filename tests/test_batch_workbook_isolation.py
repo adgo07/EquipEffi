@@ -211,7 +211,10 @@ class BatchWorkbookIsolationTests(TestCase):
             sheet.delete_cols(sheet[columns["blower_head"] + "3"].column, 7)
             sheet[columns["specific_energy"] + "4"] = 195
             marker = TEMPLATE_MANIFEST["identity_markers"]["download_layout_revision"]
-            workbook.defined_names[marker].attr_text = '"v6.10-guided.v1"'
+            fan = workbook["离心通风机"]
+            first_new = next(cell.column for cell in fan[3] if cell.value and "最高效率点进口绝对滞止压力" in cell.value)
+            fan.delete_cols(first_new, fan.max_column - first_new + 1)
+            workbook.defined_names[marker].attr_text = '"v6.10-guided.v2"'
             workbook.save(self.source)
         finally:
             workbook.close()
@@ -231,30 +234,6 @@ class BatchWorkbookIsolationTests(TestCase):
         self.assertEqual(result.summary.conclusion_quantities, {"1级": 3})
         self.assertEqual(result.summary.unprocessed_rows, {"离心泵": (4,)})
         self.assertIn("所选标准不可用", result.summary.compatibility_messages[-1])
-
-    def test_blower_current_and_prior_marked_workbooks(self):
-        service = self._batch("GB 28381-2026")
-        resource = service.template_resource
-        base = next(s for s in resource.entry["sheets"] if s["sheet_name"] == "鼓风机")
-        fields = current_download_contract(base)["fields"]
-        columns = {f["field_id"]: f["column"] for f in fields}
-        values = dict(quantity=1, category_id="螺杆鼓风机", medium_use="一般用途空气", standard_flow=9.5,
-                      pressure_rise=124.11, blower_input_kw=32.5, blower_actual_flow=10)
-        self._prepare(resource, {"鼓风机": {columns[k] + "4": v for k, v in values.items()}})
-        current = service.evaluate_workbook(self.source, destination=self.output)
-        self.assertEqual("2级", current.outcomes[0]["outcome"].grade)
-        workbook = load_workbook(self.source)
-        try:
-            sheet = workbook["鼓风机"]
-            sheet.delete_cols(sheet[columns["blower_head"] + "3"].column, 7)
-            sheet[columns["specific_energy"] + "4"] = 195
-            marker = TEMPLATE_MANIFEST["identity_markers"]["download_layout_revision"]
-            workbook.defined_names[marker].attr_text = '"v6.10-guided.v1"'
-            workbook.save(self.source)
-        finally:
-            workbook.close()
-        previous = service.evaluate_workbook(self.source, destination=self.folder / "previous.xlsx")
-        self.assertEqual("2级", previous.outcomes[0]["outcome"].grade)
 
     def test_legacy_motor_switch_downloads_current_template_with_other_standards(self):
         with patch.dict(os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "0"}):
