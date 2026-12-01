@@ -13,6 +13,7 @@ from ...domain.devices.motor.input_contract import (
     MOTOR_CATEGORIES, MOTOR_INPUT_CONTRACT, MotorInputError, normalize_motor_input
 )
 from ...domain.devices.motor.product_input_contract import MOTOR_V5_REVISION
+from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT as RATED_ACTIVE_INPUT
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE as PMSM_STANDARD
 from ..lifecycle import RecordSnapshot, stable_fingerprint

@@ -75,7 +75,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), before)
         with patch(dialog, return_value=(str(self.source), "")), \
                 patch(question, return_value=QMessageBox.StandardButton.Yes):
-            self.assertEqual(self.page.export_blank_template(), str(self.source))
+            self.assertTrue(self.source.samefile(self.page.export_blank_template()))
         self.assertNotEqual(self.source.read_bytes(), before)
         with patch(dialog, return_value=(str(self.paths.records_db), "")), \
                 patch(question) as confirm:

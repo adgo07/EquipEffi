@@ -73,7 +73,7 @@ class NativeBuildTests(unittest.TestCase):
 
     def test_native_status_smoke_uses_utf8_for_child_and_json_decode(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             executable = root / "build-output" / "dist" / "equipeffi" / "equipeffi.exe"
             entry = root / "tools" / "native_entrypoint.py"
             entry.parent.mkdir()

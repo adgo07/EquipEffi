@@ -6,10 +6,9 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QLabel, QHBoxL
     QComboBox, QLineEdit, QPushButton, QScrollArea, QGroupBox)
 from ....application.services.motor_analysis_service import (
     HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category, motor_input_revision,
-    MotorAnalysisRequest, STANDARD_CODE as LV_STANDARD,
+    MotorAnalysisRequest, RATED_ACTIVE_INPUT, STANDARD_CODE as LV_STANDARD,
 )
 from ....application.services.motor_basis_formatter import format_motor_basis_lines
-from ....domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
