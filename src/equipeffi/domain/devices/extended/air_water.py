@@ -25,6 +25,7 @@ from .small_pump_annex import derive_small_pump_annex_basis
 from .small_pump_points import RESOURCE as SMALL_GUARANTEE_POINTS
 from .small_pump_points import (
     MOTOR_BASIS_CHOICES,
+    THRUST_BEARING_DROP,
     lookup_small_pump_annex_model,
     lookup_small_pump_efficiency,
     lookup_small_pump_motor_efficiency,
@@ -866,6 +867,8 @@ def _submersible_grade_with_acceptance(values, number, power, metric, limits, re
         if limits[2] is None:
             reason += _PUMP_PENDING_GRADE3[number]
         reason += "资料缺少保证点流量和扬程的符合性依据，无法确定能效等级。"
+        if number == 1:
+            reason += "请核对保证点验收资料：一级按1B（流量±5%、扬程±3%），二、三级按2B（流量±8%、扬程±5%）。"
         return _unavailable(reason, references, limits)
 
     grade1_field, grade23_field = _pump_report_fields(number)
@@ -1065,6 +1068,11 @@ def _small_pump_basis(values, references):
     if base is None:
         if report is None:
             return None, "请确认设备是否采用带推力盘的滑动轴承，或提供资料中的规定机组效率。", references, sources
+        bearing_value = point.efficiency - THRUST_BEARING_DROP
+        if report not in (point.efficiency, bearing_value):
+            reason = (f"资料规定机组效率与产品标准表值{_threshold_text(point.efficiency)}%"
+                      f"及带推力盘滑动轴承修正值{_threshold_text(bearing_value)}%均不一致，请核对型号和资料。")
+            return None, reason, (*references, "GB/T 25409-2025 4.3.4"), sources
         return report, "", (*references, "用户资料的规定机组效率"), sources
     if report is not None and report != base:
         return None, "资料规定机组效率与产品标准表及适用的轴承修正值不一致，请核对。", references, sources
@@ -1078,7 +1086,7 @@ def _small_pump_annex_basis(values, references, model):
     if legacy_specific_speed is None:
         suction = _pump_report_choice(values, _PUMP_SMALL_SUCTION)
         if not suction:
-            return None, "请按产品资料确认叶轮为单吸或双吸，或提供经核实的规定机组效率。", references, ()
+            return None, "该型号的规定参数在表外，按附录A确定效率。请按产品资料确认叶轮为单吸或双吸，或提供经核实的规定机组效率。", references, ()
         double_suction = suction == "双吸"
     if values.get(_PUMP_SMALL_MOTOR_BASIS[0], "").strip():
         _get_choice(values, _PUMP_SMALL_MOTOR_BASIS)
@@ -1093,7 +1101,10 @@ def _small_pump_annex_basis(values, references, model):
         half_open_impeller=_flag(values, _PUMP_SMALL_HALF_OPEN) if model.hydraulic_type == 2 else False,
         thrust_bearing=_flag(values, _PUMP_THRUST_BEARING),
     )
-    sources = ((SMALL_ANNEX_POINTS, basis.pack_sha256), (SMALL_GUARANTEE_POINTS, motor.pack_sha256))
+    # The product table was consulted to establish that the duty is off-table,
+    # even when the motor guarantee itself came from equipment documentation.
+    sources = ((SMALL_ANNEX_POINTS, basis.pack_sha256),
+               (SMALL_GUARANTEE_POINTS, load_standard_data(SMALL_GUARANTEE_POINTS)[1]))
     return basis.value, basis.reason, tuple(dict.fromkeys((*references, *basis.sources))), sources
 
 
@@ -1270,8 +1281,8 @@ def _submersible(values, *, number):
             annex_hydraulic=annex_hydraulic,
             motor_guarantee=_number(values, _PUMP_MOTOR, optional=True) if reported_base is None else None,
             synchronous_speed=_number(values, _PUMP_SYNCHRONOUS_SPEED, optional=True) if reported_base is None else None,
-            frequency=_number(values, _PUMP_SUPPLY_FREQUENCY, optional=True) if reported_base is None else None,
-            voltage=_number(values, _PUMP_SUPPLY_VOLTAGE, optional=True) if reported_base is None else None,
+            frequency=_number(values, _PUMP_SUPPLY_FREQUENCY, optional=True),
+            voltage=_number(values, _PUMP_SUPPLY_VOLTAGE, optional=True),
         )
         refs += mixed_basis.sources
         extra_sources = mixed_basis.resource_hashes
@@ -1295,7 +1306,8 @@ def _submersible(values, *, number):
         relative_drop, motor_point, motor_conflict = _small_pump_allowance(values)
         if motor_point is not None:
             refs = tuple(dict.fromkeys((*refs, *motor_point.references)))
-            basis_source = (SMALL_GUARANTEE_POINTS, motor_point.pack_sha256)
+            if motor_point.pack_sha256:
+                basis_source = (SMALL_GUARANTEE_POINTS, motor_point.pack_sha256)
         if motor_conflict:
             return _pump_basis_result(_unavailable(motor_conflict, refs), basis_source, extra_sources=extra_sources)
         if isinstance(base, tuple):
@@ -1386,9 +1398,7 @@ def _visible_pump_fields(values, keys, number):
         if variant != "导叶式":
             hidden.add(_PUMP_MIXED_ANGLE[0])
         if values.get(_PUMP_BASE[0], "").strip():
-            hidden.update((_PUMP_MOTOR[0], _PUMP_ANNEX_HYDRAULIC_EFF[0]))
-        if values.get(_PUMP_BASE[0], "").strip():
-            hidden.update(field[0] for field in (_PUMP_SYNCHRONOUS_SPEED, _PUMP_SUPPLY_VOLTAGE, _PUMP_SUPPLY_FREQUENCY))
+            hidden.update((_PUMP_MOTOR[0], _PUMP_ANNEX_HYDRAULIC_EFF[0], _PUMP_SYNCHRONOUS_SPEED[0]))
     if number == 2:
         annex_mode = values.get(_PUMP_BASIS_SOURCE[0]) == _PUMP_LARGE_ANNEX_BASIS
         hidden.add(_PUMP_SPECIFIC_SPEED[0])

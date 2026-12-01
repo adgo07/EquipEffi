@@ -12,6 +12,7 @@ RESOURCE = "jbt10608_2017_guarantee_points.json"
 MOTOR_GUARANTEE_RESOURCE = "jbt10608_2017_motor_guarantees.json"
 CURVE_RESOURCE = "jbt10608_2017_annex_curves.json"
 _FLOW_CONFLICT = "EQP-STD-GB32030-003"
+_TABLE_VOLTAGES = (380, 660, 3000, 6000, 10000)
 _MODEL_CHARS = str.maketrans(
     "０１２３４５６７８９ｑｈｗｄＱＨＷＤ．－‐‑–—−",
     "0123456789qhwdQHWD.------",
@@ -74,7 +75,7 @@ def _model_token(value):
 
 
 def _motor_from_table(power, synchronous_speed, voltage, frequency):
-    if voltage not in (380, 660, 3000, 6000, 10000) or frequency != 50 or synchronous_speed is None:
+    if voltage not in _TABLE_VOLTAGES or frequency != 50 or synchronous_speed is None:
         return None, (), ()
     table, digest = load_standard_data(MOTOR_GUARANTEE_RESOURCE)
     source = ((MOTOR_GUARANTEE_RESOURCE, digest),)
@@ -194,6 +195,13 @@ def resolve_mixed_basis(*, variant, power, model, flow, head, angle, reported,
         sources += (_FLOW_CONFLICT,)
     elif point.table == 2 and angle != 0:
         reason = "JB/T 10608-2017 表2机组效率适用于叶片安放角0°，当前导叶角资料缺失或为其他角度。"
+    elif frequency not in (None, 50) or voltage is not None and voltage not in _TABLE_VOLTAGES:
+        reason = "JB/T 10608-2017 第3.3.1条的表列保证点适用于50 Hz及三相380、660、3000、6000、10000 V，当前供电条件不符。"
+        sources += ("JB/T 10608-2017 §3.3.1，PDF 5，表列保证效率与本设备供电条件不符",)
+        if reported is None:
+            return MixedBasis(None, reason + "请提供该供电条件下独立确认的规定机组效率。", sources, sha256)
+        return MixedBasis(reported, reason + "本次按资料确认的同供电条件规定机组效率比较。",
+                          (*sources, "用户资料的规定机组效率"), sha256)
     else:
         if reported is not None and reported != point.efficiency:
             return MixedBasis(None, "资料的规定机组效率与产品标准保证点表值不一致，请核对相应型号及工况。", sources, sha256)

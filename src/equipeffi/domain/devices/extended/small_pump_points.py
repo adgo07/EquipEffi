@@ -50,6 +50,7 @@ MOTOR_BASIS_CHOICES = (*_AUTO_MOTOR_BASIS, *_EXPLICIT_MOTOR_BASIS, *_REPORT_ONLY
 _MOTOR_CONSTRUCTION = {"D": (6, "dry"), "Y": (5, "oil"), "S": (5, "water")}
 _MOTOR_CONSTRUCTION_NAMES = {"dry": "干式", "oil": "充油式", "water": "充水式"}
 _INTERNAL_MOUNT = {"N": "内装式", "B": "半内装式"}
+THRUST_BEARING_DROP = 2  # §4.3.4, percentage points
 
 
 
@@ -116,7 +117,10 @@ def small_pump_input_conflict(values: Mapping[str, str]) -> str | None:
     for key, label, group in _DIMENSIONS:
         observed = _positive_number(values.get(key, ""))
         if observed is not None and observed != _positive_number(match[group]):
-            return f"按GB/T 25409—2025第4.2条解析的产品型号与已填{label}不一致。"
+            reason = f"按GB/T 25409—2025第4.2条解析的产品型号与已填{label}不一致。"
+            if key in ("specified_flow", "specified_head"):
+                reason += f"型号标记的{label}为{match[group]}{' m³/h' if key == 'specified_flow' else ' m'}。请核对铭牌规定值；实测偏差应按保证点验收资料核对。"
+            return reason
     return None
 
 
@@ -205,7 +209,7 @@ def lookup_small_pump_efficiency(values: Mapping[str, str]) -> SmallPumpPoint | 
     if bearing == "否":
         corrected = efficiency
     elif bearing == "是":
-        corrected = efficiency - 2
+        corrected = efficiency - THRUST_BEARING_DROP
         references += (f"{STANDARD} 4.3.4 带推力盘的滑动轴承减2个百分点",)
     return SmallPumpPoint(table, efficiency, corrected, references, row["motor_poles"], pack_sha256,
                           code, Fraction(row["power_kw"]))

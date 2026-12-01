@@ -7,7 +7,7 @@ from fractions import Fraction
 from functools import lru_cache
 
 from .reference_data import load_standard_data
-from .small_pump_points import STANDARD, SmallPumpAnnexModel, SmallPumpMotorGuarantee
+from .small_pump_points import STANDARD, THRUST_BEARING_DROP, SmallPumpAnnexModel, SmallPumpMotorGuarantee
 
 
 RESOURCE = "gbt25409_2025_small_pump_annex_a.json"
@@ -147,7 +147,7 @@ def derive_small_pump_annex_basis(
         unit_loss += 3
         sources += (f"{STANDARD} 4.3.3 c) 三相干式上泵式轴流减3个百分点",)
     if thrust_bearing:
-        unit_loss += 2
+        unit_loss += THRUST_BEARING_DROP
         sources += (f"{STANDARD} 4.3.4 带推力盘的滑动轴承减2个百分点",)
     lower = (flow_efficiency[0] - drop[1]) * motor.efficiency / 100 - unit_loss
     upper = (flow_efficiency[1] - drop[0]) * motor.efficiency / 100 - unit_loss

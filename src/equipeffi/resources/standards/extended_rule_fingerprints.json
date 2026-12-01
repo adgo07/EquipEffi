@@ -1,11 +1,11 @@
 {
   "GB 19761-2020": {
     "rule_version": "gb19761-2020.v5",
-    "sha256": "aa4214fa5358f6b376e4c19ae457de01e132d5ab3b9483d86cc212e5c05de90f",
+    "sha256": "244f46e10a4c57291cf523cb3c9e7531fd243fba692c47397d72b14830c9aa86",
     "sources": {
       "application/services/extended_analysis.py": "e8b3b4fce0d687e3cdb4afbe48f372a90fd0665d488b91b6973f95cec6a993e3",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
-      "domain/devices/extended/air_water.py": "1cd8b3fa959d07a3bbb3e038c5b833203868827fdae85f30adf8ae9f64c77fc0",
+      "domain/devices/extended/air_water.py": "01471ffc04cf10adbf1bfceda612dcf941008f88af4767662b765a86f224bd91",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
       "domain/devices/extended/fan_parameters.py": "a3de18879095847271b8cb8f2e2d6014cd4876b20002e4df9daeb668e24078f8",
       "resources/standards/grading_decisions_air_water.json#D01": "2112a02bef07d194c04501836726a59ee198b373149c7891947fae434ffb2276",
@@ -15,28 +15,28 @@
   },
   "GB 28381-2026": {
     "rule_version": "gb28381-2026.v3",
-    "sha256": "f4301b0a3e199410ca04ec68d3c6341b71c1c1186f304b35864a4ecc93487db2",
+    "sha256": "a2fef71f2876144e3ec7c8a817fe3bf115a6d44000f33e9150aa09f837602305",
     "sources": {
       "application/services/extended_analysis.py": "e8b3b4fce0d687e3cdb4afbe48f372a90fd0665d488b91b6973f95cec6a993e3",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
-      "domain/devices/extended/air_water.py": "1cd8b3fa959d07a3bbb3e038c5b833203868827fdae85f30adf8ae9f64c77fc0",
+      "domain/devices/extended/air_water.py": "01471ffc04cf10adbf1bfceda612dcf941008f88af4767662b765a86f224bd91",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
       "resources/standards/grading_decisions_air_water.json#D08": "36a4d3277bd1f4c32f95f72d0444849981dc35f96a69e26da0e76e39c8a2eb8f"
     }
   },
   "GB 32030-2022": {
-    "rule_version": "gb32030-2022.v9",
-    "sha256": "8babc96e885b4012dff5a01702295b1764f99104cd1ce1145249e597fb146d4c",
+    "rule_version": "gb32030-2022.v10",
+    "sha256": "726cbe73a562ddc134923334b1b5160d6e0946508ce91b638b8e31a4e5861f3b",
     "sources": {
       "application/services/extended_analysis.py": "e8b3b4fce0d687e3cdb4afbe48f372a90fd0665d488b91b6973f95cec6a993e3",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
-      "domain/devices/extended/air_water.py": "1cd8b3fa959d07a3bbb3e038c5b833203868827fdae85f30adf8ae9f64c77fc0",
+      "domain/devices/extended/air_water.py": "01471ffc04cf10adbf1bfceda612dcf941008f88af4767662b765a86f224bd91",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
       "domain/devices/extended/large_pump_points.py": "d69e6513069025ab745c990e0ccf90a46931756262d1f9835f3992cf7d5ec02a",
-      "domain/devices/extended/mixed_submersible.py": "0a0efc5fc9d1d1b36e6c3f83600d3e3962d789d8cb572e799d2145830b235032",
+      "domain/devices/extended/mixed_submersible.py": "61f7f31569ada923873468e6b0327fff4b3e5b74009c551e307ed115ef1621b2",
       "domain/devices/extended/sewage_pump_points.py": "4ee50e546b8df8fa911f9e9df26ad90b18c128d8f65ae7dbeca42010850cb585",
-      "domain/devices/extended/small_pump_annex.py": "fc1306d2c57ee2b60d0220129cfd76974b1d6bc7e05f6a076bb0cb005f65c64f",
-      "domain/devices/extended/small_pump_points.py": "c5d66de13a61a4aa13c3417c7d0ea3404457a32dd3674da905093775f9894e8c",
+      "domain/devices/extended/small_pump_annex.py": "d64d7587d33fb5ec237c8b0c0066b9f68fce1d8df6e8cb3e1e3d32c2397badff",
+      "domain/devices/extended/small_pump_points.py": "7852b2f34a3fb4b3cf41de68c23a47cd39ccdda6c6fcd6a35c8913d233075673",
       "domain/devices/extended/well_submersible.py": "dbc8c4c46c8bf93b3b67aabe5ad3295a45f9944f47773e9d3480c8ec9efd809c",
       "resources/standards/grading_decisions_air_water.json#D02": "ea4f774fcc001363a881c343094544924b15ee3b3d1426fe6dd9b915ad64a031",
       "resources/standards/grading_decisions_air_water.json#D05": "338eee66294ddc732f416bdfe7a92035a102126dd39997b4ce52b429fe6ee939"
