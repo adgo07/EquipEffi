@@ -14,6 +14,16 @@ _RETAINED_CHILLER_FIELDS = frozenset({
     "measured_metric", "measured_secondary_metric", "measured_tertiary_metric",
 })
 _RETAINED_PUMP_FIELDS = frozenset({"hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23"})
+_OLD_LARGE_TABLE_FIELDS = frozenset({
+    "pump_basis_source", "pump_supply_voltage", "pump_supply_frequency", "pump_motor_synchronous_speed",
+    "pump_large_motor_kind", "pump_large_construction", "pump_large_motor_fill", "pump_large_specific_speed",
+    "pump_large_vfd", "thrust_disc_sliding_bearing", "pump_large_cooling_loop",
+})
+_OLD_RETIRED_PUMP_FIELDS = _OLD_LARGE_TABLE_FIELDS - {
+    "pump_basis_source", "pump_supply_voltage", "pump_supply_frequency", "pump_motor_synchronous_speed",
+    "thrust_disc_sliding_bearing",
+}
+_CURRENT_PUMP_CHOICES = {"pump_basis_source", "pump_large_motor_kind", "small_pump_motor_basis"}
 _DOWNLOAD_CHILLER_LABELS = {
     "labelled_metric": "能效指标", "labelled_secondary_metric": "附加指标1",
     "labelled_tertiary_metric": "附加指标2",
@@ -112,6 +122,14 @@ def current_download_contract(contract, profiles=None):
               if key not in profile.get("legacy_workbook_fields", ())}
     fields = [dict(field, retired=True) if field.get("field_id") in retired - active else field
               for field in contract["fields"]]
+    if contract["sheet_id"] == "submersible_pump":
+        options = {key: [] for key in _CURRENT_PUMP_CHOICES}
+        for profile in selected:
+            for key, _, _, choices in profile["fields"]:
+                if key in options:
+                    options[key].extend(choice for choice in choices if choice not in options[key])
+        fields = [dict(field, choices=tuple(options[field["field_id"]]), replace_validation=True)
+                  if field["field_id"] in options and options[field["field_id"]] else field for field in fields]
     existing = {(field["field_id"], field["label"], field["unit"]) for field in fields}
     additions = {}
     for profile in selected:
@@ -126,6 +144,13 @@ def current_download_contract(contract, profiles=None):
     return dict(contract, fields=fields)
 
 
+def _old_guided_pump_contract(previous, current):
+    base_fields = [dict(field, retired=True) if field["field_id"] in _OLD_RETIRED_PUMP_FIELDS else field
+                   for field in previous["fields"]]
+    added_suction = [field for field in current["fields"] if field["field_id"] == "small_pump_impeller_suction"]
+    return dict(previous, fields=[*base_fields, *added_suction], old_guided_pump=True)
+
+
 def resolve_extended_contract(grid, contract, identity, profiles=None):
     """Match every managed header in a known physical layout."""
     name = contract["sheet_name"]
@@ -137,14 +162,25 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
     if identity["template_version"] == "V6.10":
         current = current_download_contract(contract, profiles)
         previous = _previous_download_contract(contract)
+        old_guided_pump = (_old_guided_pump_contract(previous, current)
+                           if contract["sheet_id"] == "submersible_pump" else None)
         if identity.get("download_layout_revision") not in (None, "unmarked"):
+            if old_guided_pump is not None and identity["download_layout_revision"] == "v6.10-guided.v1":
+                old_length = len(old_guided_pump["fields"])
+                later_labels = {field["label"] for field in current["fields"][old_length:]}
+                if any(isinstance(value, str) and value.rsplit("（", 1)[0] in later_labels
+                       for value in actual[old_length:]):
+                    raise OOXMLReadError(f"{name}新增列与声明的旧版模板布局不一致。")
+                current = old_guided_pump
             fields = current["fields"]
             if not matches([download_header(current, field) for field in fields]):
                 raise OOXMLReadError(f"{name}表头与声明的模板布局不一致。请下载新模板并复制填报数据。")
             return dict(current, basic_inputs=current != previous, fields=[
                 dict(field, retired=True) if is_retained_field(current, field) else field for field in fields])
         basic_layouts = [current]
-        if contract["sheet_id"] == "axial_fan":
+        if old_guided_pump is not None:
+            basic_layouts.append(old_guided_pump)
+        elif contract["sheet_id"] == "axial_fan":
             basic_layouts.append(dict(current, fields=[
                 dict(field, retired=True) if field["field_id"] == "hub_ratio" else field
                 for field in current["fields"]]))
@@ -258,6 +294,8 @@ def read_extended(book, name, contract, profiles, identity):
             profile = profiles[key]
             if contract.get("basic_inputs"):
                 excluded_profile_fields = profile.get("legacy_workbook_fields", ())
+                if key == "submersible_large" and contract.get("old_guided_pump"):
+                    excluded_profile_fields = _OLD_LARGE_TABLE_FIELDS
             elif profile["standard"] == "GB 19761-2020":
                 values["_legacy_fan_input"] = "yes"
             for k,l,u,_ in profile["fields"]:

@@ -2,6 +2,7 @@
 from collections import Counter
 from contextlib import closing
 from datetime import date
+from fractions import Fraction
 from importlib.resources import files
 import json
 from pathlib import Path
@@ -140,6 +141,128 @@ class WellPumpProductPointTests(unittest.TestCase):
         grade3 = self.evaluate(pump_model="500QJ1000-108", rated_power="450", pump_unit_efficiency="68")
         self.assertEqual("3级", grade3.grade)
         self.assertEqual("13167/200", grade3.references["exact_thresholds"][2])
+
+    def test_annex_graph_keeps_reading_interval_and_guarantee_point_conditions(self):
+        common = dict(pump_variant="单相", rated_power="0.25", rated_motor_efficiency="80",
+                      pump_model="75QJ1.5-19", hydraulic_acceptance_grade1="1B",
+                      hydraulic_acceptance_grade23="2B")
+        above = self.evaluate(**common, pump_unit_efficiency="34")
+        self.assertEqual("1级", above.grade, above.explanation)
+        self.assertEqual(("31.10～33.50", "29.40～31.80", "26.22～28.50"), above.thresholds)
+        self.assertNotIn("exact_thresholds", above.references)
+        self.assertIn("图A.1", str(above.references))
+        self.assertIn("gbt2816_2014_annex_a_curves.json", above.references["source_sha256"])
+        near = self.evaluate(**common, pump_unit_efficiency="32")
+        self.assertIsNone(near.grade)
+        self.assertIn("原图", near.explanation)
+        missing = self.evaluate(**(common | {"hydraulic_acceptance_grade1": "", "hydraulic_acceptance_grade23": ""}))
+        self.assertIsNone(missing.grade)
+        self.assertIsNone(self.evaluate(**common, specified_flow="1.8").grade)
+        report = self.evaluate(**common, specified_pump_efficiency="36", pump_unit_efficiency="32.3")
+        self.assertEqual("1级", report.grade)
+        self.assertIn("exact_thresholds", report.references)
+
+    def test_annex_boundaries_survive_reopening_a_saved_analysis(self):
+        with TemporaryDirectory() as tmp:
+            paths = AppDataPaths(Path(tmp))
+            service = create_extended_analysis_service(paths=paths)
+            request = ExtendedRequest(dict(category_id="submersible_well", pump_variant="单相",
+                                           rated_power="0.25", rated_motor_efficiency="80",
+                                           pump_model="75QJ1.5-19", pump_unit_efficiency="32",
+                                           hydraulic_acceptance_grade1="1B", hydraulic_acceptance_grade23="2B"),
+                                      date(2026, 12, 1))
+            result, record_id = service.analyze_and_record(request)
+            stored = create_extended_analysis_service(paths=paths).records.load_record(record_id)
+            self.assertEqual(result.grade, stored.grade)
+            self.assertEqual(result.ui_conclusion, stored.ui_conclusion)
+            self.assertEqual([list(pair) for pair in result.references["graph_threshold_bounds"]],
+                             stored.reference_snapshot["graph_threshold_bounds"])
+            self.assertNotIn("exact_thresholds", stored.reference_snapshot)
+
+    def test_motor_tables_and_single_phase_note(self):
+        from fractions import Fraction as F
+        from equipeffi.domain.devices.extended.well_submersible import well_motor_guarantee
+        cases = [
+            # GB/T 2818 PDF10,13,14. Powers/efficiencies come from the printed cells.
+            ("YQS100-0.25", "充水式", "0.25", None, "", "51", 4),
+            ("YQSY75-0.25", "充油式", "0.25", None, "", "53", 5),
+            ("YQSP125-2.2", "屏蔽式", "2.2", None, "", "74", 6),
+            ("YQSＤＰ100－2.2", "单相", "2.2", None, "普通单相", "66", 7),
+            ("YQSDP100-2.2", "单相", "2.2", None, "单相电容运转", "67.98", 7),
+            ("YQSDG75-0.25", "单相", "0.25", None, "普通单相", "56", 7),
+        ]
+        for model, variant, kw, speed, kind, expected, table in cases:
+            with self.subTest(model=model, kind=kind):
+                row = well_motor_guarantee(model, variant, F(kw), speed, None, 50, kind, None)
+                self.assertEqual(F(expected), row.value, row.reason)
+                self.assertIn(f"表{table}", str(row.sources))
+        for model, variant, kw, rpm, kind in (
+            ("YQSDP100-2.2", "单相", "2.2", None, ""),
+            ("YQS250-75", "充水式", "75", None, ""),
+            ("YQSY250-9.2", "充油式", "9.2", 3000, ""),
+            ("YQS500-355", "充水式", "355", 1500, ""),
+            ("YQSDP100-2.2", "充水式", "2.2", 3000, ""),
+        ):
+            self.assertIsNone(well_motor_guarantee(model, variant, F(kw), rpm, None, 50, kind, None).value)
+        mismatch = well_motor_guarantee("YQS100-0.25", "充水式", F("0.25"), None, 380, 50, "", F(52))
+        self.assertIsNone(mismatch.value)
+        self.assertIn("不一致", mismatch.reason)
+
+    def test_pump_and_motor_model_keep_independent_frame_and_efficiency(self):
+        # Pump frame 75, motor frame 100. Table 1 of GB/T 2816 gives 30%,
+        # table 4 of GB/T 2818 gives 51%. The unit baseline is 15.3%.
+        direct = self.evaluate(pump_model="75QJ1-20", well_motor_model="YQS100-0.25", rated_power="0.25",
+                               rated_motor_efficiency="", hydraulic_acceptance_grade1="1B",
+                               hydraulic_acceptance_grade23="2B")
+        self.assertEqual("1级", direct.grade, direct.explanation)
+        self.assertEqual(Fraction("14.535"), Fraction(direct.references["exact_thresholds"][2]))
+        self.assertIn("gbt2818_2014_motor_guarantees.json", direct.references["source_sha256"])
+        self.assertIn("gbt2816_2014_well_pump_points.json", direct.references["source_sha256"])
+
+    def test_current_workbook_resolves_motor_nameplate_and_preserves_evidence(self):
+        from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = AppDataPaths(root / "data")
+            single = create_extended_analysis_service(paths=paths)
+            batch = create_batch_evaluation_service(paths=paths, extended=single)
+            source = batch.export_blank_template(root / "blank.xlsx")
+            contract = next(s for s in batch.template_resource.entry["sheets"] if s["sheet_name"] == "潜水电泵")
+            fields = current_download_contract(contract)["fields"]
+            data = dict(category_id="submersible_well", pump_model="75QJ1-20", well_motor_model="YQS100-0.25",
+                        rated_power="0.25", pump_variant="充水式", pump_unit_efficiency="20")
+            direct, rid = single.analyze_and_record(ExtendedRequest(data, date(2026, 12, 1)))
+            self.assertIsNotNone(rid)
+            self.assertIn("达到1级效率限值", direct.explanation)
+            with closing(load_workbook(source)) as book:
+                sheet = book[contract["sheet_name"]]
+                row = data | dict(quantity=1, device_name="井用电机铭牌", category_id="井用潜水电泵")
+                for field in fields:
+                    if field["field_id"] in row:
+                        sheet[f"{field['column']}4"] = row[field["field_id"]]
+                book.save(source)
+            run = batch.evaluate_workbook(source, destination=root / "result.xlsx", as_of=date(2026, 12, 1))
+            self.assertEqual("", run.batch_record_error)
+            self.assertEqual(0, run.summary.input_error_rows)
+            evidence, = batch.open_batch_record(run.batch_record_id).summary["extended_row_evidence"]["潜水电泵"]
+            self.assertEqual(tuple(evidence["exact_thresholds"]), direct.references["exact_thresholds"])
+            self.assertIn("GB/T 2818-2014 表4", str(evidence["sources"]))
+
+    def test_annex_frames_speed_and_no_extrapolation(self):
+        from fractions import Fraction
+        from equipeffi.domain.devices.extended.well_submersible import resolve_well_pump_efficiency
+        def lookup(frame, q, speed=None):
+            return resolve_well_pump_efficiency(model=f"{frame}QJ{q}-999", flow=None, head=None,
+                                                power=Fraction(10), speed=speed, reported=None)
+        examples = ((75, 1.5), (100, 2), (125, 10), (150, 20), (175, 30), (200, 50),
+                    (225, 60), (250, 100), (300, 200), (500, 400), (400, 400))
+        for figure, (frame, flow) in enumerate(examples, 1):
+            speed = {10: 1450, 11: 2900}.get(figure)
+            result = lookup(frame, flow, speed)
+            self.assertIsNotNone(result.bounds, (frame, flow, result.reason))
+            self.assertIn(f"图A.{figure}，", str(result.sources))
+        for args in ((75, 2.1), (75, 0.9), (500, 400), (500, 400, 2900), (400, 400, 1500)):
+            self.assertIsNone(lookup(*args).bounds)
 
     def test_workbook_disambiguates_the_same_model_and_power_using_the_reported_speed(self):
         template = V69ExtendedTemplateResource()

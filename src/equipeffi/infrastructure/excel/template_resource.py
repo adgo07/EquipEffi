@@ -680,7 +680,7 @@ def _resolve_v6_identity_from_names(
         layout = _string_name_value(declarations[0]) if len(declarations) == 1 else None
         if layout is None:
             issues.append("模板布局修订标记重复或格式无效。")
-        elif layout != entry.get("download_layout_revision"):
+        elif layout not in (entry.get("download_layout_revision"), *entry.get("previous_download_layout_revisions", ())):
             issues.append(f"当前软件不支持模板布局修订 {layout}。请更新软件，或下载本软件的模板并复制填报数据。")
         else:
             entry = dict(entry, declared_download_layout_revision=layout)
@@ -1500,7 +1500,8 @@ class V64MotorTemplateResource(V6TemplateResource):
                         or _validation_span(rule.get("sqref", "")) != ("U", 1048576)):
                     issues.append("电动机U列须按kW填正数")
             elif (entry.get("download_layout_revision")
-                  and base.identity.get("download_layout_revision") == entry["download_layout_revision"]):
+                  and base.identity.get("download_layout_revision") in (
+                      entry["download_layout_revision"], *entry.get("previous_download_layout_revisions", ()))):
                 issues.append("电动机U列表头与声明的模板布局不一致。")
             if len(by_column) != len(validations) or set(by_column) != expected_columns:
                 issues.append(f"{version}输入校验列不一致")

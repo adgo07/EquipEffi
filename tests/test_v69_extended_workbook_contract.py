@@ -89,6 +89,16 @@ def assert_extended_validation_contract(check, workbook, profiles):
             columns = application_fields(items)
             if name == "热处理设备":
                 columns[("furnace", "设备类别", "")] = list(LEGACY_PRODUCT_ENERGY_KINDS)
+            if name == "潜水电泵":
+                # The packaged, unmarked V6.10 workbook retains its original lists.
+                columns[("small_pump_motor_basis", "电动机效率保证值查表依据", "")] = [
+                    "三相异步（按型号和表点）", "单相电容运转异步（按型号和表点）",
+                    "三相异步／充油式／2极", "三相异步／充水式／2极",
+                    "三相异步／干式／2极", "三相异步／干式／4极",
+                    "单相电容运转异步／干式／2极", "单相电容运转异步／干式／4极",
+                ]
+                columns[("pump_basis_source", "规定机组效率取得方式", "")] = ["按资料填写", "按产品标准表计算"]
+                columns[("pump_large_motor_kind", "配套电动机种类", "")] = ["低压三相异步", "其他"]
             if name == CHILLER:
                 physical_columns = [(field, options) for field, options in columns.items()
                                     if field not in CHILLER_RETAINED_COLUMNS.values()]
@@ -224,6 +234,15 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 furnace = workbook["热处理设备"]
                 route = next(rule for rule in furnace.data_validations.dataValidation if "N4" in rule)
                 self.assertEqual(choices_from_workbook(self, workbook, furnace, route.formula1), list(PRODUCT_ENERGY_KINDS))
+                pump = workbook["潜水电泵"]
+                active = [profile for profile in self.profiles.values() if profile["standard"] == "GB 32030-2022"]
+                for cell, field_id in (("K4", "small_pump_motor_basis"), ("T4", "pump_basis_source"),
+                                       ("X4", "pump_large_motor_kind")):
+                    dropdown = next(rule for rule in pump.data_validations.dataValidation if cell in rule)
+                    options = dict.fromkeys(choice for profile in active for key, _, _, choices in profile["fields"]
+                                            if key == field_id for choice in choices)
+                    self.assertEqual(("list", '"' + ",".join(options) + '"'),
+                                     (dropdown.type, dropdown.formula1), cell)
 
     def test_downloaded_furnace_profile_reuses_appendix_columns(self):
         with TemporaryDirectory() as directory:
@@ -321,10 +340,28 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                         elif field.get("new_input"):
                             self.assertFalse(sheet.column_dimensions[column].hidden)
                             self.assertFalse(sheet.column_dimensions[column].protection.locked)
-                            validation, = [rule for rule in sheet.data_validations.dataValidation if column + "10003" in rule]
+                            rules = [rule for rule in sheet.data_validations.dataValidation if column + "10003" in rule]
+                            if field["field_id"] == "well_motor_model":
+                                self.assertFalse(rules)  # Nameplate model is free text.
+                                continue
+                            validation, = rules
                             if field["choices"]:
                                 self.assertEqual(validation.type, "list")
                                 self.assertEqual(validation.formula1, '"' + ",".join(field["choices"]) + '"')
+
+    def test_guided_revision_matches_original_pump_column_layout(self):
+        from equipeffi.infrastructure.excel.extended_sheets import resolve_extended_contract
+        from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError
+        contract = next(s for s in self.resource.entry["sheets"] if s["sheet_name"] == "潜水电泵")
+        current = current_download_contract(contract)
+        headers = [download_header(current, f) for f in current["fields"]]
+        old = dict(template_version="V6.10", download_layout_revision="v6.10-guided.v1")
+        # Master v1 has 37 columns, with the impeller suction type in AK.
+        legacy = headers[:37]
+        with self.assertRaises(OOXMLReadError):
+            resolve_extended_contract([[], [], headers], contract, old)
+        with self.assertRaises(OOXMLReadError):
+            resolve_extended_contract([[], [], legacy], contract, dict(old, download_layout_revision="v6.10-guided.v2"))
 
     def test_submersible_legacy_evidence_routes_only_from_old_layout(self):
         name = "潜水电泵"

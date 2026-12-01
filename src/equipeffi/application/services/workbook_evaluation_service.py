@@ -522,6 +522,9 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     evidence["decision_sha256"] = [rule["sha256"] for rule in facts["decisions"]]
                 if "exact_thresholds" in facts:
                     evidence["exact_thresholds"] = facts["exact_thresholds"]
+                elif "graph_threshold_bounds" in facts:
+                    evidence["graph_threshold_bounds"] = facts["graph_threshold_bounds"]
+                    evidence["thresholds"] = result.thresholds
                 elif result.thresholds:
                     evidence["thresholds"] = result.thresholds
                 if "parameter_derivation" in result.details:
