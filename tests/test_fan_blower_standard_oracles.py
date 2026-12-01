@@ -60,6 +60,34 @@ class FanBlowerStandardOracles(unittest.TestCase):
     def evaluate(self, category, **values):
         return self.service.evaluate(request(category, **values))
 
+    def test_guarantee_point_inputs_match_reported_metrics_in_all_six_tables(self):
+        turbine = dict(discharge_pressure=50, **MEDIUM)
+        cases = [
+            ("blower_mechanical", turbine | dict(inlet_flow=750), "polytropic_efficiency", "80.49",
+             dict(blower_head="80.49", blower_total_head=100)),
+            ("blower_axial", turbine | dict(inlet_flow=60000), "polytropic_efficiency", "81.3",
+             dict(blower_head="81.3", blower_total_head=100)),
+            ("blower_suspended", turbine | dict(inlet_flow=500), "overall_efficiency", "72",
+             dict(blower_head=45, blower_mass_flow=".16", blower_input_kw=10)),
+            ("blower_suspended", turbine | dict(inlet_flow=500), "overall_efficiency", "72",
+             dict(blower_head=45, blower_outlet_m3s=".1", blower_outlet_density="1.6", blower_input_kw=10)),
+            ("blower_screw", MEDIUM | dict(standard_flow="9.5", pressure_rise="124.11"), "specific_energy",
+             "195", dict(blower_input_kw="32.5", blower_actual_flow=10)),
+        ]
+        for category in ("blower_roots_positive", "blower_roots_negative"):
+            cases.append((category, MEDIUM | dict(standard_flow=1, pressure_rise="9.8", inlet_temperature=20),
+                          "specific_energy", "30", dict(blower_input_kw="0.5", blower_actual_flow=1)))
+        for category, base, key, direct, basis in cases:
+            with self.subTest(category=category, basis=basis):
+                expected = self.evaluate(category, **base, **{key: direct})
+                derived = self.evaluate(category, **base, **basis)
+                self.assertIsNotNone(derived.grade)
+                self.assertEqual(expected.grade, derived.grade)
+                self.assertEqual(Fraction(direct), Fraction(derived.details["parameter_derivation"]["value"]))
+                partial = dict(basis)
+                partial.pop(next(iter(basis)))
+                self.assertEqual("INSUFFICIENT_DATA", self.evaluate(category, **base, **partial).evaluation_status)
+
     def assert_limits(self, result, limits):
         exact = tuple(oracle_number(text) for text in result.references["exact_thresholds"])
         self.assertEqual(exact, tuple(map(oracle_number, limits)))

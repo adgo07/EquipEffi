@@ -1,5 +1,12 @@
 # 本轮关键资源基线
 
+## 通风机与鼓风机基础量计算
+
+|资源（Git LF 字节）|51772948|本次|
+|---|---|---|
+|TEMPLATE_MANIFEST.json|5b1ea08535029a3a3176b85239f586be9ddb11c75f01a0f7db8e1f3c54130ad2|733f3e10800c18581a9d74a68e59c3c4814e831286443a14f34430b2df7217c8|
+|extended_rule_fingerprints.json|83012b03224468ba5dc70c22b5f63697a6ed1bfd7f93348fea06f8cd33648f99|937d6ada8c9bf6af113b9ea13bdcfed1f2962fd92af68e5c8c55eb58ac8e2a6e|
+
 ## 2026-12-01 候选交付复核
 
 扩展算法清单为每项标准单列 `rule_version`，共用实现的 SHA-256 单独记录。此次清单从 `6b71cd8ea6eda0cf250b9bc995524fd6feb76587529339a208983b119eb76afc` 更新为 `83012b03224468ba5dc70c22b5f63697a6ed1bfd7f93348fea06f8cd33648f99`。

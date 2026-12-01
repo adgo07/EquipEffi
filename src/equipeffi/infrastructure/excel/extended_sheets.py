@@ -137,20 +137,27 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
     if identity["template_version"] == "V6.10":
         current = current_download_contract(contract, profiles)
         previous = _previous_download_contract(contract)
-        if identity.get("download_layout_revision") not in (None, "unmarked"):
+        new_keys = {"fan_peak_absolute_pa", "fan_peak_kappa", "fan_rotor_kw", "blower_head",
+                    "blower_total_head", "blower_input_kw", "blower_mass_flow", "blower_actual_flow",
+                    "fan_stagnation_kelvin", "fan_gas_constant", "blower_outlet_m3s", "blower_outlet_density"}
+        earlier = dict(current, fields=[f for f in current["fields"] if f["field_id"] not in new_keys])
+        layout = identity.get("download_layout_revision")
+        if layout not in (None, "unmarked"):
+            if layout == "v6.10-guided.v1":
+                current = earlier
             fields = current["fields"]
             if not matches([download_header(current, field) for field in fields]):
                 raise OOXMLReadError(f"{name}表头与声明的模板布局不一致。请下载新模板并复制填报数据。")
             return dict(current, basic_inputs=current != previous, fields=[
                 dict(field, retired=True) if is_retained_field(current, field) else field for field in fields])
-        basic_layouts = [current]
+        basic_layouts = [current, earlier]
         if contract["sheet_id"] == "axial_fan":
             basic_layouts.append(dict(current, fields=[
                 dict(field, retired=True) if field["field_id"] == "hub_ratio" else field
                 for field in current["fields"]]))
         elif contract["sheet_id"] == "centrifugal_fan":
             basic_layouts.append(dict(current, fields=[
-                field for field in current["fields"] if field["field_id"] != "fan_peak_input_power_kw"]))
+                field for field in earlier["fields"] if field["field_id"] != "fan_peak_input_power_kw"]))
         for candidate in basic_layouts:
             fields = candidate["fields"]
             if matches([download_header(candidate, field) for field in fields]):

@@ -53,6 +53,27 @@ def selection_display(value):
         return format(_decimal(value), ".8g")
 
 
+def _log1p_bounds(x):
+    # Bound ln(1+x) using monotonicity and Decimal's correctly rounded ln.
+    # For tiny x the integral bounds avoid cancellation at 1+x.
+    if x < Fraction(1, 10**70):
+        return x / (1 + x), x
+    with localcontext(Context(prec=90)):
+        arg = _decimal(1 + x)
+        return (Fraction(arg.next_minus().ln().next_minus()),
+                Fraction(arg.next_plus().ln().next_plus()))
+
+
+def compressibility_bounds(pressure, inlet_absolute, flow_m3h, impeller_kw, kappa):
+    x = pressure / inlet_absolute
+    z = (kappa - 1) / kappa * impeller_kw * 3600000 / (flow_m3h * inlet_absolute)
+    if x == z:
+        return Fraction(1), Fraction(1)
+    xl, xh = _log1p_bounds(x)
+    zl, zh = _log1p_bounds(z)
+    return xl * z / (x * zh), xh * z / (x * zl)
+
+
 def centrifugal_parameters(*, tip_diameter_mm, shaft_speed_rpm, inlet_flow_m3h,
                            total_pressure_pa, inlet_density, compressibility_factor, double_suction):
     """Equations (5) and (6)/(7), with explicit conversion of input units."""

@@ -61,6 +61,22 @@ class FanBaseParametersTests(unittest.TestCase):
         self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
         self.assertIn("压缩性修正系数", result.explanation)
 
+    def test_gb1236_peak_inputs_determine_factor_density_and_grade(self):
+        facts = CENTRIFUGAL | dict(fan_compressibility_factor="", fan_efficiency="",
+                                   fan_peak_absolute_pa="101300", fan_peak_kappa="1.4",
+                                   fan_peak_input_power_kw="2.97")
+        result = self.evaluate("centrifugal_fan", facts)
+        self.assertEqual("2级", result.grade)
+        self.assertIn("0.99620381", result.explanation)
+        density = self.evaluate("centrifugal_fan", facts | dict(
+            fan_inlet_density_kg_m3="", fan_stagnation_kelvin="293.15", fan_gas_constant="287.05"))
+        self.assertEqual("2级", density.grade)
+        self.assertIn("Rw", density.details["parameter_derivation"]["inlet_density"]["source"])
+        self.assertEqual("INVALID_INPUT", self.evaluate("centrifugal_fan", facts | {"fan_peak_kappa": "1"}).evaluation_status)
+        external = dict(fan_motor="三相单速且低于6极", fan_peak_input_power_kw="2.97")
+        result = self.evaluate("centrifugal_fan_external_rotor", facts | external)
+        self.assertIn("叶轮机械输入功率", result.explanation)
+
     def test_old_inputs_are_accepted_only_when_no_new_evidence_is_supplied(self):
         legacy = dict(fan_use="一般用途", double_suction="否", inlet_box="否", size_number="2.5",
                       pressure_coefficient="1.35", specific_speed="50", fan_efficiency="61")

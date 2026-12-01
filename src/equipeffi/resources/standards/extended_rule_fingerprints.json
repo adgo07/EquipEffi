@@ -1,36 +1,36 @@
 {
   "GB 19761-2020": {
-    "rule_version": "gb19761-2020.v5",
-    "sha256": "8fb7f8824f740fd86216e834b89235f05c1a0db5bf8a2866dae657aaffc84316",
+    "rule_version": "gb19761-2020.v6",
+    "sha256": "d92c8ed29a2c38e769d25c7b10c6087b8fb449bb2829b23b2c88f751e2e6ce2b",
     "sources": {
       "application/services/extended_analysis.py": "e8b3b4fce0d687e3cdb4afbe48f372a90fd0665d488b91b6973f95cec6a993e3",
       "domain/devices/extended/reference_data.py": "e480b89a32094764c24c2bc5802c4e4b63ae3e646581d87b6508a0c9e74c7fdc",
-      "domain/devices/extended/air_water.py": "ef47d755591ad3552c7ea946e252307ead7b3992a32b8398d688e7eecb574fef",
+      "domain/devices/extended/air_water.py": "31d467fd40d037dc21b41faee130baddafea4db70391a37d2de986f15c8848ee",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
-      "domain/devices/extended/fan_parameters.py": "a3de18879095847271b8cb8f2e2d6014cd4876b20002e4df9daeb668e24078f8",
+      "domain/devices/extended/fan_parameters.py": "566692b0b4f08d0c2ddd9c06062179a58d315dd87866c68e82ffd83f22600ee8",
       "resources/standards/grading_decisions_air_water.json#D01": "2112a02bef07d194c04501836726a59ee198b373149c7891947fae434ffb2276",
       "resources/standards/grading_decisions_air_water.json#D04": "5a679940513c388fb247d1a090a8c52d16fbd72fe45ef211d70640ad946d153c",
       "resources/standards/grading_decisions_air_water.json#D07": "ed80e5f645cd1c06ac1461577ac9e047629ee9d9b9dc071e0be3d98893b4970d"
     }
   },
   "GB 28381-2026": {
-    "rule_version": "gb28381-2026.v3",
-    "sha256": "5faf306a1b454765003686b0427590b2d4ab02ac2300db2e56959e61a3e43ded",
+    "rule_version": "gb28381-2026.v4",
+    "sha256": "c8b43e96856c590eec6db0c18e9cdb37e19b735e550c4074a9b6bfc8c79c4023",
     "sources": {
       "application/services/extended_analysis.py": "e8b3b4fce0d687e3cdb4afbe48f372a90fd0665d488b91b6973f95cec6a993e3",
       "domain/devices/extended/reference_data.py": "e480b89a32094764c24c2bc5802c4e4b63ae3e646581d87b6508a0c9e74c7fdc",
-      "domain/devices/extended/air_water.py": "ef47d755591ad3552c7ea946e252307ead7b3992a32b8398d688e7eecb574fef",
+      "domain/devices/extended/air_water.py": "31d467fd40d037dc21b41faee130baddafea4db70391a37d2de986f15c8848ee",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
       "resources/standards/grading_decisions_air_water.json#D08": "36a4d3277bd1f4c32f95f72d0444849981dc35f96a69e26da0e76e39c8a2eb8f"
     }
   },
   "GB 32030-2022": {
     "rule_version": "gb32030-2022.v6",
-    "sha256": "49390c920fa710ea00e088f5a64ab6f428cac4e94a8f29875623d8640c813963",
+    "sha256": "d57b378b55ab53526d5a58e90efc773074969344412bee767cfcfb3d0925f4af",
     "sources": {
       "application/services/extended_analysis.py": "e8b3b4fce0d687e3cdb4afbe48f372a90fd0665d488b91b6973f95cec6a993e3",
       "domain/devices/extended/reference_data.py": "e480b89a32094764c24c2bc5802c4e4b63ae3e646581d87b6508a0c9e74c7fdc",
-      "domain/devices/extended/air_water.py": "ef47d755591ad3552c7ea946e252307ead7b3992a32b8398d688e7eecb574fef",
+      "domain/devices/extended/air_water.py": "31d467fd40d037dc21b41faee130baddafea4db70391a37d2de986f15c8848ee",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
       "domain/devices/extended/large_pump_points.py": "2c6e28b5aeebcbf040acfacdcb8656bc445666b06ea63ef2e4dd786c08cb96ea",
       "domain/devices/extended/mixed_submersible.py": "3a0bdf3e2665cc6c6d1fb11c617e9878d363c6ab122d6e028e88dc25fdf8d23c",
