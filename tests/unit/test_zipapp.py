@@ -20,6 +20,7 @@ class ZipappTests(unittest.TestCase):
             output = build_zipapp(ROOT, Path(tmp) / "equipeffi.pyz")
             env = dict(os.environ)
             env["PYTHONIOENCODING"] = "utf-8"
+            env["EQUIPEFFI_STATUS_DATA_DIR"] = str(Path(tmp) / "data")
             with zipfile.ZipFile(output) as archive:
                 self.assertIn("__main__.py", archive.namelist())
                 self.assertIn("equipeffi/standard_manifest.json", archive.namelist())
@@ -56,6 +57,7 @@ class ZipappTests(unittest.TestCase):
                 and all(profile["available"] for profile in payload["pump_profiles"].values())
             )
             self.assertTrue(expected_ready)
+            self.assertTrue(payload["storage"]["available"], payload["storage"])
             self.assertEqual(payload["ready"], expected_ready)
             self.assertEqual(completed.returncode, 0 if expected_ready else 1)
 

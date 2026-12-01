@@ -1500,7 +1500,8 @@ class V64MotorTemplateResource(V6TemplateResource):
                         or _validation_span(rule.get("sqref", "")) != ("U", 1048576)):
                     issues.append("电动机U列须按kW填正数")
             elif (entry.get("download_layout_revision")
-                  and base.identity.get("download_layout_revision") not in (None, "unmarked")):
+                  and base.identity.get("download_layout_revision") in (
+                      entry["download_layout_revision"], *entry.get("previous_download_layout_revisions", ()))):
                 issues.append("电动机U列表头与声明的模板布局不一致。")
             if len(by_column) != len(validations) or set(by_column) != expected_columns:
                 issues.append(f"{version}输入校验列不一致")

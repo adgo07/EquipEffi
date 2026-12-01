@@ -1,0 +1,1746 @@
+[
+  {
+    "id": "small-qy-user-no-thrust-no-report",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "523/10",
+        "254/5",
+        null
+      ],
+      "reason_contains": "机组效率达到2级效率限值。"
+    }
+  },
+  {
+    "id": "small-qy-user-thrust-no-report",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "503/10",
+        "244/5",
+        null
+      ],
+      "reason_contains": "机组效率达到1级效率限值。"
+    }
+  },
+  {
+    "id": "small-qy-conflicting-flow-no-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "产品型号与已填规定流量不一致"
+    }
+  },
+  {
+    "id": "small-qy-conflicting-flow-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "产品型号与已填规定流量不一致"
+    }
+  },
+  {
+    "id": "small-qy-conflicting-head-no-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "产品型号与已填规定扬程不一致"
+    }
+  },
+  {
+    "id": "small-qy-conflicting-head-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "产品型号与已填规定扬程不一致"
+    }
+  },
+  {
+    "id": "small-qy-measured-head-does-not-replace-rated-head",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "head_at_rated_flow": "39"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "523/10",
+        "254/5",
+        null
+      ],
+      "reason_contains": "资料缺少保证点流量和扬程的符合性依据"
+    }
+  },
+  {
+    "id": "small-qy-bearing-unconfirmed",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": ""
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "请确认设备是否采用带推力盘的滑动轴承"
+    }
+  },
+  {
+    "id": "small-qy-grade2-verified",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ],
+      "reason_contains": "保证点流量和扬程验收符合2B"
+    }
+  },
+  {
+    "id": "small-qy-thrust-grade1-verified",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "503/10",
+        "244/5",
+        "329562277/7470000"
+      ],
+      "reason_contains": "保证点流量和扬程验收符合1B"
+    }
+  },
+  {
+    "id": "small-qy-grade1-exact-boundary",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "52.3",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-grade1-one-input-unit-below",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "52.299999",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-at-grade2-limit",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "50.8",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-grade2-one-input-unit-below",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "50.799999",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-below-nonterminating-grade3-limit",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "45.983568",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-above-nonterminating-grade3-limit",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "45.983569",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-grade1-acceptance-failure-with-compliant-2b",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是",
+      "hydraulic_acceptance_grade1": "未通过",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "503/10",
+        "244/5",
+        "329562277/7470000"
+      ],
+      "reason_contains": "未通过1B"
+    }
+  },
+  {
+    "id": "small-qy-grade2-acceptance-failure",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "未通过",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ],
+      "reason_contains": "未通过2B"
+    }
+  },
+  {
+    "id": "small-qy-grade3-motor-evidence-missing",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "49",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "523/10",
+        "254/5",
+        null
+      ],
+      "reason_contains": "三级限值需提供电动机额定效率保证值"
+    }
+  },
+  {
+    "id": "small-qy-basis-version-mismatch",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB 32030—2022 第2章（PDF3）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2010",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "引用版次与本方法所用的GB/T 25409-2025不一致"
+    }
+  },
+  {
+    "id": "small-qy-table-and-report-efficiency-disagree",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是",
+      "specified_unit_efficiency": "49.3"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "与产品标准表及适用的轴承修正值不一致"
+    }
+  },
+  {
+    "id": "small-qy-table-report-impossible-with-unknown-bearing",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "specified_unit_efficiency": "1"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "与产品标准表值49.30%及带推力盘滑动轴承修正值47.30%均不一致"
+    }
+  },
+  {
+    "id": "small-qy-table-report-raw-table-value-with-unknown-bearing",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "",
+      "hydraulic_acceptance_grade23": "2B",
+      "specified_unit_efficiency": "49.3",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-table-report-table-value-minus-thrust-correction-with-unknown-bearing",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "",
+      "hydraulic_acceptance_grade1": "1B",
+      "specified_unit_efficiency": "47.3",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "503/10",
+        "244/5",
+        "329562277/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-unambiguous-point-without-model",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.2（PDF8）、§4.3.2～4.3.4（PDF9）、表4序39 QY列49.3%（PDF15）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "small_pump_motor_basis": "三相异步（按型号和表点）"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "523/10",
+        "254/5",
+        "343497257/7470000"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-off-table-head-exact-annex",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 多级 Q20=66.2%（PDF33）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-39/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "261377/5000",
+        "253877/5000",
+        "171662928373/3735000000"
+      ],
+      "reason_contains": "机组效率达到2级效率限值。"
+    }
+  },
+  {
+    "id": "small-qy-off-table-head-exact-annex-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 多级 Q20=66.2%（PDF33）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-39/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "251377/5000",
+        "243877/5000",
+        "164695438373/3735000000"
+      ],
+      "reason_contains": "机组效率达到1级效率限值。"
+    }
+  },
+  {
+    "id": "small-qy-off-table-head-user-no-suction-no-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 多级 Q20=66.2%（PDF33）、表A.3（PDF34）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-39/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "确认叶轮为单吸或双吸"
+    }
+  },
+  {
+    "id": "small-qy-off-table-head-user-no-suction-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 多级 Q20=66.2%（PDF33）、表A.3（PDF34）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-39/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "确认叶轮为单吸或双吸"
+    }
+  },
+  {
+    "id": "small-qy-off-table-flow-user-no-suction-no-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.2（PDF31）、表A.3（PDF34）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY19-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "确认叶轮为单吸或双吸"
+    }
+  },
+  {
+    "id": "small-qy-off-table-flow-user-no-suction-thrust",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.2（PDF31）、表A.3（PDF34）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY19-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "确认叶轮为单吸或双吸"
+    }
+  },
+  {
+    "id": "small-qy-off-table-head-missing-suction",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 多级 Q20=66.2%（PDF33）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-39/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": ""
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "确认叶轮为单吸或双吸"
+    }
+  },
+  {
+    "id": "small-qy-off-table-head-four-pole-oil-with-motor-report",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 多级 Q20=66.2%（PDF33）、图A.4（PDF32）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）。表5无四极充油栏，本例使用资料中的78%电动机效率保证值。图A.4在比转数约71.49处的修正量约4.3个百分点，显示范围包含读图判别带。",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY20-39/4-4",
+      "rated_power": "4",
+      "specified_flow": "20",
+      "specified_head": "39",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_motor_basis": "三相异步／充油式／4极（按资料）",
+      "small_pump_impeller_suction": "单吸",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_motor_efficiency": "78"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [],
+      "reason_contains": "按原图判别区间核对",
+      "source_assets": [
+        "gbt25409_2025_small_pump_annex_a.json",
+        "gbt25409_2025_small_pump_points.json"
+      ],
+      "source_contains": [
+        "用户资料的电动机额定效率保证值（三相异步／充油式／4极（按资料））",
+        "1450 r/min",
+        "图A.4 PDF32"
+      ],
+      "display_thresholds": [
+        "49.38～50.17",
+        "47.88～48.67",
+        "43.36～44.10"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-off-table-flow-graph-no-report",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.2（PDF31）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）。图A.2在Q=19 m³/h处的多级泵效率约66.1%，显示范围包含读图判别带。",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY19-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "按原图判别区间核对。机组效率达到2级效率限值。",
+      "display_thresholds": [
+        "51.98～52.45",
+        "50.48～50.95",
+        "45.68～46.12"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-off-table-flow-graph-thrust-no-report",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.2（PDF31）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）。图A.2在Q=19 m³/h处的多级泵效率约66.1%，显示范围包含读图判别带。 §4.3.4 带推力盘滑动轴承减2个百分点。",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY19-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "51",
+      "thrust_disc_sliding_bearing": "是",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "按原图判别区间核对。机组效率达到1级效率限值。",
+      "display_thresholds": [
+        "49.98～50.45",
+        "48.48～48.95",
+        "43.82～44.26"
+      ],
+      "source_contains": [
+        "带推力盘的滑动轴承减2个百分点",
+        "图A.2 PDF31"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-off-table-flow-graph-straddles-grade1",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.2（PDF31）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）。图A.2在Q=19 m³/h处的多级泵效率约66.1%，显示范围包含读图判别带。",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY19-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "52.2",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": "单吸",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "原图取值区间可能影响能效等级",
+      "display_thresholds": [
+        "51.98～52.45",
+        "50.48～50.95",
+        "45.68～46.12"
+      ]
+    }
+  },
+  {
+    "id": "small-qy-off-table-flow-graph-clear-grade1",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.2（PDF31）、表A.3（PDF34）、GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）。图A.2在Q=19 m³/h处的多级泵效率约66.1%，显示范围包含读图判别带。",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "pump_variant": "QY",
+      "pump_model": "QY19-40/4-4",
+      "rated_power": "4",
+      "specified_flow": "19",
+      "specified_head": "40",
+      "pump_unit_efficiency": "53",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_motor_basis": "三相异步／充油式／2极",
+      "small_pump_impeller_suction": "单吸",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [],
+      "reason_contains": "按原图判别区间核对",
+      "display_thresholds": [
+        "51.98～52.45",
+        "50.48～50.95",
+        "45.68～46.12"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-table-precedes-annex",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表2序18 QXN列67.3%（PDF12）、附录A.2.3（PDF29～30）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXN500-7.5-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_semi_open_impeller": "是"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "354/5",
+        "691/10",
+        "284363363/4430000"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-table-only-thrust-correction",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表2序18（PDF12）、§4.3.4（PDF9）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXN500-7.5-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "是"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "344/5",
+        "671/10",
+        "275912743/4430000"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-annex-qxb-open是-thrust否",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 单级 Q500 下泵83.7%、上泵80.7%（PDF33）、表A.4（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXB500-7.6-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_semi_open_impeller": "是"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "354161/5000",
+        "345661/5000",
+        "142249708991/2215000000"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-annex-qxb-open是-thrust是",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 单级 Q500 下泵83.7%、上泵80.7%（PDF33）、表A.4（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXB500-7.6-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "是",
+      "small_pump_semi_open_impeller": "是"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "344161/5000",
+        "335661/5000",
+        "138024398991/2215000000"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-annex-qxb-open否-thrust否",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 单级 Q500 下泵83.7%、上泵80.7%（PDF33）、表A.4（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXB500-7.6-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_semi_open_impeller": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "364161/5000",
+        "355661/5000",
+        "146475018991/2215000000"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-annex-qb-open是-thrust否",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 单级 Q500 下泵83.7%、上泵80.7%（PDF33）、表A.4（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QB500-7.6-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_semi_open_impeller": "是"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "340571/5000",
+        "332071/5000",
+        "136507512701/2215000000"
+      ]
+    }
+  },
+  {
+    "id": "small-mixed-annex-impeller-evidence-missing",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.1 单级 Q500 下泵83.7%、上泵80.7%（PDF33）、表A.4（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXB500-7.6-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_semi_open_impeller": ""
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "混流泵采用半开式叶轮"
+    }
+  },
+  {
+    "id": "small-mixed-basic-point-without-semi-internal-column",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表2序18（PDF12）、§4.3.2～4.3.3（PDF9）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "其他",
+      "rated_power": "15",
+      "pump_model": "QXB500-7.5-15H",
+      "pump_unit_efficiency": "72",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "small_pump_impeller_suction": "单吸",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_semi_open_impeller": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "请提供经核实的规定机组效率"
+    }
+  },
+  {
+    "id": "small-axial-table-value-over-annex-example",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表3序11 Q列61.6%（PDF13）、A.2.4（PDF30）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；EQP-STD-GB32030-007",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "Q250-5-5.5Z",
+      "rated_power": "5.5",
+      "pump_unit_efficiency": "70",
+      "small_pump_motor_basis": "三相异步／干式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "651/10",
+        "317/5",
+        "73073/1250"
+      ]
+    }
+  },
+  {
+    "id": "small-axial-off-table-upper-dry-correction",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；表A.2 Q250=76.6%（PDF33）、表A.5（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "Q250-5.5-5.5Z",
+      "rated_power": "5.5",
+      "pump_unit_efficiency": "70",
+      "small_pump_motor_basis": "三相异步／干式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸",
+      "pump_large_specific_speed": "800"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "32571/500",
+        "31721/500",
+        "29249129/500000"
+      ]
+    }
+  },
+  {
+    "id": "small-axial-off-table-no-graph-coverage",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；图A.6（PDF32）、表A.5（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "Q250-5.5-5.5Z",
+      "rated_power": "5.5",
+      "pump_unit_efficiency": "70",
+      "small_pump_motor_basis": "三相异步／干式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸",
+      "pump_large_specific_speed": "1601"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "原图没有可核对的比转数"
+    }
+  },
+  {
+    "id": "small-qs-annex-exact-unrounded-grade1",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；A.2.2（PDF29）、表A.1 多级 Q25=67.7%（PDF33）、表A.3（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QS",
+      "pump_model": "QS25-24/2-3",
+      "rated_power": "3",
+      "pump_unit_efficiency": "48.4993",
+      "small_pump_motor_basis": "三相异步／充水式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "484993/10000",
+        "474993/10000",
+        "295206850959/6890000000"
+      ]
+    }
+  },
+  {
+    "id": "small-qs-annex-below-unrounded-grade1",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；A.2.2（PDF29）、表A.1 多级 Q25=67.7%（PDF33）、表A.3（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QS",
+      "pump_model": "QS25-24/2-3",
+      "rated_power": "3",
+      "pump_unit_efficiency": "48.499299",
+      "small_pump_motor_basis": "三相异步／充水式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "484993/10000",
+        "474993/10000",
+        "295206850959/6890000000"
+      ]
+    }
+  },
+  {
+    "id": "small-qs-annex-zero-band-low-inclusive",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；A.2.2（PDF29）、表A.1 多级 Q25=67.7%（PDF33）、表A.3（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QS",
+      "pump_model": "QS25-24/2-3",
+      "rated_power": "3",
+      "pump_unit_efficiency": "48.4993",
+      "small_pump_motor_basis": "三相异步／充水式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸",
+      "pump_large_specific_speed": "120"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "484993/10000",
+        "474993/10000",
+        "295206850959/6890000000"
+      ]
+    }
+  },
+  {
+    "id": "small-qs-annex-zero-band-high-inclusive",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；A.2.2（PDF29）、表A.1 多级 Q25=67.7%（PDF33）、表A.3（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QS",
+      "pump_model": "QS25-24/2-3",
+      "rated_power": "3",
+      "pump_unit_efficiency": "48.4993",
+      "small_pump_motor_basis": "三相异步／充水式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸",
+      "pump_large_specific_speed": "210"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "484993/10000",
+        "474993/10000",
+        "295206850959/6890000000"
+      ]
+    }
+  },
+  {
+    "id": "small-qs-annex-discrete-ns-220-correction",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；A.2.2（PDF29）、表A.1 多级 Q25=67.7%（PDF33）、表A.3（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QS",
+      "pump_model": "QS25-24/2-3",
+      "rated_power": "3",
+      "pump_unit_efficiency": "48.4993",
+      "small_pump_motor_basis": "三相异步／充水式／2极",
+      "thrust_disc_sliding_bearing": "否",
+      "small_pump_impeller_suction": "单吸",
+      "pump_large_specific_speed": "220"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "241433/5000",
+        "236433/5000",
+        "146928248679/3445000000"
+      ]
+    }
+  },
+  {
+    "id": "small-qs-annex-thrust-correction",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §4.3.3～4.3.4（PDF9）、附录A式(A.1)、式(A.2)（PDF29）；A.2.2（PDF29）、表A.1 多级 Q25=67.7%（PDF33）、表A.3（PDF34）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QS",
+      "pump_model": "QS25-24/2-3",
+      "rated_power": "3",
+      "pump_unit_efficiency": "48.4993",
+      "small_pump_motor_basis": "三相异步／充水式／2极",
+      "thrust_disc_sliding_bearing": "是",
+      "small_pump_impeller_suction": "单吸"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "464993/10000",
+        "454993/10000",
+        "282509590959/6890000000"
+      ]
+    }
+  },
+  {
+    "id": "small-centrifugal-table-1-grade3",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表1序14 QX列49.2%（PDF9）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "QX15-7-0.55",
+      "rated_power": "0.55",
+      "pump_unit_efficiency": "46",
+      "small_pump_motor_basis": "三相异步（按型号和表点）",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "261/5",
+        "507/10",
+        "5608349/122500"
+      ]
+    }
+  },
+  {
+    "id": "small-centrifugal-table-1-motor-report-disagreement",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表1序14 QX列49.2%（PDF9）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "QX15-7-0.55",
+      "rated_power": "0.55",
+      "pump_unit_efficiency": "46",
+      "small_pump_motor_basis": "三相异步（按型号和表点）",
+      "thrust_disc_sliding_bearing": "否",
+      "rated_motor_efficiency": "76"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "报告中的电动机效率保证值与表列保证值不一致"
+    }
+  },
+  {
+    "id": "small-centrifugal-table-1-pole-disagreement",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表1序14 QX列49.2%（PDF9）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "QX15-7-0.55",
+      "rated_power": "0.55",
+      "pump_unit_efficiency": "46",
+      "small_pump_motor_basis": "三相异步／干式／4极",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "相型、结构或极数不一致"
+    }
+  },
+  {
+    "id": "small-centrifugal-table-1-dash",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表1序1 QX列横杠（PDF9）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QX和Q",
+      "pump_model": "QX1.5-12-0.25",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "46",
+      "small_pump_motor_basis": "三相异步（按型号和表点）",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "请提供经核实的规定机组效率"
+    }
+  },
+  {
+    "id": "small-single-phase-table-6-guarantee",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 表1序1 QDX列14.6%（PDF9）、§5.2.2（PDF18）、表6（PDF20）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QDX和QD",
+      "pump_model": "QDX1.5-12-0.25",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "13.5",
+      "small_pump_motor_basis": "单相电容运转异步（按型号和表点）",
+      "thrust_disc_sliding_bearing": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "83/5",
+        "78/5",
+        "4174943/315000"
+      ]
+    }
+  },
+  {
+    "id": "small-qxr-at-3-kw",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）；规定机组效率和电动机保证值为算例输入",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXR",
+      "rated_power": "3",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "61.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "123/2",
+        "304/5",
+        "22599/400"
+      ]
+    }
+  },
+  {
+    "id": "small-qxr-above-3-kw",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）；规定机组效率和电动机保证值为算例输入",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXR",
+      "rated_power": "3.000001",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "61.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "62",
+        "61",
+        "22599/400"
+      ]
+    }
+  },
+  {
+    "id": "small-qxr-at-11-kw",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）；规定机组效率和电动机保证值为算例输入",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXR",
+      "rated_power": "11",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "62"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "62",
+        "61",
+        "22599/400"
+      ]
+    }
+  },
+  {
+    "id": "small-qxr-above-11-kw",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）；规定机组效率和电动机保证值为算例输入",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXR",
+      "rated_power": "11.000001",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "62"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "125/2",
+        "613/10",
+        "22599/400"
+      ]
+    }
+  },
+  {
+    "id": "small-qxr-at-22-kw",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）；规定机组效率和电动机保证值为算例输入",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXR",
+      "rated_power": "22",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "62.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "125/2",
+        "613/10",
+        "22599/400"
+      ]
+    }
+  },
+  {
+    "id": "small-qxl-above-11-kw",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §5.2.2（PDF18）、表5（PDF19）；GB/T 12785—2014 §3.6.1、表7（PDF14～15）；规定机组效率和电动机保证值为算例输入",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXL",
+      "rated_power": "11.000001",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "63.4"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "127/2",
+        "309/5",
+        "22599/400"
+      ]
+    }
+  },
+  {
+    "id": "small-qxr-above-22-kw-no-small-table-limit",
+    "standard_source": "GB 32030—2022 §5.1、表1（PDF3～4）；GB/T 25409—2025 §1（PDF7）",
+    "inputs": {
+      "category_id": "submersible_small",
+      "basis_standard_version": "GB/T 25409-2025",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "pump_variant": "QXR",
+      "rated_power": "22.000001",
+      "specified_unit_efficiency": "60",
+      "rated_motor_efficiency": "82",
+      "pump_unit_efficiency": "62.5"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [],
+      "reason_contains": "未命中本产品族的表格区间"
+    }
+  }
+]

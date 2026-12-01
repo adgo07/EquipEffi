@@ -150,13 +150,27 @@ class MixedSubmersibleGuaranteePointTests(unittest.TestCase):
 
     def test_unlisted_or_incomplete_point_uses_an_independently_obtained_efficiency(self):
         for values in ({"specified_flow": "90"}, {"specified_flow": "91", "specified_head": "4.6"},
-                       {"pump_model": "100QHW91-4.6-2.2"}):
+                       {"pump_model": "100QHW91-4.6-2.2"}, {"pump_model": "Custom-100"}):
             with self.subTest(values=values):
                 missing = self.evaluate(**values)
                 self.assertEqual("INSUFFICIENT_DATA", missing.evaluation_status)
                 reported = self.evaluate(specified_unit_efficiency="51.1", **values)
                 self.assertEqual("1级", reported.grade)
                 self.assertEqual("54.60", reported.thresholds[0])
+
+    def test_reported_efficiency_does_not_bypass_unlisted_standard_model_conflicts(self):
+        for model, values, reason in (
+            ("100QHD91-4.6-2.2", {}, "不一致"),
+            ("100QHW91-4.6-2.3", {}, "不一致"),
+            ("100QHW91-4.6-2.2", {"specified_flow": "90"}, "不一致"),
+            ("100QHW91-4.6-2.2", {"specified_head": "4.7"}, "不一致"),
+            ("101QHW90-4.6-2.2", {}, "规定点已在表1或表2列出"),
+        ):
+            with self.subTest(model=model, values=values):
+                result = self.evaluate(pump_model=model, specified_unit_efficiency="51.1", **values)
+                self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+                self.assertIsNone(result.grade)
+                self.assertIn(reason, result.explanation)
 
     def test_a_duplicate_model_or_guarantee_point_requires_disambiguation(self):
         points, digest = mixed_submersible._guarantee_points()

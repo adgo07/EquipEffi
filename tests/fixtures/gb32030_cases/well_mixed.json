@@ -1,0 +1,1021 @@
+[
+  {
+    "id": "well-water-table4-grade1-equality",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 5，75QJ1-20，泵30%）；GB/T 2818—2014 表4（PDF 10，机座100，3000 r/min，效率51%）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "17.3",
+      "pump_model": "75QJ1-20",
+      "well_motor_model": "YQS100-0.25"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "173/10",
+        "163/10",
+        "2907/200"
+      ],
+      "source_assets": [
+        "gbt2816_2014_well_pump_points.json",
+        "gbt2818_2014_motor_guarantees.json"
+      ],
+      "source_contains": [
+        "GB/T 2818-2014 表4"
+      ]
+    }
+  },
+  {
+    "id": "well-water-table4-below-grade1",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 5，75QJ1-20，泵30%）；GB/T 2818—2014 表4（PDF 10，效率51%）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "17.2999",
+      "pump_model": "75QJ1-20",
+      "well_motor_model": "YQS100-0.25"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "173/10",
+        "163/10",
+        "2907/200"
+      ]
+    }
+  },
+  {
+    "id": "well-oil-table5-grade2-equality",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 5，75QJ1-20，泵30%）；GB/T 2818—2014 表5（PDF 13，机座75，3000 r/min，效率53%）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充油式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "17.4",
+      "pump_model": "75QJ1-20",
+      "well_motor_model": "YQSY75-0.25"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "189/10",
+        "87/5",
+        "3021/200"
+      ],
+      "source_contains": [
+        "GB/T 2818-2014 表5"
+      ]
+    }
+  },
+  {
+    "id": "well-shielded-table6-grade1",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 6，100QJ5-64，泵51%）；GB/T 2818—2014 表6（PDF 14，机座125，3000 r/min，效率74%）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "屏蔽式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "2.2",
+      "pump_unit_efficiency": "40.24",
+      "pump_model": "100QJ5-64",
+      "well_motor_model": "YQSP125-2.2"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "1006/25",
+        "976/25",
+        "35853/1000"
+      ],
+      "source_contains": [
+        "GB/T 2818-2014 表6"
+      ]
+    }
+  },
+  {
+    "id": "well-single-phase-table7-normal",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 6，100QJ5-64，泵51%）；GB/T 2818—2014 表7（PDF 14，屏蔽式单相66%）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "单相",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "2.2",
+      "pump_unit_efficiency": "37.16",
+      "pump_model": "100QJ5-64",
+      "well_motor_model": "YQSDP100-2.2",
+      "pump_large_motor_kind": "普通单相"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "929/25",
+        "1773/50",
+        "31977/1000"
+      ]
+    }
+  },
+  {
+    "id": "well-single-phase-table7-capacitor",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 6，100QJ5-64，泵51%）；GB/T 2818—2014 表7及表注（PDF 14，屏蔽式单相66%×1.03）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "单相",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "2.2",
+      "pump_unit_efficiency": "37.16",
+      "pump_model": "100QJ5-64",
+      "well_motor_model": "YQSDP100-2.2",
+      "pump_large_motor_kind": "单相电容运转"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "190849/5000",
+        "182349/5000",
+        "3293631/100000"
+      ],
+      "source_contains": [
+        "表7注"
+      ]
+    }
+  },
+  {
+    "id": "well-single-phase-capacitor-unknown",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 6，100QJ5-64，泵51%）；GB/T 2818—2014 表7及表注（PDF 14，电机类型决定是否修正）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "单相",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "2.2",
+      "pump_unit_efficiency": "40",
+      "pump_model": "100QJ5-64",
+      "well_motor_model": "YQSDP100-2.2"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "请确认是否为单相电容运转",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "well-motor-guarantee-disagrees-with-table",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 5，75QJ1-20，泵30%）；GB/T 2818—2014 表4（PDF 10，51%与资料52%冲突）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "19",
+      "pump_model": "75QJ1-20",
+      "well_motor_model": "YQS100-0.25",
+      "rated_motor_efficiency": "52"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "电动机额定效率保证值与产品标准对应表值不一致",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "well-motor-model-disagrees-with-structure",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 5，75QJ1-20，泵30%）；GB/T 2818—2014 §3.1（PDF 3～4，型号中的Y表示充油式）",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "19",
+      "pump_model": "75QJ1-20",
+      "well_motor_model": "YQSY75-0.25",
+      "rated_motor_efficiency": "53"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "电动机型号与选定相制、结构型式或额定功率不一致",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "well-exact-100kw-uses-1b",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 15，200QJ25-854，泵68%）；电机87%为设备资料输入",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "100",
+      "pump_unit_efficiency": "62.16",
+      "pump_model": "200QJ25-854",
+      "rated_motor_efficiency": "87"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "1554/25",
+        "3033/50",
+        "28101/500"
+      ],
+      "reason_contains": "流量和扬程验收符合1B"
+    }
+  },
+  {
+    "id": "well-above-100kw-uses-2u",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 15，200QJ32-754，泵70%）；电机86%为设备资料输入",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1U",
+      "hydraulic_acceptance_grade23": "2U",
+      "rated_power": "110",
+      "pump_unit_efficiency": "61.5",
+      "pump_model": "200QJ32-754",
+      "rated_motor_efficiency": "86"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "627/10",
+        "123/2",
+        "5719/100"
+      ],
+      "reason_contains": "流量和扬程验收符合2U"
+    }
+  },
+  {
+    "id": "well-above-100kw-rejects-b-evidence",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 15，200QJ32-754，泵70%）；电机86%为设备资料输入",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "110",
+      "pump_unit_efficiency": "61.5",
+      "pump_model": "200QJ32-754",
+      "rated_motor_efficiency": "86"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "资料不足",
+      "grade": null,
+      "reason_contains": "通过2U",
+      "thresholds": [
+        "627/10",
+        "123/2",
+        "5719/100"
+      ]
+    }
+  },
+  {
+    "id": "well-shielded-above-30kw-dashes",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB 32030—2022 表4屏蔽式30＜PN≤100，一级和二级为破折号；泵80%与电机90%为设备资料输入",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "屏蔽式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "30.0001",
+      "pump_unit_efficiency": "68.4",
+      "specified_pump_efficiency": "80",
+      "rated_motor_efficiency": "90"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        null,
+        null,
+        "342/5"
+      ]
+    }
+  },
+  {
+    "id": "well-shielded-30kw-retains-upper-grades",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB 32030—2022 表4屏蔽式11＜PN≤30；泵80%与电机90%为设备资料输入",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "屏蔽式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "30",
+      "pump_unit_efficiency": "75",
+      "specified_pump_efficiency": "80",
+      "rated_motor_efficiency": "90"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "75",
+        "147/2",
+        "342/5"
+      ]
+    }
+  },
+  {
+    "id": "well-table-flow-conflict-blocks-automatic-point",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 6 首行，型号3.2 m³/h与流量列3.5 m³/h冲突）；EQP-STD-GB32030-004",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "4",
+      "pump_unit_efficiency": "41",
+      "pump_model": "100QJ3.2-189",
+      "specified_flow": "3.5",
+      "specified_head": "189",
+      "rated_motor_efficiency": "80"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "原页口径待核实",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "well-table-flow-conflict-accepts-confirmed-report",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 表1（PDF 6 首行，型号3.2 m³/h与流量列3.5 m³/h冲突）；EQP-STD-GB32030-004；泵49%与电机80%为独立资料输入",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "充水式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "4",
+      "pump_unit_efficiency": "41.2",
+      "pump_model": "100QJ3.2-189",
+      "specified_flow": "3.2",
+      "specified_head": "189",
+      "specified_pump_efficiency": "49",
+      "rated_motor_efficiency": "80"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "206/5",
+        "201/5",
+        "931/25"
+      ],
+      "reason_contains": "采用资料确认",
+      "source_contains": [
+        "EQP-STD-GB32030-004",
+        "用户资料的规定点泵效率"
+      ]
+    }
+  },
+  {
+    "id": "well-annex-graph-clearly-grade1",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 §4.3.2（PDF 31）及图A.1（PDF 38，机座75，流量1.5 m³/h，约36%）；电机80%为设备资料输入；按读图包络检查判级是否稳定",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "单相",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "34",
+      "pump_model": "75QJ1.5-19",
+      "rated_motor_efficiency": "80"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "reason_contains": "按原图判别区间",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "well-annex-graph-crosses-boundary",
+    "standard_source": "GB 32030—2022 表4、§5.4.2～5.4.5及表5（PDF 6～7）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB/T 2816—2014 §4.3.2（PDF 31）及图A.1（PDF 38，机座75，流量1.5 m³/h，约36%）；电机80%为设备资料输入；按读图包络检查判级是否稳定",
+    "inputs": {
+      "category_id": "submersible_well",
+      "basis_standard_version": "GB/T 2816-2014、GB/T 2818-2014",
+      "pump_variant": "单相",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "0.25",
+      "pump_unit_efficiency": "32",
+      "pump_model": "75QJ1.5-19",
+      "rated_motor_efficiency": "80"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "资料不足",
+      "grade": null,
+      "reason_contains": "原图取值区间可能影响能效等级",
+      "thresholds": [],
+      "source_assets": [
+        "gbt2816_2014_annex_a_curves.json"
+      ],
+      "display_thresholds": [
+        "31.10～33.50",
+        "29.40～31.80",
+        "26.22～28.50"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-exact-22kw-grade1",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "200QHW350-12-22"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "129/2",
+        "314/5",
+        "1159/20"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-by-point-grade3-equality",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "57.95",
+      "specified_flow": "350",
+      "specified_head": "12"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "129/2",
+        "314/5",
+        "1159/20"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-below-grade3-no-rounding",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "57.949999",
+      "specified_flow": "350",
+      "specified_head": "12"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "129/2",
+        "314/5",
+        "1159/20"
+      ],
+      "reason_contains": "低于三级限定值"
+    }
+  },
+  {
+    "id": "mixed-volute-exact-185kw-grade2",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序45（PDF 7，600QHW3900-11.5-185，规定效率71%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "185",
+      "pump_unit_efficiency": "73.3",
+      "pump_model": "600QHW3900-11.5-185"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "151/2",
+        "733/10",
+        "1349/20"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-exact-355kw-grade2",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序49（PDF 7，600QHW3900-22.5-355，规定效率72.5%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "355",
+      "pump_unit_efficiency": "74.5",
+      "pump_model": "600QHW3900-22.5-355"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "77",
+        "149/2",
+        "551/8"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-over-355kw-report",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；GB 32030—2022 表6蜗壳式PN＞355；机组72.5%为独立设备资料输入",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "355.0001",
+      "pump_unit_efficiency": "74.5",
+      "specified_unit_efficiency": "72.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "76",
+        "743/10",
+        "551/8"
+      ]
+    }
+  },
+  {
+    "id": "mixed-guide-zero-angle-grade1",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 §3.3.3（PDF 5）及表2序1（PDF 7，300QHD900-5-22，0°时规定效率61.5%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "300QHD900-5-22",
+      "mixed_blade_angle": "0"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "129/2",
+        "63",
+        "2337/40"
+      ]
+    }
+  },
+  {
+    "id": "mixed-guide-nonzero-angle-needs-evidence",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 §3.3.3（PDF 5）及表2序1（PDF 7，300QHD900-5-22，0°时规定效率61.5%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "300QHD900-5-22",
+      "mixed_blade_angle": "5"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "机组效率适用于叶片安放角0°",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "mixed-guide-nonzero-angle-confirmed-report",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 §3.3.3（PDF 5）及表2序1（PDF 7，300QHD900-5-22，0°时规定效率61.5%）；机组59%为对应5°的独立资料输入",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "62",
+      "pump_model": "300QHD900-5-22",
+      "mixed_blade_angle": "5",
+      "specified_unit_efficiency": "59"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "62",
+        "121/2",
+        "1121/20"
+      ],
+      "reason_contains": "按资料确认"
+    }
+  },
+  {
+    "id": "mixed-guide-table-flow-conflict",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表2序36（PDF 8，型号6200 m³/h与流量列6100 m³/h冲突）；EQP-STD-GB32030-003",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "560",
+      "pump_unit_efficiency": "74",
+      "pump_model": "800QHD6200-22-560",
+      "specified_flow": "6100",
+      "specified_head": "22",
+      "mixed_blade_angle": "0"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "型号记6200 m³/h，规定流量列记6100 m³/h",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "mixed-guide-table-flow-conflict-confirmed-report",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表2序36（PDF 8，型号6200 m³/h与流量列6100 m³/h冲突）；EQP-STD-GB32030-003；机组69%为独立资料输入",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "560",
+      "pump_unit_efficiency": "65.55",
+      "pump_model": "800QHD6200-22-560",
+      "specified_flow": "6200",
+      "specified_head": "22",
+      "mixed_blade_angle": "0",
+      "specified_unit_efficiency": "69"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "72",
+        "141/2",
+        "1311/20"
+      ],
+      "reason_contains": "按资料确认",
+      "source_contains": [
+        "EQP-STD-GB32030-003",
+        "用户资料的规定机组效率"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-annex-confirmed-hydraulic-and-table3-motor",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 附录A式(A.1)、图A.1（PDF 16，100 m³/h约65%）及表3（PDF 9，4 kW、3000 r/min，电机81%）；泵65%按图核实后作为资料输入",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "4",
+      "pump_unit_efficiency": "54.65",
+      "specified_flow": "100",
+      "specified_head": "5",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "specified_pump_efficiency": "65"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "1093/20",
+        "1059/20",
+        "19437/400"
+      ],
+      "source_contains": [
+        "JB/T 10608-2017 表3 PDF 9"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-annex-graph-crossing",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 附录A式(A.1)、图A.1（PDF 16，100 m³/h约65%）及表3（PDF 9，4 kW、3000 r/min，电机81%）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "4",
+      "pump_unit_efficiency": "55",
+      "specified_flow": "100",
+      "specified_head": "5",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "资料不足",
+      "grade": null,
+      "reason_contains": "原图取值区间可能影响能效等级",
+      "thresholds": [],
+      "source_contains": [
+        "JB/T 10608-2017 图A.1 PDF 16"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-annex-table3-rejects-motor-conflict",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 附录A式(A.1)、图A.1（PDF 16，100 m³/h约65%）及表3（PDF 9，4 kW、3000 r/min，电机81%）；报告误填82%",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "4",
+      "pump_unit_efficiency": "58",
+      "specified_flow": "100",
+      "specified_head": "5",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "rated_motor_efficiency": "82"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "资料电机保证效率与表3保证值不一致",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "mixed-guide-annex-does-not-extrapolate",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 图A.2（PDF 16，流量上限39000 m³/h）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "4",
+      "pump_unit_efficiency": "70",
+      "specified_flow": "39000.01",
+      "specified_head": "5",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "mixed_blade_angle": "0"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "超出附录A曲线范围",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "mixed-volute-supported-electrical-supply",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）；JB/T 10608—2017 §3.3.1（PDF 5，表1、2适用的供电条件）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "200QHW350-12-22",
+      "pump_supply_frequency": "50",
+      "pump_supply_voltage": "380"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "129/2",
+        "314/5",
+        "1159/20"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-table-model-60hz-needs-report",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）；JB/T 10608—2017 §3.3.1（PDF 5，表1、2适用的供电条件）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "200QHW350-12-22",
+      "pump_supply_frequency": "60",
+      "pump_supply_voltage": "380"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "供电条件不符",
+      "thresholds": [],
+      "source_contains": [
+        "JB/T 10608-2017 §3.3.1，PDF 5"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-coordinate-220v-needs-report",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）；JB/T 10608—2017 §3.3.1（PDF 5，表1、2适用的供电条件）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "",
+      "specified_flow": "350",
+      "specified_head": "12",
+      "pump_supply_frequency": "50",
+      "pump_supply_voltage": "220"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "供电条件不符",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "mixed-volute-table-model-60hz-with-verified-basis",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）；JB/T 10608—2017 §3.3.1（PDF 5，表1、2适用的供电条件）；同供电条件下经核实的机组保证效率为65%",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "66.8",
+      "pump_model": "200QHW350-12-22",
+      "pump_supply_frequency": "60",
+      "pump_supply_voltage": "380",
+      "specified_unit_efficiency": "65"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "137/2",
+        "334/5",
+        "247/4"
+      ],
+      "reason_contains": "按资料确认的同供电条件",
+      "source_contains": [
+        "JB/T 10608-2017 §3.3.1，PDF 5",
+        "用户资料的规定机组效率"
+      ]
+    }
+  },
+  {
+    "id": "mixed-volute-supported-electrical-supply-report-conflict",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 表1序13（PDF 6，200QHW350-12-22，规定效率61%）；JB/T 10608—2017 §3.3.1（PDF 5，表1、2适用的供电条件）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "蜗壳式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "200QHW350-12-22",
+      "pump_supply_frequency": "50",
+      "pump_supply_voltage": "380",
+      "specified_unit_efficiency": "65"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "资料的规定机组效率与产品标准保证点表值不一致",
+      "thresholds": []
+    }
+  },
+  {
+    "id": "mixed-guide-table-model-60hz-needs-report",
+    "standard_source": "GB 32030—2022 表6及§5.5（PDF 7～8）；JB/T 10608—2017 §4.2.2（PDF 9）；GB/T 12785—2014 表7（PDF 15，按 D02 扣减5%）；JB/T 10608—2017 §3.3.3（PDF 5）及表2序1（PDF 7，300QHD900-5-22，0°时规定效率61.5%）；JB/T 10608—2017 §3.3.1（PDF 5，表1、2适用的供电条件）",
+    "inputs": {
+      "category_id": "submersible_mixed",
+      "basis_standard_version": "JB/T 10608-2017",
+      "pump_variant": "导叶式",
+      "hydraulic_acceptance_grade1": "1B",
+      "hydraulic_acceptance_grade23": "2B",
+      "rated_power": "22",
+      "pump_unit_efficiency": "64.5",
+      "pump_model": "300QHD900-5-22",
+      "mixed_blade_angle": "0",
+      "pump_supply_frequency": "60"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "供电条件不符",
+      "thresholds": []
+    }
+  }
+]

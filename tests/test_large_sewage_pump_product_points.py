@@ -9,6 +9,7 @@ import unittest
 from openpyxl import load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 from equipeffi.domain.devices.extended.air_water import PROFILES
@@ -100,6 +101,25 @@ class SewageProductPointTests(unittest.TestCase):
                 self.assertIsNone(result.value)
                 self.assertTrue(result.reason)
 
+    def test_multistage_uses_unique_single_stage_flow_without_matching_total_head_or_power(self):
+        result = sewage(variant="其他式", flow=3, head=20, power=5, speed=None, stages=2)
+        # 同流量、同型式只有表1序1，规定总扬程和实际装机功率进入主标准判级。
+        self.assertEqual(result.value, Fraction("21.3"))
+        self.assertTrue(any("4.3.2" in source for source in result.sources))
+        self.assertTrue(any("序1，" in source for source in result.sources))
+        multiple = sewage(variant="其他式", flow=7, head=20, power=5, speed=None, stages=2)
+        self.assertIsNone(multiple.value)
+        self.assertIn("不同参考值", multiple.reason)
+
+    def test_changed_speed_requires_a_single_printed_point_with_original_speed(self):
+        result = sewage(variant="其他式", flow=50, head=15, power=Fraction("7.5"),
+                        speed=1000, voltage=380, has_cutter=True, speed_changed=True)
+        self.assertEqual(result.value, Fraction("42.5"))
+        self.assertTrue(any("4.3.7" in source and "1000" in source for source in result.sources))
+        unknown = sewage(variant="轴流式", flow=4500, head=Fraction("3.8"), power=132,
+                         speed=750, voltage=380, blade_angle=0, speed_changed=True)
+        self.assertIsNone(unknown.value)
+
 
 class CheckedPageCoverageTests(unittest.TestCase):
     def test_jbt11916_motor_flow_and_speed_tables_include_the_last_printed_columns(self):
@@ -133,6 +153,18 @@ class CheckedPageCoverageTests(unittest.TestCase):
                                speed=750, voltage=380, blade_angle=0)
         self.assertIsNone(known_missing.value)
 
+    def test_gbt24674_table3_keeps_phases_empty_values_and_final_column(self):
+        data, _ = load_standard_data("gbt24674_2021_sewage_pump_points.json")
+        table = data["motor_table"]
+        rows = {power: (page, values) for page, power, *values in table["rows"]}
+        self.assertEqual(len(rows), 34)
+        self.assertEqual(table["synchronous_rpm"][-1], "250")
+        self.assertEqual(rows["0.75"][1][0], ["72.0", "77.4"])
+        self.assertIsNone(rows["1.8"][1][3])
+        self.assertEqual(rows["375"], (16, [
+            ["95.0"], ["95.1"], ["95.0"], ["94.9"], ["94.8"], ["94.6"], ["94.3"], ["94.0"], ["93.0"],
+        ]))
+
 
 def application_cases():
     common = dict(pump_basis_source="按产品标准表计算", pump_supply_voltage="380",
@@ -156,6 +188,126 @@ def application_cases():
 
 
 class ProductPointApplicationTests(unittest.TestCase):
+    def test_sewage_multistage_retains_actual_power_and_design_head_for_rating(self):
+        category, inputs, _, _, _ = application_cases()[1]
+        values = inputs | {"pump_variant": "其他式", "specified_flow": "3", "rated_power": "9",
+                           "specified_head": "20", "head_at_rated_flow": "19.4",
+                           "pump_motor_synchronous_speed": "", "pump_sewage_stages": "2",
+                           "pump_unit_efficiency": "25.8"}
+        result = PROFILES[category]["evaluate"](values)
+        self.assertEqual(result["conclusion"], "1级")
+        self.assertEqual(Fraction(result["references"]["exact_thresholds"][0]), Fraction("25.8"))
+        self.assertEqual(PROFILES[category]["evaluate"](
+            values | {"head_at_rated_flow": "19.39"})["conclusion"], "3级")
+
+    def test_sewage_annex_cannot_replace_an_applicable_product_table_value(self):
+        category, inputs, filename, _, _ = application_cases()[1]
+        evaluate = PROFILES[category]["evaluate"]
+        values = inputs | {"pump_unit_efficiency": "15", "specified_pump_efficiency": "10",
+                           "rated_motor_efficiency": "77.4", "pump_large_motor_fill": "干式"}
+        for mode, speed in (
+            ("按附录A效率资料计算", ""),
+            ("按附录A和表3无滑动轴承电机计算", "3000"),
+            ("按附录A和表3无滑动轴承电机计算", "1500"),
+        ):
+            with self.subTest(mode=mode, speed=speed):
+                blocked = evaluate(values | {"pump_basis_source": mode, "pump_motor_synchronous_speed": speed})
+                self.assertEqual(blocked["status"], "INSUFFICIENT_DATA")
+                self.assertIn("已有产品标准表值", blocked["reason"])
+                self.assertIn(filename, blocked["references"]["source_sha256"])
+                self.assertTrue(any("表1" in source and "序3" in source
+                                    for source in blocked["references"]["sources"]))
+                self.assertNotIn("exact_thresholds", blocked["references"])
+
+        table = evaluate(values)
+        changed_speed = evaluate(values | {"pump_basis_source": "按同一表点变更同步转速计算",
+                                           "pump_motor_synchronous_speed": "1500"})
+        for result in (table, changed_speed):
+            self.assertEqual(result["conclusion"], "未达3级")
+            self.assertEqual(Fraction(result["references"]["exact_thresholds"][2]), Fraction("23.302"))
+
+    def test_sewage_annex_accepts_verified_curve_value_and_uses_exact_table3_motor_point(self):
+        category, inputs, filename, _, _ = application_cases()[1]
+        profile = PROFILES[category]
+        values = inputs | {
+            "pump_basis_source": "按附录A和表3无滑动轴承电机计算", "pump_large_motor_fill": "干式",
+            "specified_flow": "8", "specified_head": "9", "head_at_rated_flow": "8.73",
+            "specified_pump_efficiency": "42", "pump_unit_efficiency": "33.008",
+        }
+        # 测试中的42%是外部资料输入，表3序列中的0.75 kW、3000 r/min三相值为77.4%。
+        outcome = profile["evaluate"](values)
+        self.assertEqual(outcome["conclusion"], "1级")
+        refs = outcome["references"]
+        self.assertEqual(Fraction(refs["exact_thresholds"][0]), Fraction("33.008"))
+        self.assertIn(filename, refs["source_sha256"])
+        self.assertTrue(any("图A.2" in source for source in refs["sources"]))
+        self.assertIn("specified_pump_efficiency", profile["visible_fields"](values))
+        self.assertNotIn("rated_motor_efficiency", profile["visible_fields"](values))
+        for changes in (
+            {"pump_motor_synchronous_speed": "750"}, {"pump_supply_voltage": "6000"},
+            {"specified_pump_efficiency": ""}, {"specified_flow": "7", "specified_head": "7"},
+        ):
+            self.assertEqual(profile["evaluate"](values | changes)["status"], "INSUFFICIENT_DATA")
+
+        reported = values | {
+            "pump_basis_source": "按附录A效率资料计算", "rated_motor_efficiency": "77.4",
+            "pump_motor_synchronous_speed": "", "pump_sewage_cutter": "是",
+        }
+        outcome = profile["evaluate"](reported)
+        self.assertEqual(Fraction(outcome["references"]["exact_thresholds"][0]), Fraction("29.008"))
+        self.assertIn("rated_motor_efficiency", profile["visible_fields"](reported))
+
+        for changes, expected in (
+            ({"pump_large_motor_fill": "充油式"}, "30.908"),
+            ({"pump_large_motor_fill": "充水式"}, "31.538"),
+            ({"pump_supply_voltage": "220", "pump_large_motor_kind": "普通单相"}, "30.74"),
+            ({"pump_supply_voltage": "220", "pump_large_motor_kind": "单相电容运转"}, "32.84"),
+        ):
+            result = profile["evaluate"](values | changes)
+            self.assertEqual(Fraction(result["references"]["exact_thresholds"][0]), Fraction(expected))
+        combination = values | {"pump_supply_voltage": "220", "pump_large_motor_kind": "单相电容运转",
+                                "pump_large_motor_fill": "充水式"}
+        self.assertEqual(profile["evaluate"](combination)["status"], "INSUFFICIENT_DATA")
+        self.assertIn("pump_large_motor_kind", profile["visible_fields"](combination))
+
+    def test_sewage_annex_report_and_table3_round_trip_current_download(self):
+        category, inputs, filename, _, _ = application_cases()[1]
+        values = inputs | {"specified_flow": "8", "specified_head": "9", "head_at_rated_flow": "8.73",
+                           "specified_pump_efficiency": "42", "pump_unit_efficiency": "33.008"}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppDataPaths(root / "data")
+            service = create_extended_analysis_service(paths=paths)
+            batch = create_batch_evaluation_service(paths=paths, extended=service, motor_candidate=True)
+            sheets = batch.template_resource.entry["sheets"]
+            original = next(sheet for sheet in sheets if sheet["sheet_name"] == "潜水电泵")
+            contract = current_download_contract(original)
+            columns = {(field["field_id"], field["label"], field["unit"]): field["column"]
+                       for field in contract["fields"]}
+            source = batch.export_blank_template(root / "sewage-annex.xlsx")
+            with closing(load_workbook(source)) as workbook:
+                sheet = workbook["潜水电泵"]
+                spec = service.profiles[category]
+                for row, changed in enumerate((
+                    {"pump_basis_source": "按附录A和表3无滑动轴承电机计算", "pump_large_motor_fill": "干式"},
+                    {"pump_basis_source": "按附录A效率资料计算", "rated_motor_efficiency": "77.4"},
+                ), 4):
+                    row_values = values | changed
+                    sheet[f"A{row}"], sheet[f"B{row}"], sheet[f"C{row}"] = f"设备{row}", 1, spec["label"]
+                    for key, label, unit, _ in spec["fields"]:
+                        if key in row_values:
+                            sheet[f"{columns[(key, label, unit)]}{row}"] = row_values[key]
+                workbook.save(source)
+            report = batch.evaluate_workbook(source)
+            self.assertEqual(report.summary.conclusion_quantities, {"1级": 2})
+            record = batch.open_batch_record(report.batch_record_id)
+            results = record.summary["extended_row_evidence"]["潜水电泵"]
+            self.assertEqual([Fraction(row["exact_thresholds"][0]) for row in results],
+                             [Fraction("33.008"), Fraction("33.008")])
+            refs = next(sheet["evaluation_provenance"] for sheet in record.summary["sheets"]
+                        if sheet["sheet_name"] == "潜水电泵")
+            self.assertIn(filename, refs[results[0]["provenance_index"]]["source_sha256"])
+
     def test_declared_product_point_path_drives_main_standard_and_preserves_the_source(self):
         for profile, inputs, filename, threshold, off_point in application_cases():
             with self.subTest(profile=profile):

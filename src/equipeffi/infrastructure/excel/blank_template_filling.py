@@ -41,7 +41,8 @@ _COMPACT = {
 _PUMP_GUIDE = (
     "先填C类别、D结构型式、E额定功率、F机组效率。G填资料已有的产品标准规定机组效率；"
     "按表查基准时填型号及规定点I/J，按类别补充对应资料。小型泵缺表内点时补型号、规定流量和扬程、电动机查表资料及叶轮吸入型式。"
-    "大中型泵用资料给出的规定机组效率。"
+    "大中型泵可填资料规定效率，或在T选择按附录A计算，按型式补规定流量、电机和水力资料。"
+    "独立混流泵表外可用相应附录A图读泵效率和电机保证值计算。"
     "R为资料引用版次，U:AH为其他适用结构与工况。大中型轴流泵一、二级用J规定扬程及S规定流量下扬程；三级用I规定流量及P规定扬程下流量。"
     "可选缺列两侧的列标并右击「取消隐藏」。无需组织试验或自行确认试验合格。"
 )
@@ -161,12 +162,12 @@ def _sort_cells(row):
 def _sheet_validations(root, sheet, roles):
     container = root.find(_tag("dataValidations"))
     rules = {}
-    new_pump_columns = {field["column"] for field in sheet["fields"]
-                        if field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]}
+    replaced_columns = {field["column"] for field in sheet["fields"]
+                        if field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0] or field.get("replace_validation")}
     for rule in list(container):
         start = rule.get("sqref").split(":", 1)[0]
         column, _ = split_reference(start)
-        if roles.get(column) == "旧表保留" or column in rules or column in new_pump_columns:
+        if roles.get(column) == "旧表保留" or column in rules or column in replaced_columns:
             container.remove(rule)
             continue
         rule.set("sqref", f"{column}4:{column}{_LAST_ROW}")
@@ -212,7 +213,7 @@ def _extended_validation(field):
         if any("," in choice or '"' in choice for choice in choices) or len(",".join(choices)) > 253:
             raise ValueError(f"字段「{field['label']}」的选项需要使用单元格区域。")
         return "list", None, '"' + ",".join(choices) + '"', None, "请从下拉列表选择。"
-    if key in _OPTIONAL | {"pump_model", "basis_standard_version"}:
+    if key in _OPTIONAL | {"pump_model", "well_motor_model", "basis_standard_version"}:
         return None
     if key in {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle",
                "fan_inlet_stagnation_pressure_pa", "fan_outlet_stagnation_pressure_pa"}:
@@ -221,6 +222,8 @@ def _extended_validation(field):
         return "custom", None, f"AND(ISNUMBER({column}4),{column}4>0,{column}4<1)", None, "请输入大于0且小于1的轮毂比。"
     if key == "pump_sewage_stages":
         return "whole", "greaterThan", "0", None, "请填写正整数。"
+    if key == "pump_annex_efficiency_correction":
+        return "custom", None, f"AND(ISNUMBER({column}4),{column}4>=0,{column}4<100)", None, "请填写0至小于100的百分点。"
     if unit == "%":
         if key == "idle_loss_ratio_percent":
             return "decimal", "greaterThanOrEqual", "0", None, "请填写非负百分数点值，例如25。"

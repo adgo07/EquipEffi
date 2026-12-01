@@ -1,0 +1,1342 @@
+[
+  {
+    "id": "large-centrifugal-g1-both-equal",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.8",
+      "pump_unit_efficiency": "81"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-centrifugal-g2-one-last-decimal-below-g1",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.8",
+      "pump_unit_efficiency": "80.9999999999999999"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-centrifugal-g2-exact",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.8",
+      "pump_unit_efficiency": "79.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-centrifugal-g3-head-equal",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.4",
+      "pump_unit_efficiency": "81"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ],
+      "reason_contains": "扬程达到三级要求"
+    }
+  },
+  {
+    "id": "large-centrifugal-g3-head-just-below",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.3999999999999999",
+      "pump_unit_efficiency": "81"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ],
+      "reason_contains": "扬程低于三级要求"
+    }
+  },
+  {
+    "id": "large-centrifugal-g3-efficiency-exact",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.4",
+      "pump_unit_efficiency": "74.49"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-centrifugal-g3-efficiency-just-below",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "",
+      "pump_unit_efficiency": "74.4899999999999999"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ],
+      "reason_contains": "效率低于三级限定值"
+    }
+  },
+  {
+    "id": "large-centrifugal-head-missing",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "离心式",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "",
+      "pump_unit_efficiency": "81"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "thresholds": [
+        "81",
+        "79.5",
+        "74.49"
+      ],
+      "reason_contains": "请补充资料中的规定扬程和规定流量下扬程"
+    }
+  },
+  {
+    "id": "large-mixed-guide-power100-inclusive",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "混流式（导叶）",
+      "rated_power": "100",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "pump_unit_efficiency": "80"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "80",
+        "79",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-mixed-guide-power100-above",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "混流式（导叶）",
+      "rated_power": "100.0001",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "pump_unit_efficiency": "80"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "80.5",
+        "79.3",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-mixed-volute-g3-head-equal",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "混流式（蜗壳）",
+      "rated_power": "185",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.0",
+      "pump_unit_efficiency": "80"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "80",
+        "79",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-mixed-volute-g3-head-below",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "混流式（蜗壳）",
+      "rated_power": "185",
+      "specified_head": "10",
+      "head_at_rated_flow": "8.9999999999999999",
+      "pump_unit_efficiency": "80"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "80",
+        "79",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-mixed-guide-power355-inclusive",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "混流式（导叶）",
+      "rated_power": "355",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "pump_unit_efficiency": "79.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "80",
+        "79",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-mixed-guide-power355-above",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "混流式（导叶）",
+      "rated_power": "355.0001",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "pump_unit_efficiency": "79.5"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-axial-g1-head-equal",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "6.528",
+      "pump_unit_efficiency": "79.5",
+      "specified_flow": "7960"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-axial-g2-head-equal",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "6.528",
+      "pump_unit_efficiency": "78.8",
+      "specified_flow": "7960"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-axial-g3-flow-equal",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "6.4",
+      "pump_unit_efficiency": "74.49",
+      "specified_flow": "7960",
+      "flow_at_specified_head": "7323.2"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "reason_contains": "达到规定流量的92%"
+    }
+  },
+  {
+    "id": "large-axial-g3-flow-below",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "6.4",
+      "pump_unit_efficiency": "74.49",
+      "specified_flow": "7960",
+      "flow_at_specified_head": "7323.1999999999999999"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "reason_contains": "低于规定流量的92%"
+    }
+  },
+  {
+    "id": "large-axial-lower-grade-when-head-below",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "6.527999999999",
+      "pump_unit_efficiency": "79.5",
+      "specified_flow": "7960",
+      "flow_at_specified_head": "7323.2"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ]
+    }
+  },
+  {
+    "id": "large-axial-missing-flow",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "6.8",
+      "pump_unit_efficiency": "74.49",
+      "specified_flow": "7960"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "资料不足",
+      "grade": null,
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "reason_contains": "规定扬程下流量"
+    }
+  },
+  {
+    "id": "large-axial-g1-missing-head",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 PDF 6 示例4 QZ7960-6.8-315；Owner D05 / EQP-STD-GB32030-002",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按资料填写",
+      "specified_unit_efficiency": "78",
+      "pump_variant": "轴流式",
+      "rated_power": "315",
+      "specified_head": "6.8",
+      "head_at_rated_flow": "",
+      "pump_unit_efficiency": "79.5",
+      "specified_flow": "7960",
+      "flow_at_specified_head": "7323.2"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "资料不足",
+      "grade": null,
+      "thresholds": [
+        "79.5",
+        "78.8",
+        "74.49"
+      ],
+      "reason_contains": "一、二级条件"
+    }
+  },
+  {
+    "id": "large-annex-centrifugal-cold-filled-vfd-thrust",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 §4.3.2、表1、式(A.3)、表A.1/A.4（PDF 6–7、20–21、23）：(94−6)×(84−2)×0.95/100−1−2=65.552%",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "75",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.8",
+      "specified_flow": "1500",
+      "pump_unit_efficiency": "68.552",
+      "pump_annex_efficiency_correction": "2",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "是",
+      "pump_large_cooling_loop": "否",
+      "pump_variant": "离心式",
+      "pump_large_construction": "导叶式",
+      "pump_large_motor_kind": "低压三相异步",
+      "pump_supply_voltage": "660",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1500",
+      "pump_large_motor_fill": "充水式"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "68.552",
+        "67.052",
+        "62.60216"
+      ]
+    }
+  },
+  {
+    "id": "large-annex-centrifugal-two-structural-corrections",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 §4.3.2（PDF 6），分别规定推力轴承和冷却回路修正",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "75",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.8",
+      "specified_flow": "1500",
+      "pump_unit_efficiency": "73.46075",
+      "pump_annex_efficiency_correction": "2",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "是",
+      "pump_large_cooling_loop": "是",
+      "pump_variant": "离心式",
+      "pump_large_construction": "导叶式",
+      "pump_large_motor_kind": "低压三相异步",
+      "pump_supply_voltage": "660",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1500",
+      "pump_large_motor_fill": "充水式"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "推力轴承与冷却回路同时存在"
+    }
+  },
+  {
+    "id": "large-annex-mixed-guide-gear-vfd-cooling",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 §4.3.2、式(A.5)、表A.3/A.4（PDF 6、20、22–23）：92×(78.8−0.4)×0.98×0.95/100−1.5−3=62.651168%",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "200",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "specified_flow": "1000",
+      "pump_unit_efficiency": "64.651168",
+      "pump_annex_efficiency_correction": "0.4",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "否",
+      "pump_large_cooling_loop": "是",
+      "pump_variant": "混流式（导叶）",
+      "pump_large_drive": "减速机非同轴",
+      "rated_motor_efficiency": "92"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "64.651168",
+        "63.651168",
+        "59.83186544"
+      ]
+    }
+  },
+  {
+    "id": "large-annex-mixed-guide-unrounded-g1-comparison",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 §4.3.2、式(A.5)、表A.3/A.4（PDF 6、20、22–23）：92×(78.8−0.4)×0.98×0.95/100−1.5−3=62.651168%",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "200",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "specified_flow": "1000",
+      "pump_unit_efficiency": "64.6511679999999",
+      "pump_annex_efficiency_correction": "0.4",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "否",
+      "pump_large_cooling_loop": "是",
+      "pump_variant": "混流式（导叶）",
+      "pump_large_drive": "减速机非同轴",
+      "rated_motor_efficiency": "92"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "64.651168",
+        "63.651168",
+        "59.83186544"
+      ]
+    }
+  },
+  {
+    "id": "large-annex-mixed-guide-blank-cell",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 表A.3（PDF 22）规定流量200 m³/h，导叶式效率为横杠",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "200",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "specified_flow": "200",
+      "pump_unit_efficiency": "63.949984",
+      "pump_annex_efficiency_correction": "0.4",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "否",
+      "pump_large_cooling_loop": "是",
+      "pump_variant": "混流式（导叶）",
+      "pump_large_drive": "减速机非同轴",
+      "rated_motor_efficiency": "92"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "表列为横杠"
+    }
+  },
+  {
+    "id": "large-annex-mixed-volute-table-figure-conflict",
+    "standard_source": "GB 32030—2022 表2、§5.2.2–5.2.4（PDF 4–5）；JB/T 11916—2025 §5.2.2–5.2.3（PDF 6–7）；JB/T 11916—2025 表/图A.3（PDF 22）蜗壳式3000 m³/h；EQP-STD-GB32030-005",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "200",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "specified_flow": "3000",
+      "pump_unit_efficiency": "63.949984",
+      "pump_annex_efficiency_correction": "0.4",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "否",
+      "pump_large_cooling_loop": "是",
+      "pump_variant": "混流式（蜗壳）",
+      "pump_large_drive": "减速机非同轴",
+      "rated_motor_efficiency": "92"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "表、图效率有差异"
+    }
+  },
+  {
+    "id": "large-annex-pmsm-table5-impossible-cell",
+    "standard_source": "GB 32030—2022 表2、§5.2.2（PDF 4–5）；JB/T 11916—2025 §5.3.1、表5续（PDF 7、10）1120 kW、3000 r/min 原印1500；EQP-STD-GB32030-008",
+    "inputs": {
+      "category_id": "submersible_large",
+      "basis_standard_version": "JB/T 11916-2025",
+      "pump_basis_source": "按附录A计算",
+      "rated_power": "1120",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.6",
+      "specified_flow": "1000",
+      "pump_unit_efficiency": "63.949984",
+      "pump_annex_efficiency_correction": "0.4",
+      "pump_large_vfd": "是",
+      "thrust_disc_sliding_bearing": "否",
+      "pump_large_cooling_loop": "是",
+      "pump_variant": "混流式（蜗壳）",
+      "pump_large_drive": "减速机非同轴",
+      "pump_large_motor_kind": "变频驱动永磁同步",
+      "pump_supply_voltage": "3000",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "pump_large_motor_fill": "干式"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "电机保证效率表格缺少有效数值"
+    }
+  },
+  {
+    "id": "sewage-other-power75-inclusive",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "其他式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "7.5",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.7",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "70",
+        "68",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-other-power75-above",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "其他式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "7.5001",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.7",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "2级",
+      "grade": "2级",
+      "thresholds": [
+        "70.5",
+        "68.3",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-other-g3-head-equal",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "其他式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "7.5",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.4",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "70",
+        "68",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-other-g3-head-below",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "其他式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "7.5",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.399999999999999",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "70",
+        "68",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-axial-tier12-no-table-value",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "轴流式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "7.5",
+      "specified_head": "10",
+      "head_at_rated_flow": "9",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        null,
+        null,
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-axial-higher-head-equal",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "轴流式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "22",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.4",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "69",
+        "67.5",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-axial-higher-head-below",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "轴流式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "22",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.399999999999999",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "69",
+        "67.5",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-axial-limited-head-below",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "轴流式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "22",
+      "specified_head": "10",
+      "head_at_rated_flow": "8.999999999999999",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "69",
+        "67.5",
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-vortex-no-higher-grade-over100",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按资料填写",
+      "pump_variant": "旋流式",
+      "specified_unit_efficiency": "66",
+      "rated_power": "100.0001",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.7",
+      "pump_unit_efficiency": "70"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        null,
+        null,
+        "63.03"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table1-other-single-phase",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 表1序3（PDF 6），其他式机组效率单相27.4%、三相29.6%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "其他式",
+      "rated_power": "0.75",
+      "specified_flow": "7",
+      "specified_head": "7",
+      "head_at_rated_flow": "6.79",
+      "pump_unit_efficiency": "31.4",
+      "pump_supply_voltage": "220",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "31.4",
+        "29.4",
+        "26.167"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table1-other-three-phase",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 表1序3（PDF 6），其他式机组效率单相27.4%、三相29.6%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "其他式",
+      "rated_power": "0.75",
+      "specified_flow": "7",
+      "specified_head": "7",
+      "head_at_rated_flow": "6.79",
+      "pump_unit_efficiency": "31.4",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "33.6",
+        "31.6",
+        "28.268"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table1-cutter-changed-speed",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.4、§4.3.7、表1序30（PDF 5–6），机组效率46.5−4=42.5%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按同一表点变更同步转速计算",
+      "pump_variant": "其他式",
+      "rated_power": "7.5",
+      "specified_flow": "50",
+      "specified_head": "15",
+      "head_at_rated_flow": "14.55",
+      "pump_unit_efficiency": "46.5",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "是"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "46.5",
+        "44.5",
+        "40.5875"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table1-cutter-speed-no-confirmation",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.4、§4.3.7、表1序30（PDF 5–6），机组效率46.5−4=42.5%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "其他式",
+      "rated_power": "7.5",
+      "specified_flow": "50",
+      "specified_head": "15",
+      "head_at_rated_flow": "14.55",
+      "pump_unit_efficiency": "46.5",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "是"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "未命中规定点"
+    }
+  },
+  {
+    "id": "sewage-table1-row78-printed-unit-efficiency",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 表1序78（PDF 8）其他式机组效率51.3%；EQP-STD-GB32030-006",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "其他式",
+      "rated_power": "75",
+      "specified_flow": "800",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.7",
+      "pump_unit_efficiency": "56.3",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "56.3",
+        "53.8",
+        "48.9915"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table1-row78-relative-g3-exact",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 表1序78（PDF 8）其他式机组效率51.3%；EQP-STD-GB32030-006",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "其他式",
+      "rated_power": "75",
+      "specified_flow": "800",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.4",
+      "pump_unit_efficiency": "48.9915",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "56.3",
+        "53.8",
+        "48.9915"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table1-row78-relative-g3-below",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 表1序78（PDF 8）其他式机组效率51.3%；EQP-STD-GB32030-006",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "其他式",
+      "rated_power": "75",
+      "specified_flow": "800",
+      "specified_head": "10",
+      "head_at_rated_flow": "9.4",
+      "pump_unit_efficiency": "48.9914999999999",
+      "pump_supply_voltage": "380",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "1000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "未达3级",
+      "grade": null,
+      "thresholds": [
+        "56.3",
+        "53.8",
+        "48.9915"
+      ],
+      "reason_contains": "效率低于三级限定值"
+    }
+  },
+  {
+    "id": "sewage-table2-mixed-high-voltage",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.5、表2序46（PDF 5、11），0°机组效率低压64.7%、高压62.3%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "混流式",
+      "rated_power": "200",
+      "specified_flow": "9650",
+      "specified_head": "3",
+      "head_at_rated_flow": "2.91",
+      "pump_unit_efficiency": "66.8",
+      "pump_supply_voltage": "6000",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "500",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否",
+      "pump_sewage_blade_angle": "0"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "66.8",
+        "64.6",
+        "59.4965"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table2-mixed-low-voltage",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.5、表2序46（PDF 5、11），0°机组效率低压64.7%、高压62.3%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "混流式",
+      "rated_power": "200",
+      "specified_flow": "9650",
+      "specified_head": "3",
+      "head_at_rated_flow": "2.91",
+      "pump_unit_efficiency": "66.8",
+      "pump_supply_voltage": "660",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "500",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否",
+      "pump_sewage_blade_angle": "0"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "3级",
+      "grade": "3级",
+      "thresholds": [
+        "69.2",
+        "67",
+        "61.7885"
+      ]
+    }
+  },
+  {
+    "id": "sewage-table2-mixed-nonzero-angle",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.5、表2序46（PDF 5、11），0°机组效率低压64.7%、高压62.3%",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按产品标准表计算",
+      "pump_variant": "混流式",
+      "rated_power": "200",
+      "specified_flow": "9650",
+      "specified_head": "3",
+      "head_at_rated_flow": "2.91",
+      "pump_unit_efficiency": "66.8",
+      "pump_supply_voltage": "6000",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "500",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否",
+      "pump_sewage_blade_angle": "0.1"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "叶片安放角"
+    }
+  },
+  {
+    "id": "sewage-annex-capacitor-motor",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.3、表3、式(A.1)（PDF 5、15–16、25）及图A.2（PDF 26）；资料确认泵效率42%，单相电容运转按(72+5)×42/100−1.5",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按附录A和表3无滑动轴承电机计算",
+      "pump_variant": "旋流式",
+      "rated_power": "0.75",
+      "specified_flow": "7.5",
+      "specified_head": "7",
+      "head_at_rated_flow": "6.79",
+      "pump_unit_efficiency": "32.84",
+      "pump_supply_voltage": "220",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否",
+      "pump_large_motor_fill": "干式",
+      "pump_large_motor_kind": "单相电容运转",
+      "specified_pump_efficiency": "42"
+    },
+    "expected": {
+      "status": "SUCCESS",
+      "conclusion": "1级",
+      "grade": "1级",
+      "thresholds": [
+        "32.84",
+        "31.84",
+        "29.4522"
+      ]
+    }
+  },
+  {
+    "id": "sewage-annex-cannot-replace-listed-point",
+    "standard_source": "GB 32030—2022 表3、§5.3.2–5.3.4（PDF 5–6）；GB/T 24674—2021 §5.2.4、§5.2.6（PDF 14）；GB/T 24674—2021 §4.3.3、表3、式(A.1)（PDF 5、15–16、25）及图A.2（PDF 26）；资料确认泵效率42%，单相电容运转按(72+5)×42/100−1.5；表1序3（PDF 6）",
+    "inputs": {
+      "category_id": "submersible_sewage",
+      "basis_standard_version": "GB/T 24674-2021",
+      "pump_basis_source": "按附录A和表3无滑动轴承电机计算",
+      "pump_variant": "旋流式",
+      "rated_power": "0.75",
+      "specified_flow": "7",
+      "specified_head": "7",
+      "head_at_rated_flow": "6.79",
+      "pump_unit_efficiency": "32.84",
+      "pump_supply_voltage": "220",
+      "pump_supply_frequency": "50",
+      "pump_motor_synchronous_speed": "3000",
+      "pump_sewage_stages": "1",
+      "pump_sewage_cutter": "否",
+      "pump_large_motor_fill": "干式",
+      "pump_large_motor_kind": "单相电容运转",
+      "specified_pump_efficiency": "42"
+    },
+    "expected": {
+      "status": "INSUFFICIENT_DATA",
+      "conclusion": "无法判定",
+      "grade": null,
+      "reason_contains": "已有产品标准表值"
+    }
+  }
+]

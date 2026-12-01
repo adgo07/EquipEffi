@@ -770,7 +770,6 @@ class SettingsPageTests(ProductShellTestCase):
         bar = scroll.verticalScrollBar()
         viewport = scroll.viewport()
         content = scroll.widget()
-        self.assertGreater(bar.maximum(), 0, "小窗口必须提供可滚动范围")
         self.assertEqual(
             scroll.horizontalScrollBar().maximum(), 0,
             "小窗口应换行显示内容，不应依赖水平滚动来读完整文本",
@@ -790,6 +789,7 @@ class SettingsPageTests(ProductShellTestCase):
         self.settings.set("last.directory", str(long_directory))
         page.refresh()
         QTest.qWait(10)
+        self.assertGreater(bar.maximum(), 0, "展开运行信息且目录换行时，小窗口必须提供可滚动范围")
         last_directory_height = page.last_directory.heightForWidth(
             page.last_directory.width())
         self.assertGreaterEqual(
