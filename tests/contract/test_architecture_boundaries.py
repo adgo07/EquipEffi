@@ -144,11 +144,11 @@ class ArchitectureBoundaryTests(unittest.TestCase):
         self.assertEqual(profiles_for_public_type("变压器"), ("transformer",))
         self.assertEqual(profiles_for_public_type("unknown"), ())
 
-    def test_runtime_version_is_exposed_through_package_settings(self):
+    def test_runtime_build_identity_exposes_the_package_version(self):
         from equipeffi import __version__
-        from equipeffi.config.settings import Settings
+        from equipeffi.build_identity import software_build_identity
 
-        self.assertEqual(Settings().app_version, __version__)
+        self.assertEqual(software_build_identity()["app_version"], __version__)
 
     def test_root_entrypoint_only_forwards_to_package_entrypoint(self):
         """根入口不能形成第二套服务装配或参数解析路径。"""

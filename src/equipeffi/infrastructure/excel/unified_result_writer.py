@@ -38,7 +38,6 @@ from .result_invariants import (
 from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from .template_resource import (
     PUMP_SHEET,
-    PUMP_SHEET_CONTRACT,
     MOTOR_SHEET_CONTRACT,
     TEMPLATE_MANIFEST,
     TRANSFORMER_SHEET_CONTRACT,

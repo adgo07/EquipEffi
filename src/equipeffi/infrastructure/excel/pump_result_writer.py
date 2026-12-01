@@ -79,13 +79,6 @@ THRESHOLD_COLUMNS: tuple[tuple[str, str], ...] = (
     ("W", "3级能效效率限值（%）"),
 )
 
-_DERIVED_FIELDS: tuple[tuple[str, str], ...] = tuple(
-    (column, metric_id) for column, metric_id, _unit in _METRIC_FIELDS
-    if column not in {item[0] for item in THRESHOLD_COLUMNS}
-)
-_DERIVED_BY_COLUMN: dict[str, str] = dict(_DERIVED_FIELDS)
-_THRESHOLD_BY_COLUMN: dict[str, str] = dict(THRESHOLD_COLUMNS)
-
 #: 会被写入的结果列（其余一律原样保留）。
 RESULT_COLUMNS: tuple[str, ...] = tuple(
     field["column"] for field in PUMP_SHEET_CONTRACT["fields"]
@@ -431,16 +424,6 @@ def cell_references(xml: str) -> list[str]:
     from .result_invariants import parse_cells_with_expat
 
     return [fact.reference for fact in parse_cells_with_expat(xml)]
-
-
-def _scan_cells_compat(xml: str):
-    """仅为既有测试保留的兼容视图（**不用于任何产品判定**）。"""
-
-    patch = WorksheetPatch(xml)
-    cells = []
-    for row in patch.rows.values():
-        cells.extend(row.cells)
-    return cells
 
 
 # ---------------------------------------------------------------------------

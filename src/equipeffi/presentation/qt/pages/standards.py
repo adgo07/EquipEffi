@@ -8,7 +8,6 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, Q
     QLineEdit, QComboBox, QPushButton, QTableWidgetItem,
     QAbstractItemView, QStackedWidget, QScrollArea, QGroupBox)
 from ..style import heading, icon
-from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
 
