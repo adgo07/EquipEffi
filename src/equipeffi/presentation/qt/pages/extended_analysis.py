@@ -4,7 +4,9 @@ import logging
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
                                QLabel, QPushButton, QScrollArea)
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.extended_analysis import ExtendedRequest
+from ..widgets.form_fields import RECORD_NOTICE
 from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
 
 
@@ -24,6 +26,7 @@ class ExtendedAnalysisPage(QWidget):
         self.lifecycle = QLabel()
         layout.addWidget(self.lifecycle)
         self.category_label = QLabel("设备类别")
+        self.category_label.setBuddy(self.category)
         layout.addWidget(self.category_label)
         layout.addWidget(self.category)
         layout.addWidget(self.calculation_aids)
@@ -34,8 +37,13 @@ class ExtendedAnalysisPage(QWidget):
         scroll.setWidget(body)
         layout.addWidget(scroll)
         self.result = QLabel()
+        self.result.hide()
         self.result.setWordWrap(True)
+        self.record_notice = QLabel(RECORD_NOTICE)
+        self.record_notice.setWordWrap(True)
+        layout.addWidget(self.record_notice)
         self.button = QPushButton("分析")
+        self.button.setProperty("primary", True)
         self.button.clicked.connect(self.evaluate)
         layout.addWidget(self.button)
         layout.addWidget(self.result)
@@ -56,7 +64,7 @@ class ExtendedAnalysisPage(QWidget):
         ))
         self.populate_categories()
         overview = next(row for row in self.service.standard_overviews() if row["standard_code"] == code)
-        support = "正式支持" if overview["support_status"] == "SUPPORTED" else "已实现，待独立验收"
+        support = STANDARD_SUPPORT_LABELS.get(overview["support_status"], "未开放")
         self.lifecycle.setText(code + " · " + support + (" · 该标准尚未实施" if date.today().isoformat() < overview["effective_date"] else ""))
 
     def populate_categories(self, *_):
@@ -74,6 +82,7 @@ class ExtendedAnalysisPage(QWidget):
     def clear_result(self, *_):
         self.record_id = None
         self.result.clear()
+        self.result.hide()
         self.record.hide()
 
     def rebuild(self, *_):
@@ -100,6 +109,7 @@ class ExtendedAnalysisPage(QWidget):
                     control = numeric_container(numeric_field(widget, label))
                 caption = QLabel(label + (f"（{unit}）" if unit else ""))
                 caption.setBuddy(widget)
+                widget.setAccessibleName(caption.text())
                 self.form.addRow(caption, control)
                 self.field_rows[key] = control
                 self.widgets[key] = widget
@@ -121,6 +131,7 @@ class ExtendedAnalysisPage(QWidget):
                                 widget.clear()
                                 values[key] = ""
                         caption.setText(label)
+                        widget.setAccessibleName(label)
             keys = set(visible(values))
             for key, row in self.field_rows.items():
                 self.form.setRowVisible(row, key in keys)
@@ -131,6 +142,7 @@ class ExtendedAnalysisPage(QWidget):
 
     def evaluate(self):
         self.clear_result()
+        self.result.show()
         visible = {key for key, row in self.field_rows.items() if self.form.isRowVisible(row)}
         if not validate_numeric_fields(widget for key, widget in self.widgets.items() if key in visible):
             self.result.setText("请修正标出的数值输入。此次未形成分析记录。")

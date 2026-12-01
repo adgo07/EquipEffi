@@ -69,6 +69,7 @@ from ..labels import (
 _LOGGER = logging.getLogger("equipeffi.qt.analysis")
 
 from ..widgets.choice_combo import ChoiceComboBox
+from ..widgets.form_fields import RECORD_NOTICE
 from ..widgets.numeric_input import numeric_field, numeric_container, validate_numeric_fields
 
 #: 设备参数字段（用户可见标签 + 内部字段名 + 单位）。
@@ -144,7 +145,7 @@ class AnalysisPage(QWidget):
         layout.addWidget(self._category_group())
         layout.addWidget(self._points_group())
         layout.addWidget(self._conditions_group())
-        self.record_notice = QLabel("完成分析后自动生成记录；再次分析会新增记录。输入校验或系统执行失败不生成记录。")
+        self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
         layout.addWidget(self.record_notice)
         layout.addWidget(self._actions())
@@ -182,6 +183,8 @@ class AnalysisPage(QWidget):
             layout = QVBoxLayout(widget)
             layout.setContentsMargins(0, 0, 0, 0)
             caption = QLabel(label)
+            caption.setBuddy(control)
+            control.setAccessibleName(label)
             caption.setWordWrap(True)
             layout.addWidget(caption)
             layout.addWidget(control)
@@ -209,9 +212,7 @@ class AnalysisPage(QWidget):
 
         group = QGroupBox("基本信息")
         self.project_name = QLineEdit()
-        self.project_name.setPlaceholderText("可选")
         self.equipment_no = QLineEdit()
-        self.equipment_no.setPlaceholderText("可选")
         self._fields(group, [("企业/项目名称（可选）", self.project_name), ("设备编号（可选）", self.equipment_no)])
         return group
 
@@ -219,6 +220,7 @@ class AnalysisPage(QWidget):
         group = QGroupBox("产品类别")
         layout = QVBoxLayout(group)
         self.category = ChoiceComboBox()
+        self.category.setAccessibleName("产品类别")
         # 不预选任何正式类别：软件不得替用户猜泵型（猜错会把用户导向错误规则）。
         self.category.addItem("请选择产品类别…", None)
         group_labels = dict(PUMP_CATEGORY_GROUPS)
@@ -256,13 +258,14 @@ class AnalysisPage(QWidget):
             edit = QLineEdit()
             numeric_field(edit, label, "pump_percent" if key == "efficiency" else "positive")
             if key in {"QBEP", "HBEP", "efficiency"}:
-                edit.setPlaceholderText("取同一最高效率点的资料值")
-                edit.setToolTip("流量、扬程和泵效率请取选型资料中的同一最高效率点。")
-            else:
-                edit.setPlaceholderText("请输入设备参数数值")
+                edit.setAccessibleDescription("取同一最高效率点的资料值。")
             fields.append((f"{label}（{unit}）", edit))
             self.point_inputs[key] = edit
         self._fields(group, fields)
+        operating_point = QLabel("流量、扬程和泵效率取同一最高效率点。")
+        operating_point.setWordWrap(True)
+        grid = group.layout()
+        grid.addWidget(operating_point, len(fields), 0, 1, 2)
         return group
 
     def _conditions_group(self):
@@ -280,14 +283,18 @@ class AnalysisPage(QWidget):
         self.suction_buttons = []
         for option in SUCTION_OPTIONS:
             radio = QRadioButton(option)
+            radio.setAccessibleName(f"吸入方式：{option}")
             radio.toggled.connect(lambda checked, value=option: self.suction.setCurrentIndex(self.suction.findData(value)) if checked else None)
             radio_layout.addWidget(radio)
             self.suction_buttons.append(radio)
         radio_layout.addStretch()
         self.suction.currentIndexChanged.connect(self._sync_suction)
         grid.addWidget(radios, 0, 1)
-        grid.addWidget(QLabel("级数"), 1, 0)
+        stages_label = QLabel("级数")
+        grid.addWidget(stages_label, 1, 0)
         self.stages = QLineEdit()
+        stages_label.setBuddy(self.stages)
+        self.stages.setAccessibleName(stages_label.text())
         numeric_field(self.stages, "级数", "integer")
         grid.addWidget(numeric_container(self.stages), 1, 1)
         # 类别锁定说明：让用户知道该值由泵型唯一决定，不是软件随意填的。
@@ -317,15 +324,16 @@ class AnalysisPage(QWidget):
     def _result_group(self) -> QGroupBox:
         group = QGroupBox("分析结果")
         self.result_group = group
+        group.hide()
         layout = QVBoxLayout(group)
-        self.conclusion = QLabel("—")
+        self.conclusion = QLabel()
         self.conclusion.setObjectName("coreResult")
         font = self.conclusion.font()
         font.setPixelSize(TOKENS.title_font_size)
         font.setBold(True)
         self.conclusion.setFont(font)
         layout.addWidget(self.conclusion)
-        self.summary = QLabel("尚未分析。")
+        self.summary = QLabel()
         self.summary.setWordWrap(True)
         self.summary.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.summary)
@@ -395,7 +403,7 @@ class AnalysisPage(QWidget):
         entry = next((c for c in PUMP_CATEGORIES if c.visible_name == category), None)
         self.category_help.setText(
             entry.help_text if entry is not None
-            else "请选择产品类别。若无法判断，可选“不确定类别”查看判断说明。")
+            else "泵型不明时可选“不确定类别”。")
 
         constraints = category_field_constraints(category)
         locked_labels: list[str] = []
@@ -479,6 +487,7 @@ class AnalysisPage(QWidget):
         self.evaluate_button.style().unpolish(self.evaluate_button)
         self.evaluate_button.style().polish(self.evaluate_button)
 
+        self.result_group.show()
         request = self._collect_request()
         if request is None:
             return None
@@ -522,9 +531,7 @@ class AnalysisPage(QWidget):
         """区分「已形成历史记录」与「历史记录保存失败」。"""
 
         if outcome.recorded:
-            self.record_label.setText(
-                f"已自动保存为历史记录：{outcome.record.record_id}"
-                f"（可在「分析记录」中打开查看）。再次分析会生成新记录。")
+            self.record_label.setText("已自动保存为历史记录。")
             self.record_label.setStyleSheet("color: #168268;")
         elif outcome.save_failed:
             self.record_label.setText(

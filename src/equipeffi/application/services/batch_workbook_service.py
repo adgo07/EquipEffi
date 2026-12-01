@@ -111,6 +111,7 @@ class BatchEvaluationSummary:
     #: 输入错误行的合法数量（**辅助信息**，不计入正式评价数量）。
     input_error_quantity: int = 0
     issues: list[BatchRowIssue] = field(default_factory=list)
+    testing_standards: set[str] = field(default_factory=set)
 
     def as_dict(self) -> dict:
         return {
@@ -125,6 +126,7 @@ class BatchEvaluationSummary:
             "conclusion_rows": dict(sorted(self.conclusion_rows.items())),
             "input_error_quantity": self.input_error_quantity,
             "issues": [issue.as_dict() for issue in self.issues],
+            **({"testing_standards": sorted(self.testing_standards)} if self.testing_standards else {}),
         }
 
 

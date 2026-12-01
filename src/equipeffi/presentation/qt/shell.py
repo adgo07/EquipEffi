@@ -92,6 +92,7 @@ class MainWindow(QMainWindow):
         sidebar_layout.addSpacing(24)
         self.navigation = QListWidget()
         self.navigation.setObjectName("navigation")
+        self.navigation.setAccessibleName("主导航")
         self.navigation.setWordWrap(True)
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.navigation.setIconSize(QSize(18, 18))
@@ -176,6 +177,7 @@ class MainWindow(QMainWindow):
         self.batch_page = (
             BatchPage(
                 batch, navigator=self, settings=settings,
+                testing_standards=self.standards_page.testing_standards,
                 external_launch_context=external_launch_context,
             )
             if batch is not None else None)
@@ -208,7 +210,7 @@ class MainWindow(QMainWindow):
             if widget is None and title != "首页":
                 self.navigation.item(PAGES.index(title)).setFlags(
                     self.navigation.item(PAGES.index(title)).flags() & ~Qt.ItemFlag.ItemIsEnabled)
-                self.navigation.item(PAGES.index(title)).setToolTip("当前暂未开放：此构建未装配对应服务。")
+                self.navigation.item(PAGES.index(title)).setToolTip("此功能暂不可用。")
 
         layout.addWidget(self.sidebar)
         layout.addWidget(self.pages, 1)

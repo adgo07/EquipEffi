@@ -17,10 +17,15 @@ class LocalPolishTests(unittest.TestCase):
         page = self.window.records_page
         self.assertTrue(page.empty_status.isVisible())
         self.assertEqual(page.empty_status.text(), "暂无分析记录")
+        self.assertTrue(page.list.isHidden())
+        self.assertTrue(page.load_more_button.isHidden())
+        for control in (page.search, page.category_filter, page.conclusion_filter, page.date_filter):
+            self.assertTrue(control.accessibleName())
         self.assertEqual(page.empty_action.text(), "新建分析")
         page.conclusion_filter.setCurrentIndex(1)
         self.assertIn("筛选", page.empty_status.text())
         self.assertEqual(page.empty_action.text(), "清除筛选")
+        self.assertTrue(page.clear_filters_button.isHidden())
         page.empty_action.click()
         self.assertEqual(page.conclusion_filter.currentIndex(), 0)
         with patch.object(self.pump, "search_records", side_effect=OSError("read failure")):
@@ -127,10 +132,34 @@ class LocalPolishTests(unittest.TestCase):
                            ("GB 20052-2024", self.window.transformer_analysis_page),
                            ("GB 18613-2020", self.window.motor_analysis_page)):
             self.window.open_analysis(standard_code=code)
+            self.assertTrue(page.result_group.isHidden())
             self.assertFalse(page.record_notice.isHidden())
-            self.assertIn("再次分析会新增记录", page.record_notice.text())
-            self.assertIn("失败不生成记录", page.record_notice.text())
+            self.assertIn("每次完成分析", page.record_notice.text())
+            self.assertIn("新增一条记录", page.record_notice.text())
             self.assertFalse(page.view_record_button.property("primary"))
+            page.evaluate()
+            self.assertFalse(page.result_group.isHidden())
+
+    def test_input_labels_name_actual_editors_for_assistive_technology(self):
+        from PySide6.QtGui import QAccessible
+
+        self.window.open_analysis(standard_code="GB 19762-2025")
+        pump = self.window.analysis_page
+        self.window.open_analysis(standard_code="GB 20052-2024")
+        transformer = self.window.transformer_analysis_page
+        transformer.category.setCurrentIndex(transformer.category.findData("GB20052-T01"))
+        batch = self.window.batch_page
+        for editor, expected in (
+            (pump.project_name, "企业/项目名称"),
+            (pump.point_inputs["QBEP"], "流量"),
+            (pump.stages, "级数"),
+            (transformer.field_inputs["no_load_loss_w"], "空载损耗"),
+            (batch.source_edit, "输入工作簿"),
+            (batch.target_edit, "结果文件路径"),
+        ):
+            with self.subTest(field=expected):
+                interface = QAccessible.queryAccessibleInterface(editor)
+                self.assertIn(expected, interface.text(QAccessible.Text.Name))
 
     def test_supplementary_info_keyboard_and_empty_content(self):
         from equipeffi.presentation.qt.widgets.supplementary_info import SupplementaryInfo
@@ -139,6 +168,9 @@ class LocalPolishTests(unittest.TestCase):
         self.app.processEvents()
         self.assertFalse(widget.toggle_button.icon().isNull())
         self.assertEqual(widget.toggle_button.accessibleName(), "背景说明")
+        self.assertEqual(widget.toggle_button.text(), "")
+        self.assertEqual(widget.toggle_button.toolTip(), "这是一段背景")
+        self.assertEqual(widget.toggle_button.accessibleDescription(), "这是一段背景")
         self.assertTrue(widget.popup.isHidden())
         widget.toggle_button.setFocus()
         QTest.keyClick(widget.toggle_button, Qt.Key.Key_Space)

@@ -16,6 +16,10 @@ def extended_support_status(code: str) -> str:
     return "SUPPORTED" if code in SUPPORTED_EXTENDED_STANDARDS else "IMPLEMENTED"
 
 
+# Product support describes the available implementation, independently of a grade.
+STANDARD_SUPPORT_LABELS = {"SUPPORTED": "正式支持", "IMPLEMENTED": "测试支持"}
+
+
 if TYPE_CHECKING:
     from .services.boiler_analysis_service import BoilerAnalysisService
     from .services.centrifugal_pump_analysis_service import CentrifugalPumpAnalysisService

@@ -9,7 +9,7 @@ class SupplementaryInfo(QWidget):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.toggle_button = QPushButton(name)
+        self.toggle_button = QPushButton()
         self.toggle_button.setIcon(icon("info"))
         self.toggle_button.setAccessibleName(name)
         self.toggle_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -63,5 +63,7 @@ class SupplementaryInfo(QWidget):
     def set_content(self, text):
         self.popup.hide()
         self.content.setText(text)
+        self.toggle_button.setToolTip(text)
+        self.toggle_button.setAccessibleDescription(text)
         self.toggle_button.setChecked(False)
         self.setVisible(bool(text.strip()))

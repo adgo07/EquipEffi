@@ -245,6 +245,7 @@ class BoilerProductTests(unittest.TestCase):
         app=QApplication.instance() or QApplication([])
         with TemporaryDirectory() as d:
             paths=AppDataPaths(Path(d));page=BoilerAnalysisPage(create_boiler_analysis_service(paths=paths))
+            self.assertTrue(page.result_group.isHidden())
             page.category.setCurrentIndex(page.category.findData("steam_biomass"))
             self.assertNotIn("fuel", page.field_inputs)
             for key,value in BASE.items():
@@ -256,6 +257,7 @@ class BoilerProductTests(unittest.TestCase):
             self.assertTrue(page.field_inputs["design_limit_pct"].isEnabled())
             page.field_inputs["design_limit_pct"].setText("90")
             result=page.evaluate();self.assertEqual(result.grade,"1");self.assertFalse(result.minimum_limit["met"])
+            self.assertFalse(page.result_group.isHidden())
             first=page.last_saved_record_id;page.evaluate();self.assertNotEqual(first,page.last_saved_record_id)
             page.field_inputs["qnet_kj_kg"].setText("8374")
             self.assertFalse(page.field_inputs["design_limit_pct"].isEnabled())

@@ -20,7 +20,7 @@ from ..widgets.page_layout import page_gutter
 from ..style import heading
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields, rejected_states, restore_rejection
-from ..widgets.form_fields import (searchable_categories, selected_category, field_form,
+from ..widgets.form_fields import (RECORD_NOTICE, searchable_categories, selected_category, field_form,
                                   field_row, responsive_forms, primary_action)
 
 _LOGGER = logging.getLogger("equipeffi.qt.transformer")
@@ -71,7 +71,7 @@ class TransformerAnalysisPage(QWidget):
             f"{standard.get('name', '电力变压器能效限定值及能效等级')}》"
         )
         if standard.get("support_status") == "IMPLEMENTED":
-            standard_label.setText(standard_label.text() + "\n已接入，尚待正式支持验收。")
+            standard_label.setText(standard_label.text() + "\n测试支持")
         standard_label.setWordWrap(True)
         outer.addWidget(standard_label)
 
@@ -85,9 +85,7 @@ class TransformerAnalysisPage(QWidget):
         basic = QGroupBox("基本信息")
         basic_form = field_form(basic)
         self.project_name = QLineEdit()
-        self.project_name.setPlaceholderText("可选")
         self.equipment_no = QLineEdit()
-        self.equipment_no.setPlaceholderText("可选")
         field_row(basic_form, "企业/项目名称（可选）", self.project_name)
         field_row(basic_form, "设备编号（可选）", self.equipment_no)
         layout.addWidget(basic)
@@ -95,6 +93,7 @@ class TransformerAnalysisPage(QWidget):
         category_box = QGroupBox("产品类别")
         category_layout = QVBoxLayout(category_box)
         self.category = ChoiceComboBox()
+        self.category.setAccessibleName("产品类别")
         self.category.setObjectName("transformerCategory")
         self.category.addItem("请选择产品类别…", None)
         for option in self.category_options:
@@ -128,14 +127,15 @@ class TransformerAnalysisPage(QWidget):
         self.view_record_button.hide()
         action_row.addWidget(self.view_record_button)
         action_row.addStretch()
-        self.record_notice = QLabel("完成分析后自动生成记录；再次分析会新增记录。输入校验或系统执行失败不生成记录。")
+        self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
         layout.addWidget(self.record_notice)
         layout.addLayout(action_row)
 
         self.result_group = QGroupBox("分析结果")
+        self.result_group.hide()
         result_layout = QVBoxLayout(self.result_group)
-        self.conclusion = QLabel("完成参数填写后点击「分析」。")
+        self.conclusion = QLabel()
         self.conclusion.setObjectName("transformerConclusion")
         self.conclusion.setProperty("coreResult", True)
         self.conclusion.setWordWrap(True)
@@ -272,6 +272,7 @@ class TransformerAnalysisPage(QWidget):
         return values
 
     def evaluate(self):
+        self.result_group.show()
         self._last_result = None
         self._last_outcome = None
         self.last_record_status = None
@@ -333,7 +334,7 @@ class TransformerAnalysisPage(QWidget):
         if missing:
             lines.append("缺失信息：" + "、".join(missing))
         if getattr(result, "support_status", None) == "IMPLEMENTED":
-            lines.append("软件状态：已接入，尚待正式支持验收。")
+            lines.append("软件状态：测试支持")
         self.summary.setText("\n".join(lines))
 
         threshold_lines = []
@@ -360,7 +361,7 @@ class TransformerAnalysisPage(QWidget):
     def _render_record_status(self, outcome) -> None:
         status = outcome.record_status
         if status == "SAVED":
-            text = "本次分析已自动保存到分析记录。再次分析会生成新记录。"
+            text = "已自动保存为历史记录。"
             color = "#168268"
         elif status == "SAVE_FAILED":
             text = "计算结果已产生，但历史记录保存失败，本次结果未被记录。"
@@ -407,8 +408,10 @@ class DeviceAnalysisPage(QWidget):
         layout.addWidget(heading("新建分析"))
         selector_row = QHBoxLayout()
         selector_row.setSpacing(12)
-        selector_row.addWidget(QLabel("分析设备"))
+        device_label = QLabel("分析设备")
+        selector_row.addWidget(device_label)
         self.device_selector = ChoiceComboBox()
+        device_label.setBuddy(self.device_selector)
         self.device_selector.setObjectName("analysisDeviceSelector")
         self.device_selector.setMaximumWidth(300)
         selector_row.addWidget(self.device_selector)

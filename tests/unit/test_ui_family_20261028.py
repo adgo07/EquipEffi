@@ -208,7 +208,14 @@ class UiFamily20261028Tests(unittest.TestCase):
         from PySide6.QtWidgets import QLabel
         self.window.open_home()
         QTest.qWait(20)
-        title = self.window.home_page.task_buttons[0].findChild(QLabel, "taskTitle")
+        home = self.window.home_page
+        for card in home.task_buttons:
+            self.assertEqual(card.text(), card.accessibleName())
+            self.assertEqual([label.text() for label in card.findChildren(QLabel) if label.text()],
+                             [card.text()])
+        primary = [card for card in home.task_buttons if card.property("primary")]
+        self.assertEqual([card.text() for card in primary], ["新建分析"])
+        title = primary[0].findChild(QLabel, "taskTitle")
         self.assertEqual(title.palette().color(QPalette.ColorRole.WindowText).name(), "#ffffff")
         self.window.open_batch()
         button = self.window.batch_page.run_button

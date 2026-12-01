@@ -310,13 +310,30 @@ class BatchFlowTests(M2TestCase):
         page = self.batch_page()
         self.assertFalse(hasattr(page, "check_button"),
                          "不应再有独立的「导入检查」按钮")
-        self.assertIn("自动", page.check_label.text())
+        self.assertFalse(page.run_button.isEnabled())
+        self.assertTrue(page.result_box.isHidden())
+        self.assertFalse(page.check_label.text())
 
         page.set_source(self.make_input(3))
         self.app.processEvents()
-        self.assertIn("文件结构已读取", page.check_label.text())
-        self.assertIn("字段有效性与结论以批量评价结果为准", page.check_label.text())
-        self.assertIn("3 行", page.check_label.text())
+        self.assertIn("待评价 3 行", page.check_label.text())
+        self.assertNotIn("完全空白", page.check_label.text())
+
+    def test_preview_lists_populated_sheets_and_keeps_compatibility_warnings(self):
+        from types import SimpleNamespace
+        page = self.batch_page()
+        workbook = SimpleNamespace(
+            sheets={"有数据": SimpleNamespace(rows=[object(), object()]),
+                    "空表": SimpleNamespace(rows=[])},
+            unprocessed_sheets=("历史工作表",),
+            compatibility_messages=("旧版字段需要重新填写。",),
+        )
+        page._render_preflight(workbook)
+        self.assertEqual(page.check_label.text(), "待评价 2 行\n有数据 2 行\n旧版字段需要重新填写。")
+        self.assertIn("历史工作表", page.unprocessed_info.content.text())
+        self.assertIs(page.last_check, workbook)
+        page._invalidate_source()
+        self.assertTrue(page.unprocessed_info.isHidden())
 
     def test_default_output_path_is_generated_and_never_overwrites_input(self):
         """默认流程不需要用户指定位置：留空即自动生成新文件。"""

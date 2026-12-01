@@ -2,10 +2,11 @@
 from datetime import date
 import logging
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.boiler_analysis_service import BoilerAnalysisRequest
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
-from ..widgets.form_fields import field_form, field_row, selected_category, searchable_categories
+from ..widgets.form_fields import RECORD_NOTICE, field_form, field_row, selected_category, searchable_categories
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields
 
 
@@ -23,7 +24,9 @@ class BoilerAnalysisPage(QWidget):
         self.heading = QLabel("锅炉分析")
         self.heading.setObjectName("pageHeading")
         outer.addWidget(self.heading)
-        title = QLabel("GB 24500-2020《工业锅炉能效限定值及能效等级》 · 已实现，待独立验收")
+        overview = service.standard_overview()
+        state = STANDARD_SUPPORT_LABELS.get(overview.get("support_status"), "未开放")
+        title = QLabel(f"{overview['standard_code']}《{overview['name']}》 · {state}")
         title.setWordWrap(True)
         outer.addWidget(title)
         scroll = QScrollArea()
@@ -35,19 +38,21 @@ class BoilerAnalysisPage(QWidget):
         for c in service.input_contract.categories:
             self.category.addItem(c.label, c.category_id)
         searchable_categories(self.category)
-        layout.addWidget(QLabel("设备类别"))
+        category_label = QLabel("设备类别")
+        category_label.setBuddy(self.category)
+        layout.addWidget(category_label)
         layout.addWidget(self.category)
         self.fields_group = QGroupBox("设备参数")
         self.form = field_form(self.fields_group)
         layout.addWidget(self.fields_group)
-        self.record_notice = QLabel("完成分析后自动生成记录；再次分析会新增记录。输入校验或系统执行失败不生成记录。")
+        self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
         layout.addWidget(self.record_notice)
         self.evaluate_button = QPushButton("分析")
         self.evaluate_button.setProperty("primary", True)
         self.evaluate_button.clicked.connect(self.evaluate)
         layout.addWidget(self.evaluate_button)
-        self.conclusion = QLabel("填写参数后点击分析。")
+        self.conclusion = QLabel()
         self.conclusion.setProperty("coreResult", True)
         self.explanation = QLabel()
         self.explanation.setWordWrap(True)
@@ -59,9 +64,13 @@ class BoilerAnalysisPage(QWidget):
         self.view_record_button.hide()
         self.view_record_button.clicked.connect(lambda: self.navigator.open_records(
             record_id=self.last_saved_record_id) if self.navigator and self.last_saved_record_id else None)
+        self.result_group = QGroupBox("分析结果")
+        self.result_group.hide()
+        result_layout = QVBoxLayout(self.result_group)
         for widget in (self.stale_label, self.conclusion,
                        self.explanation, self.record_label, self.view_record_button):
-            layout.addWidget(widget)
+            result_layout.addWidget(widget)
+        layout.addWidget(self.result_group)
         layout.addStretch()
         scroll.setWidget(body)
         outer.addWidget(scroll)
@@ -86,7 +95,7 @@ class BoilerAnalysisPage(QWidget):
         fields = self.service.input_contract.visible_fields(category, {"qnet_kj_kg": "8000"})
         self._design_row = None
         self.evaluate_button.setEnabled(c is not None and c.category_id != "ORGANIC_HEAT_CARRIER")
-        self.record_notice.setText("有机热载体锅炉尚未开放。" if c and c.category_id == "ORGANIC_HEAT_CARRIER" else "合法分析完成后自动新增记录。")
+        self.record_notice.setText("有机热载体锅炉尚未开放。" if c and c.category_id == "ORGANIC_HEAT_CARRIER" else RECORD_NOTICE)
         for f in fields:
             options = self.service.input_contract.options(category, f.field_id)
             if options:
@@ -132,6 +141,7 @@ class BoilerAnalysisPage(QWidget):
             design.setEnabled(low)
 
     def evaluate(self):
+        self.result_group.show()
         self.view_record_button.hide()
         self.stale_label.hide()
         self.record_label.clear()
@@ -139,7 +149,7 @@ class BoilerAnalysisPage(QWidget):
         self.last_saved_record_id = None
         self._last_result = None
         self._last_outcome = None
-        self.conclusion.setText("请核对输入后分析。")
+        self.conclusion.clear()
         for label in self.field_errors.values():
             label.hide()
         if not validate_numeric_fields(w for w in self.field_inputs.values() if w.isEnabled()):
@@ -183,7 +193,7 @@ class BoilerAnalysisPage(QWidget):
         if outcome.record_status == "SAVED":
             self.last_saved_record_id = outcome.record.record_id
             self.view_record_button.setVisible(self.navigator is not None)
-            self.record_label.setText("本次分析已自动保存。再次分析会新增记录。")
+            self.record_label.setText("已自动保存为历史记录。")
         elif outcome.record_status == "SAVE_FAILED":
             self.record_label.setText("计算已完成，但记录保存失败，请重试。")
         return result

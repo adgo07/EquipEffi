@@ -12,6 +12,8 @@ def format_device_summary_lines(sheets) -> list[str]:
         total = sheet.get("total_quantity")
         quantity = f"共 {total} 台" if total is not None else "总台数未记录"
         lines.append(f"{name}：{quantity}（数据 {sheet['data_row_count']} 行）")
+        if sheet.get("testing_standards"):
+            lines.append("测试支持：" + "、".join(sheet["testing_standards"]))
         distribution = sheet.get("conclusion_quantities")
         if isinstance(distribution, Mapping):
             labels = ("1级", "2级", "3级", "未达3级", "不在范围", "无法判定")

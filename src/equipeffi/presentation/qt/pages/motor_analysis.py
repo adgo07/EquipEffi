@@ -4,6 +4,7 @@ import logging
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QLabel, QHBoxLayout,
     QComboBox, QLineEdit, QPushButton, QScrollArea, QGroupBox)
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.motor_analysis_service import (
     HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category, motor_input_revision,
     MotorAnalysisRequest, RATED_ACTIVE_INPUT, STANDARD_CODE as LV_STANDARD,
@@ -13,7 +14,7 @@ from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields, rejected_states, restore_rejection
-from ..widgets.form_fields import (searchable_categories, selected_category, field_form,
+from ..widgets.form_fields import (RECORD_NOTICE, searchable_categories, selected_category, field_form,
                                   field_row, responsive_forms, primary_action)
 
 
@@ -41,7 +42,7 @@ class MotorAnalysisPage(QWidget):
         overviews = getattr(service, "standard_overviews", lambda: [overview])()
         self._standard_titles = {
             item["standard_code"]: f"{item['standard_code']}《{item['name']}》" + (
-                " · 已实现，待独立验收" if item.get("support_status") == "IMPLEMENTED" else "")
+                " · " + STANDARD_SUPPORT_LABELS["IMPLEMENTED"] if item.get("support_status") == "IMPLEMENTED" else "")
             for item in overviews
         }
         self._default_standard = overview["standard_code"]
@@ -58,15 +59,13 @@ class MotorAnalysisPage(QWidget):
         category_group = QGroupBox("产品类别与适用条件")
         category_layout = QVBoxLayout(category_group)
         self.category = ChoiceComboBox()
+        self.category.setAccessibleName("产品类别")
         self.category.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.category.setMinimumContentsLength(12)
         self.category.setObjectName("motorCategory")
         self._populate_categories()
         searchable_categories(self.category)
         category_layout.addWidget(self.category)
-        hint = QLabel("按设备资料填写效率，85% 填 85（可填 1～100）。额定电压以 V 填写，例如 380。")
-        hint.setWordWrap(True)
-        category_layout.addWidget(hint)
         self.scope_hint = QLabel()
         self.scope_hint.setWordWrap(True)
         category_layout.addWidget(self.scope_hint)
@@ -87,18 +86,19 @@ class MotorAnalysisPage(QWidget):
         self.view_record_button.hide()
         actions.addWidget(self.view_record_button)
         actions.addStretch()
-        self.record_notice = QLabel("完成分析后自动生成记录；再次分析会新增记录。输入校验或系统执行失败不生成记录。")
+        self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
         layout.addWidget(self.record_notice)
         layout.addLayout(actions)
-        result = QGroupBox("分析结果")
-        result_layout = QVBoxLayout(result)
+        self.result_group = QGroupBox("分析结果")
+        self.result_group.hide()
+        result_layout = QVBoxLayout(self.result_group)
         self.stale_label = QLabel("输入已变更，请重新分析")
         self.stale_label.setWordWrap(True)
         self.stale_label.setProperty("warning", True)
         self.stale_label.hide()
         result_layout.addWidget(self.stale_label)
-        self.conclusion = QLabel("填写参数后点击分析。")
+        self.conclusion = QLabel()
         self.conclusion.setObjectName("motorConclusion")
         self.conclusion.setProperty("coreResult", True)
         self.summary = QLabel()
@@ -108,7 +108,7 @@ class MotorAnalysisPage(QWidget):
         for label in (self.conclusion, self.summary, self.thresholds_label, self.explanation, self.record_label):
             label.setWordWrap(True)
             result_layout.addWidget(label)
-        layout.addWidget(result)
+        layout.addWidget(self.result_group)
         layout.addStretch()
         scroll.setWidget(body)
         outer.addWidget(scroll)
@@ -193,7 +193,9 @@ class MotorAnalysisPage(QWidget):
                             "rated_frequency_hz": "frequency"}.get(field.field_id, "positive")
                     numeric_field(widget, field.label, mode, motor_field=field.field_id, permanent_magnet=pmsm)
                 widget.setPlaceholderText("请输入" if field.required else "可选")
-                if field.field_id == "rated_frequency_hz":
+                if field.field_id == "rated_efficiency_pct":
+                    widget.setPlaceholderText("1～100，例如 85% 填 85")
+                elif field.field_id == "rated_frequency_hz":
                     widget.setPlaceholderText("如50或5～120；范围文本按不在范围处理")
                 elif field.field_id == "poles":
                     widget.setPlaceholderText("请输入铭牌极数" if pmsm else "正偶数，如2、4、10；表外极数按不在范围处理")
@@ -214,7 +216,6 @@ class MotorAnalysisPage(QWidget):
             self.field_inputs[field.field_id] = widget
         if power_row is not None:
             direct = self.field_inputs["rated_efficiency_pct"]
-            direct.setPlaceholderText("有额定效率时直接填写")
             power = self.field_inputs[RATED_ACTIVE_INPUT]
 
             def update_power_row(text):
@@ -240,6 +241,7 @@ class MotorAnalysisPage(QWidget):
         return values
 
     def evaluate(self):
+        self.result_group.show()
         self._last_result = self._last_outcome = None
         self.last_record_status = None
         self.last_saved_record_id = None
@@ -278,7 +280,7 @@ class MotorAnalysisPage(QWidget):
         self.thresholds_label.setText("\n".join(lines))
         self.explanation.setText("\n".join([result.explanation, *format_motor_basis_lines(result.trace)]))
         saved = outcome.record_status
-        self.record_label.setText("本次分析已自动保存到分析记录。" if saved == "SAVED" else
+        self.record_label.setText("已自动保存为历史记录。" if saved == "SAVED" else
             "计算已完成，但历史记录保存失败；本次结果未被记录。" if saved == "SAVE_FAILED" else
             "本次未形成可保存的正式结论。")
         if saved == "SAVED" and outcome.record:
@@ -286,5 +288,4 @@ class MotorAnalysisPage(QWidget):
             self.view_record_button.setVisible(self.navigator is not None)
             self.evaluate_button.setText("再次分析")
             primary_action(self.evaluate_button, False)
-            self.record_label.setText(self.record_label.text() + "再次分析会生成新记录。")
         return result
