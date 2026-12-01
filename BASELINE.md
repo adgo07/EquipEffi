@@ -1,5 +1,12 @@
 # 本轮关键资源基线
 
+## 通风机与鼓风机基础量计算
+
+|资源（Git LF 字节）|22fa148a|本次|
+|---|---|---|
+|TEMPLATE_MANIFEST.json|733f3e10800c18581a9d74a68e59c3c4814e831286443a14f34430b2df7217c8|2dae1f3eb0fb871b232555f0bcf27d05809eb9a311b34e334e106e73cf59c2e1|
+|extended_rule_fingerprints.json|467d97bd2f678642510715f443d43626047f586c39b9d7775ba9b4f040f20682|7e2e9bdc59fdc61e7cde85a97e486c76b630b89c2a420975a620b68f6f1ab0cb|
+
 ## 2026-12-01 GB 32030 五族案例及查表条件 v10
 
 源基线 `c67a58f`。扩展算法清单 `extended_rule_fingerprints.json` 的 SHA-256 由 `0b15c153f264b379d0df9f9d19ed0ed47deea4147e13a6db4a08f2bcb51214d9` 更新为 `467d97bd2f678642510715f443d43626047f586c39b9d7775ba9b4f040f20682`。本轮使用的产品标准原表、附录曲线与 V6.10 模板沿用既有资源。共用模块的代码指纹随源码重建，业务规则版本仅 GB 32030 更新。

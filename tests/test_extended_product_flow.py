@@ -229,6 +229,14 @@ class ExtendedProductFlowTests(unittest.TestCase):
         power_row = page.field_rows["fan_peak_input_power_kw"]
         self.assertEqual("最高效率点电动机输入功率（kW）", page.form.labelForField(power_row).text())
 
+        page.select_standard("GB 28381-2026")
+        fill("blower_screw", dict(medium_use="一般用途空气", standard_flow="9.5", pressure_rise="124.11",
+                                  blower_input_kw="32.5", blower_actual_flow="10"))
+        page.evaluate()
+        record = self.service.records.load_record(page.record_id)
+        self.assertEqual("2级", record.ui_conclusion)
+        self.assertEqual("195", record.result_snapshot["details"]["parameter_derivation"]["value"])
+
     def test_v610_performance_warning_does_not_prevent_grading_or_batch_record(self):
         template = V610ExtendedTemplateResource()
         batch = create_batch_evaluation_service(paths=self.paths, extended=self.service)
