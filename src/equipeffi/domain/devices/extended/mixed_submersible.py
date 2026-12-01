@@ -132,13 +132,8 @@ def resolve_mixed_basis(*, variant, power, model, flow, head, angle, reported,
             if point.variant == variant and point.power == power and point.head == head and point.matches_flow(flow)
         ]
     if not matched:
-        reason = "JB/T 10608-2017 表1、2未找到对应型号或保证点。"
-        if reported is not None:
-            return MixedBasis(reported, reason, ("用户资料的规定机组效率",), sha256)
-        if model:
-            parts = _MODEL.fullmatch(model_token)
-            if parts is None:
-                return MixedBasis(None, "请核对完整产品型号，或改用明确的规定流量和规定扬程。", pack_sha256=sha256)
+        parts = _MODEL.fullmatch(model_token) if model else None
+        if parts is not None:
             _, kind, model_flow, model_head, model_power = parts.groups()
             if ((kind == "QHW") != (variant == "蜗壳式") or Fraction(model_power) != power
                     or flow is not None and flow != Fraction(model_flow) or head is not None and head != Fraction(model_head)):
@@ -147,6 +142,11 @@ def resolve_mixed_basis(*, variant, power, model, flow, head, angle, reported,
             if any(point.variant == variant and point.power == power and point.head == head and point.matches_flow(flow)
                    for point in points):
                 return MixedBasis(None, "规定点已在表1或表2列出，请核对该型号与表列规定点。", pack_sha256=sha256)
+        elif model and reported is None:
+            return MixedBasis(None, "请核对完整产品型号，或改用明确的规定流量和规定扬程。", pack_sha256=sha256)
+        if reported is not None:
+            reason = "JB/T 10608-2017 表1、2未找到对应型号或保证点。"
+            return MixedBasis(reported, reason, ("用户资料的规定机组效率",), sha256)
         if variant == "导叶式" and angle != 0:
             return MixedBasis(None, "图A.2用于0°叶片；请提供实际叶片安放角下的规定机组效率。", pack_sha256=sha256)
         flow_range = (3, 16000) if variant == "蜗壳式" else (30, 39000)

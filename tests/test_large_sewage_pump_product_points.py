@@ -200,6 +200,32 @@ class ProductPointApplicationTests(unittest.TestCase):
         self.assertEqual(PROFILES[category]["evaluate"](
             values | {"head_at_rated_flow": "19.39"})["conclusion"], "3级")
 
+    def test_sewage_annex_cannot_replace_an_applicable_product_table_value(self):
+        category, inputs, filename, _, _ = application_cases()[1]
+        evaluate = PROFILES[category]["evaluate"]
+        values = inputs | {"pump_unit_efficiency": "15", "specified_pump_efficiency": "10",
+                           "rated_motor_efficiency": "77.4", "pump_large_motor_fill": "干式"}
+        for mode, speed in (
+            ("按附录A效率资料计算", ""),
+            ("按附录A和表3无滑动轴承电机计算", "3000"),
+            ("按附录A和表3无滑动轴承电机计算", "1500"),
+        ):
+            with self.subTest(mode=mode, speed=speed):
+                blocked = evaluate(values | {"pump_basis_source": mode, "pump_motor_synchronous_speed": speed})
+                self.assertEqual(blocked["status"], "INSUFFICIENT_DATA")
+                self.assertIn("已有产品标准表值", blocked["reason"])
+                self.assertIn(filename, blocked["references"]["source_sha256"])
+                self.assertTrue(any("表1" in source and "序3" in source
+                                    for source in blocked["references"]["sources"]))
+                self.assertNotIn("exact_thresholds", blocked["references"])
+
+        table = evaluate(values)
+        changed_speed = evaluate(values | {"pump_basis_source": "按同一表点变更同步转速计算",
+                                           "pump_motor_synchronous_speed": "1500"})
+        for result in (table, changed_speed):
+            self.assertEqual(result["conclusion"], "未达3级")
+            self.assertEqual(Fraction(result["references"]["exact_thresholds"][2]), Fraction("23.302"))
+
     def test_sewage_annex_accepts_verified_curve_value_and_uses_exact_table3_motor_point(self):
         category, inputs, filename, _, _ = application_cases()[1]
         profile = PROFILES[category]

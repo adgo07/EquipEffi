@@ -126,6 +126,19 @@ def derive_sewage_annex_basis(*, variant, flow, head, stages, has_cutter, blade_
     if voltage not in _SUPPLY:
         return SewagePumpBasis(None, "请核对额定电压，或按本设备资料填写经核实的规定机组效率。",
                                (*sources, f"{_STANDARD} §4.3.1"))
+    product_points, product_digest = _points()
+    voltage_branch = int(voltage != 220) if table == 1 else int(voltage >= 3000)
+    listed = tuple(
+        point for point in product_points[table]
+        if (point.flow, point.head, point.power) == (flow, head, power)
+        and _voltage_efficiency(point.efficiencies[column], voltage_branch) is not None
+    )
+    if listed:
+        locations = tuple(f"{_STANDARD} 表{table}，PDF {point.page}，序{point.serial}，电泵效率列"
+                          for point in listed)
+        return SewagePumpBasis(None, "该流量、扬程和功率已有产品标准表值，请按产品标准表计算。"
+                               "资料确认同一表点变更同步转速时，请选择对应变速方式。",
+                               (*sources, f"{_STANDARD} §4.3.1、§4.3.7", *locations), product_digest)
     digest = ""
     if table_motor:
         speeds, points, digest = _motor_points()
@@ -150,10 +163,6 @@ def derive_sewage_annex_basis(*, variant, flow, head, stages, has_cutter, blade_
         if capacitor_motor:
             motor_efficiency += 5
             sources += (f"{_STANDARD} 表3注3、附录A.3，单相电容运转电机保证效率加5个百分点",)
-        product_points, _ = _points()
-        if any((point.flow, point.head, point.power) == (flow, head, power) and speed in point.speeds
-               and point.efficiencies[column] is not None for point in product_points[table]):
-            return SewagePumpBasis(None, "设备已命中表内规定点，请按原表取得规定机组效率。", sources, digest)
     else:
         sources += ("产品资料中的电动机额定效率保证值，含适用结构修正并且未扣容差",)
         if motor_efficiency is None:
