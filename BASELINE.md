@@ -1,5 +1,35 @@
 # 本轮关键资源基线
 
+## 2026-12-01 GB 32030 五族案例及查表条件 v10
+
+源基线 `c67a58f`。扩展算法清单 `extended_rule_fingerprints.json` 的 SHA-256 由 `0b15c153f264b379d0df9f9d19ed0ed47deea4147e13a6db4a08f2bcb51214d9` 更新为 `467d97bd2f678642510715f443d43626047f586c39b9d7775ba9b4f040f20682`。本轮使用的产品标准原表、附录曲线与 V6.10 模板沿用既有资源。共用模块的代码指纹随源码重建，业务规则版本仅 GB 32030 更新。
+
+## 2026-12-01 GB 32030 型号与规定点校验 v9
+
+相对 `eeec4ff`，两处计算入口的校验顺序有变。算法清单 `extended_rule_fingerprints.json` 的 SHA-256 从 `324069049a4061be0939e4d79b4cc21f0926d23c6499c4c8c980f0bba5a2de8d` 更新为 `0b15c153f264b379d0df9f9d19ed0ed47deea4147e13a6db4a08f2bcb51214d9`。标准表、曲线及模板资源沿用下列 v8 基线。
+
+## 2026-12-01 GB 32030 五族核算规则 v8
+
+源提交 `51772948`。涉及核算的资源及模板清单按 Git LF 字节记录；内置 V6.10 工作簿原件沿用既有哈希。
+
+|文件|SHA-256|
+|---|---|
+|gbt2816_2014_annex_a_curves.json|`b11c01656b91043233937fa8c93e84595db5027637e7fd566bcf6a940affdeb1`|
+|gbt2818_2014_motor_guarantees.json|`3e9d5b6f1d3dea219a2c8567b1bfa62839b26422e0d7402c9d5fa9aff0e09985`|
+|gbt24674_2021_sewage_pump_points.json|`fe74141b48dce0fcced1bc33001470a99d298b512e90a4dd79fe0fd34d21e872`|
+|gbt25409_2025_small_pump_annex_a.json|`8c82f25442b4ef853546a8c0bfc85dd9db0b9d799f73a80c6c037e9cb245d141`|
+|jbt10608_2017_motor_guarantees.json|`1b0959ca30de4793204e2b333f2a4f7f0afa4854982dd19150cacc07bf3dacb0`|
+|jbt10608_2017_annex_curves.json|`d6f310813c037484a1aa02255b012c626a7c716dfc77021a5e846ae32c5ae53a`|
+|jbt11916_2025_motor_guarantees.json|`083d00d249a522e8956862e271ca4853d8ae253de0be1057cc64459d4d74efbb`|
+|jbt11916_2025_axial_mixed_annex.json|`df2404f3d1109dbb63d98026479e61c5fef740eeb6765a0d2d5de6382ee333f7`|
+|jbt11916_2025_annex_curves.json|`ac93a6b463577096d8358ecbbee8b55a79df7f3031f1352bad389aa91d28c267`|
+|extended_rule_fingerprints.json|`324069049a4061be0939e4d79b4cc21f0926d23c6499c4c8c980f0bba5a2de8d`|
+|TEMPLATE_MANIFEST.json|`733f3e10800c18581a9d74a68e59c3c4814e831286443a14f34430b2df7217c8`|
+
+## GB 32030 小型潜水电泵半内装修正
+
+源基线为 `51772948`，GB 32030 规则版本更新为 `gb32030-2022.v7`。扩展规则清单 `extended_rule_fingerprints.json` 的 SHA-256 从 `83012b03224468ba5dc70c22b5f63697a6ed1bfd7f93348fea06f8cd33648f99` 更新为 `1084dbc089ba4d646c4ae3da032baaeb2c74b94ce21ab3919c30a4b05c915510`。产品标准 PDF、转录原表、附录资源和工作簿模板沿用已登记的文件指纹。
+
 ## 2026-12-01 候选交付复核
 
 扩展算法清单为每项标准单列 `rule_version`，共用实现的 SHA-256 单独记录。此次清单从 `6b71cd8ea6eda0cf250b9bc995524fd6feb76587529339a208983b119eb76afc` 更新为 `83012b03224468ba5dc70c22b5f63697a6ed1bfd7f93348fea06f8cd33648f99`。
