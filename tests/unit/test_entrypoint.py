@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import closing, redirect_stderr, redirect_stdout
-from io import StringIO
+from io import BytesIO, StringIO, TextIOWrapper
 import json
 import os
 from pathlib import Path
@@ -193,6 +193,17 @@ class EntrypointTests(unittest.TestCase):
                 self.assertTrue(profile["available"])
                 self.assertEqual(profile["support_status"], "SUPPORTED")
                 self.assertTrue(profile["pack_id"])
+
+    def test_status_preserves_unicode_with_redirected_windows_ansi_stdout(self):
+        content = {"ready": True, "message": "离心泵就绪，等级①，资料𠀀"}
+        status_path = self.paths.root.parent / "status.json"
+        raw = BytesIO()
+        with TextIOWrapper(raw, encoding="cp1252", errors="replace") as output:
+            with patch("equipeffi.entrypoint._runtime_status", return_value=content), redirect_stdout(output):
+                self.assertEqual(main(["--status", "--status-file", str(status_path)]), 0)
+            output.flush()
+            self.assertEqual(json.loads(raw.getvalue().decode("cp1252")), content)
+        self.assertEqual(json.loads(status_path.read_text(encoding="utf-8")), content)
 
     def test_status_file_works_without_stdout(self):
         payload = {"ready": True, "desktop": {"surface": "PySide6 Qt"}}

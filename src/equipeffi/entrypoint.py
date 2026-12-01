@@ -196,6 +196,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if status_file is not None:
             status_file.write_text(payload + "\n", encoding="utf-8")
         if sys.stdout is not None:
+            # Frozen Windows apps can inherit a redirected stream using the
+            # system ANSI code page. JSON escapes preserve every unencodable
+            # character; the dedicated status file always remains UTF-8.
+            encoding = getattr(sys.stdout, "encoding", None)
+            if encoding:
+                try:
+                    payload.encode(encoding)
+                except UnicodeEncodeError:
+                    payload = json.dumps(status, ensure_ascii=True, indent=2)
             print(payload)
         return 0 if status["ready"] else 1
     if not argv or args.motor_candidate or args.standard is not None:
