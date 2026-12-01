@@ -12,8 +12,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
+import tempfile
 from zipfile import BadZipFile, ZipFile
 from typing import Any
 
@@ -58,8 +60,10 @@ from equipeffi.infrastructure.standards.json_repository import JsonStandardRepos
 from equipeffi.infrastructure.standards.transformer_repository import load_transformer_pack
 
 try:
+    from .build_native import run_native_status, sha256_stream
     from .check_distribution_assets import audit_artifact
 except ImportError:  # direct execution
+    from build_native import run_native_status, sha256_stream
     from check_distribution_assets import audit_artifact
 
 # 产业目录当前只纳入用户明确列出的设备相关条目：11项原文拆分成13条
@@ -860,20 +864,26 @@ print(expected_output)
             errors.append(f"wheel headless设备评价与V6.10模板烟测失败: {runtime.stderr.strip() or runtime.stdout.strip()}")
 
     try:
-        status = subprocess.run(
-            [sys.executable, "-m", "equipeffi", "--status"],
-            cwd=str(wheel.parent),
-            env=env,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=45,
-        )
+        with tempfile.TemporaryDirectory(prefix="equipeffi-wheel-status-") as profile:
+            status = subprocess.run(
+                [sys.executable, "-m", "equipeffi", "--status"],
+                cwd=str(wheel.parent),
+                env=dict(env, EQUIPEFFI_STATUS_DATA_DIR=profile),
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=45,
+            )
         status_payload = json.loads(status.stdout)
         checks["wheel_status"] = status_payload
         valid_status = (
-            set(status_payload) == {"ready", "desktop", "template", "pump_profiles", "transformer", "motor", "compressor", "boiler", "extended"}
+            set(status_payload) == {
+                "ready", "resources_ready", "storage", "desktop", "template", "pump_profiles",
+                "transformer", "motor", "compressor", "boiler", "extended",
+            }
+            and status_payload.get("resources_ready") is True
+            and status_payload.get("storage", {}).get("available") is True
             and status_payload.get("desktop", {}).get("surface") == "PySide6 Qt"
             and status_payload.get("desktop", {}).get("available") is True
             and status_payload.get("template", {}).get("available") is True
@@ -914,10 +924,12 @@ print(expected_output)
         errors.append(f"wheel --status运行时烟测失败: {type(exc).__name__}: {exc}")
 
     try:
-        candidate = subprocess.run(
-            [sys.executable, "-m", "equipeffi", "--motor-candidate", "--status"],
-            cwd=str(wheel.parent), env=env, capture_output=True, text=True,
-            encoding="utf-8", timeout=45, check=False)
+        with tempfile.TemporaryDirectory(prefix="equipeffi-wheel-status-") as profile:
+            candidate = subprocess.run(
+                [sys.executable, "-m", "equipeffi", "--motor-candidate", "--status"],
+                cwd=str(wheel.parent), env=dict(env, EQUIPEFFI_STATUS_DATA_DIR=profile),
+                capture_output=True, text=True, encoding="utf-8", timeout=45, check=False,
+            )
         payload = json.loads(candidate.stdout)
         checks["wheel_motor_candidate_status"] = payload
         if not (
@@ -966,6 +978,8 @@ def _audit_native_report(
     warnings: list[str],
     checks: dict[str, Any],
     root: Path,
+    *,
+    expected_git_sha: str | None = None,
 ) -> None:
     """核验可选的PyInstaller构建报告及其可执行文件。"""
 
@@ -977,45 +991,90 @@ def _audit_native_report(
     if not isinstance(report, dict):
         errors.append("原生构建报告必须是JSON对象")
         return
-    required = ("platform", "executable", "qt_capable", "presentation_mode", "status_ready")
+    required = (
+        "platform", "executable", "qt_capable", "presentation_mode", "status_ready",
+        "sha256", "software_build", "git_status_porcelain",
+    )
     missing = [key for key in required if key not in report]
     if missing:
         errors.append("原生构建报告缺少字段: " + ", ".join(missing))
     mode = str(report.get("presentation_mode", ""))
     if mode not in {"pyside6_qt", "unavailable"}:
         errors.append(f"原生构建报告presentation_mode无效: {mode}")
-    if not report.get("qt_capable") or mode != "pyside6_qt":
+    if report.get("qt_capable") is not True or mode != "pyside6_qt":
         errors.append("原生桌面包未证明PySide6 Qt可用")
-    if not report.get("status_ready"):
+    if report.get("status_ready") is not True:
         errors.append("原生桌面包--status未验证Qt/V6.10和设备评价服务")
-    executable = Path(str(report.get("executable", "")))
+    identity = report.get("software_build", {})
+    git_status = report.get("git_status_porcelain")
+    git_sha = str(identity.get("git_sha", "")) if isinstance(identity, dict) else ""
+    prefix = git_sha[:12] + ("-dirty" if git_status else "")
+    identity_valid = (
+        isinstance(identity, dict)
+        and isinstance(git_status, str)
+        and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", git_sha) is not None
+        and identity.get("worktree_dirty") is bool(git_status)
+        and bool(identity.get("app_version"))
+        and re.fullmatch(rf"{prefix}-[0-9a-f]{{12}}", str(identity.get("candidate_build_id", ""))) is not None
+    )
+    if not identity_valid:
+        errors.append("原生构建报告的 Git SHA、工作区状态或候选构建标识无效")
+    if expected_git_sha is not None and git_sha != expected_git_sha:
+        errors.append(f"原生候选的 Git SHA 与验收目标不一致: {git_sha} != {expected_git_sha}")
+    recorded_hash = str(report.get("sha256", ""))
+    actual_hash = ""
+    runtime_identity = {}
+    executable = report_path.resolve().parent / str(report.get("executable", ""))
     if not executable.is_file():
         errors.append(f"原生构建报告指向的可执行文件不存在: {executable}")
+    else:
+        try:
+            actual_hash = _sha256(executable)
+            if actual_hash != recorded_hash:
+                errors.append("原生启动文件 SHA-256 与构建报告不一致")
+            elif identity_valid:
+                runtime_status = run_native_status(
+                    executable, root, diagnostics=report_path.resolve().parent / "native-diagnostics",
+                )
+                runtime_identity = runtime_status.get("software_build", {})
+                if runtime_identity != identity:
+                    errors.append("原生启动文件报告的构建身份与旁车报告不一致")
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+            errors.append(f"原生启动文件无法重新核验: {exc}")
     package_info = report.get("package")
     package_check: dict[str, Any] = {}
     if package_info is not None:
         if not isinstance(package_info, dict):
             errors.append("原生构建报告package必须是JSON对象")
         else:
-            package_path = Path(str(package_info.get("path", "")))
+            package_path = report_path.resolve().parent / str(package_info.get("path", ""))
             package_check = {"path": str(package_path), "sha256": str(package_info.get("sha256", ""))}
             if not package_path.is_file():
                 errors.append(f"原生构建报告指向的ZIP不存在: {package_path}")
             else:
-                actual_package_hash = _sha256(package_path)
-                package_check["actual_sha256"] = actual_package_hash
-                expected_package_hash = str(package_info.get("sha256", ""))
-                if expected_package_hash and expected_package_hash != actual_package_hash:
-                    errors.append("原生ZIP SHA-256与构建报告不一致")
                 try:
-                    with ZipFile(package_path) as archive:
-                        names = set(archive.namelist())
+                    actual_package_hash = _sha256(package_path)
+                    package_check["actual_sha256"] = actual_package_hash
+                    if package_info.get("sha256") != actual_package_hash:
+                        errors.append("原生ZIP SHA-256与构建报告不一致")
                     expected_member = f"{executable.parent.name}/{executable.name}"
+                    with ZipFile(package_path) as archive:
+                        names = archive.namelist()
+                        if names.count(expected_member) != 1:
+                            errors.append(f"原生ZIP必须有且仅有一个启动文件: {expected_member}")
+                        else:
+                            with archive.open(expected_member) as stream:
+                                member_hash = sha256_stream(stream)
+                            package_check["executable_sha256"] = member_hash
+                            if member_hash != recorded_hash or member_hash != actual_hash or (
+                                member_hash != package_info.get("executable_sha256")
+                            ):
+                                errors.append("原生ZIP内启动文件 SHA-256 与实际启动文件或构建报告不一致")
                     package_check["member_count"] = len(names)
                     package_check["executable_member"] = expected_member
-                    if expected_member not in names:
-                        errors.append(f"原生ZIP缺少启动文件: {expected_member}")
-                except (OSError, BadZipFile) as exc:
+                    if names != package_info.get("members"):
+                        errors.append("原生ZIP成员清单与构建报告不一致")
+                except (OSError, BadZipFile, NotImplementedError, RuntimeError) as exc:
                     errors.append(f"原生ZIP无效: {exc}")
     checks["native_build"] = {
         "report": str(report_path.resolve()),
@@ -1025,7 +1084,11 @@ def _audit_native_report(
         "presentation_mode": mode,
         "status_ready": bool(report.get("status_ready")),
         "qt_environment": report.get("qt_environment", {}),
-        "sha256": str(report.get("sha256", "")),
+        "sha256": recorded_hash,
+        "actual_sha256": actual_hash,
+        "software_build": identity,
+        "runtime_software_build": runtime_identity,
+        "git_status_porcelain": git_status,
     }
     if package_check:
         checks["native_build"]["package"] = package_check
@@ -1065,6 +1128,7 @@ def audit_project(
     industry_source_pdf: Path | None = None,
     standard_source_dir: Path | None = None,
     native_report: Path | None = None,
+    expected_git_sha: str | None = None,
     portable_bundle: Path | None = None,
 ) -> ReleaseAudit:
     """执行只读项目审计并返回可序列化结果。"""
@@ -1097,7 +1161,9 @@ def audit_project(
     if industry_source_pdf is not None:
         _audit_industry_source(Path(industry_source_pdf), errors, checks)
     if native_report is not None:
-        _audit_native_report(Path(native_report), errors, warnings, checks, root)
+        _audit_native_report(
+            Path(native_report), errors, warnings, checks, root, expected_git_sha=expected_git_sha,
+        )
     if portable_bundle is not None:
         _audit_portable_bundle(Path(portable_bundle), errors, warnings, checks, root)
     return ReleaseAudit(not errors, tuple(errors), tuple(warnings), checks)
@@ -1113,9 +1179,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--industry-source-pdf", type=Path, help="可选：核对2024年产业目录设备条目原始PDF")
     parser.add_argument("--standard-source-dir", type=Path, help="可选：标准PDF目录，仅用于来源文件名存在性提示")
     parser.add_argument("--native-report", type=Path, help="可选：核验PyInstaller原生构建报告及可执行文件")
+    parser.add_argument("--expected-git-sha", help="配合 --native-report，核对验收目标的完整 Git SHA")
     parser.add_argument("--portable-bundle", type=Path, help="可选：核验便携ZIP清单及成员SHA-256")
     parser.add_argument("--output", type=Path, help="可选：将审计JSON同时写入指定文件")
     args = parser.parse_args(argv)
+    if args.expected_git_sha is not None and (
+        args.native_report is None
+        or re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", args.expected_git_sha) is None
+    ):
+        parser.error("--expected-git-sha 需要 --native-report 和完整的 Git SHA")
     audit_kwargs: dict[str, Any] = {
         "template": args.template,
         "wheel": args.wheel,
@@ -1124,6 +1196,7 @@ def main(argv: list[str] | None = None) -> int:
         "industry_source_pdf": args.industry_source_pdf,
         "standard_source_dir": args.standard_source_dir,
         "native_report": args.native_report,
+        "expected_git_sha": args.expected_git_sha,
         "portable_bundle": args.portable_bundle,
     }
     result = audit_project(args.root, **audit_kwargs)

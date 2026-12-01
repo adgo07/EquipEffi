@@ -34,6 +34,7 @@ CATEGORIES = tuple(Category(f"{form}_{heat}", f"固定式水介质{label}／{tit
     Category("UNCERTAIN_CATEGORY", "不确定类别", None, None))
 BY_ID = {c.category_id: c for c in CATEGORIES}
 COALS = ("烟煤Ⅰ类", "烟煤Ⅱ类", "烟煤Ⅲ类", "贫煤", "无烟煤Ⅱ类", "无烟煤Ⅲ类", "褐煤")
+COAL_QUALITY_HEATS = frozenset({"layer_coal", "fluid_coal"})
 FUEL_LABELS = {"biomass": "生物质", "gas": "天然气", "gas_condensing_lower": "天然气",
                "gas_condensing_higher": "天然气", "oil": "燃油", "chamber_coal": "煤", "electric": "电"}
 
@@ -50,7 +51,7 @@ class BoilerInputContract:
     categories = CATEGORIES
     contract_revision = REVISION
 
-    def visible_fields(self, category, values=None):
+    def visible_fields(self, category, values=None, *, historical_workbook=False):
         basic = tuple(Field(k, label) for k, label in (("device_name", "设备名称"),
                       ("model", "型号"), ("location", "安装位置"), ("user_note", "备注")))
         c = BY_ID.get(category)
@@ -62,10 +63,11 @@ class BoilerInputContract:
                           Field("rated_pressure_mpa", "额定蒸汽压力" if c.form == "steam" else "额定出水压力", "MPa", c.heat != "mixed"))
         if c.heat == "mixed":
             return result
-        result += (Field("fuel", "能源／燃料品种", required=True),)
-        if c.heat in {"layer_coal", "fluid_coal", "biomass"}:
+        if c.heat in COAL_QUALITY_HEATS or historical_workbook and c.heat in FUEL_LABELS:
+            result += (Field("fuel", "能源／燃料品种", required=True),)
+        if c.heat in COAL_QUALITY_HEATS or c.heat == "biomass":
             result += (Field("qnet_kj_kg", "收到基低位发热量", "kJ/kg", True),)
-        if c.heat in {"layer_coal", "fluid_coal"}:
+        if c.heat in COAL_QUALITY_HEATS:
             result += (Field("vdaf_pct", "干燥无灰基挥发分", "%", True),)
         result += (Field("efficiency_pct", "热效率", "%", True),)
         # Qt条件显示依据由同一精确输入规则提供；无值时先不展示设计输入。
@@ -77,7 +79,7 @@ class BoilerInputContract:
         c = BY_ID.get(category)
         if field_id != "fuel" or c is None:
             return ()
-        labels = COALS if c.heat in {"layer_coal", "fluid_coal"} else (FUEL_LABELS[c.heat],) if c.heat in FUEL_LABELS else ()
+        labels = COALS if c.heat in COAL_QUALITY_HEATS else (FUEL_LABELS[c.heat],) if c.heat in FUEL_LABELS else ()
         return tuple((s, s) for s in labels)
 
 

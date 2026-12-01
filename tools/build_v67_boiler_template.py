@@ -197,7 +197,8 @@ def build():
     from equipeffi.domain.devices.boiler.input_contract import COALS
     for n, c in enumerate(CONTRACT.categories, 2):
         put(n, "FL", c.label); put(n, "FM", c.category_id)
-        put(n, "FN", ",".join(f.field_id for f in CONTRACT.visible_fields(c.category_id) if f.required))
+        fields = CONTRACT.visible_fields(c.category_id, historical_workbook=True)
+        put(n, "FN", ",".join(f.field_id for f in fields if f.required))
         put(n, "FO", "t/h" if c.form == "steam" else "MW" if c.form == "hot_water" else "")
         # 每类别一个受控燃料列表；配置仅作模板输入契约。
         fuel_col = 172 + n

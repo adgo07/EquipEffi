@@ -1,6 +1,7 @@
 """Exact, non-basic-table points from GB/T 25409—2025 Annex A."""
 
 from dataclasses import dataclass
+from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 
 from .reference_data import load_standard_data
@@ -9,6 +10,7 @@ from .small_pump_points import STANDARD, SmallPumpAnnexModel, SmallPumpMotorGuar
 
 RESOURCE = "gbt25409_2025_small_pump_annex_a.json"
 _TYPE_LABELS = {"lower": "单级下泵式", "upper": "单级上泵式", "multistage": "多级", "axial": "轴流式"}
+_ANNEX_SPEED_RPM = {2: 2900, 4: 1450}
 
 
 @dataclass(frozen=True)
@@ -30,7 +32,8 @@ def _flow_column(model):
 def derive_small_pump_annex_basis(
     model: SmallPumpAnnexModel,
     *,
-    specific_speed: Fraction,
+    legacy_specific_speed: Fraction | None,
+    double_suction: bool,
     motor: SmallPumpMotorGuarantee,
     half_open_impeller: bool,
     thrust_bearing: bool,
@@ -54,15 +57,34 @@ def derive_small_pump_annex_basis(
         )
     sources = (*sources[:-1], f"{flow_source} 规定流量 {raw_flow} m³/h，泵效率 {raw_efficiency}%")
 
+    speed_rpm = _ANNEX_SPEED_RPM[motor.poles]
+    if legacy_specific_speed is None:
+        # The positive fourth power preserves exact order at every Annex A boundary.
+        flow_m3_s = model.flow / 3600
+        if double_suction:
+            flow_m3_s /= 2
+        stage_head = model.head / model.stages
+        ns_fourth = (Fraction("3.65") * speed_rpm) ** 4 * flow_m3_s ** 2 / stage_head ** 3
+        with localcontext(Context(prec=50)):
+            displayed_ns = (Decimal(ns_fourth.numerator) / ns_fourth.denominator).sqrt().sqrt()
+        sources += ("GB/T 7021-2019 3.23 式(2)（比转数公式）",
+                    f"{STANDARD} 4.3.3、附录A：规定流量 {model.flow} m³/h，规定总扬程 "
+                    f"{model.head} m，{model.stages}级，以 {speed_rpm} r/min 计算比转数",
+                    f"{'双吸' if double_suction else '单吸'}叶轮入口流量 {flow_m3_s} m³/s，单级扬程 "
+                    f"{stage_head} m，比转数约 {displayed_ns:.6f}，比转数四次方 {ns_fourth}")
+    else:
+        ns_fourth = legacy_specific_speed ** 4
+        sources += ("沿用旧资料的产品标准比转数",)
+
     correction = data["specific_speed_correction"][str(1 if model.table == 4 else model.table)]
     ns_source = f"{STANDARD} 表{correction['table']} PDF{correction['pdf_page']}"
     lo, hi = correction["zero_interval"]
-    if lo <= specific_speed <= hi:
+    if lo ** 4 <= ns_fourth <= hi ** 4:
         drop = Fraction(0)
         correction_source = f"{ns_source} 比转数 {lo}～{hi} 修正为零"
     else:
         for raw_ns, raw_drop in correction["points"].items():
-            if Fraction(raw_ns) == specific_speed:
+            if Fraction(raw_ns) ** 4 == ns_fourth:
                 break
         else:
             return SmallPumpAnnexBasis(
@@ -71,7 +93,6 @@ def derive_small_pump_annex_basis(
             )
         drop = Fraction(raw_drop)
         correction_source = f"{ns_source} 比转数 {raw_ns} 修正 {raw_drop} 个百分点"
-    speed_rpm = 2900 if motor.poles == 2 else 1450
     sources += (correction_source, f"{STANDARD} 4.3.3：{motor.poles}极比转数计算转速 {speed_rpm} r/min",
                 f"{STANDARD} PDF29 式(A.1)、式(A.2)")
     unit_loss = Fraction(2) if model.table == 3 else Fraction("1.5")

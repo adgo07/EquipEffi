@@ -28,6 +28,8 @@ from .template_resource import (
     MOTOR_V63_SHEET_CONTRACT,
     MOTOR_V64_SHEET_CONTRACT,
     MOTOR_V65_SHEET_CONTRACT,
+    MOTOR_POWER_FIELD,
+    has_motor_power_column,
     TEMPLATE_MANIFEST,
     TRANSFORMER_SHEET_CONTRACT,
     validate_v6_template,
@@ -451,6 +453,9 @@ class MotorWorkbookReader:
                             else _MOTOR_V63_INPUT_FIELDS) | {"I"}
         with OOXMLWorkbook(source) as workbook:
             grid = workbook.rows(str(contract["sheet_name"]))
+            has_input_power = len(grid) >= 3 and has_motor_power_column(version, grid[2])
+            if has_input_power:
+                input_columns.add("U")
             cell_metadata = workbook.cell_metadata(
                 str(contract["sheet_name"]), columns=input_columns)
         source_errors_by_row = errors_from_cells(cell_metadata)
@@ -464,8 +469,21 @@ class MotorWorkbookReader:
                                          start=header_index + 2):
             values = values_from_row(raw)
             source_errors = list(source_errors_by_row.get(row_number, ()))
+            input_warnings = ()
+            if has_input_power:
+                power = _cell(raw, "U")
+                values[MOTOR_POWER_FIELD["field_id"]] = power
+                cell = cell_metadata.get(f"U{row_number}")
+                invalid_power_cell = cell and (cell.has_formula or cell.cell_type == "e" or
+                                               (cell.raw_value and (cell.is_date or cell.is_percentage)))
+                if str(_cell(raw, "M")).strip() and (power not in (None, "") or invalid_power_cell):
+                    input_warnings = (f"已填写M{row_number}额定效率，本行忽略U{row_number}输入功率。",)
+                elif invalid_power_cell:
+                    source_errors.append(("U", f"U{row_number}（同工况额定有功输入功率）须填写固定的kW数值。"))
             category = values.get("category_id")
             source_values = dict(values) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category in BRANCHES else None
+            if input_warnings:
+                values.pop(MOTOR_POWER_FIELD["field_id"])
             supplied_category = _cell(raw, "F")
             if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and _MOTOR_V65_CATEGORY_IDS.get(supplied_category) in BRANCHES:
                 source_errors.append(("F", f"F{row_number}永磁电动机类别需要V6.5模板。"))
@@ -492,6 +510,9 @@ class MotorWorkbookReader:
                     if source_values is None:
                         source_values = dict(values)
             for column, _message in source_errors:
+                if column == "U":
+                    values[MOTOR_POWER_FIELD["field_id"]] = ""
+                    continue
                 for key in key_for_column(column):
                     if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} or key in values:
                         values[key] = ""
@@ -506,7 +527,8 @@ class MotorWorkbookReader:
                 continue
             rows.append(BatchSourceRow(
                 row_number=row_number, values=values,
-                input_errors=tuple(message for _column, message in source_errors), source_values=source_values))
+                input_errors=tuple(message for _column, message in source_errors), source_values=source_values,
+                input_warnings=input_warnings))
 
         identity = dict(template_identity or validation.identity or {})
         identity.update({
@@ -520,13 +542,21 @@ class MotorWorkbookReader:
             template_identity=identity)
 
 
-def _populated_input_rows(source: Path, name: str, contract: dict) -> tuple[int, ...]:
-    from .extended_sheets import input_fields
+def _populated_input_rows(source: Path, name: str, contract: dict, identity: dict) -> tuple[int, ...]:
+    from .extended_sheets import input_fields, resolve_extended_contract
 
     first_row = int(contract["header_row"]) + 1
-    columns = {field["column"] for field in input_fields(contract)}
     with OOXMLWorkbook(source) as workbook:
         rows = workbook.rows(name)
+        if contract.get("contract_revision") == "extended-input.v1":
+            try:
+                contract = resolve_extended_contract(rows, contract, identity)
+            except OOXMLReadError:
+                # A deselected sheet is preserved even after edits to its headers.
+                pass
+        columns = {field["column"] for field in input_fields(contract)}
+        if name == "电动机" and len(rows) >= 3 and has_motor_power_column(identity.get("template_version"), rows[2]):
+            columns.add("U")
         metadata = workbook.cell_metadata(name, columns=columns)
     populated = {number for number, row in enumerate(rows[first_row - 1:], first_row)
                  if any(_cell(row, column) not in ("", None) for column in columns)}
@@ -573,6 +603,8 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         identity = dict(validation.identity or {})
+        if validation.identity_source:
+            identity["identity_source"] = validation.identity_source
         version = identity.get("template_version")
         entry = next((item for item in TEMPLATE_MANIFEST["templates"]
                       if item.get("template_id") == identity.get("template_id")
@@ -594,7 +626,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 continue
             if selected is not None and name not in selected:
                 unprocessed.append(name)
-                rows = _populated_input_rows(source, name, sheet)
+                rows = _populated_input_rows(source, name, sheet, identity)
                 if rows:
                     unprocessed_rows[name] = rows
                 continue

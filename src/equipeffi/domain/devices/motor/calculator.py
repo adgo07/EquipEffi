@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+from fractions import Fraction
 from math import gcd
 import re
 from typing import Any, Mapping
 
 from .input_contract import MOTOR_CATEGORIES, MotorInputError, normalize_motor_input, speed_band_label, is_rated_input
+from .rated_efficiency import RATED_ACTIVE_INPUT, rated_efficiency_from_power, rated_power_evidence
 
 DECIMAL_PROFILE_ID = "EQUIPEFFI_MOTOR_EXACT_LINEAR_V1"
-CALCULATOR_VERSION = "gb18613-motor-gb18613_2020-v2.1.0"
+CALCULATOR_VERSION = "gb18613-motor-gb18613_2020-v2.2.0"
 PACK_SCHEMA_VERSION = "equipeffi.motor-standard-pack.v1"
 PACK_ID = "gb18613_2020_v2"
 STANDARD_CODE = "GB 18613-2020"
@@ -211,9 +213,22 @@ class Gb18613MotorCalculator:
         raw_efficiency = parsed["measured_efficiency_pct"]
         efficiency = raw_efficiency if isinstance(raw_efficiency, _Scaled) else None
         trace = self._evaluation_trace(table, branch_id, selected, parsed, normalized, efficiency)
+        derived = None
+        input_power = normalized.get(RATED_ACTIVE_INPUT)
+        if efficiency is None and is_rated_input(normalized) and input_power not in (None, ""):
+            if table_no == 6:
+                return self._invalid({RATED_ACTIVE_INPUT: "该类别请填写适用设备边界的额定效率。"}, references)
+            try:
+                active_power = Fraction(*_Scaled.parse(input_power, RATED_ACTIVE_INPUT).fraction())
+                output_power = Fraction(*power.fraction())
+                derived = rated_efficiency_from_power(output_power, active_power)
+            except ValueError as error:
+                return self._invalid({RATED_ACTIVE_INPUT: str(error)}, references)
+            trace["rated_efficiency_from_power"] = rated_power_evidence(output_power, active_power, derived,
+                _round_half_up_two_places(derived.numerator, derived.denominator))
         if any(thresholds[f"grade_{n}"]["state"] != "AVAILABLE" for n in (1, 2, 3)):
             return self._result("INSUFFICIENT_DATA", None, "无法判定", "所选表格、极数/转速组或相邻功率端点存在无可用指标，不能跨缺值补算。", thresholds=thresholds, trace=(trace,), reason_codes=("NO_INDICATOR",), conclusion="UNABLE_TO_JUDGE", references=references)
-        if efficiency is None:
+        if efficiency is None and derived is None:
             efficiency_field = _input_field("measured_efficiency_pct", normalized)
             return self._result("INSUFFICIENT_DATA", None, "无法判定", f"资料不足，请补充：{_field_label(efficiency_field)}。", thresholds=thresholds, trace=(trace,), missing_fields=(efficiency_field,), reason_codes=("MISSING_FIELD",), conclusion="UNABLE_TO_JUDGE", references=references)
         basis = normalized["efficiency_basis_status"]
@@ -221,13 +236,14 @@ class Gb18613MotorCalculator:
         if reason:
             code, message = reason
             return self._result("INSUFFICIENT_DATA", None, "无法判定", message, thresholds=_empty_thresholds(code), reason_codes=(code,), conclusion="UNABLE_TO_JUDGE", references=references, trace=(trace,))
-        grade = self._classify(efficiency, thresholds)
+        grade = self._classify(efficiency.fraction() if efficiency is not None else derived.as_integer_ratio(), thresholds)
         efficiency_label = "额定效率" if is_rated_input(normalized) else "实测效率"
         if grade is None:
             ui, conclusion, message = "未达3级", "NOT_COMPLIANT", f"{efficiency_label}低于该表3级限值，未达到3级。"
         else:
             ui, conclusion, message = f"{grade}级", f"LEVEL_{grade}", f"{efficiency_label}达到该表{grade}级限值。"
-        trace["comparison"] = {_input_field("measured_efficiency_pct", normalized): efficiency.plain(), "grade": grade, "policy": "FULL_VALUE_EXACT"}
+        comparison = efficiency.plain() if efficiency is not None else trace["rated_efficiency_from_power"]["efficiency_exact"]
+        trace["comparison"] = {_input_field("measured_efficiency_pct", normalized): comparison, "grade": grade, "policy": "FULL_VALUE_EXACT"}
         trace["grade"] = grade
         return self._result("SUCCESS", grade, ui, message, thresholds=thresholds, trace=(trace,), conclusion=conclusion, references=references)
 
@@ -458,8 +474,8 @@ class Gb18613MotorCalculator:
         return {"state": "AVAILABLE", "exact": reduced, "display_text": _round_half_up_two_places(n, d), "sources": sources, "method": "LINEAR_INTERPOLATION", "reason": None}
 
     @staticmethod
-    def _classify(efficiency: _Scaled, thresholds: Mapping[str, Mapping[str, Any]]) -> str | None:
-        n, d = efficiency.fraction()
+    def _classify(efficiency: tuple[int, int], thresholds: Mapping[str, Mapping[str, Any]]) -> str | None:
+        n, d = efficiency
         for level in (1, 2, 3):
             exact = thresholds[f"grade_{level}"]["exact"]
             if n * int(exact["denominator"]) >= int(exact["numerator"]) * d:

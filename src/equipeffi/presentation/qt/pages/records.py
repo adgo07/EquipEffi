@@ -660,7 +660,10 @@ class RecordsPage(QWidget):
         fields = [f"{label}（{unit}）：{input_snapshot[key]}" if unit else f"{label}：{input_snapshot[key]}"
                   for key, label, unit in result.get("fields", ())
                   if input_snapshot.get(key) not in ("", None)]
-        sources = (snapshot.reference_snapshot or {}).get("sources", ())
+        references = snapshot.reference_snapshot or {}
+        if references.get("rule_version"):
+            fields.append("判级规则版本：" + references["rule_version"])
+        sources = references.get("sources", ())
         if sources:
             fields.append("计算依据：" + "、".join(str(source) for source in sources))
         self.inputs_detail.setText("\n".join(fields) or _MISSING_SNAPSHOT_VALUE)

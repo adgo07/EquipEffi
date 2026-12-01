@@ -156,12 +156,12 @@ class ClimateCandidateTests(unittest.TestCase):
             multi_split({"category": "风冷热泵", "cooling_capacity_w": "14000.01"}),
         )
         self.assertEqual(
-            ["category", "water_cooling_mode", "eer"],
+            ["category", "water_cooling_mode", "eer", "cooling_capacity_w", "cooling_input_w"],
             multi_split({"category": "水冷 / 地下水式", "water_cooling_mode": "热泵型"}),
         )
         self.assertEqual(
             ["category", "water_cooling_mode", "eer"],
-            multi_split({"category": "水冷 / 地下水式", "water_cooling_mode": "单冷型"}),
+            multi_split({"category": "水冷 / 地下水式", "water_cooling_mode": "单冷型", "eer": "5.00"}),
         )
         water_heater = PROFILES["heat_pump_water_heater"]["visible_fields"]
         values = {"heat_source": "空气源", "unit_type": "普通型", "heating_method": "循环加热"}
@@ -169,13 +169,13 @@ class ClimateCandidateTests(unittest.TestCase):
         self.assertNotIn("with_pump", water_heater({**values, "heating_capacity_kw": "9.9"}))
         chiller = PROFILES["heat_pump_chiller"]["visible_fields"]
         self.assertEqual(
-            ["category", "design_condition", "labelled_metric"],
+            ["category", "design_condition", "labelled_metric", "heating_capacity_kw", "heating_input_kw"],
             chiller({"category": "水源高温热泵 / H1a"}),
         )
         self.assertEqual(
             ["category", "heating_capacity_kw", "labelled_metric",
-             "labelled_secondary_metric",
-             "labelled_tertiary_metric"],
+             "labelled_secondary_metric", "low_temperature_capacity_kw", "low_temperature_input_kw",
+             "labelled_tertiary_metric", "heating_input_kw"],
             chiller({"category": "低环境温度空气源 / 地板采暖型", "heating_capacity_kw": "35"}),
         )
 

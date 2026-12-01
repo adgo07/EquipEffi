@@ -7,6 +7,7 @@ from fractions import Fraction
 from functools import lru_cache, partial
 from .reference_data import load_standard_data, load_standard_section, rule_identity
 from .grading_decisions import decision
+from .fan_parameters import CentrifugalParameters, IndeterminatePressureBand, centrifugal_parameters, selection_display
 
 from .large_pump_points import RESOURCE as LARGE_PRODUCT_POINTS
 from .large_pump_points import derive_centrifugal_basis
@@ -32,7 +33,8 @@ from .well_submersible import resolve_well_pump_efficiency
 _OTHER = "其他类别"
 _UNKNOWN = "不确定类别"
 _YES_NO = ("是", "否")
-_SIGNED_FIELDS = {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle"}
+_SIGNED_FIELDS = {"discharge_pressure", "inlet_temperature", "mixed_blade_angle", "pump_sewage_blade_angle",
+                  "fan_inlet_stagnation_pressure_pa", "fan_outlet_stagnation_pressure_pa"}
 
 
 class MissingInput(ValueError):
@@ -132,11 +134,13 @@ def _validate_number(values, field):
     return None
 
 
-def _in_interval(value, interval):
+def _in_interval(value, interval, *, power=1):
     low, low_closed, high, high_closed = interval
+    low = None if low is None else Fraction(low)**power
+    high = None if high is None else Fraction(high)**power
     return (
-        (low is None or Fraction(low) < value or (low_closed and Fraction(low) == value))
-        and (high is None or Fraction(high) > value or (high_closed and Fraction(high) == value))
+        (low is None or low < value or (low_closed and low == value))
+        and (high is None or high > value or (high_closed and high == value))
     )
 
 
@@ -256,19 +260,186 @@ _FAN_HUB = _field("hub_ratio", "轮毂比")
 _FAN_EFF = _field("fan_efficiency", "稳定工作区最高通风机效率", "%")
 _FAN_UNIT_EFF = _field("unit_efficiency", "稳定工作区最高机组效率", "%")
 _FAN_METRIC_FIELDS = {field[0]: field for field in (_FAN_EFF, _FAN_UNIT_EFF)}
+_FAN_PEAK_POWER = _field("fan_peak_input_power_kw", "效率峰值点输入功率（叶轮／外转子电动机）", "kW")
+_FAN_IMPELLER_POWER = _field(_FAN_PEAK_POWER[0], "最高效率点叶轮输入功率", "kW")
+_FAN_MOTOR_POWER = _field(_FAN_PEAK_POWER[0], "最高效率点电动机输入功率", "kW")
 _FAN_SUCTION = _field("double_suction", "是否双吸入", choices=_YES_NO)
 _FAN_BOX = _field("inlet_box", "进口是否带进气箱", choices=_YES_NO)
 _FAN_DIFFUSER = _field("diffuser", "出口是否带扩散筒", choices=_YES_NO)
 _FAN_VARIABLE = _field("variable_pitch", "运行中动叶是否可同步调节", choices=_YES_NO)
 _FAN_REVERSIBLE = _field("reversible", "是否可逆转", choices=_YES_NO)
+_FAN_NOMINAL_WHEEL = _field("fan_nominal_impeller_diameter_mm", "叶轮公称外径（与机号任选其一）", "mm")
+_FAN_SINGLE_STAGE = _field("fan_single_stage", "是否单级", choices=_YES_NO)
+_FAN_TIP_DIAMETER = _field("fan_tip_diameter_mm", "最高效率点对应叶尖外径", "mm")
+_FAN_SHAFT_SPEED = _field("fan_shaft_speed_rpm", "最高效率点主轴转速", "r/min")
+_FAN_STAGNATION_FLOW = _field("fan_inlet_flow_m3h", "最高效率点进口滞止容积流量", "m³/h")
+_FAN_PRESSURE = _field("fan_total_pressure_pa", "最高效率点风机压力（出口减进口滞止压力）", "Pa")
+_FAN_INLET_PRESSURE = _field("fan_inlet_stagnation_pressure_pa", "同点进口滞止压力（无风机压力时，须与出口同基准）", "Pa")
+_FAN_OUTLET_PRESSURE = _field("fan_outlet_stagnation_pressure_pa", "同点出口滞止压力（无风机压力时，须与进口同基准）", "Pa")
+_FAN_STAGNATION_DENSITY = _field("fan_inlet_density_kg_m3", "最高效率点进口滞止密度", "kg/m³")
+_FAN_COMPRESSIBILITY = _field("fan_compressibility_factor", "资料所列最高效率点压缩性修正系数")
+_FAN_HUB_SECTION = _field("fan_hub_section", "轴流叶轮结构", choices=("普通型", "子午加速型"))
+_FAN_AXIAL_IMPELLER_DIAMETER = _field("fan_axial_impeller_diameter_mm", "轮毂对应断面的叶轮直径", "mm")
+_FAN_HUB_DIAMETER = _field("fan_hub_diameter_mm", "轮毂直径（子午加速型填轮毂出口直径）", "mm")
+_FAN_CENTRIFUGAL_BASIC = (
+    _FAN_SINGLE_STAGE, _FAN_TIP_DIAMETER, _FAN_SHAFT_SPEED, _FAN_STAGNATION_FLOW,
+    _FAN_PRESSURE, _FAN_INLET_PRESSURE, _FAN_OUTLET_PRESSURE,
+    _FAN_STAGNATION_DENSITY, _FAN_COMPRESSIBILITY,
+)
+_FAN_AXIAL_BASIC = (_FAN_HUB_SECTION, _FAN_HUB_DIAMETER, _FAN_AXIAL_IMPELLER_DIAMETER)
+_FAN_AXIAL_ROW_FIELDS = (_FAN_WHEEL, _FAN_HUB, _FAN_NOMINAL_WHEEL, *_FAN_AXIAL_BASIC)
+
+
+def _fan_uses_legacy_values(values, legacy_fields, basic_fields):
+    has_legacy_input = (values.get("_legacy_fan_input") == "yes"
+                        or any(values.get(field[0], "").strip() for field in legacy_fields))
+    return has_legacy_input and not any(
+        values.get(field[0], "").strip() for field in (_FAN_NOMINAL_WHEEL, *basic_fields)
+    )
+
+
+def _fan_size(values):
+    size = _number(values, _FAN_WHEEL, optional=True)
+    nominal = _number(values, _FAN_NOMINAL_WHEEL, optional=True)
+    if nominal is not None:
+        derived_size = nominal / 100
+        if size is not None and derived_size != size:
+            raise InvalidInput("机号与叶轮公称外径不一致。叶轮公称外径以毫米计，除以100应等于机号。")
+        return derived_size, {"formula": "No = Dnominal_mm / 100", "value": str(derived_size)}
+    if size is None:
+        raise MissingInput("请填写机号或叶轮公称外径。")
+    return size, {"source": "设备技术资料", "value": str(size)}
+
+
+def _fan_total_pressure(values):
+    pressure = _number(values, _FAN_PRESSURE, optional=True)
+    inlet = _number(values, _FAN_INLET_PRESSURE, optional=True)
+    outlet = _number(values, _FAN_OUTLET_PRESSURE, optional=True)
+    if inlet is None or outlet is None:
+        if pressure is None:
+            raise MissingInput("请填写最高效率点风机压力，或同时提供同一基准的进口和出口滞止压力。")
+        return pressure, "最高效率点设备技术资料"
+    difference = outlet - inlet
+    if difference <= 0:
+        raise InvalidInput("最高效率点出口滞止压力须大于同基准的进口滞止压力。")
+    if pressure is not None and pressure != difference:
+        raise InvalidInput("所填风机压力与同点进、出口滞止压力差不一致。")
+    return difference, "GB 19761—2020 5.2.1式(2)"
+
+
+def _fan_centrifugal_parameters(values, double_suction):
+    size, size_trace = _fan_size(values)
+    pressure, pressure_source = _fan_total_pressure(values)
+    factor = _number(values, _FAN_COMPRESSIBILITY)
+    calculated = centrifugal_parameters(
+        tip_diameter_mm=_number(values, _FAN_TIP_DIAMETER),
+        shaft_speed_rpm=_number(values, _FAN_SHAFT_SPEED),
+        inlet_flow_m3h=_number(values, _FAN_STAGNATION_FLOW),
+        total_pressure_pa=pressure,
+        inlet_density=_number(values, _FAN_STAGNATION_DENSITY),
+        compressibility_factor=factor,
+        double_suction=double_suction,
+    )
+    formula = "(7)" if double_suction else "(6)"
+    flow = "qvsg1 / 2" if double_suction else "qvsg1"
+    approximations = calculated.displayed_values()
+    trace = dict(
+        input_values={field[0]: values[field[0]] for field in
+                      (_FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_SUCTION, *_FAN_CENTRIFUGAL_BASIC)
+                      if values.get(field[0])},
+        size_number=size_trace,
+        total_pressure_pa={"value": str(pressure), "source": pressure_source},
+        compressibility_factor={"value": str(factor), "source": "最高效率点设备技术资料"},
+        formulas={"u": "π × Dtip_mm × n / 60000", "qvsg1": "q_m3h / 3600",
+                  "pF": "psg2 − psg1", "ψ": "pF × kp / (ρsg1 × u²)",
+                  "ns": f"5.54 × n × sqrt({flow}) / (1.2 × pF × kp / ρsg1)^(3/4)"},
+        approximations=approximations,
+        sources=("GB/T 3235—2008 4.1", "GB 19761—2020 5.2.1式(2)、5.2.4式(5)、5.2.5式" + formula),
+        summary=(f"机号 {selection_display(size)}，压力系数约 {Decimal(approximations['pressure_coefficient']):.8g}，"
+                 f"比转速约 {Decimal(approximations['specific_speed']):.8g}。"),
+    )
+    return calculated, size, trace
+
+
+def _fan_axial_parameters(values):
+    size, size_trace = _fan_size(values)
+    ratio = _number(values, _FAN_HUB, optional=True)
+    dimensional_input = tuple(values.get(field[0], "").strip() for field in _FAN_AXIAL_BASIC)
+    if ratio is None and not any(dimensional_input):
+        raise MissingInput("请填写轮毂比，或提供轴流叶轮结构及对应断面的轮毂和叶轮直径。")
+    ratio_trace = {"source": "设备技术资料"}
+    if ratio is None or all(dimensional_input):
+        section = _get_choice(values, _FAN_HUB_SECTION)
+        impeller = _number(values, _FAN_AXIAL_IMPELLER_DIAMETER)
+        hub = _number(values, _FAN_HUB_DIAMETER)
+        if hub >= impeller:
+            raise InvalidInput("轮毂直径必须小于对应断面的叶轮直径。")
+        calculated = hub / impeller
+        if ratio is not None and ratio != calculated:
+            raise InvalidInput("资料轮毂比与所填尺寸计算值不一致，请核对对应断面或只填写一种来源。")
+        ratio = calculated
+        ratio_trace = {"formula": "Dhub / Dimpeller",
+                       "section": "轮毂出口" if section == "子午加速型" else "普通轮毂测量断面"}
+    trace = dict(
+        input_values={field[0]: values[field[0]] for field in _FAN_AXIAL_ROW_FIELDS if values.get(field[0])},
+        size_number=size_trace,
+        hub_ratio={**ratio_trace, "value": str(ratio)},
+        sources=("GB/T 3235—2008 4.1、4.3.1和表3", "GB 19761—2020 表3注"),
+        summary=f"机号 {selection_display(size)}，轮毂比约 {selection_display(ratio)}。",
+    )
+    return ratio, size, trace
+
+
+def _fan_result(result, trace):
+    if trace:
+        result["parameter_derivation"] = trace
+        result["references"]["sources"] += trace["sources"]
+        result["reason"] += trace["summary"]
+    return result
+
+
+def _fan_centrifugal_efficiency(values, metric_field, trace):
+    supplied = _number(values, metric_field, optional=True)
+    if supplied is not None:
+        return supplied
+    unit_efficiency = metric_field == _FAN_UNIT_EFF
+    power_field = _FAN_MOTOR_POWER if unit_efficiency else _FAN_IMPELLER_POWER
+    power = _number(values, power_field, optional=True)
+    if trace is None or power is None:
+        raise MissingInput(f"请填写{metric_field[1]}，或提供设备资料中同一最高效率点的风量、风机压力、"
+                           f"压缩性修正系数和{power_field[1]}。")
+    flow = _number(values, _FAN_STAGNATION_FLOW) / 3600
+    pressure = Fraction(trace["total_pressure_pa"]["value"])
+    factor = _number(values, _FAN_COMPRESSIBILITY)
+    percentage = flow * pressure * factor / (10 * power)
+    if not 1 <= percentage <= 100:
+        raise InvalidInput("按同点资料算得的效率须在1%～100%，请核对风量、风机压力、压缩性修正系数和输入功率。")
+    symbol = "Pe" if unit_efficiency else "Pr"
+    source = "GB 19761—2020 5.2.2式(3)" if unit_efficiency else "GB 19761—2020 5.2.1式(1)"
+    trace["input_values"][power_field[0]] = values[power_field[0]]
+    trace["efficiency"] = {
+        "metric": metric_field[0],
+        "power": power_field[1],
+        "formula": f"100 × (q_m3h / 3600) × pF × kp / (1000 × {symbol})",
+        "value": str(percentage),
+    }
+    trace["sources"] += (source,)
+    trace["summary"] += f"同点资料计算效率约 {selection_display(percentage)}%。"
+    return percentage
 
 
 def _fan_row(table_numbers, coefficient, speed, size):
+    if isinstance(coefficient, CentrifugalParameters):
+        speed = coefficient.specific_speed_fourth_power
+        speed_power = 4
+        pressure_matches = coefficient.pressure_coefficient_in_band
+    else:
+        speed_power = 1
+        pressure_matches = partial(_in_interval, coefficient)
     for table in table_numbers:
         for coefficient_range, speed_range, size_range, thresholds, source in _tables("fan")[str(table)]:
-            if all(_in_interval(value, interval) for value, interval in (
-                (coefficient, coefficient_range), (speed, speed_range), (size, size_range),
-            )):
+            if (_in_interval(size, size_range) and _in_interval(speed, speed_range, power=speed_power)
+                    and pressure_matches(coefficient_range)):
                 return thresholds, source, table
     return None, None, None
 
@@ -310,31 +481,45 @@ def _fan_centrifugal(values, *, external=False):
         deductions = rule["deductions_percentage_points"]
         correction = tuple(max(deltas) for deltas in zip(*(deductions[key] for key in components)))
         tables = (1, 2)
-    psi = _number(values, _FAN_PSI)
-    speed = _number(values, _FAN_NS)
-    size = _number(values, _FAN_WHEEL)
-    limits, source, table = _fan_row(tables, psi, speed, size)
+    trace = None
+    if _fan_uses_legacy_values(values, (_FAN_PSI, _FAN_NS), _FAN_CENTRIFUGAL_BASIC):
+        psi = _number(values, _FAN_PSI)
+        speed = _number(values, _FAN_NS)
+        size = _number(values, _FAN_WHEEL)
+    else:
+        if not _flag(values, _FAN_SINGLE_STAGE):
+            result = _unavailable("比转速公式仅适用于单级离心通风机。", ("GB 19761—2020 5.2.5",))
+            return _with_decisions(result, *ids, outcome="UNDETERMINED")
+        if external:
+            double_suction = _flag(values, _FAN_SUCTION)
+        psi, size, trace = _fan_centrifugal_parameters(values, double_suction)
+        speed = None
+    try:
+        limits, source, table = _fan_row(tables, psi, speed, size)
+    except IndeterminatePressureBand:
+        result = _unavailable("压力系数过于接近查表边界，无法确认适用表行。", tuple(f"表{n}" for n in tables))
+        return _fan_result(_with_decisions(result, *ids, outcome="UNDETERMINED"), trace)
     if source is None:
-        return _with_decisions(_unavailable("压力系数、比转速和机号的组合未命中适用表行。",
-                                           tuple(f"表{n}" for n in tables)), *ids, outcome="UNDETERMINED")
+        result = _unavailable("压力系数、比转速和机号的组合未命中适用表行。", tuple(f"表{n}" for n in tables))
+        return _fan_result(_with_decisions(result, *ids, outcome="UNDETERMINED"), trace)
     if not any(limits):
-        return _with_decisions(_unavailable("适用表格未给出该组合的效率限值。", (source,)),
-                               *ids, outcome="UNDETERMINED")
+        result = _unavailable("适用表格未给出该组合的效率限值。", (source,))
+        return _fan_result(_with_decisions(result, *ids, outcome="UNDETERMINED"), trace)
     if correction:
         limits = tuple(None if limit is None else Fraction(limit) - delta for limit, delta in zip(limits, correction))
     metric_field = _FAN_METRIC_FIELDS[fan_metrics[str(table)]]
     reason = f"按{metric_field[1]}与适用限值比较。"
     refs = (source, "第4章a)", "5.3a)", "EQP-STD-GB19761-003")
     try:
-        metric = _number(values, metric_field)
+        metric = _fan_centrifugal_efficiency(values, metric_field, trace)
     except MissingInput as error:
-        return _with_decisions(_unavailable(str(error), refs, limits), *ids)
+        return _fan_result(_with_decisions(_unavailable(str(error), refs, limits), *ids), trace)
     if "D07" in ids:
         reason += "多项修正逐等级采用最大单项减幅。"
         refs += ("EQP-STD-GB19761-001",)
     result = _grade(metric, limits, reason, refs)
     outcome = "UNDETERMINED" if result.get("status") == "INSUFFICIENT_DATA" else None
-    return _with_decisions(result, *ids, outcome=outcome)
+    return _fan_result(_with_decisions(result, *ids, outcome=outcome), trace)
 
 
 def _fan_axial(values):
@@ -345,6 +530,7 @@ def _fan_axial(values):
     diffuser = _flag(values, _FAN_DIFFUSER)
     adjustable = _flag(values, _FAN_VARIABLE)
     rule = decision("D04")
+    trace = None
     if adjustable and not (inlet_box or diffuser):
         thresholds = rule["adjustable_pitch_thresholds"]
         source = "第4章b)5)、5.3b)5)"
@@ -357,20 +543,26 @@ def _fan_axial(values):
         if diffuser:
             hub, size = map(Fraction, rule["diffuser_designated_point"])
         else:
-            hub, size = _number(values, _FAN_HUB), _number(values, _FAN_WHEEL)
+            hub, size, trace = _fan_axial_parameters(values)
         thresholds, source, _ = _fan_row((3,), hub, 0, size)
         if thresholds is None or not any(thresholds):
-            return _with_decisions(_unavailable("表3未给出该轴流分支的效率限值。", ("表3",)),
-                                   "D01", "D04", outcome="UNDETERMINED")
+            result = _unavailable("表3未给出该轴流分支的效率限值。", ("表3",))
+            return _fan_result(_with_decisions(result, "D01", "D04", outcome="UNDETERMINED"), trace)
         if not diffuser:
             correction = rule["without_diffuser_increase_percentage_points"]
             thresholds = tuple(None if limit is None else Fraction(limit) + correction for limit in thresholds)
     metric_field = _FAN_METRIC_FIELDS[decision("D01")["metrics_by_table"]["3"]]
-    metric = _number(values, metric_field)
+    try:
+        metric = _number(values, metric_field)
+    except MissingInput as error:
+        if not trace:
+            raise
+        result = _unavailable(str(error), (source,), thresholds)
+        return _fan_result(_with_decisions(result, "D01", "D04"), trace)
     result = _grade(metric, thresholds, f"按{metric_field[1]}与适用限值比较。",
                     (source, "第4章b)", "5.3b)", "EQP-STD-GB19761-002"))
     outcome = "UNDETERMINED" if result.get("status") == "INSUFFICIENT_DATA" else None
-    return _with_decisions(result, "D01", "D04", outcome=outcome)
+    return _fan_result(_with_decisions(result, "D01", "D04", outcome=outcome), trace)
 
 
 _BLOWER_SCOPE = _field("medium_use", "介质及用途", choices=("一般用途空气", "其他用途空气", "其他介质", _UNKNOWN))
@@ -378,6 +570,10 @@ _BLOWER_FLOW = _field("inlet_flow", "进口容积流量", "m³/h")
 _BLOWER_STANDARD_FLOW = _field("standard_flow", "标准容积流量", "m³/min")
 _BLOWER_PRESSURE = _field("discharge_pressure", "排气表压", "kPa")
 _BLOWER_RATIO = _field("pressure_ratio", "整机压比")
+_BLOWER_INLET_ABSOLUTE = _field("blower_inlet_absolute_pressure", "进气绝对全压力", "kPa")
+_BLOWER_DISCHARGE_ABSOLUTE = _field("blower_discharge_absolute_pressure", "排气绝对全压力", "kPa")
+_BLOWER_ABSOLUTE_PRESSURES = (_BLOWER_INLET_ABSOLUTE, _BLOWER_DISCHARGE_ABSOLUTE)
+_BLOWER_RATIO_SOURCE = "GB 28381—2026 第3章引用 GB/T 4975—2018 第4.9～4.11条"
 _BLOWER_RISE = _field("pressure_rise", "升压", "kPa")
 _BLOWER_TEMPERATURE = _field("inlet_temperature", "进口温度", "℃")
 _BLOWER_POLYTROPIC = _field("polytropic_efficiency", "多变效率", "%")
@@ -444,14 +640,43 @@ def _blower(values, *, number):
     if not flow_axis[0] <= flow <= flow_axis[-1]:
         return _out(f"{flow_field[1]}超出所选鼓风机分支的适用范围。", ("第1章",))
     pressure = None
+    ratio_evidence = None
+    pressure_warning = None
     if number <= 3:
         gauge = _number(values, _BLOWER_PRESSURE, optional=True)
-        ratio = _number(values, _BLOWER_RATIO, optional=True)
+        reported_ratio = _number(values, _BLOWER_RATIO, optional=True)
+        inlet, discharge = (_number(values, field, optional=True) for field in _BLOWER_ABSOLUTE_PRESSURES)
+        ratio = reported_ratio
+        if inlet is not None and discharge is not None:
+            ratio = discharge / inlet
+            displayed = selection_display(ratio)
+            display_value = f"约 {displayed}" if Fraction(displayed) != ratio else displayed
+            ratio_evidence = {
+                "formula": "p_discharge_absolute_total / p_inlet_absolute_total",
+                "inlet_kpa": str(inlet),
+                "discharge_kpa": str(discharge),
+                "exact_value": str(ratio),
+                "display_value": display_value,
+            }
+            if reported_ratio is not None:
+                ratio_evidence["reported_value"] = values[_BLOWER_RATIO[0]]
+                if reported_ratio != ratio:
+                    pressure_warning = (
+                        f"资料填报的整机压比 {values[_BLOWER_RATIO[0]]} 与绝对全压力计算值有差异，"
+                        "范围核对采用计算值。请核对设备资料中的工况和精度。"
+                    )
+        elif (inlet is not None or discharge is not None) and (gauge is not None or ratio is not None):
+            pressure_warning = "进、排气绝对全压力只填了一项，范围核对使用已填的排气表压或资料压比。"
         if not ((gauge is not None and 30 <= gauge <= 200)
                 or (ratio is not None and Fraction("1.3") <= ratio <= 3)):
             if gauge is None or ratio is None:
-                return _unavailable("请提供排气表压或整机压比以确认透平鼓风机的适用范围。", ("第1章",))
-            return _out("排气表压与整机压比均超出透平鼓风机适用范围。", ("第1章",))
+                result = _unavailable(
+                    "请提供排气表压、整机压比或同一工况的进、排气绝对全压力，以确认透平鼓风机的适用范围。",
+                    ("第1章",),
+                )
+            else:
+                result = _out("排气表压与整机压比均超出透平鼓风机适用范围。", ("第1章",))
+            return _with_blower_pressure_evidence(result, ratio_evidence, pressure_warning)
         metric_field = _BLOWER_EFF if number == 3 else _BLOWER_POLYTROPIC
     else:
         pressure = _number(values, _BLOWER_RISE)
@@ -468,7 +693,28 @@ def _blower(values, *, number):
         return _with_decisions(result, "D08", outcome="UNDETERMINED")
     metric = _number(values, metric_field)
     result = _grade(metric, limits, f"按{metric_field[1]}与适用限值比较。", refs, lower_is_better=number >= 4)
-    return _with_decisions(result, "D08") if number >= 4 else result
+    if number >= 4:
+        return _with_decisions(result, "D08")
+    return _with_blower_pressure_evidence(result, ratio_evidence, pressure_warning)
+
+
+def _with_blower_pressure_evidence(result, evidence, warning):
+    if evidence is not None:
+        result["references"]["sources"] += (_BLOWER_RATIO_SOURCE,)
+        result["derived_pressure_ratio"] = evidence
+        result["reason"] += f" 整机压比 {evidence['display_value']}，由同一工况的进、排气绝对全压力计算。"
+    if warning:
+        result["warnings"] = (warning,)
+    return result
+
+
+def _blower_visible_pressure_fields(values):
+    inlet, discharge = (field[0] for field in _BLOWER_ABSOLUTE_PRESSURES)
+    if values.get(inlet, "").strip() or values.get(discharge, "").strip():
+        return values.keys() - {_BLOWER_RATIO[0]}
+    if values.get(_BLOWER_RATIO[0], "").strip():
+        return values.keys() - {inlet, discharge}
+    return values.keys()
 
 
 _PUMP_POWER = _field("rated_power", "额定功率", "kW")
@@ -478,6 +724,7 @@ _PUMP_MOTOR = _field("rated_motor_efficiency", "电动机额定效率保证值�
 _PUMP_SMALL_MOTOR_BASIS = _field("small_pump_motor_basis", "电动机效率保证值查表依据",
                                 choices=MOTOR_BASIS_CHOICES)
 _PUMP_SMALL_HALF_OPEN = _field("small_pump_semi_open_impeller", "混流泵采用半开式叶轮", choices=_YES_NO)
+_PUMP_SMALL_SUCTION = _field("small_pump_impeller_suction", "叶轮吸入型式", choices=("单吸", "双吸"))
 _PUMP_WELL = _field("specified_pump_efficiency", "井用泵规定点效率（未扣容差）", "%")
 _PUMP_HEAD = _field("specified_head", "规定扬程", "m")
 _PUMP_HEAD_AT_RATED = _field("head_at_rated_flow", "规定流量下扬程", "m")
@@ -513,6 +760,9 @@ _PUMP_GRADE1_REPORT_LABEL = "一级保证点流量与扬程验收"
 _PUMP_GRADE23_REPORT_LABEL = "二、三级保证点流量与扬程验收"
 _PUMP_REPORT_FAILED = "未通过"
 _PUMP_LEGACY_REPORT_FIELDS = frozenset({"hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23"})
+_PUMP_LARGE_LEGACY_TABLE_FIELDS = frozenset(
+    field[0] for field in (_PUMP_BASIS_SOURCE, *_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[2])
+) - {_PUMP_FLOW[0]}
 _PUMP_VARIANTS = {
     1: ("QDX和QD", "QX和Q", "QY", "QS", "QXR", "QXL", "其他"),
     2: ("离心式", "轴流式", "混流式（蜗壳）", "混流式（导叶）"),
@@ -747,9 +997,13 @@ def _small_pump_basis(values, references):
 
 def _small_pump_annex_basis(values, references, model):
     references += ("GB/T 25409-2025 4.3.3 PDF9；规范性附录A",)
-    specific_speed = _number(values, _PUMP_SPECIFIC_SPEED, optional=True)
-    if specific_speed is None:
-        return None, "请填写按GB/T 25409—2025第4.3.3条确定的比转数，或提供经核实的规定机组效率。", references, ()
+    legacy_specific_speed = _number(values, _PUMP_SPECIFIC_SPEED, optional=True)
+    double_suction = False
+    if legacy_specific_speed is None:
+        suction = _pump_report_choice(values, _PUMP_SMALL_SUCTION)
+        if not suction:
+            return None, "请按产品资料确认叶轮为单吸或双吸，或提供经核实的规定机组效率。", references, ()
+        double_suction = suction == "双吸"
     if values.get(_PUMP_SMALL_MOTOR_BASIS[0], "").strip():
         _get_choice(values, _PUMP_SMALL_MOTOR_BASIS)
     conflict = small_pump_motor_input_conflict(values)
@@ -759,7 +1013,7 @@ def _small_pump_annex_basis(values, references, model):
     if motor is None:
         return None, "请按设备的电动机结构与极数选取有表值的保证值档位，或提供经核实的规定机组效率。", references, ()
     basis = derive_small_pump_annex_basis(
-        model, specific_speed=specific_speed, motor=motor,
+        model, legacy_specific_speed=legacy_specific_speed, double_suction=double_suction, motor=motor,
         half_open_impeller=_flag(values, _PUMP_SMALL_HALF_OPEN) if model.table == 2 else False,
         thrust_bearing=_flag(values, _PUMP_THRUST_BEARING),
     )
@@ -881,11 +1135,18 @@ def _submersible(values, *, number):
     else:
         mode = values.get(_PUMP_BASIS_SOURCE[0], "").strip()
         if mode and _get_choice(values, _PUMP_BASIS_SOURCE) == _PUMP_TABLE_BASIS:
-            base, reason, refs, basis_source = _product_table_basis(values, number, variant, power, refs)
-            if base is None:
-                return _pump_basis_result(_unavailable(reason, refs), basis_source)
+            if number == 2 and not values.get(_PUMP_SPECIFIC_SPEED[0], "").strip():
+                base = _number(values, _PUMP_BASE, optional=True)
+                if base is None:
+                    return _unavailable("请提供本设备按 JB/T 11916—2025 确定的规定机组效率资料。", refs)
+            else:
+                base, reason, refs, basis_source = _product_table_basis(values, number, variant, power, refs)
+                if base is None:
+                    return _pump_basis_result(_unavailable(reason, refs), basis_source)
         else:
             base = _number(values, _PUMP_BASE)
+        if basis_source is None:
+            refs += ("用户资料的规定机组效率",)
         delta = base * _PUMP_GRADE3_RELATIVE_DROP
     limits = [
         None if value is None else (
@@ -918,18 +1179,23 @@ def _visible_pump_fields(values, keys, number):
     hidden = set(_PUMP_LEGACY_REPORT_FIELDS)
     variant = values.get("pump_variant")
     if number == 1:
+        hidden.add(_PUMP_SPECIFIC_SPEED[0])
         model = lookup_small_pump_annex_model(values)
         if model is None or values.get(_PUMP_BASE[0], "").strip():
-            hidden.update((_PUMP_SPECIFIC_SPEED[0], _PUMP_SMALL_HALF_OPEN[0]))
+            hidden.update({_PUMP_SMALL_SUCTION[0], _PUMP_SMALL_HALF_OPEN[0]})
         elif model.table != 2:
             hidden.add(_PUMP_SMALL_HALF_OPEN[0])
     if number == 6 and variant != "导叶式":
         hidden.add(_PUMP_MIXED_ANGLE[0])
-    if number in _PUMP_POINT_FIELDS:
+    if number == 2:
+        hidden.update(_PUMP_LARGE_LEGACY_TABLE_FIELDS)
+        if variant != "轴流式":
+            hidden.add(_PUMP_FLOW[0])
+    elif number == 3:
         automatic = values.get(_PUMP_BASIS_SOURCE[0]) == _PUMP_TABLE_BASIS
         if automatic:
             hidden.add(_PUMP_BASE[0])
-            if number == 3 and variant not in ("轴流式", "混流式"):
+            if variant not in ("轴流式", "混流式"):
                 hidden.add(_PUMP_SEWAGE_ANGLE[0])
         else:
             hidden.update(field[0] for field in (*_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[number]))
@@ -945,37 +1211,82 @@ def _profile(standard, label, fields, evaluator):
             "evaluate": partial(_evaluate, evaluator, standard), "validate_number": _validate_number}
 
 
-def _validate_axial_fields(values):
+def _fan_axial_visible_fields(values):
+    hidden = set()
     if values.get("variable_pitch") == "是" and all(values.get(key) == "否" for key in ("inlet_box", "diffuser")):
-        return values.keys() - {"hub_ratio", "size_number", "reversible"}
-    if values.get("diffuser") == "是":
-        return values.keys() - {"hub_ratio", "size_number"}
-    return values.keys()
+        hidden.add(_FAN_REVERSIBLE[0])
+        hidden.update(field[0] for field in _FAN_AXIAL_ROW_FIELDS)
+    elif values.get("diffuser") == "是":
+        hidden.update(field[0] for field in _FAN_AXIAL_ROW_FIELDS)
+    elif values.get(_FAN_HUB[0], "").strip() and not any(
+        values.get(field[0], "").strip() for field in _FAN_AXIAL_BASIC
+    ):
+        hidden.update(field[0] for field in _FAN_AXIAL_BASIC)
+    return values.keys() - hidden
+
+
+def _fan_centrifugal_visible_fields(values):
+    active = values.keys() - {_FAN_PSI[0], _FAN_NS[0]}
+    if any(values.get(field[0], "").strip() for field in (_FAN_EFF, _FAN_UNIT_EFF)) and not values.get(
+        _FAN_PEAK_POWER[0], ""
+    ).strip():
+        active.discard(_FAN_PEAK_POWER[0])
+    pressure_pair = (_FAN_INLET_PRESSURE[0], _FAN_OUTLET_PRESSURE[0])
+    if values.get(_FAN_PRESSURE[0], "").strip() and not any(values.get(key, "").strip() for key in pressure_pair):
+        active.difference_update(pressure_pair)
+    return active
+
+
+def _fan_centrifugal_validation_fields(values, *, external=False):
+    if _fan_uses_legacy_values(values, (_FAN_PSI, _FAN_NS), _FAN_CENTRIFUGAL_BASIC):
+        return values.keys() - {_FAN_SUCTION[0]} if external else values.keys()
+    return _fan_centrifugal_visible_fields(values)
 
 
 def _validate_pump_fields(values, keys, number):
     active = set(_visible_pump_fields(values, keys, number))
     active.update(_PUMP_LEGACY_REPORT_FIELDS.intersection(keys))
-    if number == 2 and values["pump_basis_source"] == _PUMP_TABLE_BASIS and (
-        values["pump_variant"] not in ("", "离心式") or values["pump_large_motor_kind"] == "其他"
-    ):
-        active.difference_update(field[0] for field in (*_PUMP_COMMON_POINT_FIELDS, *_PUMP_POINT_FIELDS[number]))
+    if number == 1 and values.get(_PUMP_SPECIFIC_SPEED[0]) and not values.get(_PUMP_BASE[0]):
+        if lookup_small_pump_annex_model(values) is not None:
+            active.add(_PUMP_SPECIFIC_SPEED[0])
+    if number == 2 and values.get(_PUMP_BASIS_SOURCE[0]) == _PUMP_TABLE_BASIS:
+        active.add(_PUMP_BASIS_SOURCE[0])
+        if values.get(_PUMP_SPECIFIC_SPEED[0]) and values["pump_variant"] in ("", "离心式") and (
+            values["pump_large_motor_kind"] != "其他"
+        ):
+            active.update(_PUMP_LARGE_LEGACY_TABLE_FIELDS)
+            active.add(_PUMP_FLOW[0])
+            active.discard(_PUMP_BASE[0])
     return active
 
 
 PROFILES = {
     "centrifugal_fan": _profile("GB 19761-2020", "离心通风机（表1、2）", (
-        _FAN_CENTRIFUGAL_USE, _FAN_SUCTION, _FAN_BOX, _FAN_WHEEL, _FAN_PSI, _FAN_NS, _FAN_EFF,
+        _FAN_CENTRIFUGAL_USE, _FAN_SUCTION, _FAN_BOX, _FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_PSI, _FAN_NS,
+        *_FAN_CENTRIFUGAL_BASIC, _FAN_EFF, _FAN_PEAK_POWER,
     ), _fan_centrifugal),
     "centrifugal_fan_external_rotor": _profile("GB 19761-2020", "外转子直联前向多翼离心通风机", (
-        _FAN_EXTERNAL, _FAN_WHEEL, _FAN_PSI, _FAN_NS, _FAN_UNIT_EFF,
+        _FAN_EXTERNAL, _FAN_SUCTION, _FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_PSI, _FAN_NS,
+        *_FAN_CENTRIFUGAL_BASIC, _FAN_UNIT_EFF, _FAN_PEAK_POWER,
     ), partial(_fan_centrifugal, external=True)),
     "axial_fan": _profile("GB 19761-2020", "轴流通风机", (
-        _FAN_AXIAL_USE, _FAN_BOX, _FAN_DIFFUSER, _FAN_VARIABLE, _FAN_REVERSIBLE, _FAN_WHEEL, _FAN_HUB, _FAN_EFF,
+        _FAN_AXIAL_USE, _FAN_BOX, _FAN_DIFFUSER, _FAN_VARIABLE, _FAN_REVERSIBLE, *_FAN_AXIAL_ROW_FIELDS, _FAN_EFF,
     ), _fan_axial),
 }
-PROFILES["axial_fan"]["validation_fields"] = _validate_axial_fields
-PROFILES["axial_fan"]["visible_fields"] = _validate_axial_fields
+for _fan_key in ("centrifugal_fan", "centrifugal_fan_external_rotor"):
+    _fan_power = _FAN_MOTOR_POWER if _fan_key.endswith("external_rotor") else _FAN_IMPELLER_POWER
+    PROFILES[_fan_key].update(
+        validation_fields=partial(_fan_centrifugal_validation_fields, external=_fan_key.endswith("external_rotor")),
+        visible_fields=_fan_centrifugal_visible_fields,
+        field_labels=lambda _, power=_fan_power: {power[0]: f"{power[1]}（{power[2]}）"},
+        legacy_workbook_fields=(_FAN_PSI[0], _FAN_NS[0]),
+        new_workbook_fields=tuple(field[0] for field in (_FAN_NOMINAL_WHEEL, *_FAN_CENTRIFUGAL_BASIC, _FAN_PEAK_POWER)),
+    )
+PROFILES["axial_fan"].update(
+    validation_fields=_fan_axial_visible_fields,
+    visible_fields=_fan_axial_visible_fields,
+    new_workbook_fields=tuple(field[0] for field in (_FAN_NOMINAL_WHEEL, *_FAN_AXIAL_BASIC)),
+)
 
 for _number_blower, _key, _label in (
     (1, "blower_mechanical", "机械支撑离心鼓风机"),
@@ -986,12 +1297,18 @@ for _number_blower, _key, _label in (
     (6, "blower_screw", "螺杆鼓风机"),
 ):
     if _number_blower <= 3:
-        _fields = (_BLOWER_FLOW, _BLOWER_PRESSURE, _BLOWER_RATIO, _BLOWER_EFF if _number_blower == 3 else _BLOWER_POLYTROPIC)
+        _fields = (_BLOWER_FLOW, _BLOWER_PRESSURE, _BLOWER_RATIO, *_BLOWER_ABSOLUTE_PRESSURES,
+                   _BLOWER_EFF if _number_blower == 3 else _BLOWER_POLYTROPIC)
     else:
         _fields = (_BLOWER_STANDARD_FLOW, _BLOWER_RISE, _BLOWER_ENERGY)
         if _number_blower in (4, 5):
             _fields += (_BLOWER_TEMPERATURE,)
     PROFILES[_key] = _profile("GB 28381-2026", _label, (_BLOWER_SCOPE, *_fields), partial(_blower, number=_number_blower))
+    if _number_blower <= 3:
+        PROFILES[_key].update(
+            visible_fields=_blower_visible_pressure_fields,
+            new_workbook_fields=tuple(field[0] for field in _BLOWER_ABSOLUTE_PRESSURES),
+        )
 
 for _number_pump, _key, _label in (
     (1, "submersible_small", "小型潜水电泵"),
@@ -1011,7 +1328,7 @@ for _number_pump, _key, _label in (
             _fields += (_PUMP_MODEL, _PUMP_FLOW, _PUMP_HEAD)
         if _number_pump == 1:
             _fields += (_PUMP_SMALL_MOTOR_BASIS, _PUMP_MOTOR, _PUMP_THRUST_BEARING,
-                        _PUMP_SPECIFIC_SPEED, _PUMP_SMALL_HALF_OPEN)
+                        _PUMP_SPECIFIC_SPEED, _PUMP_SMALL_HALF_OPEN, _PUMP_SMALL_SUCTION)
         if _number_pump == 6:
             _fields += (_PUMP_MIXED_ANGLE,)
         if _number_pump == 4:
@@ -1023,3 +1340,10 @@ for _number_pump, _key, _label in (
     _visible_keys = tuple(key for key, *_ in PROFILES[_key]["fields"])
     PROFILES[_key]["visible_fields"] = partial(_visible_pump_fields, keys=_visible_keys, number=_number_pump)
     PROFILES[_key]["validation_fields"] = partial(_validate_pump_fields, keys=_visible_keys, number=_number_pump)
+    _retired = {
+        1: {_PUMP_SPECIFIC_SPEED[0]},
+        2: _PUMP_LARGE_LEGACY_TABLE_FIELDS,
+    }.get(_number_pump, ())
+    PROFILES[_key]["legacy_workbook_fields"] = tuple(key for key in _visible_keys if key in _retired)
+    if _number_pump == 1:
+        PROFILES[_key]["new_workbook_fields"] = (_PUMP_SMALL_SUCTION[0],)

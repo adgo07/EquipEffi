@@ -73,6 +73,8 @@ class SmallPumpMotorGuarantee:
 class SmallPumpAnnexModel:
     table: int
     flow: Fraction
+    head: Fraction
+    stages: int
     lower_mount: bool
     internal_mount: bool
     three_phase_dry: bool
@@ -140,7 +142,8 @@ def lookup_small_pump_annex_model(values: Mapping[str, str]) -> SmallPumpAnnexMo
         point = tuple(Fraction(row[key]) for key in ("flow_m3_h", "head_m", "power_kw"))
         if stages == row["stages"] and coordinates == point:
             return None
-    return SmallPumpAnnexModel(table, coordinates[0], "X" in code, code == "QXN",
+    return SmallPumpAnnexModel(table, coordinates[0], coordinates[1], stages,
+                              "X" in code, code == "QXN",
                               _MOTOR_CONSTRUCTION[code] == (5, "dry"))
 
 

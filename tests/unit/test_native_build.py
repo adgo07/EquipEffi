@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import ast
 from contextlib import nullcontext, redirect_stdout
 import io
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -16,6 +18,7 @@ from tools.build_native import (
     build_native_command,
     main,
     package_native,
+    run_native_status,
 )
 from tools.check_distribution_assets import runtime_asset_paths
 
@@ -70,8 +73,11 @@ class NativeBuildTests(unittest.TestCase):
 
     def test_native_status_smoke_uses_utf8_for_child_and_json_decode(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            executable = root / "dist" / "equipeffi" / "equipeffi.exe"
+            root = Path(tmp).resolve()
+            executable = root / "build-output" / "dist" / "equipeffi" / "equipeffi.exe"
+            entry = root / "tools" / "native_entrypoint.py"
+            entry.parent.mkdir()
+            entry.write_text("# entrypoint", encoding="utf-8")
             status_payload = {
                 "ready": True,
                 "desktop": {"surface": "PySide6 Qt", "available": True},
@@ -80,17 +86,22 @@ class NativeBuildTests(unittest.TestCase):
             }
 
             def fake_run(command, **kwargs):
-                if command == ["fake-pyinstaller"]:
+                if command[0] == "fake-pyinstaller":
                     self.assertEqual(kwargs["env"], {"PATH": "controlled"})
+                    generated = ast.parse(Path(command[1]).read_text(encoding="utf-8"))
+                    identity = ast.literal_eval(generated.body[1].value.args[0])
+                    status_payload["software_build"] = {**identity, "app_version": "0.2.2"}
                     executable.parent.mkdir(parents=True)
                     executable.write_bytes(b"native executable")
                     return SimpleNamespace(returncode=0)
                 self.assertEqual(command[:2], [str(executable), "--status"])
                 self.assertEqual(command[2], "--status-file")
-                self.assertEqual(Path(command[3]).parent.parent.resolve(), executable.parent.resolve())
-                self.assertTrue(kwargs["text"])
-                self.assertEqual(kwargs["encoding"], "utf-8")
+                self.assertEqual(Path(command[3]).parent.parent, root / "build-output" / "native-diagnostics")
+                self.assertNotIn("capture_output", kwargs)
+                self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
                 self.assertEqual(kwargs["env"]["PYTHONIOENCODING"], "utf-8")
+                self.assertEqual(Path(kwargs["env"]["EQUIPEFFI_STATUS_DATA_DIR"]).parent, Path(command[3]).parent)
+                kwargs["stdout"].write(b"diagnostic process output")
                 Path(command[3]).write_text(
                     json.dumps(status_payload, ensure_ascii=False), encoding="utf-8"
                 )
@@ -101,7 +112,10 @@ class NativeBuildTests(unittest.TestCase):
                 )
 
             with (
-                patch("tools.build_native.build_native_command", return_value=(["fake-pyinstaller"], executable)),
+                patch("tools.build_native.build_native_command",
+                      return_value=(["fake-pyinstaller", str(entry)], executable)),
+                patch("tools.build_native._source_state", return_value=("f" * 40, " M src/equipeffi/entrypoint.py")),
+                patch("tools.build_native._build_tool_versions", return_value={"python": "3.12.14"}),
                 patch(
                     "tools.build_native._build_subprocess_environment",
                     return_value={"PATH": "controlled"},
@@ -112,9 +126,33 @@ class NativeBuildTests(unittest.TestCase):
             ):
                 result = build_native(root, tool="fake-pyinstaller")
                 environment_mock.assert_called_once_with(python_path=None)
+            process_logs = list(Path(result["status_diagnostics"]).glob("*/process.log"))
+            self.assertEqual(len(process_logs), 1)
+            self.assertEqual(process_logs[0].read_bytes(), b"diagnostic process output")
 
         self.assertTrue(result["status_ready"])
         self.assertTrue(result["qt_environment"]["template_available"])
+        self.assertEqual(result["software_build"], status_payload["software_build"])
+        self.assertTrue(result["software_build"]["worktree_dirty"])
+        self.assertTrue(result["software_build"]["candidate_build_id"].startswith("ffffffffffff-dirty-"))
+        self.assertEqual(result["build_tool_versions"], {"python": "3.12.14"})
+
+    def test_native_status_failure_preserves_raw_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            diagnostics = root / "diagnostics"
+
+            def timeout(command, **kwargs):
+                Path(command[-1]).write_text('{"ready": false, "stage": "running"}', encoding="utf-8")
+                kwargs["stdout"].write(b"native launch log")
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+            with patch("tools.build_native.subprocess.run", side_effect=timeout):
+                with self.assertRaisesRegex(RuntimeError, "已进入应用诊断"):
+                    run_native_status(root / "equipeffi.exe", root, diagnostics=diagnostics)
+            directory, = diagnostics.iterdir()
+            self.assertEqual(json.loads((directory / "status.json").read_text(encoding="utf-8"))["stage"], "running")
+            self.assertEqual((directory / "process.log").read_bytes(), b"native launch log")
 
     def test_main_fails_and_preserves_report_without_zip_when_status_is_not_ready(self):
         with tempfile.TemporaryDirectory() as tmp:

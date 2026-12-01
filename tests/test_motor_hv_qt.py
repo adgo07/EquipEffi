@@ -19,6 +19,29 @@ class HvQtTests(unittest.TestCase):
     def setUpClass(cls):
         cls.application = QApplication.instance() or QApplication([])
 
+    def test_rated_power_choice_submits_and_saves_the_computed_route(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = AppDataPaths(Path(directory))
+            page = MotorAnalysisPage(create_motor_analysis_service(paths=paths))
+            try:
+                page.category.setCurrentIndex(page.category.findData("gb30254_cage_induction"))
+                for field_id, value in dict(rated_voltage_v="3000", rated_frequency_hz="50",
+                        rated_output_power_kw="200", poles="2", rated_active_input_power_kw="212.77").items():
+                    page.field_inputs[field_id].setText(value)
+                cooling = page.field_inputs["cooling_method"]
+                cooling.setCurrentIndex(cooling.findData("IC01"))
+                self.assertEqual(page.evaluate().grade, "2")
+                self.assertIn("94.00%", page.explanation.text())
+                saved = create_pump_analysis_service(paths=paths).open_record(page.last_saved_record_id)
+                self.assertEqual(saved.grade, "2")
+                self.assertEqual(saved.input_snapshot["rated_active_input_power_kw"], "212.77")
+                self.assertEqual(saved.result_snapshot["trace"]["rated_efficiency_from_power"]["efficiency_exact"],
+                                 {"numerator": "2000000", "denominator": "21277", "unit": "percent_point"})
+                page.field_inputs["rated_efficiency_pct"].setText("94.0")
+                self.assertEqual(page.evaluate().grade, "1")
+            finally:
+                _dispose_widget(page)
+
     def test_real_high_voltage_fields_record_and_low_voltage_switch(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = AppDataPaths(Path(directory))
@@ -31,14 +54,16 @@ class HvQtTests(unittest.TestCase):
                 self.assertIn("仅适用于连续工作制", page.scope_hint.text())
                 self.assertEqual(set(page.field_inputs), {
                     "rated_voltage_v", "rated_frequency_hz", "cooling_method", "rated_output_power_kw",
-                    "poles", "rated_efficiency_pct", "user_note",
+                    "poles", "rated_efficiency_pct", "rated_active_input_power_kw", "user_note",
                 })
                 self.assertIsNone(page.field_inputs["cooling_method"].currentData())
+                self.assertTrue(page.field_inputs["rated_active_input_power_kw"].isEnabled())
                 for key, value in dict(rated_voltage_v="3000", rated_frequency_hz="50", cooling_method="IC01",
                     rated_output_power_kw="211", poles="2", rated_efficiency_pct="94.055").items():
                     widget = page.field_inputs[key]
                     if isinstance(widget, QComboBox): widget.setCurrentIndex(widget.findData(value))
                     else: widget.setText(value)
+                self.assertFalse(page.field_inputs["rated_active_input_power_kw"].isEnabled())
                 result = page.evaluate()
                 self.assertEqual(result.ui_conclusion, "1级")
                 self.assertEqual(result.support_status, "SUPPORTED")

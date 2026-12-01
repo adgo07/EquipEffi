@@ -1,10 +1,45 @@
 """Clause and source-row expectations at the extended Application boundary."""
 
+from contextlib import closing
 from datetime import date
+from fractions import Fraction
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
+from openpyxl import load_workbook
+
 from equipeffi.application.services.extended_analysis import ExtendedRequest
-from equipeffi.composition import create_extended_analysis_service
+from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+
+
+DUAL_INPUT_CASES = (
+    ("GB 19576-2019", "unitary_ac", {"category": "通讯基站"},
+     "cop", "3.20", {"cooling_capacity_w": "3200", "cooling_input_w": "1000"}, "COP", "1级"),
+    ("GB 37479-2019", "duct_ac", {"category": "全新风机组 / 风冷式 / 小焓差",
+                                 "static_pressure_pa": "25", "cooling_capacity_w": "4500"},
+     "eer", "3.00", {"eer_cooling_input_w": "1500"}, "EER", "3级"),
+    ("GB 21454-2021", "multi_split_ac", {"category": "水冷 / 地下水式", "water_cooling_mode": "单冷型"},
+     "eer", "5.00", {"cooling_capacity_w": "5000", "cooling_input_w": "1000"}, "EER", "1级"),
+    ("GB 29541-2013", "heat_pump_water_heater", {"heat_source": "空气源", "unit_type": "普通型",
+                                             "heating_method": "静态加热", "heating_capacity_kw": "10"},
+     "cop", "4.00", {"heating_input_kw": "2.5"}, "COP", "2级"),
+    ("GB 19577-2024", "heat_pump_chiller", {"category": "舒适型/水冷式", "cooling_capacity_kw": "265",
+                                         "labelled_metric": "6.00"},
+     "labelled_secondary_metric", "5.30", {"cooling_input_kw": "50"}, "COPc", "1级"),
+    ("GB/T 36561-2018", "furnace_idle_loss", {"furnace": "箱式炉", "special_furnace": "否",
+                                          "rated_power": "50", "rated_temperature": "950"},
+     "idle_loss_ratio_percent", "20", {"idle_power": "10"}, None, "一等"),
+    ("GB/T 36561-2018", "furnace_comparable_electric", {"furnace": "传送式连续炉"},
+     "reported_consumption", "330", {"electricity": "660", "equivalent_mass": "2"}, None, "一等"),
+    ("GB/T 36561-2018", "furnace_comparable_fuel", {"furnace": "辊底炉"},
+     "reported_consumption", "30", {"fuel": "天然气", "fuel_heat": "36000", "fuel_volume": "1465.4",
+                                    "equivalent_mass": "66"}, None, "一等"),
+)
 
 
 class ClimateAndFurnaceStandardRules(unittest.TestCase):
@@ -16,6 +51,221 @@ class ClimateAndFurnaceStandardRules(unittest.TestCase):
         return self.application.evaluate(
             ExtendedRequest(dict(category_id=profile, **values), date(2026, 11, 25))
         )
+
+    def test_qt_keeps_entered_same_point_values_visible_and_checks_conflicts(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication, QComboBox
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as directory:
+            service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
+            page = ExtendedAnalysisPage(service, SimpleNamespace(open_records=lambda **_: None))
+            self.addCleanup(page.close)
+            page.show()
+            app.processEvents()
+            for standard, profile, common, field, reported, calculated, metric, grade in DUAL_INPUT_CASES:
+                with self.subTest(profile=profile):
+                    page.select_standard(standard)
+                    page.category.setCurrentIndex(page.category.findData(profile))
+                    for key, value in common.items():
+                        widget = page.widgets[key]
+                        if isinstance(widget, QComboBox):
+                            widget.setCurrentIndex(widget.findData(value))
+                        else:
+                            widget.setText(value)
+                    direct = page.widgets[field]
+                    direct.setText(reported)
+                    self.assertFalse(any(page.form.isRowVisible(page.field_rows[key]) for key in calculated))
+                    page.button.click()
+                    self.assertEqual(grade, page.result.text().splitlines()[0], page.result.text())
+                    direct_record = service.records.load_record(page.record_id)
+                    self.assertEqual(reported, direct_record.input_snapshot[field])
+                    self.assertFalse(set(calculated) & direct_record.input_snapshot.keys())
+
+                    direct.clear()
+                    for key, value in calculated.items():
+                        self.assertTrue(page.form.isRowVisible(page.field_rows[key]), key)
+                        widget = page.widgets[key]
+                        if isinstance(widget, QComboBox):
+                            widget.setCurrentIndex(widget.findData(value))
+                        else:
+                            widget.setText(value)
+                    page.button.click()
+                    self.assertEqual(grade, page.result.text().splitlines()[0], page.result.text())
+                    calculated_record = service.records.load_record(page.record_id)
+                    if metric:
+                        self.assertEqual("calculated", calculated_record.result_snapshot["details"][
+                            "parameter_derivation"][metric]["comparison_source"])
+
+                    direct.setText(reported)
+                    self.assertTrue(all(page.form.isRowVisible(page.field_rows[key]) for key in calculated))
+                    page.button.click()
+                    self.assertEqual(grade, page.result.text().splitlines()[0], page.result.text())
+                    checked_record = service.records.load_record(page.record_id)
+                    self.assertEqual(calculated, {key: checked_record.input_snapshot[key] for key in calculated})
+                    if metric:
+                        evidence = checked_record.result_snapshot["details"]["parameter_derivation"][metric]
+                        self.assertEqual(("reported", reported), (evidence["comparison_source"], evidence["reported_value"]))
+                    direct.setText("1")
+                    page.button.click()
+                    self.assertIn("不一致", page.result.text())
+                    self.assertIsNone(page.record_id)
+                    self.assertEqual(direct_record, service.records.load_record(direct_record.record_id))
+                    self.assertEqual(calculated_record, service.records.load_record(calculated_record.record_id))
+
+    def test_downloaded_workbook_agrees_with_direct_computed_and_conflicting_inputs(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = AppDataPaths(root / "data")
+            extended = create_extended_analysis_service(paths=paths)
+            batch = create_batch_evaluation_service(paths=paths, extended=extended)
+            template = batch.template_resource
+            path = template.download_to(root / "thermal.xlsx")
+            checks = []
+            with closing(load_workbook(path)) as book:
+                for _, profile, common, field, reported, calculated, _, grade in DUAL_INPUT_CASES:
+                    entry = next(sheet for sheet in template.entry["sheets"] if profile in sheet.get("profiles", ()))
+                    fields = {(key, label, unit) for key, label, unit, _ in extended.profiles[profile]["fields"]}
+                    columns = {f["field_id"]: f["column"] for f in current_download_contract(entry)["fields"]
+                               if (f["field_id"], f["label"], f["unit"]) in fields
+                               or f["field_id"] in {"category_id", "quantity", "conclusion", "reason"}}
+                    sheet = book[entry["sheet_name"]]
+                    for number, (extras, expected) in enumerate((
+                        ({field: reported}, grade),
+                        (calculated, grade),
+                        (calculated | {field: reported}, grade),
+                        (calculated | {field: "1"}, "输入错误"),
+                    ), start={"furnace_comparable_electric": 8, "furnace_comparable_fuel": 12}.get(profile, 4)):
+                        values = dict(category_id=extended.profiles[profile]["label"], quantity=1) | common | extras
+                        for key, value in values.items():
+                            sheet[columns[key] + str(number)] = value
+                        checks.append((sheet.title, columns, number, expected))
+                chiller = book["热泵和冷水机组"]
+                chiller["B8"], chiller["D8"], chiller["E8"], chiller["J8"] = 1, "舒适型/水冷式", 265, 5.30
+                book.save(path)
+
+            report = batch.evaluate_workbook(path)
+            with closing(load_workbook(report.result_workbook, read_only=True)) as book:
+                for name, columns, row, expected in checks:
+                    with self.subTest(sheet=name, row=row):
+                        self.assertEqual(expected, book[name][columns["conclusion"] + str(row)].value)
+                        if expected == "输入错误":
+                            self.assertIn("不一致", book[name][columns["reason"] + str(row)].value)
+                self.assertIn("额定IPLV", book["热泵和冷水机组"]["O8"].value)
+            self.assertEqual((33, 8, 0), (report.summary.data_row_count, report.summary.input_error_rows,
+                                          report.summary.execution_error_rows))
+
+    def test_same_rating_point_derives_single_ratio(self):
+        cases = (
+            ("unitary_ac", dict(category="通讯基站", cooling_capacity_w="3200", cooling_input_w="1000"),
+             "COP", "cop", "3.20", "1级"),
+            ("duct_ac", dict(category="全新风机组 / 风冷式 / 小焓差", static_pressure_pa="25",
+                             cooling_capacity_w="2995", eer_cooling_input_w="1000"),
+             "EER", "eer", "3.00", "3级"),
+            ("multi_split_ac", dict(category="水冷 / 地下水式", water_cooling_mode="单冷型",
+                                    cooling_capacity_w="5000", cooling_input_w="1000"),
+             "EER", "eer", "5.00", "1级"),
+            ("heat_pump_water_heater", dict(heat_source="空气源", unit_type="普通型", heating_method="静态加热",
+                                            heating_capacity_kw="10", heating_input_kw="2.5"),
+             "COP", "cop", "4.00", "2级"),
+            ("heat_pump_chiller", dict(category="舒适型/水冷式", cooling_capacity_kw="265", cooling_input_kw="50",
+                                      labelled_metric="6.00"),
+             "COPc", "labelled_secondary_metric", "5.30", "1级"),
+        )
+        for profile, data, metric, field, reported, grade in cases:
+            with self.subTest(profile=profile):
+                result = self.evaluate(profile, **data)
+                self.assertEqual(grade, result.ui_conclusion, result.explanation)
+                evidence = result.details["parameter_derivation"][metric]
+                self.assertEqual(Fraction(reported), Fraction(evidence["comparison_value"]))
+                self.assertIn(evidence["source"], result.references["sources"])
+                self.assertEqual(grade, self.evaluate(profile, **data, **{field: reported}).ui_conclusion)
+                self.assertEqual("INVALID_INPUT", self.evaluate(profile, **data, **{field: "1.00"}).evaluation_status)
+
+    def test_rating_pair_does_not_replace_seasonal_or_test_specific_indicators(self):
+        result = self.evaluate("multi_split_ac", category="风冷单冷", cooling_capacity_w="12000",
+                               cooling_input_w="3000", seer="5.50")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertIn("EERmin", result.explanation)
+        result = self.evaluate("heat_pump_chiller", category="舒适型/水冷式", cooling_capacity_kw="265",
+                               cooling_input_kw="50")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertIn("IPLV", result.explanation)
+        reported = self.evaluate("heat_pump_chiller", category="舒适型/水冷式", cooling_capacity_kw="265",
+                                 labelled_secondary_metric="5.30")
+        self.assertEqual("INSUFFICIENT_DATA", reported.evaluation_status)
+        self.assertIn("额定IPLV", reported.explanation)
+        result = self.evaluate("heat_pump_chiller", category="直燃型机组", cooling_capacity_kw="265",
+                               cooling_input_kw="50")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertNotIn("parameter_derivation", result.details)
+
+    def test_unrounded_quotient_cannot_bypass_report_precision(self):
+        base = dict(category="水冷 / 地下水式", water_cooling_mode="单冷型", cooling_capacity_w="5000")
+        result = self.evaluate("multi_split_ac", **base, cooling_input_w="999")
+        self.assertEqual("INSUFFICIENT_DATA", result.evaluation_status)
+        self.assertIn("D09", result.details["decision_ids"])
+        self.assertEqual("1级", self.evaluate("multi_split_ac", **base, cooling_input_w="999", eer="5.00").ui_conclusion)
+        self.assertEqual("INVALID_INPUT", self.evaluate("multi_split_ac", **base, cooling_input_w="0").evaluation_status)
+
+    def test_reported_ratios_omit_capacity_when_it_is_only_for_the_calculation(self):
+        for profile, values in (
+            ("multi_split_ac", dict(category="水冷 / 地下水式", water_cooling_mode="单冷型",
+                                    eer="5.00", cooling_input_w="0")),
+            ("heat_pump_chiller", dict(category="水源高温热泵 / H1a", labelled_metric="4.00", heating_input_kw="0")),
+        ):
+            with self.subTest(profile=profile):
+                # An incomplete alternate route must not block the rated report.
+                result = self.evaluate(profile, **values)
+                self.assertEqual("1级", result.ui_conclusion, result.explanation)
+                self.assertNotIn("parameter_derivation", result.details)
+
+    def test_unrounded_quotient_and_reported_grade_are_both_traceable(self):
+        values = dict(category_id="multi_split_ac", category="水冷 / 地下水式", water_cooling_mode="单冷型",
+                      cooling_capacity_w="5000", cooling_input_w="999", eer="1.00")
+        with TemporaryDirectory() as directory:
+            service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
+            request = ExtendedRequest(values, date(2026, 11, 25))
+            result, record_id = service.analyze_and_record(request)
+            record = service.records.load_record(record_id)
+
+        self.assertEqual(("SUCCESS", "未达3级"), (result.evaluation_status, result.ui_conclusion))
+        self.assertEqual(result.ui_conclusion, record.ui_conclusion)
+        calculation = result.details["parameter_derivation"]["EER"]
+        self.assertEqual("5000/999", calculation["exact_ratio"])
+        self.assertEqual("1.00", calculation["comparison_value"])
+        self.assertEqual("reported", calculation["comparison_source"])
+        self.assertIn(calculation["source"], record.reference_snapshot["sources"])
+        self.assertEqual(calculation, record.result_snapshot["details"]["parameter_derivation"]["EER"])
+        warning = "EER的计算商 5000/999 W/W 超出规定精度（2 位小数），采用资料值 1.00 W/W。请核对容量、功率和资料指标。"
+        self.assertIn(warning, result.input_warnings)
+        self.assertIn(warning, record.result_snapshot["explanation"])
+
+    def test_chiller_heating_ratios_use_separate_ratings(self):
+        base = dict(category="低环境温度空气源 / 地板采暖型", labelled_metric="4.00",
+                    heating_capacity_kw="30", heating_input_kw="10", low_temperature_capacity_kw="20")
+        result = self.evaluate("heat_pump_chiller", **base, low_temperature_input_kw="8")
+        values = result.details["parameter_derivation"]
+        self.assertEqual(("5/2", "3"), (values["COPdh"]["comparison_value"], values["COPh"]["comparison_value"]))
+        self.assertEqual("SUCCESS", result.evaluation_status, result.explanation)
+        self.assertEqual("INSUFFICIENT_DATA", self.evaluate("heat_pump_chiller", **base).evaluation_status)
+
+    def test_chiller_standalone_heating_and_integrated_cooling_points(self):
+        for category, facts, metric, comparison, report_field in (
+            ("冷热水型/单热型/地埋管式", dict(heating_capacity_kw="235", heating_input_kw="50"), "COP", "4.70", "labelled_metric"),
+            ("水源高温热泵 / H1a", dict(heating_capacity_kw="20", heating_input_kw="5"), "COPH", "4.00", "labelled_metric"),
+            ("循环供水式热泵高温热水机组", dict(design_condition="在规定名义工况范围内", heating_capacity_kw="41",
+                                           heating_input_kw="10"), "COP", "4.10", "labelled_metric"),
+            ("一体式冷水（热泵）机组 / 风冷式", dict(cooling_capacity_kw="27", cooling_input_kw="10",
+                                              labelled_metric="4.40"), "COPI", "2.70", "labelled_secondary_metric"),
+        ):
+            with self.subTest(category=category):
+                result = self.evaluate("heat_pump_chiller", category=category, **facts)
+                self.assertEqual("1级", result.ui_conclusion, result.explanation)
+                self.assertEqual(Fraction(comparison), Fraction(result.details["parameter_derivation"][metric]["comparison_value"]))
+                self.assertEqual("1级", self.evaluate("heat_pump_chiller", category=category,
+                                                     **(facts | {report_field: comparison})).ui_conclusion)
 
     def test_unitary_special_scope_and_table_one(self):
         # §1 and Table 1 continuation, printed p. 2, source rows 7–13.

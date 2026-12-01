@@ -157,7 +157,8 @@ def category_fields(category_id: str | None) -> tuple[MotorInputField, ...]:
 def is_rated_input(values: Mapping[str, Any]) -> bool:
     return (values.get("input_contract_revision") == "motor-input.v3"
             or values.get("efficiency_basis_status") == "RATED_NAMEPLATE"
-            or "rated_efficiency_pct" in values or "rated_voltage_v" in values)
+            or "rated_efficiency_pct" in values or "rated_voltage_v" in values
+            or "rated_active_input_power_kw" in values and values.get("input_contract_revision") != "motor-input.v2")
 
 
 def snapshot_fields(category_id: str | None, values: Mapping[str, Any]) -> tuple[MotorInputField, ...]:

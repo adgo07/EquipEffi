@@ -93,7 +93,10 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
         self.assertNotIn(OLD_WATER_FULL_LOAD, categories)
         fields = spec["visible_fields"]({"category": WATER, "cooling_capacity_kw": "300"})
         self.assertEqual({"category", "cooling_capacity_kw", "labelled_metric",
-                          "labelled_secondary_metric"}, set(fields))
+                          "labelled_secondary_metric", "cooling_input_kw"}, set(fields))
+        directly_reported = spec["visible_fields"]({"category": WATER, "cooling_capacity_kw": "300",
+                                                    "labelled_secondary_metric": "5.30"})
+        self.assertNotIn("cooling_input_kw", directly_reported)
 
     def test_higher_grades_require_all_third_grade_floors(self):
         for seasonal, full_load in (("5.19", "5.30"), ("6.00", "4.19")):

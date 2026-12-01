@@ -178,6 +178,80 @@ class FanBlowerStandardOracles(unittest.TestCase):
         self.assertEqual(unknown.evaluation_status, "INSUFFICIENT_DATA")
         self.assertIn("核对外转子电动机型式", unknown.explanation)
 
+    def test_turbo_blower_scope_can_derive_whole_unit_ratio_from_absolute_total_pressures(self):
+        profiles = (
+            ("blower_mechanical", "500", "polytropic_efficiency"),
+            ("blower_axial", "60000", "polytropic_efficiency"),
+            ("blower_suspended", "500", "overall_efficiency"),
+        )
+        for category, flow, efficiency_field in profiles:
+            common = MEDIUM | {"inlet_flow": flow, efficiency_field: "84"}
+            historical = self.evaluate(category, **common, pressure_ratio="1.3")
+            self.assertEqual(historical.evaluation_status, "SUCCESS")
+            for discharge, gauge, expected, ratio in (
+                ("131.69", "29.999", "SUCCESS", "13/10"),
+                ("131.689999", "29.999", "OUT_OF_STANDARD_SCOPE", None),
+                ("303.9", "", "SUCCESS", "3"),
+                ("303.900001", "", "INSUFFICIENT_DATA", None),
+                ("303.900001", "30", "SUCCESS", None),
+            ):
+                with self.subTest(category=category, discharge=discharge, gauge=gauge):
+                    result = self.evaluate(
+                        category, **common, discharge_pressure=gauge,
+                        blower_inlet_absolute_pressure="101.3",
+                        blower_discharge_absolute_pressure=discharge,
+                    )
+                    self.assertEqual(result.evaluation_status, expected)
+                    if expected == "SUCCESS":
+                        self.assertEqual(result.grade, historical.grade)
+                        self.assertEqual(result.thresholds, historical.thresholds)
+                    evidence = result.details["derived_pressure_ratio"]
+                    self.assertEqual(evidence["exact_value"], str(Fraction(discharge) / Fraction("101.3")))
+                    if ratio:
+                        self.assertEqual(evidence["exact_value"], ratio)
+                    self.assertIn("GB 28381—2026 第3章引用 GB/T 4975—2018 第4.9～4.11条",
+                                  result.references["sources"])
+
+    def test_turbo_blower_accepts_legacy_and_gauge_values_and_validates_absolute_inputs(self):
+        category = "blower_mechanical"
+        common = MEDIUM | {"inlet_flow": "500", "polytropic_efficiency": "84"}
+        for pressures, expected, warning in (
+            ({"blower_inlet_absolute_pressure": "100"}, "INSUFFICIENT_DATA", None),
+            ({"blower_inlet_absolute_pressure": "100", "pressure_ratio": "1.3"}, "SUCCESS", "只填了一项"),
+            ({"blower_discharge_absolute_pressure": "130", "discharge_pressure": "30"}, "SUCCESS", "只填了一项"),
+            ({"discharge_pressure": "30"}, "SUCCESS", None),
+            ({"blower_inlet_absolute_pressure": "0", "blower_discharge_absolute_pressure": "130"}, "INVALID_INPUT", None),
+            ({"blower_inlet_absolute_pressure": "100", "blower_discharge_absolute_pressure": "-130"}, "INVALID_INPUT", None),
+            ({"blower_inlet_absolute_pressure": "100", "blower_discharge_absolute_pressure": "130",
+              "pressure_ratio": "1.30"}, "SUCCESS", None),
+            ({"blower_inlet_absolute_pressure": "100", "blower_discharge_absolute_pressure": "130",
+              "pressure_ratio": "1.2"}, "SUCCESS", "整机压比 1.2 与绝对全压力计算值有差异"),
+        ):
+            with self.subTest(pressures=pressures):
+                result = self.evaluate(category, **common, **pressures)
+                self.assertEqual(result.evaluation_status, expected)
+                if warning:
+                    self.assertIn(warning, result.explanation)
+                else:
+                    self.assertFalse(result.input_warnings)
+
+    def test_turbo_blower_record_keeps_pressure_ratio_and_reports_precision_difference(self):
+        with TemporaryDirectory() as directory:
+            service = create_extended_analysis_service(paths=AppDataPaths(Path(directory) / "data"))
+            result, record_id = service.analyze_and_record(request(
+                "blower_mechanical", **MEDIUM, inlet_flow="500", polytropic_efficiency="84",
+                blower_inlet_absolute_pressure="101.3", blower_discharge_absolute_pressure="131.690001",
+                pressure_ratio="1.3",
+            ))
+            self.assertEqual(result.evaluation_status, "SUCCESS")
+            snapshot = service.records.load_record(record_id)
+            self.assertEqual(snapshot.input_snapshot["blower_discharge_absolute_pressure"], "131.690001")
+            evidence = snapshot.result_snapshot["details"]["derived_pressure_ratio"]
+            self.assertEqual(evidence["exact_value"], str(Fraction("131.690001") / Fraction("101.3")))
+            self.assertEqual(evidence["reported_value"], "1.3")
+            self.assertIn("整机压比 约", snapshot.result_snapshot["explanation"])
+            self.assertIn("范围核对采用计算值", snapshot.result_snapshot["explanation"])
+
     def test_scope_endpoints_and_pending_branches(self):
         mechanical = MEDIUM | {"inlet_flow": "500", "polytropic_efficiency": "82.1"}
         for gauge, ratio, expected in (

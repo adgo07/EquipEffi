@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from decimal import Context, Decimal, ROUND_HALF_UP
+from decimal import Context, Decimal, ROUND_HALF_UP, localcontext
+from fractions import Fraction
 from functools import lru_cache, partial
 from .grading_decisions import decision, ordered_limits
 from .reference_data import load_standard_section
@@ -78,6 +79,44 @@ _CHILLER_REPORT_FIELDS = (
     ("labelled_tertiary_metric", "标称附加指标2"),
 )
 
+WORKBOOK_ADDITIONS = {
+    "unitary_ac": (("cooling_input_w", "基站名义制冷总输入功率", "W", ()),),
+    "duct_ac": (
+        ("eer_cooling_input_w", "全新风名义制冷输入功率（按规定修正）", "W", ()),
+    ),
+    "multi_split_ac": (
+        ("cooling_input_w", "水冷名义制冷输入功率（按规定修正）", "W", ()),
+    ),
+    "heat_pump_water_heater": (
+        ("heating_input_kw", "额定制热输入功率（按规定含水泵）", "kW", ()),
+    ),
+    _CHILLER: (
+        ("cooling_input_kw", "名义制冷整机输入功率（含适用配套设备）", "kW", ()),
+        ("heating_input_kw", "名义制热整机输入功率（按适用标准口径）", "kW", ()),
+        ("low_temperature_capacity_kw", "额定低温制热量（COPdh工况）", "kW", ()),
+        ("low_temperature_input_kw", "额定低温制热输入功率（不含辅助电加热）", "kW", ()),
+    ),
+}
+_POINT_FIELDS = {profile: {key: (label, unit) for key, label, unit, _ in fields}
+                 for profile, fields in WORKBOOK_ADDITIONS.items()}
+
+# Every capacity and input power comes from the same declared rating point.
+_METRIC_POINTS = {
+    ("unitary_ac", "COP"): ("cooling_capacity_w", "cooling_input_w", "JB/T 11968-2014 §3.2、§3.3、§3.7；CQC31-439121-2013 表11-1"),
+    ("duct_ac", "EER"): ("cooling_capacity_w", "eer_cooling_input_w", "GB 37479-2019 §6.3；GB/T 25128-2010 §6.3.4、§6.3.5；CQC31-439121-2013 表12-1"),
+    ("multi_split_ac", "EER"): ("cooling_capacity_w", "cooling_input_w", "GB 21454-2021 §4.4、表3；GB/T 18837-2015 §5.4.18、§6.4.18.3"),
+    ("heat_pump_water_heater", "COP"): ("heating_capacity_kw", "heating_input_kw", "GB 29541-2013 §7；GB/T 21362-2008 §3.9～§3.11；GB/T 23137-2008 §5.5.3"),
+}
+_CHILLER_POINTS = {
+    ("表1", "COPc"): ("cooling_capacity_kw", "cooling_input_kw", "GB 19577-2024 §6.1、附录A；GB/T 18430.1-2024 §6.4.3.1；GB/T 18430.2-2016 §6.3.3.4"),
+    ("表3", "COPh"): ("heating_capacity_kw", "heating_input_kw", "GB 19577-2024 §6.2；GB/T 25127.1-2020 或 GB/T 25127.2-2020 §3.2"),
+    ("表3", "COPdh"): ("low_temperature_capacity_kw", "low_temperature_input_kw", "GB 19577-2024 §6.2；GB/T 25127.1-2020 或 GB/T 25127.2-2020 §3.3"),
+    ("表4", "COP"): ("heating_capacity_kw", "heating_input_kw", "GB 19577-2024 §6.3；GB/T 19409-2013 §5.3.16.3、表8"),
+    ("表6", "COPH"): ("heating_capacity_kw", "heating_input_kw", "GB 19577-2024 §6.5；GB/T 25861-2023 §5.2.5"),
+    ("表6", "COP"): ("heating_capacity_kw", "heating_input_kw", "GB 19577-2024 §6.5；JB/T 12840-2016 §6.3.3、§6.3.4；CQC31-439121-2013 表19-8"),
+    ("表8", "COPI"): ("cooling_capacity_kw", "cooling_input_kw", "GB 19577-2024 §6.7；JB/T 12839-2016 §6.3.3.3～§6.3.3.4；CQC31-439121-2013 表19-10"),
+}
+
 
 class _InputProblem(Exception):
     def __init__(self, status, reason, issue=None, *, outcome=None):
@@ -132,6 +171,107 @@ def _reported_precision(value, places, label, issue):
         raise _InputProblem(
             "INSUFFICIENT_DATA", f"请提供按标准处理至{places}位小数的{label}。", issue,
         )
+
+
+def _metric_point(profile, row, metric):
+    if profile == _CHILLER:
+        return _CHILLER_POINTS.get((row["table"], metric))
+    return _METRIC_POINTS.get((profile, metric))
+
+
+def _point_number(profile, values, key):
+    label, unit = _POINT_FIELDS[profile].get(key) or _CAPACITY_FIELDS[key]
+    value = _number(values, key, f"{label}（{unit}）")
+    if abs(value.adjusted()) > 300 or len(value.as_tuple().digits) > 150:
+        raise _InputProblem("INVALID_INPUT", f"{label}的数量级或有效数字超出可计算范围。")
+    return value, label, unit
+
+
+def _comparison_value(value, places, rounded):
+    if not rounded:
+        return value
+    if isinstance(value, Decimal):
+        # All rounded-profile thresholds are below 100.
+        return (value.quantize(Decimal("0.01"), context=Context(prec=5, rounding=ROUND_HALF_UP))
+                if value < 100 else value)
+    scale = 10 ** places
+    integral, remainder = divmod(value.numerator * scale, value.denominator)
+    return Fraction(integral + (2 * remainder >= value.denominator), scale)
+
+
+def _read_metric(profile, row, metric, key, label, values, derivations, places=None, issue=None):
+    point = _metric_point(profile, row, metric)
+    rounded = profile in _ROUNDING_ISSUES
+    reported = _number(values, key, label) if values.get(key) else None
+    if reported is not None and issue:
+        _reported_precision(reported, places, label, issue)
+    if point is None:
+        value = reported if reported is not None else _number(values, key, label)
+        return _comparison_value(value, 2, rounded), value
+
+    capacity_key, power_key, source = point
+    if not values.get(power_key) or not values.get(capacity_key):
+        if reported is not None:
+            return _comparison_value(reported, 2, rounded), reported
+        missing = capacity_key if values.get(power_key) else power_key
+        field_label, _ = _POINT_FIELDS[profile].get(missing) or _CAPACITY_FIELDS[missing]
+        raise _InputProblem("INSUFFICIENT_DATA", f"请填写{label}，或补充同工况的{field_label}以计算。")
+
+    capacity, capacity_label, unit = _point_number(profile, values, capacity_key)
+    power, power_label, _ = _point_number(profile, values, power_key)
+    ratio = Fraction(capacity) / Fraction(power)
+    precision_review = issue is not None and (ratio * 10 ** places).denominator != 1
+    if precision_review:
+        if reported is None:
+            raise _InputProblem("INSUFFICIENT_DATA", f"{label}的计算值超过规定精度，请填写按标准处理至{places}位小数的资料值。", issue)
+        comparison = reported
+    else:
+        comparison = _comparison_value(ratio, 2, rounded)
+        if reported is not None and _comparison_value(reported, 2, rounded) != comparison:
+            raise _InputProblem("INVALID_INPUT", f"{label}与同工况容量和输入功率计算值不一致，请核对资料。")
+    derivations[metric] = {
+        "formula": "Q/P", "source": source, "capacity": str(capacity), "power": str(power), "unit": unit,
+        "capacity_field": capacity_label, "power_field": power_label,
+        "exact_ratio": str(ratio), "comparison_value": str(comparison),
+    }
+    if reported is not None:
+        comparison = _comparison_value(reported, 2, rounded)
+        derivations[metric].update(
+            comparison_source="reported", reported_value=str(reported), comparison_value=str(comparison),
+        )
+        if precision_review:
+            derivations[metric]["required_decimal_places"] = places
+        return comparison, reported
+    derivations[metric]["comparison_source"] = "calculated"
+    return comparison, ratio
+
+
+def _attach_point_evidence(result, derivations):
+    if not derivations:
+        return
+    result["parameter_derivation"] = derivations
+    references = result["references"]
+    references["sources"].extend(dict.fromkeys(point["source"] for point in derivations.values()))
+    references["point_ratio_numeric_profile_id"] = "EQUIPEFFI_CLIMATE_EXACT_POINT_RATIO_V1"
+    points = []
+    with localcontext(Context(prec=30, rounding=ROUND_HALF_UP)):
+        for metric, evidence in derivations.items():
+            if "required_decimal_places" in evidence:
+                result.setdefault("warnings", []).append(
+                    f"{metric}的计算商 {evidence['exact_ratio']} W/W 超出规定精度（{evidence['required_decimal_places']} 位小数），"
+                    f"采用资料值 {evidence['comparison_value']} W/W。请核对容量、功率和资料指标。"
+                )
+                continue
+            if evidence["comparison_source"] == "reported":
+                result["reason"] = f"采用资料{metric} {evidence['reported_value']} W/W，同工况计算核对一致。" + result["reason"]
+                continue
+            value = Fraction(evidence["comparison_value"])
+            display = Decimal(value.numerator) / Decimal(value.denominator)
+            reading = f"{display:.2f}"
+            approximate = "约 " if Fraction(reading) != value else ""
+            points.append(f"{metric} {approximate}{reading} W/W")
+    if points:
+        result["reason"] = "同工况容量与输入功率计算得" + "、".join(points) + "。" + result["reason"]
 
 
 def _water_heater_row(values):
@@ -274,15 +414,15 @@ def _chiller_metric_fields(rows, category):
     return tuple(zip(metrics, _CHILLER_REPORT_FIELDS))
 
 
-def _chiller_report_values(values, rows, category):
+def _chiller_metric_values(values, rows, category, derivations):
     precision = decision("D09")
     places = precision["indirect_evaporative_places"] if rows[0]["table"] == "表7" else precision["default_places"]
     actual = {}
     for metric, (key, _) in _chiller_metric_fields(rows, category):
         label = f"额定{metric}"
-        reading = _number(values, key, label)
-        _reported_precision(reading, places, label, "EQP-STD-GB19577-004")
-        actual[metric] = reading
+        actual[metric], _ = _read_metric(
+            _CHILLER, rows[0], metric, key, label, values, derivations, places, "EQP-STD-GB19577-004",
+        )
     return actual
 
 
@@ -304,6 +444,7 @@ def _evaluate_chiller(values):
     applied = []
     rows = ()
     issues = []
+    derivations = {}
     try:
         category = _choice(values, "category", "产品型式", (*_chiller_choices(), *_CHILLER_LEGACY))
         if category == "其他类别":
@@ -316,7 +457,7 @@ def _evaluate_chiller(values):
         if category.startswith("饱和蒸汽"):
             issues.append("EQP-STD-GB19577-001")
             applied.append("D03")
-        actual = _chiller_report_values(values, rows, category)
+        actual = _chiller_metric_values(values, rows, category, derivations)
         applied.append("D09")
     except _InputProblem as exc:
         if exc.issue:
@@ -352,22 +493,21 @@ def _evaluate_chiller(values):
     if rows:
         result["thresholds"] = ({row["table"]: _thresholds(row) for row in rows}
                                 if len(rows) > 1 else _thresholds(rows[0]))
+    _attach_point_evidence(result, derivations)
     return result
 
 
-def _metric_values(profile, row, values):
+def _metric_values(profile, row, values, derivations):
     actual = {}
     reported = {}
+    places = issue = None
+    if profile == "multi_split_ac":
+        places = decision("D09")["default_places"]
+        issue = "EQP-STD-GB21454-002"
     for metric in row["metrics"]:
-        value = _number(values, _METRIC_KEYS[metric], metric)
-        reported[metric] = value
-        if profile == "multi_split_ac":
-            _reported_precision(value, decision("D09")["default_places"], metric, "EQP-STD-GB21454-002")
-        if profile in _ROUNDING_ISSUES and value < 100:
-            # All rounded-profile source thresholds are below 100. Larger values
-            # compare identically without allocating digits for arbitrary exponents.
-            value = value.quantize(Decimal("0.01"), context=Context(prec=5, rounding=ROUND_HALF_UP))
-        actual[metric] = value
+        actual[metric], reported[metric] = _read_metric(
+            profile, row, metric, _METRIC_KEYS[metric], metric, values, derivations, places, issue,
+        )
     return actual, reported
 
 
@@ -377,6 +517,7 @@ def _evaluate(profile, values):
     row = None
     applied = []
     issues = []
+    derivations = {}
     try:
         if profile == "heat_pump_water_heater":
             index = _water_heater_row(values)
@@ -400,7 +541,7 @@ def _evaluate(profile, values):
         if _water_cooled_single(profile, row, values):
             applied.append("D06")
             issues.append("EQP-STD-GB21454-001")
-        actual, reported = _metric_values(profile, row, values)
+        actual, reported = _metric_values(profile, row, values, derivations)
         if profile == "multi_split_ac":
             applied.append("D09")
     except _InputProblem as exc:
@@ -419,6 +560,7 @@ def _evaluate(profile, values):
             result["decision_outcome"] = exc.outcome
         if row:
             result["thresholds"] = _thresholds(row)
+        _attach_point_evidence(result, derivations)
         return result
 
     thresholds = _thresholds(row)
@@ -438,7 +580,7 @@ def _evaluate(profile, values):
         reason = f"{metric_names}达到所选标准表的{grade}级限值。"
     if profile == "heat_pump_water_heater" and grade and grade <= 2:
         reason += "达到节能评价值。"
-    return {
+    result = {
         "conclusion": f"{grade}级" if grade else "低于能效限定值",
         "reason": reason,
         "decision_ids": applied,
@@ -446,6 +588,8 @@ def _evaluate(profile, values):
         "references": _references(profile, row, issues),
         "warnings": _metric_warnings((row,), reported),
     }
+    _attach_point_evidence(result, derivations)
+    return result
 
 
 def _capacity_field(key):
@@ -460,6 +604,22 @@ def _metric_fields(*metrics):
 
 def _category_field(profile):
     return ("category", "产品型式", "", (*_tables(profile), "其他类别"))
+
+
+def _append_metric_fields(fields, profile, row, metric_fields, values, *, validation=False):
+    for metric, key in metric_fields:
+        if key not in fields:
+            fields.append(key)
+        point = _metric_point(profile, row, metric)
+        if point is None:
+            continue
+        capacity, power, _ = point
+        if validation:
+            show_point = values.get(power) and values.get(capacity)
+        else:
+            show_point = values.get(power) or (capacity not in fields and values.get(capacity))
+        if not values.get(key) or show_point:
+            fields.extend(field for field in (capacity, power) if field not in fields)
 
 
 def _water_heater_fields(values):
@@ -478,7 +638,7 @@ def _water_heater_fields(values):
         return fields
     if heating_kw >= 10 and method == "循环加热":
         fields.append("with_pump")
-    fields.append("cop")
+    _append_metric_fields(fields, "heat_pump_water_heater", None, (("COP", "cop"),), values)
     return fields
 
 
@@ -502,7 +662,9 @@ def _chiller_display_fields(values):
     labels = {key: metric for metric, (key, _) in _chiller_metric_fields(rows, category)}
     if category.startswith("饱和蒸汽"):
         labels["labelled_metric"] += "（kg/(kW·h)，按资料明确的档位）"
-    return [*fields, *labels], labels
+    metric_fields = ((metric, key) for metric, (key, _) in _chiller_metric_fields(rows, category))
+    _append_metric_fields(fields, _CHILLER, rows[0], metric_fields, values)
+    return fields, labels
 
 
 def _visible_fields(profile, values):
@@ -526,7 +688,7 @@ def _visible_fields(profile, values):
         _water_cooled_single(profile, row, values)
     except _InputProblem:
         return fields
-    fields.extend(_METRIC_KEYS[metric] for metric in row["metrics"])
+    _append_metric_fields(fields, profile, row, ((metric, _METRIC_KEYS[metric]) for metric in row["metrics"]), values)
     return fields
 
 
@@ -534,7 +696,8 @@ def _validation_fields(profile, values):
     if profile == "heat_pump_water_heater":
         if values["heat_source"] not in ("", "空气源"):
             return ("heat_source",)
-        fields = ["heat_source", "unit_type", "heating_method", "heating_capacity_kw", "cop"]
+        fields = ["heat_source", "unit_type", "heating_method", "heating_capacity_kw"]
+        _append_metric_fields(fields, profile, None, (("COP", "cop"),), values, validation=True)
         if values["heating_method"] in ("", "循环加热"):
             try:
                 heating = _number(values, "heating_capacity_kw", "额定制热量")
@@ -556,7 +719,8 @@ def _validation_fields(profile, values):
     if profile == _CHILLER:
         if first["table"] == "表6":
             fields.append("design_condition")
-        fields.extend(key for _, (key, _) in _chiller_metric_fields((first,), category))
+        metric_fields = ((metric, key) for metric, (key, _) in _chiller_metric_fields((first,), category))
+        _append_metric_fields(fields, profile, first, metric_fields, values, validation=True)
         return fields
     if profile in {"unitary_ac", "duct_ac"}:
         fields.append(_STATIC_PRESSURE)
@@ -567,7 +731,9 @@ def _validation_fields(profile, values):
             rows = (_match_row(profile, values, source_category),)
         except _InputProblem:
             pass
-    fields.extend(_METRIC_KEYS[metric] for row in rows for metric in row["metrics"])
+    for row in rows:
+        _append_metric_fields(fields, profile, row, ((metric, _METRIC_KEYS[metric]) for metric in row["metrics"]),
+                              values, validation=True)
     return fields
 
 
@@ -608,12 +774,14 @@ def _profile_fields(profile):
 
 def profile_for(profile):
     standard, label = STANDARDS[profile]
+    additions = WORKBOOK_ADDITIONS[profile]
     definition = {
         "standard": standard, "label": label, "evaluate": partial(_evaluate, profile),
         "visible_fields": partial(_visible_fields, profile),
         "validation_fields": partial(_validation_fields, profile),
         "validate_number": _validate_number,
-        "fields": _profile_fields(profile),
+        "fields": (*_profile_fields(profile), *additions),
+        "new_workbook_fields": tuple(key for key, *_ in additions),
     }
     if profile == _CHILLER:
         definition["field_labels"] = lambda values: _chiller_display_fields(values)[1]

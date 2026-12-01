@@ -162,7 +162,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         for key, item in {"process": "正火、退火、中温淬火", "workshop": "工具、模具专业生产厂或热处理专业厂"}.items():
             widget = page.widgets[key]
             widget.setCurrentIndex(widget.findData(item))
-        for key, value in {"electricity": "330", "piece_size": "300", "loading_volume": "50", "loading_weight": "50"}.items():
+        for key, value in {"electricity": "330", "piece_size": "300", "loaded_volume_m3": "1", "work_zone_volume_m3": "2", "load_mass_kg": "50", "rated_load_mass_kg": "100"}.items():
             page.widgets[key].setText(value)
         page.button.click()
         self.assertTrue(page.result.text().startswith("一等"))

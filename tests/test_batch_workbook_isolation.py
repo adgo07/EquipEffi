@@ -1,20 +1,26 @@
 """Regression coverage for selected standards, input bytes and exclusive output."""
 from hashlib import sha256
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
 from openpyxl import load_workbook
+from openpyxl.workbook.defined_name import DefinedName
 
 from equipeffi.application.services.pump_batch_evaluation_service import PumpBatchEvaluationService
 from equipeffi.composition import create_batch_evaluation_service, create_pump_analysis_service
 from equipeffi.domain.devices.motor_hv.input_contract import HV_CATEGORY
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.pump_result_writer import PumpResultWorkbookWriter, publish_result_workbook
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
-from equipeffi.infrastructure.excel.template_resource import V61TransformerTemplateResource
+from equipeffi.infrastructure.excel.template_resource import (
+    TEMPLATE_MANIFEST, TemplateResourceError, V61TransformerTemplateResource,
+)
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN
 
 
 class BatchWorkbookIsolationTests(TestCase):
@@ -30,6 +36,7 @@ class BatchWorkbookIsolationTests(TestCase):
         return create_batch_evaluation_service(paths=self.paths, standards=standard)
 
     def _prepare(self, template, entries):
+        self.source.unlink(missing_ok=True)
         template.download_to(self.source)
         workbook = load_workbook(self.source)
         try:
@@ -39,6 +46,68 @@ class BatchWorkbookIsolationTests(TestCase):
             workbook.save(self.source)
         finally:
             workbook.close()
+
+    def test_template_export_guards_history_resources_and_existing_workbooks(self):
+        service = self._batch("GB 19762-2025")
+        self._prepare(service.template_resource, {"离心泵": {"D4": 1, "F4": "其他类别"}})
+        result = service.evaluate_workbook(self.source, destination=self.output)
+        self.assertTrue(result.batch_record_saved)
+        database = self.paths.records_db
+        disguised = self.folder / "database.xlsx"
+        disguised.write_bytes(database.read_bytes())
+        for target in (database, disguised, service.template_resource.template_path,
+                       service.template_resource.template_path.with_name("其他资源.xlsx")):
+            before = target.read_bytes() if target.exists() else None
+            with self.subTest(target=target):
+                with self.assertRaises(TemplateResourceError):
+                    service.export_blank_template(target, overwrite=True)
+                self.assertEqual(before, target.read_bytes() if target.exists() else None)
+        self.assertEqual(len(service.list_batch_records()), 1)
+        before = self.source.read_bytes()
+        with self.assertRaises(FileExistsError):
+            service.export_blank_template(self.source)
+        self.assertEqual(self.source.read_bytes(), before)
+        service.export_blank_template(self.source, overwrite=True)
+        self.assertNotEqual(self.source.read_bytes(), before)
+
+    def test_layout_marker_history_compatibility_and_unknown_revision(self):
+        service = self._batch("GB 19762-2025")
+        resource = service.template_resource
+        self._prepare(resource, {"离心泵": {"D4": 1, "F4": "其他类别"}})
+        marker = TEMPLATE_MANIFEST["identity_markers"]["download_layout_revision"]
+        workbook = load_workbook(self.source)
+        try:
+            for revision in (resource.identity["download_layout_revision"], "unmarked"):
+                if revision == "unmarked":
+                    del workbook.defined_names[marker]
+                    workbook.save(self.source)
+                output = self.folder / f"{revision}.xlsx"
+                result = service.evaluate_workbook(self.source, destination=output)
+                record = service.open_batch_record(result.batch_record_id)
+                self.assertEqual(record.template_version, "V6.10")
+                self.assertEqual(record.summary["template"]["download_layout_revision"], revision)
+                self.assertEqual(record.source_workbook_sha256, sha256(self.source.read_bytes()).hexdigest().upper())
+        finally:
+            workbook.close()
+        self._prepare(resource, {"离心泵": {"D4": 1, "F4": "其他类别"}})
+        workbook = load_workbook(self.source)
+        try:
+            workbook.defined_names[marker].attr_text = '"v6.10-future.v99"'
+            workbook.save(self.source)
+        finally:
+            workbook.close()
+        with self.assertRaisesRegex(ValueError, "不支持模板布局修订 v6.10-future.v99"):
+            service.preflight_workbook(self.source)
+        workbook = load_workbook(resource.template_path)
+        try:
+            layout = resource.identity["download_layout_revision"]
+            workbook.defined_names.add(DefinedName(marker, attr_text=f'"{layout}"'))
+            workbook.save(self.source)
+        finally:
+            workbook.close()
+        with self.assertRaisesRegex(ValueError, "电动机U列表头与声明的模板布局不一致"):
+            service.preflight_workbook(self.source)
+        self.assertEqual(len(service.list_batch_records()), 2)
 
     def test_transformer_only_uses_selected_sheet_and_preserves_pump(self):
         service = self._batch("GB 20052-2024")
@@ -91,17 +160,16 @@ class BatchWorkbookIsolationTests(TestCase):
     def test_extended_standard_reads_both_fan_sheets_and_preserves_another_standard(self):
         service = self._batch("GB 19761-2020")
         fan_id = "centrifugal_fan"
-        fan_values = dict(fan_use="一般用途", double_suction="否", inlet_box="否", size_number="2.5",
-                          pressure_coefficient="1.35", specific_speed="50", fan_efficiency="61")
         template = service.template_resource
         fan_contract = next(sheet for sheet in template.entry["sheets"] if fan_id in sheet.get("profiles", ()))
+        fan_contract = current_download_contract(fan_contract)
         fan_profile = service.extended.profiles[fan_id]
         columns = {(field["field_id"], field["label"], field["unit"]): field["column"]
                    for field in fan_contract["fields"]}
         fan_cells = {"A4": "离心风机", "B4": 2, "C4": fan_profile["label"]}
         fan_cells.update({
-            columns[key, label, unit] + "4": fan_values[key]
-            for key, label, unit, _ in fan_profile["fields"] if key in fan_values
+            columns[key, label, unit] + "4": BASIC_CENTRIFUGAL_FAN[key]
+            for key, label, unit, _ in fan_profile["fields"] if key in BASIC_CENTRIFUGAL_FAN
         })
         axial_contract = next(sheet for sheet in template.entry["sheets"] if sheet["sheet_name"] == "轴流通风机")
         axial_profile = service.extended.profiles[axial_contract["profiles"][0]]
@@ -139,6 +207,28 @@ class BatchWorkbookIsolationTests(TestCase):
         self.assertEqual(result.summary.conclusion_quantities, {"1级": 3})
         self.assertEqual(result.summary.unprocessed_rows, {"离心泵": (4,)})
         self.assertIn("所选标准不可用", result.summary.compatibility_messages[-1])
+
+    def test_legacy_motor_switch_downloads_current_template_with_other_standards(self):
+        with patch.dict(os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "0"}):
+            service = create_batch_evaluation_service(paths=self.paths)
+        self.assertIsNone(service.motor)
+        self.assertEqual(service.template_identity["template_version"], "V6.10")
+        template = service.template_resource
+        fan = service.extended.profiles["centrifugal_fan"]
+        contract = next(sheet for sheet in template.entry["sheets"] if sheet["sheet_name"] == "离心通风机")
+        columns = {field["field_id"]: field["column"] for field in current_download_contract(contract)["fields"]}
+        fan_cells = {columns[key] + "4": value for key, value in BASIC_CENTRIFUGAL_FAN.items()}
+        fan_cells.update({"A4": "离心风机", "B4": 2, "C4": fan["label"]})
+        self._prepare(template, {
+            "离心通风机": fan_cells,
+            "空压机": {"D4": 3, "F4": "一般用喷油回转空气压缩机", "G4": 1.5,
+                         "I4": 0.3, "J4": "风冷", "K4": 5.8},
+            "工业锅炉": {"D4": 4, "F4": "固定式水介质蒸汽锅炉／生物质", "G4": "生物质", "H4": 10,
+                          "I4": 0.1, "J4": 8000, "L4": 88, "O4": 90},
+        })
+        result = service.evaluate_workbook(self.source, destination=self.output)
+        self.assertEqual(result.summary.conclusion_quantities, {"1级": 9})
+        self.assertEqual({item["sheet_name"] for item in result.outcomes}, {"离心通风机", "空压机", "工业锅炉"})
 
     def _pump_services(self):
         yield PumpBatchEvaluationService(create_pump_analysis_service(with_persistence=False),

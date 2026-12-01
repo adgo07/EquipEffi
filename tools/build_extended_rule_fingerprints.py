@@ -15,6 +15,8 @@ FAMILIES = {
 
 
 def build_manifest():
+    from equipeffi.domain.devices.extended.rule_versions import STANDARD_RULE_VERSIONS
+
     manifest = {}
     for family, standards in FAMILIES.items():
         for standard in standards:
@@ -25,6 +27,8 @@ def build_manifest():
                 paths.append("domain/devices/extended/grading_decisions.py")
             if family == "climate":
                 paths.append("domain/evaluation/decimal_math.py")
+            if standard == "GB 19761-2020":
+                paths.append("domain/devices/extended/fan_parameters.py")
             if standard == "GB 32030-2022":
                 for module in ("large_pump_points", "mixed_submersible", "sewage_pump_points",
                                "small_pump_annex", "small_pump_points", "well_submersible"):
@@ -42,11 +46,13 @@ def build_manifest():
                     rule_hashes[rule["id"]] = sha256(encoded).hexdigest()
             sources.update({f"{resource}#{key}": value for key, value in rule_hashes.items()})
             digest = sha256(json.dumps(sources, sort_keys=True).encode("ascii")).hexdigest()
-            manifest[standard] = {"sha256": digest, "sources": sources}
+            manifest[standard] = {"rule_version": STANDARD_RULE_VERSIONS[standard],
+                                  "sha256": digest, "sources": sources}
     return manifest
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "src"))
     content = json.dumps(build_manifest(), ensure_ascii=False, indent=2) + "\n"
     if sys.argv[1:] == ["--check"]:
         if content != DESTINATION.read_text(encoding="utf-8"):

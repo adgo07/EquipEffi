@@ -5,10 +5,10 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 import re
-from .input_contract import BY_ID, CONDENSING_HEATS, LOW_BIOMASS_QNET_LIMIT, CONTRACT, REVISION
+from .input_contract import BY_ID, CONDENSING_HEATS, FUEL_LABELS, LOW_BIOMASS_QNET_LIMIT, CONTRACT, REVISION
 
 PROFILE_ID = "EQUIPEFFI_BOILER_EXACT_LOOKUP_V1"
-CALCULATOR_VERSION = "gb24500-boiler-v1.1.0-candidate"
+CALCULATOR_VERSION = "gb24500-boiler-v1.2.0-candidate"
 LEXEME = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
@@ -126,10 +126,13 @@ class Gb24500BoilerCalculator:
         if missing:
             return result("INVALID_INPUT", "INPUT_INVALID", missing_fields=missing)
         allowed = {f.field_id for f in fields}
-        invalid = [key for key in (*numeric_keys, "fuel") if key not in allowed and values.get(key) not in (None, "")]
-        # 蒸汽表2/4容量可记录，但不以它增设标准容量范围。
-        if "fuel" in allowed and values.get("fuel") not in dict(CONTRACT.options(category.category_id, "fuel")):
+        invalid = [key for key in numeric_keys if key not in allowed and values.get(key) not in (None, "")]
+        supplied_fuel = values.get("fuel")
+        category_fuel = FUEL_LABELS.get(category.heat)
+        if supplied_fuel not in (None, "") and supplied_fuel not in dict(CONTRACT.options(category.category_id, "fuel")):
             invalid.append("fuel")
+        fuel = category_fuel if supplied_fuel in (None, "") else supplied_fuel
+        # 蒸汽表2/4容量可记录，但不以它增设标准容量范围。
         if nums.get("vdaf_pct", 0) > 100:
             invalid.append("vdaf_pct")
         if category.heat == "biomass" and nums["qnet_kj_kg"] <= 0:
@@ -141,7 +144,8 @@ class Gb24500BoilerCalculator:
             return result("INVALID_INPUT", "DESIGN_LIMIT_NONPOSITIVE", invalid_fields=("design_limit_pct",))
         if invalid:
             return result("INVALID_INPUT", "INPUT_INVALID", invalid_fields=tuple(invalid))
-        refs.update(efficiency_basis=category.basis, product_form=category.form, heat_source=category.heat)
+        refs.update(efficiency_basis=category.basis, product_form=category.form, heat_source=category.heat,
+                    fuel=fuel, fuel_source="CATEGORY" if supplied_fuel in (None, "") else "INPUT")
         efficiency = nums["efficiency_pct"]
         if category.heat == "electric":
             limit = dict(pack["electric_limit"], source_kind="CLAUSE_5_2", met=efficiency >= parse(pack["electric_limit"]["value"]))
@@ -154,7 +158,7 @@ class Gb24500BoilerCalculator:
             refs["capacity_bucket"] = bucket
             rows = [r for r in rows if r["capacity_bucket"] == bucket]
         if table in {1, 2}:
-            rows = [r for r in rows if r["fuel"] == values["fuel"] and
+            rows = [r for r in rows if r["fuel"] == fuel and
                     _condition_matches(r["qnet_condition"], "Qnet,v,ar", nums["qnet_kj_kg"], parse) and
                     _condition_matches(r["vdaf_condition"], "Vdaf", nums["vdaf_pct"], parse)]
         elif table == 4:

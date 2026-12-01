@@ -112,6 +112,28 @@ class BoilerCoreTests(unittest.TestCase):
             self.assertEqual(self.calc.evaluate(dict(category_id=category),self.pack).evaluation_status,status)
         self.assertEqual(self.evaluate(category_id="steam_mixed",rated_pressure_mpa="3.8").evaluation_status,"OUT_OF_STANDARD_SCOPE")
 
+    def test_fuel_inferred_only_when_category_declares_it(self):
+        for heat, fuel, qnet in (
+            ("gas", "天然气", ""), ("gas_condensing_lower", "天然气", ""),
+            ("gas_condensing_higher", "天然气", ""), ("oil", "燃油", ""),
+            ("chamber_coal", "煤", ""), ("electric", "电", ""), ("biomass", "生物质", "9000"),
+        ):
+            for form in ("steam", "hot_water"):
+                with self.subTest(heat=heat, form=form):
+                    values = dict(category_id=f"{form}_{heat}", qnet_kj_kg=qnet)
+                    explicit = self.evaluate(**values, fuel=fuel)
+                    implicit = self.evaluate(**values, fuel="")
+                    self.assertEqual("SUCCESS", implicit.evaluation_status)
+                    self.assertEqual(explicit.ui_conclusion, implicit.ui_conclusion)
+                    self.assertEqual(explicit.thresholds, implicit.thresholds)
+                    self.assertEqual(explicit.minimum_limit, implicit.minimum_limit)
+                    self.assertEqual((implicit.references["fuel"], implicit.references["fuel_source"]), (fuel, "CATEGORY"))
+                    self.assertEqual(explicit.references["fuel_source"], "INPUT")
+                    self.assertEqual(self.evaluate(**values, fuel="不相符").invalid_fields, ("fuel",))
+        for heat in ("layer_coal", "fluid_coal"):
+            result = self.evaluate(category_id=f"steam_{heat}", fuel="", qnet_kj_kg="17700", vdaf_pct="25")
+            self.assertEqual(result.missing_fields, ("fuel",))
+
     def test_profile_rejection_ambient_and_resources(self):
         for value in (88.0,True,"NaN","Infinity","1e31","1/2"):
             self.assertEqual(self.evaluate(efficiency_pct=value).evaluation_status,"INVALID_INPUT")

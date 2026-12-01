@@ -4,12 +4,13 @@ from copy import deepcopy
 from .motor_analysis_service import (
     motor_efficiency_warnings,
     HV_STANDARD, PMSM_STANDARD, STANDARD_CODE, MotorAnalysisService, MotorAnalysisResult,
-    is_pmsm_category, motor_correction_hint, snapshot_value,
+    is_pmsm_category, motor_correction_hint, motor_power_efficiency_message, snapshot_value,
 )
 from ...domain.devices.motor.product_input_contract import (
-    MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION, MotorProductInputContract,
+    MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION, MotorProductInputContract, RATED_ACTIVE_INPUT_FIELD,
 )
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID, HV_FIELDS
+from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT
 
 
 _REASONS = {
@@ -74,6 +75,11 @@ class MotorHvAnalysisService(MotorAnalysisService):
         normalized["input_contract_revision"] = values.get("input_contract_revision") or "motor-input.v4"
         normalized["input_units"] = {"rated_voltage_v": "V", "rated_frequency_hz": "Hz",
             "rated_output_power_kw": "kW", "poles": "count", "rated_efficiency_pct": "percent_point"}
+        if RATED_ACTIVE_INPUT in normalized:
+            normalized["input_units"][RATED_ACTIVE_INPUT] = "kW"
+        if power_basis := refs.get("rated_efficiency_from_power"):
+            exact_inputs[RATED_ACTIVE_INPUT] = power_basis["input_power_kw"]
+            exact_inputs["rated_efficiency_pct"] = power_basis["efficiency_exact"]
         normalized["raw_input"] = deepcopy(values)
         labels = {field.field_id: field.label for field in HV_FIELDS} | {"category_id": "设备类别"}
         explanation = "；".join(_REASONS.get(code, code) for code in evaluated.reason_codes)
@@ -81,7 +87,9 @@ class MotorHvAnalysisService(MotorAnalysisService):
             explanation += " 缺少：" + "、".join(labels.get(key, key) for key in evaluated.missing_fields)
         if evaluated.invalid_fields:
             fields = {field.field_id: field for field in HV_FIELDS}
-            explanation += " " + "；".join(motor_correction_hint(fields.get(key))
+            fields[RATED_ACTIVE_INPUT] = RATED_ACTIVE_INPUT_FIELD
+            explanation += " " + "；".join((refs.get("rated_efficiency_power_error") or motor_correction_hint(fields.get(key)))
+                                           if key == RATED_ACTIVE_INPUT else motor_correction_hint(fields.get(key))
                                            for key in evaluated.invalid_fields) + "。"
         if (evaluated.evaluation_status == "SUCCESS" and thresholds
                 and refs.get("method") == "LINEAR_INTERPOLATION"):
@@ -92,7 +100,7 @@ class MotorHvAnalysisService(MotorAnalysisService):
                 if item.category_id == normalized.get("category_id")), str(normalized.get("category_id") or "")), as_of=request.as_of,
             evaluation_status=evaluated.evaluation_status, grade=evaluated.grade,
             ui_conclusion=evaluated.ui_conclusion, thresholds=thresholds,
-            explanation=" ".join((explanation.strip(), *warnings)).strip(),
+            explanation=" ".join(filter(None, (explanation.strip(), motor_power_efficiency_message(refs), *warnings))),
             input_warnings=warnings,
             missing_fields=evaluated.missing_fields, invalid_fields=evaluated.invalid_fields,
             reason_codes=evaluated.reason_codes, trace=trace,

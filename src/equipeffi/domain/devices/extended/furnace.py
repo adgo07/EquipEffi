@@ -193,7 +193,7 @@ def comparable_assessment(reported, derived, limits, strict_first, unit, referen
     return outcome
 
 
-def comparable_mass(values, applied):
+def comparable_mass(values, applied, trace):
     if supplied(values, "equivalent_mass") or not supplied(values, "qualified_mass"):
         return read_number(values, "equivalent_mass", "合格工件总折合重量", strictly_positive=True), None
     appendix_kind = decision("D12")["mass_furnaces"].get(str(values.get("furnace", "")).strip())
@@ -201,7 +201,7 @@ def comparable_mass(values, applied):
         raise EvaluationProblem("现有炉型无适用附录折算，请提供报告折合重量。")
     applied.add("D12")
     formula = MASS_FORMULAS[appendix_kind]
-    mass = appendix_mass(formula, [values], applied=applied)
+    mass = appendix_mass(formula, [values], applied=applied, trace=trace)
     return mass, formula
 
 
@@ -210,9 +210,9 @@ def supplied(values, key):
     return value is not None and bool(str(value).strip())
 
 
-def annotate_appendix_mass(outcome, mass, formula):
+def annotate_appendix_mass(outcome, mass, formula, trace):
     if formula is not None:
-        outcome["reason"] = f"按附录式({formula})计算折合重量 {labelled_value(mass)} t。" + outcome["reason"]
+        outcome["reason"] = f"按附录式({formula})计算折合重量 {labelled_value(mass)} t。" + "".join(trace) + outcome["reason"]
         outcome["references"] += (f"7.1.4，资料性附录式({formula})", ISSUE_PREFIX + "006")
         outcome["equivalent_mass"] = labelled_value(mass)
     return outcome
@@ -220,19 +220,20 @@ def annotate_appendix_mass(outcome, mass, formula):
 
 @indicator("7.1.1～7.1.2，式(1)，表8")
 def evaluate_electric(values, applied):
+    trace = []
     limits, strict_first = comparable_limits(values, ELECTRIC, applied)
     reported = reported_consumption(values)
     derived = None
     mass, formula = None, None
     if reported is None or all(supplied(values, key) for key in ("electricity", "equivalent_mass")):
         energy = read_number(values, "electricity", "按7.1.2注3统计的耗电量", strictly_positive=True)
-        mass, formula = comparable_mass(values, applied)
+        mass, formula = comparable_mass(values, applied, trace)
         applied.add("D12")
         derived = energy / mass
     outcome = comparable_assessment(reported, derived, limits, strict_first, "kW·h/t", "7.1.1～7.1.2，式(1)，表8", applied)
     if derived is not None:
         outcome["reason"] = "耗电量采用7.1.2注3的统计边界，排除保护气氛发生装置。" + outcome["reason"]
-    return annotate_appendix_mass(outcome, mass, formula)
+    return annotate_appendix_mass(outcome, mass, formula, trace)
 
 
 def fuel_factor(fuel, heat, applied):
@@ -255,6 +256,7 @@ def fuel_factor(fuel, heat, applied):
 
 @indicator("7.1.1、7.1.3，式(2)，表8～9")
 def evaluate_fuel(values, applied):
+    trace = []
     limits, strict_first = comparable_limits(values, FUEL, applied)
     reported = reported_consumption(values)
     derived = None
@@ -263,11 +265,11 @@ def evaluate_fuel(values, applied):
         fuel = read_choice(values, "fuel", "燃料", FUEL_CHOICES)
         heat = read_number(values, "fuel_heat", "体积低位发热值", strictly_positive=True)
         quantity = read_number(values, "fuel_volume", "统计期燃料体积", strictly_positive=True)
-        mass, formula = comparable_mass(values, applied)
+        mass, formula = comparable_mass(values, applied, trace)
         factor = fuel_factor(fuel, heat, applied)
         derived = heat * quantity * factor / (29308 * mass)
     outcome = comparable_assessment(reported, derived, limits, strict_first, "kgce/t", "7.1.1、7.1.3，式(2)，表8", applied)
-    return annotate_appendix_mass(outcome, mass, formula)
+    return annotate_appendix_mass(outcome, mass, formula, trace)
 
 
 LEGACY_UNKNOWN_ENERGY_KIND = "表8所列或路由未核实的炉型"
@@ -437,9 +439,34 @@ MASS_PROCESS_CHOICES = tuple(dict.fromkeys(
 ))
 
 
-def load_factor(values, weight_limit, adjusted_factor):
-    volume = read_number(values, "loading_volume", "装载容积占比", maximum=100)
-    weight = read_number(values, "loading_weight", "额定装载重量占比", maximum=100)
+PERCENTAGE_INPUTS = {
+    "loading_volume": ("装载容积占比", "loaded_volume_m3", "工件装载容积", "work_zone_volume_m3", "炉子工作空间容积", "m³"),
+    "loading_weight": ("额定装载重量占比", "load_mass_kg", "实际装载重量", "rated_load_mass_kg", "额定装载重量", "kg"),
+    "heated_fraction": ("加热部分重量占比", "heated_piece_mass_kg", "单件加热部分重量", "piece_weight", "工件单件重", "kg"),
+}
+
+
+def mass_percentage(values, key, formula, trace):
+    label, part, part_label, whole, whole_label, unit = PERCENTAGE_INPUTS[key]
+    heated = key == "heated_fraction"
+    has_base = supplied(values, part) or (not heated and supplied(values, whole))
+    if not has_base and supplied(values, key):
+        return read_number(values, key, label, strictly_positive=heated, maximum=100)
+    numerator = read_number(values, part, part_label, strictly_positive=heated)
+    denominator = read_number(values, whole, whole_label, strictly_positive=True)
+    percent = 100 * numerator / denominator
+    if percent > 100:
+        raise EvaluationProblem(f"{part_label}超过{whole_label}，请核对同一批次或同一工件的资料。", "INVALID_INPUT")
+    if supplied(values, key) and read_number(values, key, label, maximum=100) != percent:
+        raise EvaluationProblem(f"{label}与基础参数算出的占比不一致。", "INVALID_INPUT")
+    trace.append(f"按附录式({formula})的{label}条件，{part_label} {values[part]} {unit} ÷ "
+                 f"{whole_label} {values[whole]} {unit} × 100%，占比约 {labelled_value(percent)}%。")
+    return percent
+
+
+def load_factor(values, weight_limit, adjusted_factor, formula, trace):
+    volume = mass_percentage(values, "loading_volume", formula, trace)
+    weight = mass_percentage(values, "loading_weight", formula, trace)
     return Fraction(adjusted_factor) if volume >= 75 and weight < weight_limit else Fraction(1)
 
 
@@ -521,11 +548,11 @@ def nitriding_factor(values, process):
     return Fraction(k1) * Fraction(k8)
 
 
-def appendix_mass_group(values, formula, applied):
+def appendix_mass_group(values, formula, applied, trace):
     mass = read_number(values, "qualified_mass", "合格工件实际重量", strictly_positive=True)
     if formula == "A.10":
         unit_mass = read_number(values, "piece_weight", "工件单件重", strictly_positive=True)
-        heated = read_number(values, "heated_fraction", "加热部分重量占比", strictly_positive=True, maximum=100)
+        heated = mass_percentage(values, "heated_fraction", formula, trace)
         return mass * (1 if heated >= 50 else Fraction("0.5")) * (Fraction("1.2") if unit_mass <= Fraction("0.3") else 1) * workshop_factor(values)
 
     process = read_choice(values, "process", "热处理工艺", MASS_PROCESSES[formula])
@@ -541,8 +568,8 @@ def appendix_mass_group(values, formula, applied):
         return mass * k1 * k8 * k9
     if formula == "A.8":
         auxiliary = read_choice(values, "auxiliary", "是否同炉完成前后清洗等辅助工序", YES_NO)
-        return mass * k1 * load_factor(values, 50, "1.3") * (Fraction("1.25") if auxiliary == "是" else 1)
-    k5 = load_factor(values, 30, "1.5")
+        return mass * k1 * load_factor(values, 50, "1.3", formula, trace) * (Fraction("1.25") if auxiliary == "是" else 1)
+    k5 = load_factor(values, 30, "1.5", formula, trace)
     if formula == "A.4":
         return mass * k1 * k5
     if formula == "A.5":
@@ -556,12 +583,13 @@ def appendix_mass_group(values, formula, applied):
     return mass * (k1 + k4), k5, k10
 
 
-def appendix_mass(formula, groups, *, applied=None):
+def appendix_mass(formula, groups, *, applied=None, trace=None):
     """返回折合重量；groups 为同一炉的合格工件组，按工艺和折算条件分组。"""
     if not groups:
         raise EvaluationProblem("请至少提供一组合格工件。")
     applied = set() if applied is None else applied
-    contributions = [appendix_mass_group(values, formula, applied) for values in groups]
+    trace = [] if trace is None else trace
+    contributions = [appendix_mass_group(values, formula, applied, trace) for values in groups]
     if formula != "A.9":
         return sum(contributions)
     factors = {(k5, k10) for _, k5, k10 in contributions}
@@ -575,12 +603,13 @@ def appendix_mass(formula, groups, *, applied=None):
 def evaluate_equivalent_mass(values, applied):
     kind = read_choice(values, "furnace", "折合重量适用炉型", MASS_FORMULAS)
     formula = MASS_FORMULAS[kind]
-    mass = appendix_mass(formula, [values], applied=applied)
+    trace = []
+    mass = appendix_mass(formula, [values], applied=applied, trace=trace)
     reason = f"按资料性附录式({formula})计算该组合格工件，折合重量为 {labelled_value(mass)} t。"
     references = [f"7.1.4，资料性附录式({formula})"]
     if formula == "A.9":
         references.append(ISSUE_PREFIX + "006")
-    return result("已计算折合重量", reason, *references, equivalent_mass=labelled_value(mass))
+    return result("已计算折合重量", reason + "".join(trace), *references, equivalent_mass=labelled_value(mass))
 
 
 def formula_3_mass(groups):
@@ -627,8 +656,10 @@ def evaluate_appendix_energy(values, applied):
 def electric_fields(values):
     kind = values.get("furnace")
     fields = ["furnace", "reported_consumption"]
-    if not values.get("reported_consumption", "").strip():
-        fields.extend(("electricity", "equivalent_mass"))
+    alternative = ("electricity", "equivalent_mass")
+    if not supplied(values, "reported_consumption") or any(supplied(values, key) for key in alternative):
+        fields.extend(alternative)
+    if not supplied(values, "reported_consumption"):
         fields.extend(comparable_mass_fields(values))
     if kind == "热处理电热浴炉":
         fields.append("rated_temperature")
@@ -639,8 +670,10 @@ def electric_fields(values):
 
 def fuel_fields(values):
     fields = ["furnace", "reported_consumption"]
-    if not values.get("reported_consumption", "").strip():
-        fields.extend(("fuel", "fuel_heat", "fuel_volume", "equivalent_mass"))
+    alternative = ("fuel", "fuel_heat", "fuel_volume", "equivalent_mass")
+    if not supplied(values, "reported_consumption") or any(supplied(values, key) for key in alternative):
+        fields.extend(alternative)
+    if not supplied(values, "reported_consumption"):
         fields.extend(comparable_mass_fields(values))
     return fields
 
@@ -665,21 +698,22 @@ def idle_fields(values):
     fields = ["furnace", "special_furnace"]
     if values.get("special_furnace") != "是":
         fields.extend(("rated_power", "rated_temperature", "idle_loss_ratio_percent"))
-        if not values.get("idle_loss_ratio_percent", "").strip():
+        if not supplied(values, "idle_loss_ratio_percent") or supplied(values, "idle_power"):
             fields.append("idle_power")
     return fields
 
 
+LOAD_INPUT_FIELDS = ("loaded_volume_m3", "work_zone_volume_m3", "load_mass_kg", "rated_load_mass_kg")
 MASS_FIELDS_BY_FORMULA = {
     "A.1": ("workpiece_type", "equipment"),
     "A.2": (),
-    "A.4": ("loading_volume", "loading_weight"),
-    "A.5": ("loading_volume", "loading_weight", "process_temperature"),
+    "A.4": LOAD_INPUT_FIELDS,
+    "A.5": (*LOAD_INPUT_FIELDS, "process_temperature"),
     "A.6": (),
-    "A.7": ("loading_volume", "loading_weight", "workshop"),
-    "A.8": ("loading_volume", "loading_weight", "auxiliary"),
-    "A.9": ("loading_volume", "loading_weight", "workshop", "piece_size"),
-    "A.10": ("piece_weight", "heated_fraction", "workshop"),
+    "A.7": (*LOAD_INPUT_FIELDS, "workshop"),
+    "A.8": (*LOAD_INPUT_FIELDS, "auxiliary"),
+    "A.9": (*LOAD_INPUT_FIELDS, "workshop", "piece_size"),
+    "A.10": ("piece_weight", "heated_piece_mass_kg", "workshop"),
 }
 
 
@@ -760,6 +794,7 @@ def _validate_number(profile_id, values, field_definition):
     key, label, _, _ = field_definition
     nonnegative = key in {
         "shell_rise", "door_rise", "idle_power", "idle_loss_ratio_percent", "loading_volume", "loading_weight",
+        "loaded_volume_m3", "load_mass_kg",
     } or (key == "electricity" and profile_id == "furnace_appendix_energy")
     maximum = 100 if key in {"loading_volume", "loading_weight", "heated_fraction"} else None
     try:
@@ -838,6 +873,11 @@ PROFILES = {
         field("piece_size", "计算工件尺寸", "mm"),
         field("first_large_forging_heat", "大型锻件的第一热处理", choices=YES_NO),
         field("heated_fraction", "加热部分重量占比", "%"),
+        field("loaded_volume_m3", "工件装载容积", "m³"),
+        field("work_zone_volume_m3", "炉子工作空间容积", "m³"),
+        field("load_mass_kg", "实际装载重量", "kg"),
+        field("rated_load_mass_kg", "额定装载重量", "kg"),
+        field("heated_piece_mass_kg", "单件加热部分重量", "kg"),
     ),
     "furnace_appendix_energy": profile(
         "箱式多用炉统计期总耗能量（附录A）", evaluate_appendix_energy,
@@ -861,6 +901,9 @@ for profile_id, visible_fields in {
     PROFILES[profile_id]["visible_fields"] = visible_fields
 
 shared_mass_fields = PROFILES["furnace_equivalent_mass"]["fields"][1:]
+for profile_id in ("furnace_equivalent_mass", "furnace_comparable_electric", "furnace_comparable_fuel"):
+    PROFILES[profile_id]["legacy_workbook_fields"] = tuple(PERCENTAGE_INPUTS)
+    PROFILES[profile_id]["new_workbook_fields"] = (*LOAD_INPUT_FIELDS, "heated_piece_mass_kg")
 for profile_id in ("furnace_comparable_electric", "furnace_comparable_fuel"):
     PROFILES[profile_id]["fields"] += shared_mass_fields
     PROFILES[profile_id]["workbook_shared_fields"] = frozenset(field[0] for field in shared_mass_fields)

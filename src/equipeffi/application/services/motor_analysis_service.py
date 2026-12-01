@@ -13,6 +13,7 @@ from ...domain.devices.motor.input_contract import (
     MOTOR_CATEGORIES, MOTOR_INPUT_CONTRACT, MotorInputError, normalize_motor_input
 )
 from ...domain.devices.motor.product_input_contract import MOTOR_V5_REVISION
+from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT as RATED_ACTIVE_INPUT
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE as PMSM_STANDARD
 from ..lifecycle import RecordSnapshot, stable_fingerprint
@@ -26,7 +27,7 @@ def motor_efficiency_warnings(values, status):
     """Flag percent-point entries close to a unit ratio without changing the grade."""
     if status == "SUCCESS":
         raw = values.get("rated_efficiency_pct")
-        if raw is not None and Decimal(str(raw).strip()) <= 2:
+        if raw is not None and str(raw).strip() and Decimal(str(raw).strip()) <= 2:
             return (f"所填电机效率仅为 {raw}%，请核对百分数单位（例如 94.5% 应填 94.5）。",)
     return ()
 
@@ -70,6 +71,17 @@ def motor_correction_hint(field, *, permanent_magnet=False):
     if field.unit:
         return f"{field.label}（{field.unit}）请填大于0的数值"
     return f"请检查{field.label}是否为有效选项"
+
+
+def motor_power_efficiency_evidence(trace):
+    if isinstance(trace, (list, tuple)):
+        trace = trace[0] if trace else {}
+    return trace.get("rated_efficiency_from_power") if isinstance(trace, Mapping) else None
+
+
+def motor_power_efficiency_message(trace):
+    power_basis = motor_power_efficiency_evidence(trace)
+    return f"按同点额定功率计算的效率为{power_basis['display_text']}%。" if power_basis else ""
 
 
 def motor_numeric_text_issue(field_id: str, text: str, *, permanent_magnet: bool = False) -> str | None:
@@ -241,6 +253,7 @@ class MotorAnalysisService:
             if key not in references
         })
         warnings = motor_efficiency_warnings(values, evaluated.evaluation_status)
+        power_message = motor_power_efficiency_message(evaluated.trace)
         return MotorAnalysisResult(
             product_category=category.label if category else raw_category,
             as_of=request.as_of,
@@ -248,7 +261,7 @@ class MotorAnalysisService:
             grade=evaluated.grade,
             ui_conclusion=evaluated.ui_conclusion,
             thresholds=snapshot_value(exact_thresholds),
-            explanation=" ".join((evaluated.explanation, *warnings)).strip(),
+            explanation=" ".join(filter(None, (evaluated.explanation, power_message, *warnings))),
             input_warnings=warnings,
             missing_fields=tuple(evaluated.missing_fields),
             trace=snapshot_value(evaluated.trace),

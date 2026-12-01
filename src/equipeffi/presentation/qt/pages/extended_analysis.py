@@ -111,9 +111,6 @@ class ExtendedAnalysisPage(QWidget):
         visible = profile.get("visible_fields")
         if visible:
             values = self.input_values()
-            keys = set(visible(values))
-            for key, widget in self.widgets.items():
-                self.form.setRowVisible(self.field_rows[key], key in keys)
             if field_labels := profile.get("field_labels"):
                 for key, label in field_labels(values).items():
                     widget = self.widgets[key]
@@ -122,7 +119,11 @@ class ExtendedAnalysisPage(QWidget):
                         if isinstance(widget, QLineEdit):
                             with QSignalBlocker(widget):
                                 widget.clear()
+                                values[key] = ""
                         caption.setText(label)
+            keys = set(visible(values))
+            for key, row in self.field_rows.items():
+                self.form.setRowVisible(row, key in keys)
 
     def input_values(self):
         return {key: (w.currentData() or "") if isinstance(w, QComboBox) else w.text()

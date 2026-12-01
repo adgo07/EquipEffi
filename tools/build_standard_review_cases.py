@@ -15,12 +15,12 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src")]
 from openpyxl import load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.extended_sheets import is_retained_field
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract, is_retained_field
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.worksheet_patch import column_number, split_reference
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_all_standard_batch_matrix import BASE_ROWS
-from tests.test_extended_product_flow import CASES
+from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
 from tests.test_large_sewage_pump_product_points import application_cases
 from tests.test_legacy_four_standard_boundary_workbook import LegacyFourStandardBoundaryWorkbook
 from tools.build_v61_transformer_template import _parse_xml, _set_inline, _tag, _xml_bytes
@@ -31,7 +31,9 @@ STANDARDS = ("GB 19762—2025", "GB 20052—2024", "GB 18613—2020", "GB 30254�
 MORE = (
     # GB 19761 表4首机号末压力段、§4 b) 5) 的独立限值。
     ("centrifugal_fan_external_rotor", "外转子直联前向多翼机组，表4效率40%恰达二级", "2级",
-     dict(fan_motor="三相单速且低于6极", size_number=2, pressure_coefficient="1.4", specific_speed=50,
+     dict(fan_motor="三相单速且低于6极", double_suction="否", fan_single_stage="是",
+          size_number=2, fan_tip_diameter_mm=200, fan_shaft_speed_rpm=1450, fan_inlet_flow_m3h=1080,
+          fan_total_pressure_pa=400, fan_inlet_density_kg_m3="1.2", fan_compressibility_factor=1,
           unit_efficiency="40.00")),
     ("axial_fan", "轴流风机运行中动叶可调，无进口箱和扩散筒，89.5%恰达一级", "1级",
      dict(fan_use="一般用途", inlet_box="否", diffuser="否", variable_pitch="是", reversible="否",
@@ -106,7 +108,7 @@ MORE = (
     ("furnace_heatup_time", "表11底装料立式多用炉空炉实测升温2 h，恰达限值", "符合",
      dict(furnace="底装料立式多用炉", large_volume="否", heatup_time=2)),
     ("furnace_equivalent_mass", "电热浴炉按式（A.10）将10 t合格工件折合为12 t", "已计算折合重量",
-     dict(furnace="电热浴炉", qualified_mass=10, piece_weight="0.3", heated_fraction=50,
+     dict(furnace="电热浴炉", qualified_mass=10, piece_weight="0.3", heated_piece_mass_kg="0.15",
           workshop="工具、模具专业生产厂或热处理专业厂")),
     ("furnace_appendix_energy", "箱式多用炉按式（A.3）折算100 kW·h电耗和2 kg燃料，合计129 kW·h",
      "已计算附录总耗能量",
@@ -116,7 +118,7 @@ MORE = (
           rated_motor_efficiency="75.5", pump_unit_efficiency=44)),
     ("submersible_small", "小型多级泵附录A原例，效率达到一级限值，缺少保证点符合性依据", "无法判定",
      dict(pump_variant="QS", pump_model="QS25-24/2-3", rated_power=3, pump_unit_efficiency="48.4993",
-          small_pump_motor_basis="三相异步／充水式／2极", pump_large_specific_speed="136.8",
+          small_pump_motor_basis="三相异步／充水式／2极", small_pump_impeller_suction="单吸",
           thrust_disc_sliding_bearing="否")),
     ("submersible_mixed", "蜗壳式混流泵按完整型号取保证效率，缺少保证点符合性依据", "资料不足",
      dict(pump_variant="蜗壳式", rated_power=45, pump_model="350QHW1100-10-45",
@@ -204,12 +206,20 @@ def build(directory):
         extra = []
         for _, profile, data, expected in CASES:
             reason = extended.profiles[profile]["label"] + "源表样例"
+            if profile == "centrifugal_fan":
+                data = BASIC_CENTRIFUGAL_FAN
             if profile == "submersible_small":
                 reason += "，缺少保证点符合性依据"
                 expected = "无法判定"
             extra.append((profile, reason, expected, data))
         for profile, inputs, _, _, _ in application_cases():
-            extra.append((profile, extended.profiles[profile]["label"] + "按产品标准原表求一级限值", "1级", inputs))
+            if profile == "submersible_large":
+                # JB/T 11916 表1 P30/n1500为92.3%，表A.1 A/Q800为85%，表A.4 n_s120修正为0。
+                inputs = inputs | {"specified_unit_efficiency": "77.455"}
+                form = "按资料给定规定机组效率求一级限值"
+            else:
+                form = "按产品标准原表求一级限值"
+            extra.append((profile, extended.profiles[profile]["label"] + form, "1级", inputs))
         samples = [*extra, *MORE]
         missing_profiles = set(extended.profiles) - {profile for profile, _, _, _ in samples}
         if missing_profiles:
@@ -217,6 +227,7 @@ def build(directory):
         for profile, reason, expected, data in samples:
             spec = extended.profiles[profile]
             sheet = next(s for s in template.entry["sheets"] if profile in s.get("profiles", []))
+            sheet = current_download_contract(sheet)
             fields = {(k, label, unit) for k, label, unit, _ in spec["fields"]}
             values = {}
             for field in sheet["fields"]:
@@ -231,7 +242,8 @@ def build(directory):
                     col = letter
                 elif fid == "device_name":
                     values[letter] = reason
-                elif (fid, field["label"], field["unit"]) in fields and fid in data:
+                elif ((fid, field["label"], field["unit"]) in fields and fid in data
+                      and fid not in spec.get("legacy_workbook_fields", ())):
                     values[letter] = data[fid]
             insert(sheet["sheet_name"], spec["standard"].replace("-", "—"), reason, col, expected, values)
         _write_samples(blank, source, inputs_by_sheet)

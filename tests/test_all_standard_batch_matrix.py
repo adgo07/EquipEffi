@@ -10,9 +10,11 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.infrastructure.excel.extended_sheets import current_download_contract, download_header, resolve_extended_contract
+from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError
 from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource, V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-from tests.test_extended_product_flow import CASES
+from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
 
 # GB19762表3；GB20052表4；GB18613表1；GB30254表6；GB30253低压变频；
 # GB19153表1；GB24500表3低热值设计限定值。数量逐行累加，检出按行代替按台的汇总。
@@ -35,6 +37,112 @@ class AllStandardBatchMatrix(unittest.TestCase):
         paths = AppDataPaths(self.root / "history")
         self.extended = create_extended_analysis_service(paths=paths)
         self.batch = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=self.extended)
+
+    def test_point_data_matches_single_history_and_the_exported_workbook(self):
+        cases = (
+            ("centrifugal_fan", "2级", BASIC_CENTRIFUGAL_FAN | {"fan_efficiency": "", "fan_peak_input_power_kw": "2.97"}),
+            ("blower_mechanical", "1级", dict(medium_use="一般用途空气", inlet_flow="500", polytropic_efficiency="84",
+                                          blower_inlet_absolute_pressure="100", blower_discharge_absolute_pressure="130", pressure_ratio="1.2")),
+            ("unitary_ac", "1级", dict(category="通讯基站", cooling_capacity_w="3200", cooling_input_w="1000")),
+            ("duct_ac", "3级", dict(category="全新风机组 / 风冷式 / 小焓差", static_pressure_pa="25",
+                                 cooling_capacity_w="4500", eer_cooling_input_w="1500")),
+            ("multi_split_ac", "1级", dict(category="水冷 / 地下水式", water_cooling_mode="单冷型",
+                                       cooling_capacity_w="5000", cooling_input_w="1000")),
+            ("heat_pump_water_heater", "2级", dict(heat_source="空气源", unit_type="普通型", heating_method="静态加热",
+                                               heating_capacity_kw="10", heating_input_kw="2.5")),
+            ("heat_pump_chiller", "1级", dict(category="舒适型/水冷式", cooling_capacity_kw="265",
+                                          cooling_input_kw="50", labelled_metric="6.00")),
+        )
+        template = self.batch.template_resource
+        path = template.download_to(self.root / "point-values.xlsx")
+        checks = []
+        with closing(load_workbook(path)) as book:
+            for key, grade, values in cases:
+                with self.subTest(key=key):
+                    request = ExtendedRequest(dict(values, category_id=key), date(2026, 11, 30))
+                    single, rid = self.extended.analyze_and_record(request)
+                    self.assertEqual(grade, single.ui_conclusion)
+                    history = self.extended.records.load_record(rid)
+                    self.assertEqual(single.explanation, history.result_snapshot["explanation"])
+                    entry = next(s for s in template.entry["sheets"] if key in s.get("profiles", ()))
+                    columns = {f["field_id"]: f["column"] for f in current_download_contract(entry)["fields"]}
+                    sheet = book[entry["sheet_name"]]
+                    for field, value in dict(values, category_id=self.extended.profiles[key]["label"], quantity=1).items():
+                        sheet[columns[field] + "4"] = value
+                    checks.append((sheet.title, columns, single))
+            book.save(path)
+        digest = sha256(path.read_bytes()).digest()
+        report = self.batch.evaluate_workbook(path)
+        self.assertEqual(digest, sha256(path.read_bytes()).digest())
+        self.assertEqual((len(cases), 0, 0), (report.summary.data_row_count, report.summary.input_error_rows, report.summary.execution_error_rows))
+        with closing(load_workbook(report.result_workbook, read_only=True)) as book:
+            for name, columns, single in checks:
+                sheet = book[name]
+                self.assertEqual(single.ui_conclusion, sheet[columns["conclusion"] + "4"].value, name)
+                self.assertIn(single.explanation, sheet[columns["reason"] + "4"].value, name)
+
+    def test_partially_renamed_new_pressure_columns_do_not_fall_back_to_old_layout(self):
+        template = self.batch.template_resource
+        entry = next(s for s in template.entry["sheets"] if s["sheet_name"] == "鼓风机")
+        current = current_download_contract(entry)
+        labels = [download_header(current, f) for f in current["fields"]]
+        labels[-1] = "错误压力单位"
+        with self.assertRaises(OOXMLReadError):
+            resolve_extended_contract([[], [], labels], entry, template.identity)
+
+    def test_motor_nameplate_or_power_in_new_and_historical_downloads(self):
+        template = self.batch.template_resource
+        samples = (
+            ({"F": "three_phase_induction", "G": 380, "H": 50, "J": 0.14, "K": 4}, .196, "3级"),
+            ({"F": "gb30254_cage_induction", "G": 3000, "H": 50, "I": "IC01", "J": 200, "K": 2}, 212.77, "2级"),
+            ({"F": "gb30253_lv_vfd", "G": 380, "J": .65, "L": 550}, .79, "1级"),
+        )
+        source = template.download_to(self.root / "dual-motor.xlsx")
+        with closing(load_workbook(source)) as book:
+            sheet = book["电动机"]
+            self.assertFalse(sheet["U4"].protection.locked)
+            self.assertTrue(any("U10000" in rule for rule in sheet.data_validations.dataValidation))
+            for n, (inputs, power, _) in enumerate(samples, 4):
+                for column, value in dict(inputs, D=1, U=power).items():
+                    sheet[f"{column}{n}"] = value
+            for column, value in dict(samples[1][0], D=1, M=94, U=212.77).items():
+                sheet[f"{column}7"] = value
+            sheet["U8"] = "=2+2"
+            for n, values in (
+                (9, dict(M=94, U="=2+2")), (10, dict(M=94, U=-15)),
+                (11, dict(U=0)), (12, dict(U=199)),
+            ):
+                for column, value in dict(samples[1][0], D=1, **values).items():
+                    sheet[f"{column}{n}"] = value
+            book.save(source)
+        report = self.batch.evaluate_workbook(source)
+        self.assertEqual((9, 3, 0), (report.summary.data_row_count, report.summary.input_error_rows,
+                                     report.summary.execution_error_rows))
+        self.assertEqual([7, 9, 10], [issue.row_number for issue in report.summary.issues
+                                     if issue.kind == "INPUT_WARNING"])
+        with closing(load_workbook(report.result_workbook, read_only=True)) as book:
+            sheet = book["电动机"]
+            for n, (_, power, expected) in enumerate(samples, 4):
+                self.assertEqual(expected, sheet[f"Q{n}"].value)
+                self.assertEqual(power, sheet[f"U{n}"].value)
+                self.assertIsNone(sheet[f"M{n}"].value)
+                self.assertIn("功率", sheet[f"T{n}"].value)
+            self.assertEqual("1级", sheet["Q7"].value)
+            self.assertIn("U8", sheet["T8"].value or "")
+            for row in (7, 9, 10):
+                self.assertEqual("1级", sheet[f"Q{row}"].value)
+                self.assertIn(f"忽略U{row}", sheet[f"T{row}"].value)
+            self.assertEqual("=2+2", sheet["U9"].value)
+
+        old_source = self.root / "old-motor.xlsx"
+        with closing(load_workbook(template.template_path)) as old:
+            sheet = old["电动机"]
+            for column, value in dict(samples[1][0], D=1, U=212.77).items():
+                sheet[f"{column}4"] = value
+            old.save(old_source)
+        old_report = self.batch.evaluate_workbook(old_source)
+        with closing(load_workbook(old_report.result_workbook, read_only=True)) as old:
+            self.assertNotEqual("2级", old["电动机"]["Q4"].value)
 
     def test_corrected_pump_record_distinguishes_old_code_even_with_same_lookup_table(self):
         values = dict(category_id="submersible_large", pump_variant="离心式", rated_power=50,
@@ -74,6 +182,10 @@ class AllStandardBatchMatrix(unittest.TestCase):
                     grade = "无法判定" if version == "V6.8" else "1级"
                 profile = self.extended.profiles[key]
                 entry = next(s for s in template.entry["sheets"] if key in s.get("profiles", ()))
+                if version == "V6.10":
+                    entry = current_download_contract(entry)
+                    if key == "centrifugal_fan":
+                        inputs = BASIC_CENTRIFUGAL_FAN
                 name = entry["sheet_name"]
                 applicable = {(k, label, unit) for k, label, unit, _ in profile["fields"]}
                 for field in entry["fields"]:

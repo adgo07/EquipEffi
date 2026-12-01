@@ -7,6 +7,7 @@ name: Windows Core
 #
 # GATING JOBS（失败会使 workflow FAIL）：
 #   - windows-core      : Windows Core (gating)
+#   - windows-candidate : Windows 原生候选包
 #   - whitespace-check  : Whitespace check (gating)
 #
 # 统一门禁：
@@ -87,6 +88,89 @@ jobs:
       - name: Package and resource smoke
         run: |
           python -m equipeffi --status
+
+  windows-candidate:
+    name: Windows native candidate
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install native build dependencies
+        run: python -m pip install -e ".[tools,desktop]" PyInstaller==6.22.3 PySide6==6.11.2
+
+      - name: Build and run the Windows executable
+        shell: pwsh
+        run: |
+          $candidate = "dist/windows-candidate"
+          $python = (Get-Command python).Source
+          python tools/build_native.py --python $python --output-dir $candidate `
+            --report "$candidate/native-build.json" --zip-output "$candidate/equipeffi-windows-candidate.zip"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $report = Get-Content "$candidate/native-build.json" -Raw | ConvertFrom-Json
+          if ($report.software_build.git_sha -ne $env:GITHUB_SHA -or $report.software_build.worktree_dirty) {
+            throw "Windows candidate does not match the clean CI checkout."
+          }
+
+      - name: Extract the delivery ZIP and verify its executable
+        shell: pwsh
+        run: |
+          $candidate = "dist/windows-candidate"
+          $verify = "$candidate/verify"
+          New-Item -ItemType Directory -Path $verify | Out-Null
+          Copy-Item "$candidate/native-build.json", "$candidate/equipeffi-windows-candidate.zip" $verify
+          Expand-Archive "$verify/equipeffi-windows-candidate.zip" -DestinationPath "$verify/dist"
+          python tools/audit_release.py --native-report "$verify/native-build.json" `
+            --expected-git-sha $env:GITHUB_SHA --output "$candidate/native-audit.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $report = Get-Content "$candidate/native-build.json" -Raw | ConvertFrom-Json
+          @(
+            "Windows candidate $($report.software_build.candidate_build_id)"
+            ""
+            "- Application version: $($report.software_build.app_version)"
+            "- Git SHA: $($report.software_build.git_sha)"
+            "- Worktree dirty: $($report.software_build.worktree_dirty)"
+            "- Python: $($report.build_tool_versions.python)"
+            "- PyInstaller: $($report.build_tool_versions.pyinstaller)"
+            "- PySide6: $($report.build_tool_versions.pyside6)"
+            "- EXE SHA-256: $($report.sha256)"
+            "- ZIP SHA-256: $($report.package.sha256)"
+          ) | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload Windows candidate and evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            dist/windows-candidate/equipeffi-windows-candidate.zip
+            dist/windows-candidate/native-build.json
+            dist/windows-candidate/native-audit.json
+            dist/windows-candidate/native-diagnostics/
+            dist/windows-candidate/verify/native-diagnostics/
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload Windows native failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-native-failure-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            dist/windows-candidate/native-build.json
+            dist/windows-candidate/native-audit.json
+            dist/windows-candidate/native-diagnostics/
+            dist/windows-candidate/verify/native-diagnostics/
+            dist/windows-candidate/build/equipeffi/warn-equipeffi.txt
+          if-no-files-found: ignore
 
   whitespace-check:
     name: Whitespace check (gating)

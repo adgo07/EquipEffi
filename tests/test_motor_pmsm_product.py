@@ -104,7 +104,8 @@ class PmsmQtTests(unittest.TestCase):
                 ):
                     page.category.setCurrentIndex(page.category.findData(category))
                     self.assertEqual(set(page.field_inputs), extras | {
-                        "rated_voltage_v", "rated_output_power_kw", "rated_efficiency_pct", "user_note"})
+                        "rated_voltage_v", "rated_output_power_kw", "rated_efficiency_pct",
+                        "rated_active_input_power_kw", "user_note"})
                     if "cooling_method" in extras:
                         field = page.field_inputs["cooling_method"]
                         self.assertIsInstance(field, QComboBox)

@@ -241,6 +241,8 @@ class PumpBatchEvaluationService(BatchWorkbookService):
             (source_template_identity or {}).get("identity_source") or ""
         ).strip()
         template_snapshot["identity_source"] = identity_source
+        if layout := (source_template_identity or {}).get("download_layout_revision"):
+            template_snapshot["download_layout_revision"] = layout
         summary_snapshot["template"] = template_snapshot
         data_version = (provenance.data_versions[0]
                         if len(provenance.data_versions) == 1 else None)

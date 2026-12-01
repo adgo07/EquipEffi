@@ -17,6 +17,7 @@ from tools.build_release import (
 )
 from tools.audit_release import (
     _audit_extended_standards,
+    _audit_native_report,
     _audit_pmsm_confirmed_no_data,
     _audit_transformer_pack,
     _audit_workbooks,
@@ -36,6 +37,12 @@ from equipeffi.infrastructure.standards.transformer_repository import load_trans
 
 
 ROOT = Path(__file__).resolve().parents[2]
+BUILD_IDENTITY = {
+    "app_version": "0.2.2",
+    "candidate_build_id": "abcdef012345-111111111111",
+    "git_sha": "abcdef012345" + ("0" * 28),
+    "worktree_dirty": False,
+}
 
 
 class ReleaseAuditTests(unittest.TestCase):
@@ -279,13 +286,16 @@ class ReleaseAuditTests(unittest.TestCase):
             report = root / "native.json"
             report.write_text(json.dumps({
                 "platform": "windows",
-                "executable": str(executable),
+                "executable": "equipeffi.exe",
                 "qt_capable": True,
                 "presentation_mode": "pyside6_qt",
                 "status_ready": True,
-                "sha256": "stub",
+                "sha256": sha256(b"stub").hexdigest(),
+                "software_build": BUILD_IDENTITY,
+                "git_status_porcelain": "",
             }), encoding="utf-8")
-            result = audit_project(ROOT, native_report=report)
+            with patch("tools.audit_release.run_native_status", return_value={"software_build": BUILD_IDENTITY}):
+                result = audit_project(ROOT, native_report=report)
             self.assertTrue(result.is_valid, result.errors)
             self.assertEqual(result.checks["native_build"]["presentation_mode"], "pyside6_qt")
 
@@ -296,24 +306,66 @@ class ReleaseAuditTests(unittest.TestCase):
             executable.parent.mkdir()
             executable.write_bytes(b"stub")
             package = root / "equipeffi.zip"
-            with zipfile.ZipFile(package, "w") as archive:
-                archive.writestr("equipeffi/equipeffi.exe", b"stub")
-                for member, source in runtime_asset_members(ROOT).items():
-                    archive.write(source, member)
+            def write_package(launcher):
+                with zipfile.ZipFile(package, "w") as archive:
+                    archive.writestr("equipeffi/equipeffi.exe", launcher)
+                    for member, source in runtime_asset_members(ROOT).items():
+                        archive.write(source, member)
+                    return archive.namelist()
+
+            members = write_package(b"stub")
             package_hash = sha256(package.read_bytes()).hexdigest()
+            launcher_hash = sha256(b"stub").hexdigest()
             report = root / "native.json"
-            report.write_text(json.dumps({
+            payload = {
                 "platform": "windows",
-                "executable": str(executable),
+                "executable": "equipeffi/equipeffi.exe",
                 "qt_capable": True,
                 "presentation_mode": "pyside6_qt",
                 "status_ready": True,
-                "sha256": sha256(b"stub").hexdigest(),
-                "package": {"path": str(package), "sha256": package_hash},
-            }), encoding="utf-8")
-            result = audit_project(ROOT, native_report=report)
-            self.assertTrue(result.is_valid, result.errors)
-            self.assertEqual(result.checks["native_build"]["package"]["actual_sha256"], package_hash)
+                "sha256": launcher_hash,
+                "software_build": BUILD_IDENTITY,
+                "git_status_porcelain": "",
+                "package": {
+                    "path": "equipeffi.zip", "sha256": package_hash, "members": members,
+                    "executable_sha256": launcher_hash,
+                },
+            }
+
+            def audit_native(expected_git_sha=None):
+                report.write_text(json.dumps(payload), encoding="utf-8")
+                errors, checks = [], {}
+                _audit_native_report(report, errors, [], checks, ROOT, expected_git_sha=expected_git_sha)
+                return errors, checks["native_build"]
+
+            with patch("tools.audit_release.run_native_status",
+                       return_value={"software_build": BUILD_IDENTITY}) as status:
+                errors, checks = audit_native()
+                self.assertFalse(errors, errors)
+                self.assertEqual(checks["package"]["actual_sha256"], package_hash)
+                self.assertEqual(checks["package"]["executable_sha256"], launcher_hash)
+
+                executable.write_bytes(b"replacement")
+                errors, _ = audit_native()
+                self.assertTrue(any("原生启动文件 SHA-256" in error for error in errors), errors)
+                status.assert_called_once()
+
+                executable.write_bytes(b"stub")
+                errors, _ = audit_native("f" * 40)
+                self.assertTrue(any("Git SHA 与验收目标不一致" in error for error in errors), errors)
+
+                write_package(b"replacement")
+                payload["package"]["sha256"] = sha256(package.read_bytes()).hexdigest()
+                errors, _ = audit_native()
+                self.assertTrue(any("原生ZIP内启动文件 SHA-256" in error for error in errors), errors)
+
+                write_package(b"stub")
+                payload["package"]["sha256"] = package_hash
+                status.return_value = {
+                    "software_build": {**BUILD_IDENTITY, "candidate_build_id": "abcdef012345-222222222222"},
+                }
+                errors, _ = audit_native()
+                self.assertTrue(any("构建身份与旁车报告不一致" in error for error in errors), errors)
 
 
 if __name__ == "__main__":

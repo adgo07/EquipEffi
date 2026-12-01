@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import ntpath
@@ -16,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from uuid import uuid4
 import zipfile
 from typing import Mapping, Sequence
 
@@ -28,6 +30,26 @@ except ImportError:  # direct execution
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _source_state(root: Path) -> tuple[str, str]:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "--no-optional-locks", "-c", "core.quotepath=true", *args], cwd=root, check=True,
+            capture_output=True, text=True, encoding="utf-8", timeout=30,
+        ).stdout.rstrip("\n")
+
+    sha = git("rev-parse", "--verify", "HEAD")
+    return sha, git("status", "--porcelain=v1", "--untracked-files=all")
+
+
+def sha256_stream(stream) -> str:
+    return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def native_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return sha256_stream(stream)
 
 
 def _native_zip_info(name: str) -> zipfile.ZipInfo:
@@ -77,11 +99,14 @@ def package_native(
         for name, path in archive_files:
             archive.writestr(_native_zip_info(name), path.read_bytes())
     temporary.replace(output)
-    digest = hashlib.sha256(output.read_bytes()).hexdigest()
+    with zipfile.ZipFile(output) as archive:
+        with archive.open(f"{bundle_root.name}/{executable.name}") as stream:
+            executable_sha256 = sha256_stream(stream)
     return {
         "path": str(output),
         "members": [name for name, _ in archive_files],
-        "sha256": digest,
+        "sha256": native_sha256(output),
+        "executable_sha256": executable_sha256,
     }
 
 
@@ -183,6 +208,73 @@ def _build_subprocess_environment(
     return environment
 
 
+def run_native_status(
+    executable: Path, root: Path, *, diagnostics: Path | None = None,
+) -> dict[str, object]:
+    """运行实际 EXE 并通过 UTF-8 文件读取无控制台诊断。"""
+    if diagnostics is None:
+        evidence = tempfile.TemporaryDirectory(prefix="native-status-", dir=executable.parent.parent)
+    else:
+        diagnostics.mkdir(parents=True, exist_ok=True)
+        evidence = nullcontext(tempfile.mkdtemp(prefix="status-", dir=diagnostics))
+    with evidence as status_dir:
+        directory = Path(status_dir)
+        status_file = directory / "status.json"
+        profile = directory / "data"
+        environment = dict(
+            os.environ, PYTHONIOENCODING="utf-8", EQUIPEFFI_STATUS_DATA_DIR=str(profile),
+        )
+        environment.pop("PYTHONPATH", None)
+        log_path = directory / "process.log"
+        try:
+            # Windowed exe 通过状态文件通信。常规文件不会因后代进程持有
+            # PIPE 描述符而拖住父程序的 communicate。
+            with log_path.open("wb") as log:
+                process = subprocess.run(
+                    [str(executable), "--status", "--status-file", str(status_file)],
+                    cwd=root, check=False, stdin=subprocess.DEVNULL,
+                    stdout=log, stderr=subprocess.STDOUT, env=environment, timeout=120,
+                )
+        except subprocess.TimeoutExpired as exc:
+            stage = "已进入应用诊断，尚未正常退出" if status_file.is_file() else "应用未写入启动状态"
+            raise RuntimeError(f"打包后的 --status 超时（{stage}）；诊断目录：{directory}") from exc
+
+        if status_file.is_file():
+            payload = json.loads(status_file.read_text(encoding="utf-8"))
+        else:
+            payload = {}
+        if process.returncode or not status_file.is_file():
+            detail = payload.get("error") if isinstance(payload, dict) else None
+            raise RuntimeError(
+                f"打包后的 --status 失败（返回码 {process.returncode}）："
+                f"{detail or '请查看状态文件和进程日志'}；诊断目录：{directory}"
+            )
+        if not isinstance(payload, dict) or payload.get("ready") is not True:
+            raise RuntimeError(f"打包后的 --status 未就绪；诊断目录：{directory}")
+        return payload
+
+
+def _build_tool_versions(python_path: str | None) -> dict[str, str | None]:
+    probe = """
+import json
+import platform
+from importlib.metadata import PackageNotFoundError, version
+
+versions = {"python": platform.python_version()}
+for package in ("PyInstaller", "PySide6"):
+    try:
+        versions[package.lower()] = version(package)
+    except PackageNotFoundError:
+        versions[package.lower()] = None
+print(json.dumps(versions))
+"""
+    result = subprocess.run(
+        [python_path or sys.executable, "-c", probe], check=True, capture_output=True,
+        text=True, encoding="utf-8", timeout=30,
+    )
+    return json.loads(result.stdout)
+
+
 def build_native(
     root: Path = ROOT,
     output_dir: Path | None = None,
@@ -200,71 +292,68 @@ def build_native(
         selected_tool = tool or shutil.which("pyinstaller") or ""
     if not selected_tool:
         raise FileNotFoundError("未找到PyInstaller；请在目标平台安装PyInstaller后重试")
+    root = Path(root).resolve()
     command, executable = build_native_command(root, output_dir, tool=selected_tool, name=name)
-    with build_lock(Path(root).resolve(), operation="原生构建"):
-        subprocess.run(
-            command,
-            cwd=str(Path(root).resolve()),
-            check=True,
-            timeout=timeout,
-            env=_build_subprocess_environment(python_path=python_path),
-        )
+    with build_lock(root, operation="原生构建"):
+        git_sha, git_status = _source_state(root)
+        build_id = f"{git_sha[:12]}{'-dirty' if git_status else ''}-{uuid4().hex[:12]}"
+        identity = {
+            "candidate_build_id": build_id,
+            "git_sha": git_sha,
+            "worktree_dirty": bool(git_status),
+        }
+        build_output = executable.parents[2]
+        build_output.mkdir(parents=True, exist_ok=True)
+        tool_versions = _build_tool_versions(python_path)
+        entry_index = command.index(str(root / "tools" / "native_entrypoint.py"))
+        with tempfile.TemporaryDirectory(prefix="entry-", dir=build_output) as entry_dir:
+            source = Path(command[entry_index]).read_text(encoding="utf-8")
+            entry = Path(entry_dir) / "native_entrypoint.py"
+            entry.write_text(
+                "from equipeffi.build_identity import _set_packaged_build_identity\n"
+                f"_set_packaged_build_identity({identity!r})\n\n"
+                + source,
+                encoding="utf-8",
+            )
+            command[entry_index] = str(entry)
+            subprocess.run(
+                command, cwd=str(root), check=True, timeout=timeout,
+                env=_build_subprocess_environment(python_path=python_path),
+            )
+        if _source_state(root) != (git_sha, git_status):
+            raise RuntimeError("原生构建期间 Git 提交或工作区状态发生变化")
     if not executable.exists():
         raise RuntimeError(f"PyInstaller命令成功但未找到预期启动文件：{executable}")
     asset_audit = audit_artifact(executable.parent, root=Path(root))
     if not asset_audit.is_valid:
         raise RuntimeError("native目录运行资源审计失败: " + "; ".join(asset_audit.errors))
-    digest = __import__("hashlib").sha256(executable.read_bytes()).hexdigest()
+    digest = native_sha256(executable)
     warn_path = executable.parents[2] / "build" / name / f"warn-{name}.txt"
-    # 用构建后的真实启动程序运行无GUI的 --status，核验打包后 Qt、V6资源和正式泵服务。
-    # 该诊断不会创建 QApplication，也不会迁移或写入用户数据库。
+    observed_identity = {}
+    diagnostics = build_output / "native-diagnostics"
     try:
-        status_environment = os.environ.copy()
-        status_environment["PYTHONIOENCODING"] = "utf-8"
-        # windowed executable 的 sys.stdout/sys.stderr 为 None；状态通过专用文件
-        # 回传，避免构建核验依赖控制台管道。
-        # 已观察到系统Temp状态路径超时，而工作树内路径成功。
-        # 临时状态文件放在本次构建输出内，上下文结束清理；不据此推断外部策略。
-        with tempfile.TemporaryDirectory(
-                prefix="equipeffi-native-status-", dir=executable.parent
-            ) as status_dir:
-            status_file = Path(status_dir) / "status.json"
-            status = subprocess.run(
-                [str(executable), "--status", "--status-file", str(status_file)],
-                cwd=str(Path(root).resolve()),
-                check=False,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                env=status_environment,
-                timeout=45,
-            )
-            if not status_file.is_file():
-                detail = status.stderr.strip() or status.stdout.strip()
-                suffix = f"；子进程输出：{detail}" if detail else ""
-                raise RuntimeError(
-                    "打包后的 --status 未生成状态文件 "
-                    f"（返回码 {status.returncode}）{suffix}"
-                )
-            status_payload = json.loads(status_file.read_text(encoding="utf-8"))
+        status_payload = run_native_status(executable, root, diagnostics=diagnostics)
+        observed_identity = status_payload.get("software_build", {})
+        if not isinstance(observed_identity, dict) or any(
+            observed_identity.get(key) != value for key, value in identity.items()
+        ) or not observed_identity.get("app_version"):
+            raise RuntimeError("打包后的 --status 构建身份与当前构建不一致")
         desktop = status_payload.get("desktop", {})
         qt_capable = (
             isinstance(desktop, dict)
             and desktop.get("surface") == "PySide6 Qt"
             and desktop.get("available") is True
         )
-        status_ready = status.returncode == 0 and status_payload.get("ready") is True
+        status_ready = qt_capable
         qt_environment = {
             "surface": desktop.get("surface", "") if isinstance(desktop, dict) else "",
             "available": qt_capable,
             "status_ready": status_ready,
             "template_available": status_payload.get("template", {}).get("available") is True,
             "pump_profiles": status_payload.get("pump_profiles", {}),
+            "storage_available": status_payload.get("storage", {}).get("available") is True,
         }
-        status_error = ""
-        if not status_ready:
-            detail = status.stderr.strip() or status.stdout.strip()
-            status_error = detail or f"--status返回码{status.returncode}"
+        status_error = "" if status_ready else "打包后的 --status 未验证 Qt 可用"
     except Exception as exc:  # 构建可保留诊断结果，由发行审计阻止不完整产物
         qt_capable = False
         status_ready = False
@@ -275,11 +364,18 @@ def build_native(
         "name": name,
         "executable": str(executable),
         "sha256": digest,
+        "software_build": {
+            **identity,
+            "app_version": observed_identity.get("app_version") if isinstance(observed_identity, dict) else None,
+        },
+        "git_status_porcelain": git_status,
+        "build_tool_versions": tool_versions,
         "qt_capable": qt_capable,
         "presentation_mode": "pyside6_qt" if qt_capable else "unavailable",
         "status_ready": status_ready,
         "qt_environment": qt_environment,
         "status_smoke_error": status_error,
+        "status_diagnostics": str(diagnostics),
         "warnings_file": str(warn_path) if warn_path.is_file() else "",
         "command": command,
     }
@@ -311,14 +407,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         # 报告作为ZIP旁车文件保留，避免把包含ZIP自身SHA-256的报告再嵌入ZIP
         # 形成循环哈希；`--report`会在下面写入包含package摘要的完整报告。
         result["package"] = package_native(Path(str(result["executable"])), args.zip_output)
+        if result["package"]["executable_sha256"] != result["sha256"]:
+            parser.error("ZIP 内启动文件 SHA-256 与已验证的原生启动文件不一致")
         package_audit = audit_artifact(Path(str(result["package"]["path"])), root=args.root)
         if not package_audit.is_valid:
             parser.error("native ZIP运行资源审计失败: " + "; ".join(package_audit.errors))
     elif args.zip_output:
         result["package_error"] = "打包后的 --status 未就绪，未生成 native ZIP"
+    report = args.report.resolve() if args.report else None
+    if report:
+        for field in ("executable", "status_diagnostics", "warnings_file"):
+            if result.get(field):
+                path = Path(str(result[field]))
+                if path.is_relative_to(report.parent):
+                    result[field] = path.relative_to(report.parent).as_posix()
+        if "package" in result:
+            package = result["package"]
+            package_path = Path(str(package["path"]))
+            if package_path.is_relative_to(report.parent):
+                package["path"] = package_path.relative_to(report.parent).as_posix()
     payload = json.dumps(result, ensure_ascii=False, indent=2)
-    if args.report:
-        report = Path(args.report).resolve()
+    if report:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(payload + "\n", encoding="utf-8")
     print(payload)

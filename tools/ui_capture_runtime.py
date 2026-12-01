@@ -1,5 +1,6 @@
 """Shared capture lifecycle: isolated paths, bounded Qt waits and failure evidence."""
 import argparse
+import gc
 import json
 import os
 from pathlib import Path
@@ -8,9 +9,10 @@ import time
 import threading
 import traceback
 
-from PySide6.QtCore import QObject, QEvent, QTimer
+from PySide6.QtCore import QCoreApplication, QObject, QEvent, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+import shiboken6
 from equipeffi.infrastructure.runtime_logging import close_logging
 
 
@@ -48,7 +50,7 @@ class CaptureSession(QObject):
     def __init__(self, args, filename):
         super().__init__()
         self.args, self.filename = args, filename
-        self.app = self.window = self.logger = None
+        self.app = self.window = self.timer = self.logger = None
         self.closing = False
         self.timed_out = False
         self.deadline = time.monotonic() + args.timeout_ms / 1000
@@ -101,6 +103,30 @@ class CaptureSession(QObject):
         print("截图任务总超时，终止捕获进程", file=sys.stderr, flush=True)
         os._exit(TIMEOUT_EXIT_CODE)
 
+    def _shutdown_qt(self):
+        app = self.app
+        if app is None:
+            return
+        if self.timer is not None:
+            self.timer.stop()
+            self.timer.deleteLater()
+            self.timer = None
+        for widget in app.topLevelWidgets():
+            if shiboken6.isValid(widget):
+                require(widget.close(), f"窗口未能关闭：{type(widget).__name__}")
+                if shiboken6.isValid(widget):
+                    widget.deleteLater()
+        for _ in range(2):
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            app.processEvents()
+        require(not app.topLevelWidgets(), "Qt 顶层窗口尚未释放")
+        self.window = None
+        # Captures drive Qt with processEvents/qWait and never enter app.exec().
+        shiboken6.delete(app)
+        require(not shiboken6.isValid(app), "QApplication 尚未释放")
+        self.app = None
+        gc.collect()
+
     def run(self, action):
         code = 1
         watchdog = threading.Timer(self.args.timeout_ms / 1000 + 2, self.emergency_timeout)
@@ -130,21 +156,20 @@ class CaptureSession(QObject):
         finally:
             self.closing = True
             try:
-                if self.window is not None:
-                    self.window.close()
-                if self.app is not None:
-                    self.app.processEvents()
+                self._shutdown_qt()
+            except BaseException as error:
+                traceback.print_exc()
+                self.evidence["failures"].append(f"Qt 收尾失败：{error}")
+            try:
                 if self.logger is not None:
                     close_logging(self.logger)
             except BaseException as error:
-                self.evidence["failures"].append(f"收尾失败：{error}")
-                code = 1
+                traceback.print_exc()
+                self.evidence["failures"].append(f"日志收尾失败：{error}")
             if self.evidence["failures"]:
                 self.evidence["status"] = "failed"
                 code = 1
             if not self.write_evidence():
                 code = 1
-            if self.app is not None:
-                self.app.quit()
             watchdog.cancel()
         return TIMEOUT_EXIT_CODE if self.timed_out else code

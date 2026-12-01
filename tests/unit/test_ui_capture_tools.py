@@ -73,6 +73,37 @@ class CaptureToolTests(unittest.TestCase):
                 if len(outcomes) == 2:
                     self.assertEqual(*outcomes)
 
+    def test_qt_cleanup_destroys_native_objects_and_reports_cleanup_failure(self):
+        probe = """import shiboken6
+from PySide6.QtWidgets import QApplication
+from ui_capture_runtime import CaptureSession
+original_shutdown = CaptureSession._shutdown_qt
+
+def shutdown(session):
+    app, window, timer = session.app, session.window, session.timer
+    original_shutdown(session)
+    if QApplication.instance() is not None or any(shiboken6.isValid(obj) for obj in (app, window, timer)):
+        raise RuntimeError('Qt native objects still alive')
+    print('QT_DESTROYED', file=sys.stderr)
+    if fail:
+        raise RuntimeError('cleanup injection')
+
+patch.object(CaptureSession, '_shutdown_qt', shutdown).start()
+"""
+        with TemporaryDirectory() as temp:
+            for fail in (False, True):
+                with self.subTest(fail=fail):
+                    base = Path(temp) / str(fail)
+                    result = self.invoke(TOOLS[0], base / "data", base / "images", optimized=True,
+                                         injection=f"fail = {fail!r}\n" + probe)
+                    self.assertIn("QT_DESTROYED", result.stderr)
+                    evidence = self.evidence(base / "images", TOOLS[0])
+                    self.assertTrue(evidence["captures"])
+                    self.assertEqual(int(fail), result.returncode, result.stderr)
+                    self.assertEqual("failed" if fail else "completed", evidence["status"])
+                    if fail:
+                        self.assertIn("cleanup injection", " ".join(evidence["failures"]))
+
     def test_startup_action_save_and_early_close_fail_with_evidence(self):
         injections = {
             "startup": "patch('equipeffi.composition.create_settings_runtime', side_effect=OSError('startup injection')).start()",
