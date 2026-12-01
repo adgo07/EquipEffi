@@ -1,5 +1,11 @@
 # 本轮关键资源基线
 
+## 2026-12-01 候选交付复核
+
+扩展算法清单为每项标准单列 `rule_version`，共用实现的 SHA-256 单独记录。此次清单从 `6b71cd8ea6eda0cf250b9bc995524fd6feb76587529339a208983b119eb76afc` 更新为 `83012b03224468ba5dc70c22b5f63697a6ed1bfd7f93348fea06f8cd33648f99`。
+
+模板清单 `TEMPLATE_MANIFEST.json` 按 Git LF 字节核对，SHA-256 从 `06ce8112b89ac37965ebefa208de8c8e9f65ace7e73e83444b82fb1447aff722` 更新为 `5b1ea08535029a3a3176b85239f586be9ddb11c75f01a0f7db8e1f3c54130ad2`。V6.10 内置原件仍为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。派生下载布局 `v6.10-guided.v1` 与实际输入文件的哈希一并进入批次快照。
+
 ## 铭牌与可选换算入口复核
 
 基线 `93d5c65`，规则指纹文件 `extended_rule_fingerprints.json` 的 SHA-256 从 `70b784d085d886230968ffd3f86b30244f0147962375a6ec69b53e9e5a5341f6` 更新到 `6b71cd8ea6eda0cf250b9bc995524fd6feb76587529339a208983b119eb76afc`。三类电机的版本及换算适用范围见[机电复核](docs/governance/basic_parameter_review/electromechanical.md)。

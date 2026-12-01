@@ -469,14 +469,21 @@ class MotorWorkbookReader:
                                          start=header_index + 2):
             values = values_from_row(raw)
             source_errors = list(source_errors_by_row.get(row_number, ()))
+            input_warnings = ()
             if has_input_power:
-                values[MOTOR_POWER_FIELD["field_id"]] = _cell(raw, "U")
+                power = _cell(raw, "U")
+                values[MOTOR_POWER_FIELD["field_id"]] = power
                 cell = cell_metadata.get(f"U{row_number}")
-                if cell and (cell.has_formula or cell.cell_type == "e" or
-                             (cell.raw_value and (cell.is_date or cell.is_percentage))):
+                invalid_power_cell = cell and (cell.has_formula or cell.cell_type == "e" or
+                                               (cell.raw_value and (cell.is_date or cell.is_percentage)))
+                if str(_cell(raw, "M")).strip() and (power not in (None, "") or invalid_power_cell):
+                    input_warnings = (f"已填写M{row_number}额定效率，本行忽略U{row_number}输入功率。",)
+                elif invalid_power_cell:
                     source_errors.append(("U", f"U{row_number}（同工况额定有功输入功率）须填写固定的kW数值。"))
             category = values.get("category_id")
             source_values = dict(values) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category in BRANCHES else None
+            if input_warnings:
+                values.pop(MOTOR_POWER_FIELD["field_id"])
             supplied_category = _cell(raw, "F")
             if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and _MOTOR_V65_CATEGORY_IDS.get(supplied_category) in BRANCHES:
                 source_errors.append(("F", f"F{row_number}永磁电动机类别需要V6.5模板。"))
@@ -520,7 +527,8 @@ class MotorWorkbookReader:
                 continue
             rows.append(BatchSourceRow(
                 row_number=row_number, values=values,
-                input_errors=tuple(message for _column, message in source_errors), source_values=source_values))
+                input_errors=tuple(message for _column, message in source_errors), source_values=source_values,
+                input_warnings=input_warnings))
 
         identity = dict(template_identity or validation.identity or {})
         identity.update({
@@ -595,6 +603,8 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         identity = dict(validation.identity or {})
+        if validation.identity_source:
+            identity["identity_source"] = validation.identity_source
         version = identity.get("template_version")
         entry = next((item for item in TEMPLATE_MANIFEST["templates"]
                       if item.get("template_id") == identity.get("template_id")

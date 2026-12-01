@@ -137,6 +137,12 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
     if identity["template_version"] == "V6.10":
         current = current_download_contract(contract, profiles)
         previous = _previous_download_contract(contract)
+        if identity.get("download_layout_revision") not in (None, "unmarked"):
+            fields = current["fields"]
+            if not matches([download_header(current, field) for field in fields]):
+                raise OOXMLReadError(f"{name}表头与声明的模板布局不一致。请下载新模板并复制填报数据。")
+            return dict(current, basic_inputs=current != previous, fields=[
+                dict(field, retired=True) if is_retained_field(current, field) else field for field in fields])
         basic_layouts = [current]
         if contract["sheet_id"] == "axial_fan":
             basic_layouts.append(dict(current, fields=[

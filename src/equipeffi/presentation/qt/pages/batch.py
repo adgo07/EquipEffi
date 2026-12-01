@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget, QScrollArea, QGridLayout, QProgressBar, QSizePolicy,
@@ -238,11 +239,21 @@ class BatchPage(QWidget):
 
         default = Path.home() / "设备能效分析空白模板.xlsx"
         chosen, _ = QFileDialog.getSaveFileName(
-            self, "输出空白模板", str(default), "Excel 工作簿 (*.xlsx)")
+            self, "输出空白模板", str(default), "Excel 工作簿 (*.xlsx)",
+            options=QFileDialog.Option.DontConfirmOverwrite)
         if not chosen:
             return None
+        destination = Path(chosen)
         try:
-            target = self.batch.export_blank_template(Path(chosen))
+            try:
+                target = self.batch.export_blank_template(destination)
+            except FileExistsError:
+                answer = QMessageBox.question(
+                    self, "替换工作簿", f"{destination.name} 已存在。用空白模板替换后，原工作簿中的数据将被覆盖。是否替换？",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+                if answer != QMessageBox.StandardButton.Yes:
+                    return None
+                target = self.batch.export_blank_template(destination, overwrite=True)
         except Exception as error:  # noqa: BLE001 - UI 只提示，真实原因进日志
             import logging
 

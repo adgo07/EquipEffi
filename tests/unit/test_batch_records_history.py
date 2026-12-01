@@ -126,6 +126,25 @@ class _BatchRepositoryStub:
 
 
 class BatchRecordServiceReadTests(unittest.TestCase):
+    def test_motor_power_details_only_loaded_when_opening_batch(self):
+        from dataclasses import replace
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from equipeffi.infrastructure.persistence.records_migrations import migrate_records_database
+        from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
+
+        rows = [{"row": n} for n in range(4, 10004)]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "records.sqlite"
+            migrate_records_database(path, app_version="test")
+            repository = SqliteBatchRecordRepository(path)
+            record = replace(_snapshot(0), template_version="V6.10",
+                             summary={"data_row_count": len(rows), "motor_power_row_evidence": rows})
+            repository.append_batch_record(record)
+            listed, = repository.list_batch_records()
+            self.assertEqual(listed.summary, {"data_row_count": 10000})
+            self.assertEqual(repository.load_batch_record(record.batch_record_id).summary, record.summary)
+
     def test_batch_service_exposes_read_only_list_and_open(self):
         record = _snapshot(1)
         repository = _BatchRepositoryStub(record)

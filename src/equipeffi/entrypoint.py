@@ -21,12 +21,12 @@ def _desktop_status() -> dict[str, object]:
     return desktop
 
 
-def _template_status(legacy: bool) -> dict[str, object]:
+def _template_status() -> dict[str, object]:
     from .composition import create_template_resource
 
     template = {"template_id": "", "template_version": "", "available": False, "issues": []}
     try:
-        identity, resource = create_template_resource(legacy=legacy)
+        identity, resource = create_template_resource()
         template.update(identity)
         validation = resource.validate()
         template["available"] = validation.is_valid
@@ -40,8 +40,9 @@ def _template_status(legacy: bool) -> dict[str, object]:
 
 
 def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, object]:
-    """检查已选标准，按需检查 Qt 与统一模板。"""
+    """检查已选标准，按需检查 Qt、统一模板和桌面存储。"""
 
+    from .build_identity import software_build_identity
     from .composition import create_standard_runtime
 
     def project(item):
@@ -89,15 +90,37 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
         "pump_profiles": profiles, "transformer": transformer, "motor": motor, "compressor": compressor,
         "boiler": boiler, "extended": extended,
     }
+    software_build = software_build_identity()
+    if "candidate_build_id" in software_build:
+        status["software_build"] = software_build
     # 保持默认桌面发布诊断的字段契约；按标准或仅核心诊断提供完整能力列表。
     if core_only or standards is not None:
         status.update(core_ready=runtime.ready, standards=capabilities)
     if not core_only:
+        from .infrastructure.persistence.app_data_paths import AppDataPaths
+        from .infrastructure.persistence.storage_diagnostics import check_desktop_storage
+
         desktop = _desktop_status()
-        template = _template_status(runtime.use_legacy_template)
-        status.update(desktop=desktop, template=template,
-                      ready=bool(runtime.ready and desktop["available"] and template["available"]))
+        template = _template_status()
+        storage = check_desktop_storage(AppDataPaths.default())
+        resources_ready = bool(runtime.ready and desktop["available"] and template["available"])
+        status.update(desktop=desktop, template=template, storage=storage,
+                      resources_ready=resources_ready, ready=resources_ready and storage["available"])
     return status
+
+
+def _status_file_conflicts_with_database(destination: Path) -> bool:
+    from .infrastructure.persistence.app_data_paths import AppDataPaths
+
+    paths = AppDataPaths.default()
+    for database in (paths.user_db, paths.records_db, paths.catalog_db):
+        for suffix in ("", "-journal", "-wal", "-shm"):
+            protected = database.with_name(database.name + suffix)
+            if destination.resolve() == protected.resolve():
+                return True
+            if destination.exists() and protected.exists() and destination.samefile(protected):
+                return True
+    return False
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -113,7 +136,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="与 --status 一起使用，仅检查单台分析标准")
     parser.add_argument("--qt", action="store_true", help="启动 PySide6 Qt 桌面程序")
     parser.add_argument("--gui", action="store_true", help="启动 PySide6 Qt 桌面程序（--qt 别名）")
-    parser.add_argument("--status", action="store_true", help="无界面检查 Qt、统一模板和设备标准包可用性")
+    parser.add_argument("--status", action="store_true", help="无界面检查 Qt、统一模板、设备标准包和数据目录可用性")
     parser.add_argument(
         "--status-file",
         type=Path,
@@ -137,6 +160,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.status_file is not None and not args.status:
         parser.error("--status-file 只能与 --status 同时使用")
+    status_file = args.status_file.expanduser() if args.status_file is not None else None
+    if status_file is not None and _status_file_conflicts_with_database(status_file):
+        parser.error("诊断报告不能写入应用数据库文件，请选择其他文件名")
 
     if args.qt or args.gui:
         if args.status or args.status_file is not None:
@@ -149,8 +175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             selection["core_only"] = True
         status = _runtime_status(**selection)
         payload = json.dumps(status, ensure_ascii=False, indent=2)
-        if args.status_file is not None:
-            status_file = args.status_file.expanduser()
+        if status_file is not None:
             status_file.parent.mkdir(parents=True, exist_ok=True)
             status_file.write_text(payload + "\n", encoding="utf-8")
         if sys.stdout is not None:

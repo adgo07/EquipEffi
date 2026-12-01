@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from contextlib import nullcontext, redirect_stdout
 import io
 import json
@@ -72,6 +73,9 @@ class NativeBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             executable = root / "dist" / "equipeffi" / "equipeffi.exe"
+            entry = root / "tools" / "native_entrypoint.py"
+            entry.parent.mkdir()
+            entry.write_text("# entrypoint", encoding="utf-8")
             status_payload = {
                 "ready": True,
                 "desktop": {"surface": "PySide6 Qt", "available": True},
@@ -80,8 +84,11 @@ class NativeBuildTests(unittest.TestCase):
             }
 
             def fake_run(command, **kwargs):
-                if command == ["fake-pyinstaller"]:
+                if command[0] == "fake-pyinstaller":
                     self.assertEqual(kwargs["env"], {"PATH": "controlled"})
+                    generated = ast.parse(Path(command[1]).read_text(encoding="utf-8"))
+                    identity = ast.literal_eval(generated.body[1].value.args[0])
+                    status_payload["software_build"] = {**identity, "app_version": "0.2.2"}
                     executable.parent.mkdir(parents=True)
                     executable.write_bytes(b"native executable")
                     return SimpleNamespace(returncode=0)
@@ -91,6 +98,7 @@ class NativeBuildTests(unittest.TestCase):
                 self.assertTrue(kwargs["text"])
                 self.assertEqual(kwargs["encoding"], "utf-8")
                 self.assertEqual(kwargs["env"]["PYTHONIOENCODING"], "utf-8")
+                self.assertEqual(Path(kwargs["env"]["LOCALAPPDATA"]).parent, Path(command[3]).parent)
                 Path(command[3]).write_text(
                     json.dumps(status_payload, ensure_ascii=False), encoding="utf-8"
                 )
@@ -101,7 +109,9 @@ class NativeBuildTests(unittest.TestCase):
                 )
 
             with (
-                patch("tools.build_native.build_native_command", return_value=(["fake-pyinstaller"], executable)),
+                patch("tools.build_native.build_native_command",
+                      return_value=(["fake-pyinstaller", str(entry)], executable)),
+                patch("tools.build_native._source_state", return_value=("f" * 40, " M src/equipeffi/entrypoint.py")),
                 patch(
                     "tools.build_native._build_subprocess_environment",
                     return_value={"PATH": "controlled"},
@@ -115,6 +125,9 @@ class NativeBuildTests(unittest.TestCase):
 
         self.assertTrue(result["status_ready"])
         self.assertTrue(result["qt_environment"]["template_available"])
+        self.assertEqual(result["software_build"], status_payload["software_build"])
+        self.assertTrue(result["software_build"]["worktree_dirty"])
+        self.assertTrue(result["software_build"]["candidate_build_id"].startswith("ffffffffffff-dirty-"))
 
     def test_main_fails_and_preserves_report_without_zip_when_status_is_not_ready(self):
         with tempfile.TemporaryDirectory() as tmp:

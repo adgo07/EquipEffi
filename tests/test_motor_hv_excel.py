@@ -56,7 +56,7 @@ class HvExcelTests(unittest.TestCase):
             workbook["电动机"]["N10"] = "=94"
             workbook.save(path); workbook.close()
             self.assertFalse(validate_v6_template(path).is_valid)
-            V64MotorTemplateResource().download_to(path)
+            V64MotorTemplateResource().download_to(path, overwrite=True)
             workbook = load_workbook(path)
             workbook.defined_names["EQUIPEFFI_SHEET_CONTRACT_motor"].attr_text = '"motor-input.v99"' if "EQUIPEFFI_SHEET_CONTRACT_motor" in workbook.defined_names else '"motor-input.v99"'
             workbook.save(path); workbook.close()

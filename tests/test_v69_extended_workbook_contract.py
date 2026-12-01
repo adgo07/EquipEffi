@@ -189,7 +189,11 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
             self.assertEqual(self.resource.fingerprint(), packaged_hash)
             validation = self.resource.validate(path)
             self.assertTrue(validation.is_valid, validation.message)
-            self.assertEqual(validation.identity, self.resource.validate().identity)
+            layout = self.resource.identity["download_layout_revision"]
+            self.assertEqual(validation.identity["download_layout_revision"], layout)
+            packaged = self.resource.validate().identity
+            self.assertEqual(packaged["download_layout_revision"], "unmarked")
+            self.assertEqual(validation.identity, dict(packaged, download_layout_revision=layout))
             with ZipFile(self.resource.template_path) as original, ZipFile(path) as exported:
                 self.assertEqual(original.namelist(), exported.namelist())
                 frozen = ElementTree.fromstring(original.read("xl/workbook.xml"))
@@ -197,6 +201,10 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 name = "{*}definedNames/{*}definedName[@name='EV_EXT_31']"
                 self.assertNotEqual(frozen.find(name).text, current.find(name).text)
                 current.find(name).text = frozen.find(name).text
+                names = current.find("{*}definedNames")
+                layout_name = names.find("{*}definedName[@name='EQUIPEFFI_DOWNLOAD_LAYOUT_REVISION']")
+                self.assertEqual(layout_name.text, f'"{layout}"')
+                names.remove(layout_name)
                 self.assertEqual(ElementTree.tostring(frozen), ElementTree.tostring(current))
             with closing(load_workbook(path)) as workbook:
                 self.assertIn("连续工作制（S1）", workbook["电动机"]["F2"].value)
@@ -339,7 +347,8 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                             sheet[f"{column}10003"] = value
                         workbook.save(path)
                     with OOXMLWorkbook(path) as workbook:
-                        source = read_extended(workbook, name, contract, self.profiles, self.resource.identity)
+                        identity = self.resource.validate(path).identity
+                        source = read_extended(workbook, name, contract, self.profiles, identity)
                     (row,) = source.rows
                     self.assertEqual(row.row_number, 10003)
                     self.assertEqual(row.values["pump_unit_efficiency"], "60")
@@ -383,6 +392,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                         }.items():
                             sheet[f"{current[key]}500"] = value
                         if layout == "basic_locked_ratio":
+                            del workbook.defined_names["EQUIPEFFI_DOWNLOAD_LAYOUT_REVISION"]
                             sheet["J3"] = "轮毂比（保留）"
                             sheet["J500"] = "0.99"
                         else:
@@ -390,7 +400,8 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                             self.assertFalse(sheet["J4"].protection.locked)
                     workbook.save(path)
                 with OOXMLWorkbook(path) as book:
-                    row, = read_extended(book, name, contract, self.profiles, self.resource.identity).rows
+                    identity = self.resource.validate(path).identity
+                    row, = read_extended(book, name, contract, self.profiles, identity).rows
                 self.assertEqual(row.input_errors, ())
                 if has_dimensions:
                     self.assertEqual(row.values["fan_hub_diameter_mm"], "210")

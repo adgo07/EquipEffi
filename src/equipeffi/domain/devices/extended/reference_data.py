@@ -4,6 +4,8 @@ from hashlib import sha256
 from importlib.resources import files
 import json
 
+from .rule_versions import STANDARD_RULE_VERSIONS
+
 
 # Hashes are of the release resource bytes; checkout line endings are pinned.
 EXPECTED_SHA256 = {
@@ -73,19 +75,6 @@ def load_standard_section(filename, section):
     return tables, digest, source_hashes
 
 
-EXTENDED_CALCULATOR_VERSIONS = {
-    "GB 19761-2020": "gb19761-2020.v5",
-    "GB 28381-2026": "gb28381-2026.v3",
-    "GB 32030-2022": "gb32030-2022.v6",
-    "GB 19576-2019": "gb19576-2019.v4",
-    "GB 37479-2019": "gb37479-2019.v3",
-    "GB 21454-2021": "gb21454-2021.v5",
-    "GB 29541-2013": "gb29541-2013.v3",
-    "GB 19577-2024": "gb19577-2024.v6",
-    "GB/T 36561-2018": "gbt36561-2018-chapter7.v5",
-}
-
-
 @lru_cache(maxsize=1)
 def _fingerprints():
     data = files("equipeffi").joinpath("resources", "standards", "extended_rule_fingerprints.json").read_bytes()
@@ -94,6 +83,6 @@ def _fingerprints():
 
 def rule_identity(standard):
     digest = _fingerprints()[standard]["sha256"]
-    revision = EXTENDED_CALCULATOR_VERSIONS[standard]
+    revision = STANDARD_RULE_VERSIONS[standard]
     return {"rule_version": revision, "calculator_version": f"{revision}+{digest[:12]}",
             "calculator_sha256": digest}

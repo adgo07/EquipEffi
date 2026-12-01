@@ -20,6 +20,29 @@ class ExtendedRuleAssetTests(TestCase):
             decode_standard_data(filename, damaged)
         self.assertEqual(decode_standard_data(filename, data)[1], sha256(data).hexdigest())
 
+    def test_source_rebuild_does_not_change_standard_rule_version(self):
+        from unittest.mock import patch
+        from equipeffi.domain.devices.extended.reference_data import rule_identity
+
+        standard = "GB 28381-2026"
+        before = rule_identity(standard)
+        with patch("equipeffi.domain.devices.extended.reference_data._fingerprints",
+                   return_value={standard: {"sha256": "0" * 64}}):
+            rebuilt = rule_identity(standard)
+        self.assertEqual(before["rule_version"], rebuilt["rule_version"])
+        self.assertNotEqual(before["calculator_version"], rebuilt["calculator_version"])
+        self.assertNotEqual(before["calculator_sha256"], rebuilt["calculator_sha256"])
+
+        from equipeffi.domain.devices.extended.rule_versions import STANDARD_RULE_VERSIONS
+        from tools.build_extended_rule_fingerprints import build_manifest
+
+        packaged = build_manifest()
+        fan = "GB 19761-2020"
+        with patch.dict(STANDARD_RULE_VERSIONS, {fan: "next-test-revision"}):
+            updated = build_manifest()
+        self.assertEqual(packaged[standard], updated[standard])
+        self.assertNotEqual(packaged[fan]["rule_version"], updated[fan]["rule_version"])
+
     def test_packaged_rule_fingerprints_match_the_implementation_that_will_run(self):
         from tools.build_extended_rule_fingerprints import build_manifest
         current = create_extended_analysis_service(with_persistence=False)
@@ -28,6 +51,7 @@ class ExtendedRuleAssetTests(TestCase):
         self.assertEqual(build_manifest(), stored)
         for key, profile in current.profiles.items():
             with self.subTest(profile=key):
+                self.assertEqual(current.packs[key]["rule_version"], stored[profile["standard"]]["rule_version"])
                 self.assertEqual(current.packs[key]["calculator_sha256"],
                                  stored[profile["standard"]]["sha256"])
                 self.assertEqual(len(current.packs[key]["calculator_sha256"]), 64)

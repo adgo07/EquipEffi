@@ -16,7 +16,7 @@ from .extended_sheets import (
     AXIAL_FLOW_AT_SPECIFIED_HEAD, basic_input_profiles, current_download_contract, download_header, header, is_retained_field,
 )
 from .worksheet_patch import column_number, split_reference
-from .template_resource import MOTOR_POWER_FIELD, MOTOR_POWER_HEADER
+from .template_resource import MOTOR_POWER_FIELD, MOTOR_POWER_HEADER, TEMPLATE_MANIFEST
 from .xml_model import MAIN_NS
 
 
@@ -340,7 +340,7 @@ def _guidance(notes, notices, config, device_sheets):
     config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
     return {
-        "电动机": {"F2": "高压电机适用于连续工作制（S1）。M列优先填铭牌额定效率；适用类别缺少效率时，J列填轴输出功率，U列填同点电机端额定有功输入功率。"},
+        "电动机": {"F2": "高压电机适用于连续工作制（S1）。M列填写铭牌额定效率时，软件忽略U列。适用类别缺少效率时，J列填轴输出功率，U列填同点电机端额定有功输入功率的固定数值。"},
         "离心泵": {"F2": "流量、扬程和泵效率请取选型资料中的同一最高效率点"},
         "工业锅炉": {"F2": boiler_fuel},
         "鼓风机": {"A2": pressure_note + "罗茨、螺杆机按所属类别填写。"},
@@ -540,7 +540,7 @@ def _sync_table_header(book, sheet, root, header_row):
 
 
 def filling_replacements(book, entry):
-    """Modify the frozen source copy; all field coordinates retain V6.10 identity."""
+    """Build the marked download layout from the frozen source copy."""
     def read(part):
         return ET.fromstring(book.archive.read(part))
 
@@ -579,6 +579,10 @@ def filling_replacements(book, entry):
     workbook_part = "xl/workbook.xml"
     workbook = read(workbook_part)
     _update_furnace_product_energy_options(parts["配置"], workbook, metadata["热处理设备"][0]["N"])
+    marker = TEMPLATE_MANIFEST["identity_markers"]["download_layout_revision"]
+    names = workbook.find(_tag("definedNames"))
+    layout_name = ET.SubElement(names, _tag("definedName"), name=marker, hidden="1")
+    layout_name.text = f'"{entry["download_layout_revision"]}"'
     parts_by_path[workbook_part] = workbook
     for sheet in device_sheets:
         name = sheet["sheet_name"]

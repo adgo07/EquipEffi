@@ -7,6 +7,7 @@
     "template_id": "EQUIPEFFI_TEMPLATE_ID",
     "template_version": "EQUIPEFFI_TEMPLATE_VERSION",
     "template_contract_revision": "EQUIPEFFI_TEMPLATE_CONTRACT_REVISION",
+    "download_layout_revision": "EQUIPEFFI_DOWNLOAD_LAYOUT_REVISION",
     "sheet_contract_prefix": "EQUIPEFFI_SHEET_CONTRACT_"
   },
   "formal_windows_v1_template": "equipeffi.device-efficiency.V6",
@@ -13303,6 +13304,7 @@
       "template_version": "V6.10",
       "template_kind": "unified-multi-device-blank-template",
       "template_contract_revision": "unified-v6.v10",
+      "download_layout_revision": "v6.10-guided.v1",
       "status": "CANDIDATE",
       "input_compatibility": "ACCEPTED",
       "legacy_import_compatibility": false,

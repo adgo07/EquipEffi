@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ....build_identity import software_build_identity
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.collapsible import CollapsibleSection
@@ -138,6 +139,9 @@ class SettingsPage(QWidget):
         self.about = QLabel()
         self.about.setWordWrap(True)
         self.about.setTextFormat(Qt.TextFormat.PlainText)
+        self.about.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextSelectableByKeyboard
+        )
         about_layout.addWidget(self.about)
         layout.insertWidget(1, about)
 
@@ -249,7 +253,11 @@ class SettingsPage(QWidget):
         return lines
 
     def refresh(self) -> None:
-        self.about.setText("\n".join([f"应用版本：{self.app_version or '—'}", *self._standard_lines()]))
+        candidate = software_build_identity().get("candidate_build_id")
+        app_lines = [f"应用版本：{self.app_version or '—'}"]
+        if candidate:
+            app_lines.append(f"候选构建：{candidate}")
+        self.about.setText("\n".join([*app_lines, *self._standard_lines()]))
 
         # 普通用户不得看到内部机器键名（last.directory / window.geometry /
         # window.state / log.level 等）。只展示业务中文名称与真实路径。

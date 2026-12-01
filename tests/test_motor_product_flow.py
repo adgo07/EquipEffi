@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from openpyxl import load_workbook
 from equipeffi.composition import (create_batch_evaluation_service,
-    create_motor_analysis_service, motor_candidate_enabled)
+    create_motor_analysis_service, create_template_resource, motor_candidate_enabled)
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
@@ -65,8 +65,10 @@ class MotorProductFlowTests(unittest.TestCase):
             paths = AppDataPaths(Path(directory) / "data")
             batch = create_batch_evaluation_service(paths=paths)
             source = Path(directory) / "legacy.xlsx"
-            batch.template_resource.download_to(source)
-            self.assertEqual(batch.template_resource.validate().identity["template_version"], "V6.1")
+            self.assertEqual(batch.template_identity["template_version"], "V6.10")
+            identity, legacy_template = create_template_resource(legacy=True)
+            self.assertEqual(identity["template_version"], "V6.1")
+            legacy_template.download_to(source)
             workbook = load_workbook(source)
             for sheet, quantity in (("离心泵", 2), ("变压器", 3)):
                 workbook[sheet]["D4"] = quantity
@@ -85,6 +87,7 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertEqual(len(saved), 1)
             record = batch.batch_repository.load_batch_record(result.batch_record_id)
             self.assertEqual(record.summary["total_quantity"], 5)
+            self.assertEqual(record.template_version, "V6.1")
 
             motor_source = Path(directory) / "motor.xlsx"
             V62MotorTemplateResource().download_to(motor_source)

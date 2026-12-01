@@ -1,15 +1,22 @@
 from __future__ import annotations
 
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 import os
 from pathlib import Path
+import sqlite3
+import stat
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from equipeffi.entrypoint import main
+from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from equipeffi.infrastructure.persistence.migrations import migrate_user_database
+from equipeffi.infrastructure.persistence.records_migrations import (
+    RECORDS_HISTORY_TABLE, RECORDS_MIGRATIONS, migrate_records_database,
+)
 
 
 class EntrypointTests(unittest.TestCase):
@@ -18,19 +25,107 @@ class EntrypointTests(unittest.TestCase):
         environment.start()
         self.addCleanup(environment.stop)
         os.environ.pop("EQUIPEFFI_ENABLE_MOTOR_CANDIDATE", None)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.paths = AppDataPaths(Path(directory.name) / "EquipEffi")
+        self.enterContext(patch.object(AppDataPaths, "default", return_value=self.paths))
 
-    def test_explicit_motor_disable_reports_v61_and_other_devices_available(self):
+    def _status(self):
         output = StringIO()
-        with patch.dict(os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "0"}), redirect_stdout(output):
+        with redirect_stdout(output):
             result = main(["--status"])
-        status = json.loads(output.getvalue())
+        return result, json.loads(output.getvalue())
+
+    def test_explicit_motor_disable_still_reports_v610_and_other_devices_available(self):
+        with patch.dict(os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "0"}):
+            result, status = self._status()
         self.assertEqual(result, 0)
         self.assertTrue(status["ready"])
         self.assertFalse(status["motor"]["enabled"])
-        self.assertEqual(status["template"]["template_version"], "V6.1")
+        self.assertEqual(status["template"]["template_version"], "V6.10")
         self.assertTrue(status["template"]["available"])
         self.assertTrue(status["transformer"]["available"])
         self.assertTrue(all(p["available"] for p in status["pump_profiles"].values()))
+
+    def test_status_does_not_initialize_fresh_storage(self):
+        result, status = self._status()
+        self.assertEqual(result, 0)
+        self.assertTrue(status["resources_ready"])
+        self.assertTrue(status["storage"]["available"])
+        self.assertEqual(status["storage"]["data_directory"]["state"], "create_on_startup")
+        for database in status["storage"]["databases"].values():
+            self.assertEqual(database["state"], "create_on_startup")
+        self.assertFalse(self.paths.root.exists())
+
+    def test_status_and_startup_report_directory_occupied_by_file(self):
+        self.paths.root.write_bytes(b"keep me")
+        result, status = self._status()
+        self.assertEqual(result, 1)
+        self.assertTrue(status["resources_ready"])
+        self.assertFalse(status["storage"]["available"])
+        self.assertIn("已被文件占用", status["storage"]["data_directory"]["message"])
+        with patch("equipeffi.presentation.qt.app.show_startup_error") as show_error, redirect_stderr(StringIO()):
+            self.assertEqual(main(["--qt"]), 1)
+        message, details = show_error.call_args.args
+        self.assertIn("读取软件设置失败", message)
+        self.assertIn(str(self.paths.root), message)
+        self.assertIn("已被文件占用", message)
+        self.assertIn("FileExistsError", details)
+        self.assertEqual(self.paths.root.read_bytes(), b"keep me")
+
+    def test_status_reports_read_only_records_file(self):
+        migrate_user_database(self.paths.user_db, app_version="test")
+        migrate_records_database(self.paths.records_db, app_version="test")
+        database = self.paths.records_db
+        before = database.read_bytes()
+        database.chmod(stat.S_IREAD)
+        self.addCleanup(database.chmod, stat.S_IREAD | stat.S_IWRITE)
+        try:
+            with open(database, "r+b"):
+                pass
+        except PermissionError:
+            pass
+        else:
+            self.skipTest("当前账号可写入只读文件")
+        result, status = self._status()
+        self.assertEqual(result, 1)
+        history = status["storage"]["databases"]["history"]
+        self.assertFalse(history["available"])
+        self.assertIn("写入权限", history["message"])
+        self.assertEqual(database.read_bytes(), before)
+
+    def test_status_reports_upgrade_without_migrating_records(self):
+        migrate_records_database(self.paths.records_db, app_version="test", migrations=RECORDS_MIGRATIONS[:1])
+        before = self.paths.records_db.read_bytes()
+        result, status = self._status()
+        self.assertEqual(result, 0)
+        history = status["storage"]["databases"]["history"]
+        self.assertEqual(history["state"], "upgrade_on_startup")
+        self.assertEqual(history["schema_version"], 1)
+        self.assertEqual(self.paths.records_db.read_bytes(), before)
+        self.assertFalse(self.paths.user_db.exists())
+
+    def test_status_and_startup_report_future_records_version_without_changing_data(self):
+        migrate_user_database(self.paths.user_db, app_version="test")
+        migrate_records_database(self.paths.records_db, app_version="test")
+        future_version = len(RECORDS_MIGRATIONS) + 1
+        with closing(sqlite3.connect(self.paths.records_db)) as connection, connection:
+            connection.execute(f"INSERT INTO {RECORDS_HISTORY_TABLE} VALUES (?, ?, ?, ?, ?)",
+                               (future_version, "future", "future", "now", "future"))
+        before = self.paths.records_db.read_bytes()
+        result, status = self._status()
+        self.assertEqual(result, 1)
+        self.assertTrue(status["storage"]["databases"]["settings"]["available"])
+        history = status["storage"]["databases"]["history"]
+        self.assertFalse(history["available"])
+        self.assertEqual(history["schema_version"], future_version)
+        with patch("equipeffi.presentation.qt.app.show_startup_error") as show_error, redirect_stderr(StringIO()):
+            self.assertEqual(main([]), 1)
+        message, details = show_error.call_args.args
+        self.assertIn("打开分析记录失败", message)
+        self.assertIn("请使用支持此数据库版本的软件", message)
+        self.assertIn("RecordsMigrationError", details)
+        self.assertEqual(self.paths.records_db.read_bytes(), before)
 
     def test_no_arguments_launch_qt(self):
         with patch("equipeffi.composition.launch_qt", return_value=0) as launch:
@@ -93,6 +188,14 @@ class EntrypointTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):
                 main(["--status-file", str(Path(tmp) / "status.json")])
+
+    def test_status_file_cannot_overwrite_history_database(self):
+        migrate_records_database(self.paths.records_db, app_version="test")
+        original = self.paths.records_db.read_bytes()
+        with redirect_stderr(StringIO()) as output, self.assertRaises(SystemExit):
+            main(["--status", "--status-file", str(self.paths.records_db)])
+        self.assertIn("诊断报告不能写入应用数据库文件", output.getvalue())
+        self.assertEqual(self.paths.records_db.read_bytes(), original)
 
     def test_qt_and_status_cannot_be_combined(self):
         for argv in (["--qt", "--status"], ["--gui", "--status"]):

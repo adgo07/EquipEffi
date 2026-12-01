@@ -374,6 +374,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
         request_type = partial(MotorAnalysisRequest, standard_code=code)
         outcome = self._device_row(row, as_of, batch.summary, batch.references, self.motor,
                                    request_type, format_motor_basis_lines, evidence=evidence)
+        if row.input_warnings:
+            outcome.messages += row.input_warnings
+            batch.summary.issues.append(BatchRowIssue(row.row_number, "INPUT_WARNING",
+                                                      " ".join(row.input_warnings), outcome.quantity))
         if evidence is not None:
             evidence.update(evaluation_status=outcome.evaluation_status, conclusion=outcome.conclusion,
                             grade=outcome.grade, quantity=outcome.quantity,

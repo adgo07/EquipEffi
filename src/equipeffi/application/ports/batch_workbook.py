@@ -23,6 +23,7 @@ class BatchSourceRow:
     values: dict[str, Any]
     input_errors: tuple[str, ...] = ()
     source_values: dict[str, Any] | None = None
+    input_warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -100,4 +101,4 @@ class BatchTemplateResource(Protocol):
     Presentation 因此不必（也不得）import Infrastructure。
     """
 
-    def download_to(self, destination: Path) -> Path: ...
+    def download_to(self, destination: Path, *, overwrite: bool = False) -> Path: ...

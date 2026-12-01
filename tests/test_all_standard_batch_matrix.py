@@ -108,10 +108,18 @@ class AllStandardBatchMatrix(unittest.TestCase):
             for column, value in dict(samples[1][0], D=1, M=94, U=212.77).items():
                 sheet[f"{column}7"] = value
             sheet["U8"] = "=2+2"
+            for n, values in (
+                (9, dict(M=94, U="=2+2")), (10, dict(M=94, U=-15)),
+                (11, dict(U=0)), (12, dict(U=199)),
+            ):
+                for column, value in dict(samples[1][0], D=1, **values).items():
+                    sheet[f"{column}{n}"] = value
             book.save(source)
         report = self.batch.evaluate_workbook(source)
-        self.assertEqual((5, 1, 0), (report.summary.data_row_count, report.summary.input_error_rows,
+        self.assertEqual((9, 3, 0), (report.summary.data_row_count, report.summary.input_error_rows,
                                      report.summary.execution_error_rows))
+        self.assertEqual([7, 9, 10], [issue.row_number for issue in report.summary.issues
+                                     if issue.kind == "INPUT_WARNING"])
         with closing(load_workbook(report.result_workbook, read_only=True)) as book:
             sheet = book["电动机"]
             for n, (_, power, expected) in enumerate(samples, 4):
@@ -121,6 +129,10 @@ class AllStandardBatchMatrix(unittest.TestCase):
                 self.assertIn("功率", sheet[f"T{n}"].value)
             self.assertEqual("1级", sheet["Q7"].value)
             self.assertIn("U8", sheet["T8"].value or "")
+            for row in (7, 9, 10):
+                self.assertEqual("1级", sheet[f"Q{row}"].value)
+                self.assertIn(f"忽略U{row}", sheet[f"T{row}"].value)
+            self.assertEqual("=2+2", sheet["U9"].value)
 
         old_source = self.root / "old-motor.xlsx"
         with closing(load_workbook(template.template_path)) as old:

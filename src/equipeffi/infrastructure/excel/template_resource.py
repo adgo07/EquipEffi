@@ -580,7 +580,7 @@ def _string_name_value(expression: str) -> str | None:
 
 
 def _entry_identity(entry: dict[str, Any]) -> dict[str, str]:
-    return {
+    identity = {
         "template_id": str(entry["template_id"]),
         "template_version": str(entry["template_version"]),
         "template_kind": str(entry.get("template_kind", "")),
@@ -588,6 +588,9 @@ def _entry_identity(entry: dict[str, Any]) -> dict[str, str]:
         "filename": str(entry.get("filename", "")),
         "asset_sha256": str(entry.get("asset_sha256") or ""),
     }
+    if entry.get("download_layout_revision"):
+        identity["download_layout_revision"] = entry.get("declared_download_layout_revision", "unmarked")
+    return identity
 
 
 def identity_defined_names(entry: dict[str, Any]) -> dict[str, str]:
@@ -626,7 +629,8 @@ def _resolve_v6_identity_from_names(
     prefixed_markers = [name for name in names
                         if name.startswith(markers["sheet_contract_prefix"])]
     present = marker_names.intersection(names)
-    has_any_marker = bool(present or prefixed_markers)
+    layout_marker = markers["download_layout_revision"]
+    has_any_marker = bool(present or prefixed_markers or layout_marker in names)
     if not has_any_marker:
         legacy_entries = [entry for entry in TEMPLATE_MANIFEST["templates"]
                           if entry.get("legacy_import_compatibility") is True
@@ -671,6 +675,15 @@ def _resolve_v6_identity_from_names(
         issues.append(
             f"模板契约修订不匹配：声明 {revision}，清单期望 "
             f"{entry.get('template_contract_revision', '')}")
+    if layout_marker in names:
+        declarations = names[layout_marker]
+        layout = _string_name_value(declarations[0]) if len(declarations) == 1 else None
+        if layout is None:
+            issues.append("模板布局修订标记重复或格式无效。")
+        elif layout != entry.get("download_layout_revision"):
+            issues.append(f"当前软件不支持模板布局修订 {layout}。请更新软件，或下载本软件的模板并复制填报数据。")
+        else:
+            entry = dict(entry, declared_download_layout_revision=layout)
 
     expected_sheets = {sheet["sheet_id"]: str(sheet.get("contract_revision") or "")
                        for sheet in entry.get("sheets", ())}
@@ -800,16 +813,47 @@ class V6TemplateResource:
             identity_source=identity_source, pump_sheet_contract=pump_contract,
             issues=tuple(issues))
 
-    def download_to(self, destination: Path) -> Path:
+    def download_to(self, destination: Path, *, overwrite: bool = False) -> Path:
+        from .pump_result_writer import publish_result_workbook
+
+        destination = Path(destination)
         source = self.template_path.resolve()
         target = destination.resolve()
-        if source == target:
-            raise TemplateResourceError("下载目标不能覆盖内置V6模板")
+        if destination.suffix.lower() != ".xlsx" or target.suffix.lower() != ".xlsx":
+            raise TemplateResourceError("模板须保存为 .xlsx 工作簿，请选择 .xlsx 文件名。")
+        resource_roots = ((Path(__file__).resolve().parents[2] / "resources").resolve(), self.resource_dir.resolve())
+        if any(target.is_relative_to(root) for root in resource_roots):
+            raise TemplateResourceError("请选择其他保存位置，模板下载不能写入软件资源目录。")
         if not source.is_file():
             raise TemplateResourceError(f"内置V6模板不存在：{source}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        existing = self._download_target_stat(target)
+        if existing is not None and not overwrite:
+            raise FileExistsError(f"工作簿已存在：{target}")
+        with tempfile.TemporaryDirectory(prefix=".equipeffi-template-", dir=target.parent) as directory:
+            temporary = Path(directory) / target.name
+            self._write_download(source, temporary)
+            if existing is not None and self._download_target_stat(target) != existing:
+                raise TemplateResourceError("目标工作簿已变化，请重新选择保存位置。")
+            publish_result_workbook(temporary, target, overwrite=existing is not None)
         return target
+
+    @staticmethod
+    def _download_target_stat(target: Path) -> tuple[int, ...] | None:
+        try:
+            info = target.stat()
+        except FileNotFoundError:
+            return None
+        try:
+            valid_workbook = target.is_file() and info.st_nlink == 1 and bool(_workbook_sheet_names(target))
+        except TemplateResourceError:
+            valid_workbook = False
+        if not valid_workbook:
+            raise TemplateResourceError("该位置已有其他文件，请选择新的 .xlsx 文件名。")
+        return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+    def _write_download(self, source: Path, target: Path) -> None:
+        shutil.copy2(source, target)
 
 
 class V61TransformerTemplateResource(V6TemplateResource):
@@ -1455,6 +1499,9 @@ class V64MotorTemplateResource(V6TemplateResource):
                         or rule.findtext(f"{ns}formula1") != "0"
                         or _validation_span(rule.get("sqref", "")) != ("U", 1048576)):
                     issues.append("电动机U列须按kW填正数")
+            elif (entry.get("download_layout_revision")
+                  and base.identity.get("download_layout_revision") == entry["download_layout_revision"]):
+                issues.append("电动机U列表头与声明的模板布局不一致。")
             if len(by_column) != len(validations) or set(by_column) != expected_columns:
                 issues.append(f"{version}输入校验列不一致")
             for column, formula in (("F", category_name), ("I", cooling_name)):
@@ -1793,28 +1840,20 @@ DEFAULT_V69_TEMPLATE = V69_TEMPLATE_IDENTITY["filename"]
 class V610ExtendedTemplateResource(V68ExtendedTemplateResource):
     version = "V6.10"
 
-    def download_to(self, destination: Path) -> Path:
+    @property
+    def identity(self):
+        return dict(super().identity, download_layout_revision=self.entry["download_layout_revision"])
+
+    def _write_download(self, source: Path, target: Path) -> None:
         """Build the guided download copy from the packaged V6.10 asset."""
         from .blank_template_filling import filling_replacements
 
-        source = self.template_path.resolve()
-        target = destination.resolve()
-        if source == target:
-            raise TemplateResourceError("下载目标不能覆盖内置V6模板")
-        if not source.is_file():
-            raise TemplateResourceError(f"内置V6模板不存在：{source}")
-
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".equipeffi-template-", dir=target.parent) as directory:
-            temporary = Path(directory) / target.name
-            with OOXMLWorkbook(source) as book, ZipFile(temporary, "w") as output:
-                replacements = filling_replacements(book, self.entry)
-                output.comment = book.archive.comment
-                for member in book.archive.infolist():
-                    contents = replacements.get(member.filename)
-                    output.writestr(member, contents if contents is not None else book.archive.read(member))
-            temporary.replace(target)
-        return target
+        with OOXMLWorkbook(source) as book, ZipFile(target, "w") as output:
+            replacements = filling_replacements(book, self.entry)
+            output.comment = book.archive.comment
+            for member in book.archive.infolist():
+                contents = replacements.get(member.filename)
+                output.writestr(member, contents if contents is not None else book.archive.read(member))
 
 
 V610_TEMPLATE_ENTRY = next((e for e in TEMPLATE_MANIFEST["templates"] if e["template_version"] == "V6.10"), {})

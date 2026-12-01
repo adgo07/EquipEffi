@@ -260,12 +260,12 @@ def create_standard_runtime(*, paths=None, with_persistence: bool = True,
     Omit standards to use the established product defaults. An explicit
     selection takes precedence over the legacy motor switch.
     """
-    use_legacy_template = False
+    reject_disabled_motor = False
     if standards is None:
         motor_enabled = motor_candidate_enabled() if motor_candidate is None else motor_candidate
         selected = {code for code in _STANDARD_FACTORIES
                     if motor_enabled or code not in _MOTOR_STANDARDS}
-        use_legacy_template = not motor_enabled
+        reject_disabled_motor = not motor_enabled
     else:
         requested = (standards,) if isinstance(standards, str) else standards
         selected = {resolve_standard_code(code) for code in requested}
@@ -315,7 +315,7 @@ def create_standard_runtime(*, paths=None, with_persistence: bool = True,
         compressor=services.get(_COMPRESSOR),
         boiler=services.get(_BOILER),
         extended=_extended_product((services[code] for code in _EXTENDED_FAMILIES if code in services), records),
-        use_legacy_template=use_legacy_template,
+        reject_disabled_motor=reject_disabled_motor,
         _services=MappingProxyType(services),
     )
 
@@ -363,7 +363,7 @@ def create_extended_analysis_service(*, paths=None, with_persistence: bool = Tru
     return _extended_product((_build_extended(code, workspaces, records) for code in _EXTENDED_FAMILIES), records)
 
 
-def create_template_resource(*, legacy: bool):
+def create_template_resource(*, legacy: bool = False):
     from .infrastructure.excel.template_resource import (
         V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource,
         V610ExtendedTemplateResource,
@@ -399,7 +399,7 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         sheet["sheet_name"]: (sheet["sheet_id"], sheet["standard"], sheet["sheet_id"])
         for sheet in V610_TEMPLATE_ENTRY["sheets"] if sheet["contract_revision"] == "extended-input.v1"
     }
-    template_identity, template_resource = create_template_resource(legacy=runtime.use_legacy_template)
+    template_identity, template_resource = create_template_resource()
     selected = tuple(item.display_code for item in runtime.capabilities if item.enabled)
     available = tuple(item.display_code for item in runtime.capabilities if item.available)
     return WorkbookEvaluationService(
@@ -411,7 +411,7 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         template_identity=template_identity, template_resource=template_resource,
         selected_standard_codes=selected,
         available_standard_codes=available,
-        reject_disabled_motor=runtime.use_legacy_template,
+        reject_disabled_motor=runtime.reject_disabled_motor,
         app_version=__version__)
 
 
@@ -420,12 +420,16 @@ def launch_qt(*, paths=None, standards: Iterable[str] | str | None = None) -> in
     from .infrastructure.external_launch import external_launch_environment
     from .infrastructure.persistence.app_data_paths import AppDataPaths
     from .infrastructure.runtime_logging import close_logging, install_exception_hook
-    from .presentation.qt.app import run
+    from .presentation.qt.app import run, show_startup_error
 
     resolved = paths if paths is not None else AppDataPaths.default()
-    settings, logger = create_settings_runtime(paths=resolved)
-    previous = install_exception_hook(logger)
+    logger = None
+    previous = sys.excepthook
+    step = "读取软件设置"
     try:
+        settings, logger = create_settings_runtime(paths=resolved)
+        install_exception_hook(logger)
+        step = "打开分析记录"
         runtime = create_standard_runtime(paths=resolved, standards=standards)
         batch = None
         if any(item.available for item in runtime.capabilities):
@@ -433,8 +437,30 @@ def launch_qt(*, paths=None, standards: Iterable[str] | str | None = None) -> in
                 batch = create_batch_evaluation_service(paths=resolved, runtime=runtime)
             except Exception:
                 logger.exception("批量评价入口无法启动")
+        step = "打开主窗口"
         return run(settings, logger, runtime=runtime, batch=batch, data_location=resolved.root,
                    external_launch_context=external_launch_environment)
+    except Exception as exc:
+        if logger is not None:
+            logger.exception("启动失败（%s）", step)
+        from .infrastructure.persistence.storage_diagnostics import check_desktop_storage
+
+        storage = check_desktop_storage(resolved)
+        directory = storage["data_directory"]
+        checks = storage["databases"].values() if directory["available"] else (directory,)
+        issues = "\n".join(check["message"] for check in checks if not check["available"])
+        recovery = ("请保留原数据库文件。" if issues else
+                    "请确认软件版本和数据目录访问权限，并保留原数据库文件。")
+        message = "\n\n".join(filter(None, (
+            f"{step}失败，设备能效分析工具无法启动。",
+            issues, f"数据目录\n{resolved.root}", recovery,
+        )))
+        details = f"{type(exc).__name__}: {exc}"
+        if sys.stderr is not None:
+            print(f"{message}\n\n{details}", file=sys.stderr)
+        show_startup_error(message, details)
+        return 1
     finally:
         sys.excepthook = previous
-        close_logging(logger)
+        if logger is not None:
+            close_logging(logger)

@@ -171,10 +171,10 @@ class BatchWorkbookService:
     def open_batch_record(self, batch_record_id: str) -> BatchRecordSnapshot:
         return BatchRecordHistoryService(self.batch_repository).open_batch_record(batch_record_id)
 
-    def export_blank_template(self, destination: Path) -> Path:
+    def export_blank_template(self, destination: Path, *, overwrite: bool = False) -> Path:
         if self.template_resource is None:
             raise RuntimeError("未装配正式模板资源，无法输出空白模板")
-        return Path(self.template_resource.download_to(Path(destination)))
+        return Path(self.template_resource.download_to(Path(destination), overwrite=overwrite))
 
     def default_destination(self, source: Path) -> Path:
         return Path(self.writer.default_destination(Path(source)))

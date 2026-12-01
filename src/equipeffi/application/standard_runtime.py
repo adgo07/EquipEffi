@@ -68,7 +68,7 @@ class StandardRuntime:
     compressor: CompressorAnalysisService | None
     boiler: BoilerAnalysisService | None
     extended: ExtendedAnalysisService | None
-    use_legacy_template: bool
+    reject_disabled_motor: bool
     _services: Mapping[str, Any] = field(repr=False)
 
     def capability_for(self, code: str) -> StandardCapability:

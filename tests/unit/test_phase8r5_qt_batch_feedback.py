@@ -12,7 +12,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QThread, Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 import openpyxl
 
@@ -63,6 +63,25 @@ class QtBatchFeedbackTests(unittest.TestCase):
     def _finish_run(self) -> None:
         self.assertTrue(self.page.wait_for_run(120000), "后台批量任务应结束")
         self.app.processEvents()
+
+    def test_template_download_confirms_only_replacing_existing_workbooks(self):
+        dialog = "equipeffi.presentation.qt.pages.batch.QFileDialog.getSaveFileName"
+        question = "equipeffi.presentation.qt.pages.batch.QMessageBox.question"
+        before = self.source.read_bytes()
+        with patch(dialog, return_value=(str(self.source), "")), \
+                patch(question, return_value=QMessageBox.StandardButton.No) as confirm:
+            self.assertIsNone(self.page.export_blank_template())
+            confirm.assert_called_once()
+        self.assertEqual(self.source.read_bytes(), before)
+        with patch(dialog, return_value=(str(self.source), "")), \
+                patch(question, return_value=QMessageBox.StandardButton.Yes):
+            self.assertEqual(self.page.export_blank_template(), str(self.source))
+        self.assertNotEqual(self.source.read_bytes(), before)
+        with patch(dialog, return_value=(str(self.paths.records_db), "")), \
+                patch(question) as confirm:
+            self.assertIsNone(self.page.export_blank_template())
+            confirm.assert_not_called()
+        self.assertIn(".xlsx", self.page.template_label.text())
 
     def test_async_completion_replaces_progress_and_persists_batch_record(self):
         destination = self.root / "异步结果.xlsx"

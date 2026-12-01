@@ -1,11 +1,22 @@
 """Qt 生命周期与消息日志适配；依赖服务由外层注入。"""
 import logging
 
-from PySide6.QtCore import QtMsgType, qInstallMessageHandler
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt, QtMsgType, qInstallMessageHandler
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from ...application.services.settings_service import SettingsService
 from .shell import MainWindow
+
+
+def show_startup_error(message: str, details: str) -> None:
+    application = QApplication.instance() or QApplication([])
+    dialog = QMessageBox()
+    dialog.setIcon(QMessageBox.Icon.Critical)
+    dialog.setWindowTitle("设备能效分析工具启动失败")
+    dialog.setTextFormat(Qt.TextFormat.PlainText)
+    dialog.setText(message)
+    dialog.setDetailedText(details)
+    dialog.exec()
 
 
 def install_qt_message_handler(logger: logging.Logger):
