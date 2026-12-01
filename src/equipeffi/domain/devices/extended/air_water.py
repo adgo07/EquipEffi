@@ -291,6 +291,7 @@ _FAN_CENTRIFUGAL_BASIC = (
     _FAN_PRESSURE, _FAN_INLET_PRESSURE, _FAN_OUTLET_PRESSURE,
     _FAN_STAGNATION_DENSITY, _FAN_COMPRESSIBILITY,
 )
+_FAN_TRIAL_FIELDS = (_FAN_ABSOLUTE, _FAN_TEMPERATURE, _FAN_GAS_R, _FAN_KAPPA, _FAN_ROTOR_KW)
 _FAN_AXIAL_BASIC = (_FAN_HUB_SECTION, _FAN_HUB_DIAMETER, _FAN_AXIAL_IMPELLER_DIAMETER)
 _FAN_AXIAL_ROW_FIELDS = (_FAN_WHEEL, _FAN_HUB, _FAN_NOMINAL_WHEEL, *_FAN_AXIAL_BASIC)
 
@@ -359,7 +360,8 @@ def _fan_centrifugal_parameters(values, double_suction, factor=None):
     approximations = calculated.displayed_values()
     trace = dict(
         input_values={field[0]: values[field[0]] for field in
-                      (_FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_SUCTION, *_FAN_CENTRIFUGAL_BASIC)
+                      (_FAN_WHEEL, _FAN_NOMINAL_WHEEL, _FAN_SUCTION, *_FAN_CENTRIFUGAL_BASIC,
+                       *_FAN_TRIAL_FIELDS, _FAN_PEAK_POWER)
                       if values.get(field[0])},
         size_number=size_trace,
         inlet_density={"value": str(density), "source": density_source},
@@ -497,7 +499,7 @@ def _fan_centrifugal(values, *, external=False, factor=None):
         correction = tuple(max(deltas) for deltas in zip(*(deductions[key] for key in components)))
         tables = (1, 2)
     trace = None
-    if _fan_uses_legacy_values(values, (_FAN_PSI, _FAN_NS), _FAN_CENTRIFUGAL_BASIC):
+    if _fan_uses_legacy_values(values, (_FAN_PSI, _FAN_NS), _FAN_CENTRIFUGAL_BASIC + _FAN_TRIAL_FIELDS):
         psi = _number(values, _FAN_PSI)
         speed = _number(values, _FAN_NS)
         size = _number(values, _FAN_WHEEL)
@@ -1338,9 +1340,9 @@ def _fan_centrifugal_visible_fields(values):
         active.difference_update((_FAN_TEMPERATURE[0], _FAN_GAS_R[0]))
         if values.get(_FAN_COMPRESSIBILITY[0], "").strip():
             active.discard(_FAN_ABSOLUTE[0])
-    if (values.get(_FAN_COMPRESSIBILITY[0], "").strip() or _FAN_UNIT_EFF[0] in values) and any(values.get(field[0], "").strip() for field in (_FAN_EFF, _FAN_UNIT_EFF)) and not values.get(
-        _FAN_PEAK_POWER[0], ""
-    ).strip():
+    needs_impeller_power = not values.get(_FAN_COMPRESSIBILITY[0], "").strip() and _FAN_UNIT_EFF[0] not in values
+    has_metric = any(values.get(f[0], "").strip() for f in (_FAN_EFF, _FAN_UNIT_EFF))
+    if has_metric and not needs_impeller_power and not values.get(_FAN_PEAK_POWER[0], "").strip():
         active.discard(_FAN_PEAK_POWER[0])
     pressure_pair = (_FAN_INLET_PRESSURE[0], _FAN_OUTLET_PRESSURE[0])
     if values.get(_FAN_PRESSURE[0], "").strip() and not any(values.get(key, "").strip() for key in pressure_pair):
@@ -1349,7 +1351,7 @@ def _fan_centrifugal_visible_fields(values):
 
 
 def _fan_centrifugal_validation_fields(values, *, external=False):
-    if _fan_uses_legacy_values(values, (_FAN_PSI, _FAN_NS), _FAN_CENTRIFUGAL_BASIC):
+    if _fan_uses_legacy_values(values, (_FAN_PSI, _FAN_NS), _FAN_CENTRIFUGAL_BASIC + _FAN_TRIAL_FIELDS):
         return values.keys() - {_FAN_SUCTION[0]} if external else values.keys()
     return _fan_centrifugal_visible_fields(values)
 
