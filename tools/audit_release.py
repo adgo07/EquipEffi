@@ -868,7 +868,7 @@ print(expected_output)
             status = subprocess.run(
                 [sys.executable, "-m", "equipeffi", "--status"],
                 cwd=str(wheel.parent),
-                env=dict(env, LOCALAPPDATA=profile, XDG_DATA_HOME=profile),
+                env=dict(env, EQUIPEFFI_STATUS_DATA_DIR=profile),
                 check=False,
                 capture_output=True,
                 text=True,
@@ -927,7 +927,7 @@ print(expected_output)
         with tempfile.TemporaryDirectory(prefix="equipeffi-wheel-status-") as profile:
             candidate = subprocess.run(
                 [sys.executable, "-m", "equipeffi", "--motor-candidate", "--status"],
-                cwd=str(wheel.parent), env=dict(env, LOCALAPPDATA=profile, XDG_DATA_HOME=profile),
+                cwd=str(wheel.parent), env=dict(env, EQUIPEFFI_STATUS_DATA_DIR=profile),
                 capture_output=True, text=True, encoding="utf-8", timeout=45, check=False,
             )
         payload = json.loads(candidate.stdout)
@@ -1033,7 +1033,9 @@ def _audit_native_report(
             if actual_hash != recorded_hash:
                 errors.append("原生启动文件 SHA-256 与构建报告不一致")
             elif identity_valid:
-                runtime_status = run_native_status(executable, root)
+                runtime_status = run_native_status(
+                    executable, root, diagnostics=report_path.resolve().parent / "native-diagnostics",
+                )
                 runtime_identity = runtime_status.get("software_build", {})
                 if runtime_identity != identity:
                     errors.append("原生启动文件报告的构建身份与旁车报告不一致")

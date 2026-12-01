@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
+import traceback
 from typing import Sequence
 
 
@@ -102,7 +104,9 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
 
         desktop = _desktop_status()
         template = _template_status()
-        storage = check_desktop_storage(AppDataPaths.default())
+        diagnostic_data = os.environ.get("EQUIPEFFI_STATUS_DATA_DIR")
+        paths = AppDataPaths(Path(diagnostic_data)) if diagnostic_data else AppDataPaths.default()
+        storage = check_desktop_storage(paths)
         resources_ready = bool(runtime.ready and desktop["available"] and template["available"])
         status.update(desktop=desktop, template=template, storage=storage,
                       resources_ready=resources_ready, ready=resources_ready and storage["available"])
@@ -112,14 +116,18 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
 def _status_file_conflicts_with_database(destination: Path) -> bool:
     from .infrastructure.persistence.app_data_paths import AppDataPaths
 
-    paths = AppDataPaths.default()
-    for database in (paths.user_db, paths.records_db, paths.catalog_db):
-        for suffix in ("", "-journal", "-wal", "-shm"):
-            protected = database.with_name(database.name + suffix)
-            if destination.resolve() == protected.resolve():
-                return True
-            if destination.exists() and protected.exists() and destination.samefile(protected):
-                return True
+    data_directories = [AppDataPaths.default()]
+    diagnostic_data = os.environ.get("EQUIPEFFI_STATUS_DATA_DIR")
+    if diagnostic_data:
+        data_directories.append(AppDataPaths(Path(diagnostic_data)))
+    for paths in data_directories:
+        for database in (paths.user_db, paths.records_db, paths.catalog_db):
+            for suffix in ("", "-journal", "-wal", "-shm"):
+                protected = database.with_name(database.name + suffix)
+                if destination.resolve() == protected.resolve():
+                    return True
+                if destination.exists() and protected.exists() and destination.samefile(protected):
+                    return True
     return False
 
 
@@ -144,7 +152,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     if args.motor_candidate:
-        import os
         os.environ["EQUIPEFFI_ENABLE_MOTOR_CANDIDATE"] = "1"
 
     if args.core_only and not args.status:
@@ -173,10 +180,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.status:
         if args.core_only:
             selection["core_only"] = True
-        status = _runtime_status(**selection)
-        payload = json.dumps(status, ensure_ascii=False, indent=2)
         if status_file is not None:
             status_file.parent.mkdir(parents=True, exist_ok=True)
+            status_file.write_text('{"ready": false, "stage": "running"}\n', encoding="utf-8")
+        try:
+            status = _runtime_status(**selection)
+        except Exception as exc:
+            status = {
+                "ready": False,
+                "stage": "runtime_error",
+                "error": f"{type(exc).__name__}: {exc}",
+                "traceback": traceback.format_exc(),
+            }
+        payload = json.dumps(status, ensure_ascii=False, indent=2)
+        if status_file is not None:
             status_file.write_text(payload + "\n", encoding="utf-8")
         if sys.stdout is not None:
             print(payload)

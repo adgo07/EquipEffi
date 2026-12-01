@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import ntpath
@@ -207,29 +208,71 @@ def _build_subprocess_environment(
     return environment
 
 
-def run_native_status(executable: Path, root: Path) -> dict[str, object]:
+def run_native_status(
+    executable: Path, root: Path, *, diagnostics: Path | None = None,
+) -> dict[str, object]:
     """运行实际 EXE 并通过 UTF-8 文件读取无控制台诊断。"""
-    with tempfile.TemporaryDirectory(
-        prefix="equipeffi-native-status-", dir=executable.parent,
-    ) as status_dir:
-        status_file = Path(status_dir) / "status.json"
-        profile = str(Path(status_dir) / "profile")
+    if diagnostics is None:
+        evidence = tempfile.TemporaryDirectory(prefix="native-status-", dir=executable.parent.parent)
+    else:
+        diagnostics.mkdir(parents=True, exist_ok=True)
+        evidence = nullcontext(tempfile.mkdtemp(prefix="status-", dir=diagnostics))
+    with evidence as status_dir:
+        directory = Path(status_dir)
+        status_file = directory / "status.json"
+        profile = directory / "data"
         environment = dict(
-            os.environ, PYTHONIOENCODING="utf-8", LOCALAPPDATA=profile, XDG_DATA_HOME=profile,
+            os.environ, PYTHONIOENCODING="utf-8", EQUIPEFFI_STATUS_DATA_DIR=str(profile),
         )
         environment.pop("PYTHONPATH", None)
-        process = subprocess.run(
-            [str(executable), "--status", "--status-file", str(status_file)],
-            cwd=root, check=False, capture_output=True, text=True, encoding="utf-8",
-            env=environment, timeout=45,
-        )
+        log_path = directory / "process.log"
+        try:
+            # Windowed exe 通过状态文件通信。常规文件不会因后代进程持有
+            # PIPE 描述符而拖住父程序的 communicate。
+            with log_path.open("wb") as log:
+                process = subprocess.run(
+                    [str(executable), "--status", "--status-file", str(status_file)],
+                    cwd=root, check=False, stdin=subprocess.DEVNULL,
+                    stdout=log, stderr=subprocess.STDOUT, env=environment, timeout=120,
+                )
+        except subprocess.TimeoutExpired as exc:
+            stage = "已进入应用诊断，尚未正常退出" if status_file.is_file() else "应用未写入启动状态"
+            raise RuntimeError(f"打包后的 --status 超时（{stage}）；诊断目录：{directory}") from exc
+
+        if status_file.is_file():
+            payload = json.loads(status_file.read_text(encoding="utf-8"))
+        else:
+            payload = {}
         if process.returncode or not status_file.is_file():
-            detail = process.stderr.strip() or process.stdout.strip()
-            raise RuntimeError(f"打包后的 --status 失败（返回码 {process.returncode}）{detail}")
-        payload = json.loads(status_file.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict) or payload.get("ready") is not True:
-        raise RuntimeError("打包后的 --status 未就绪")
-    return payload
+            detail = payload.get("error") if isinstance(payload, dict) else None
+            raise RuntimeError(
+                f"打包后的 --status 失败（返回码 {process.returncode}）："
+                f"{detail or '请查看状态文件和进程日志'}；诊断目录：{directory}"
+            )
+        if not isinstance(payload, dict) or payload.get("ready") is not True:
+            raise RuntimeError(f"打包后的 --status 未就绪；诊断目录：{directory}")
+        return payload
+
+
+def _build_tool_versions(python_path: str | None) -> dict[str, str | None]:
+    probe = """
+import json
+import platform
+from importlib.metadata import PackageNotFoundError, version
+
+versions = {"python": platform.python_version()}
+for package in ("PyInstaller", "PySide6"):
+    try:
+        versions[package.lower()] = version(package)
+    except PackageNotFoundError:
+        versions[package.lower()] = None
+print(json.dumps(versions))
+"""
+    result = subprocess.run(
+        [python_path or sys.executable, "-c", probe], check=True, capture_output=True,
+        text=True, encoding="utf-8", timeout=30,
+    )
+    return json.loads(result.stdout)
 
 
 def build_native(
@@ -261,6 +304,7 @@ def build_native(
         }
         build_output = executable.parents[2]
         build_output.mkdir(parents=True, exist_ok=True)
+        tool_versions = _build_tool_versions(python_path)
         entry_index = command.index(str(root / "tools" / "native_entrypoint.py"))
         with tempfile.TemporaryDirectory(prefix="entry-", dir=build_output) as entry_dir:
             source = Path(command[entry_index]).read_text(encoding="utf-8")
@@ -286,8 +330,9 @@ def build_native(
     digest = native_sha256(executable)
     warn_path = executable.parents[2] / "build" / name / f"warn-{name}.txt"
     observed_identity = {}
+    diagnostics = build_output / "native-diagnostics"
     try:
-        status_payload = run_native_status(executable, root)
+        status_payload = run_native_status(executable, root, diagnostics=diagnostics)
         observed_identity = status_payload.get("software_build", {})
         if not isinstance(observed_identity, dict) or any(
             observed_identity.get(key) != value for key, value in identity.items()
@@ -324,11 +369,13 @@ def build_native(
             "app_version": observed_identity.get("app_version") if isinstance(observed_identity, dict) else None,
         },
         "git_status_porcelain": git_status,
+        "build_tool_versions": tool_versions,
         "qt_capable": qt_capable,
         "presentation_mode": "pyside6_qt" if qt_capable else "unavailable",
         "status_ready": status_ready,
         "qt_environment": qt_environment,
         "status_smoke_error": status_error,
+        "status_diagnostics": str(diagnostics),
         "warnings_file": str(warn_path) if warn_path.is_file() else "",
         "command": command,
     }
@@ -369,9 +416,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         result["package_error"] = "打包后的 --status 未就绪，未生成 native ZIP"
     report = args.report.resolve() if args.report else None
     if report:
-        executable = Path(str(result["executable"]))
-        if executable.is_relative_to(report.parent):
-            result["executable"] = executable.relative_to(report.parent).as_posix()
+        for field in ("executable", "status_diagnostics", "warnings_file"):
+            if result.get(field):
+                path = Path(str(result[field]))
+                if path.is_relative_to(report.parent):
+                    result[field] = path.relative_to(report.parent).as_posix()
         if "package" in result:
             package = result["package"]
             package_path = Path(str(package["path"]))

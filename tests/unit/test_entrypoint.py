@@ -25,6 +25,7 @@ class EntrypointTests(unittest.TestCase):
         environment.start()
         self.addCleanup(environment.stop)
         os.environ.pop("EQUIPEFFI_ENABLE_MOTOR_CANDIDATE", None)
+        os.environ.pop("EQUIPEFFI_STATUS_DATA_DIR", None)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.paths = AppDataPaths(Path(directory.name) / "EquipEffi")
@@ -56,6 +57,28 @@ class EntrypointTests(unittest.TestCase):
         for database in status["storage"]["databases"].values():
             self.assertEqual(database["state"], "create_on_startup")
         self.assertFalse(self.paths.root.exists())
+
+    def test_native_status_returns_a_failed_report_for_runtime_exceptions(self):
+        destination = self.paths.root.parent / "status.json"
+        with patch("equipeffi.entrypoint._runtime_status", side_effect=RuntimeError("资源读取异常")), redirect_stdout(StringIO()):
+            self.assertEqual(main(["--status", "--status-file", str(destination)]), 1)
+        status = json.loads(destination.read_text(encoding="utf-8"))
+        self.assertFalse(status["ready"])
+        self.assertEqual(status["stage"], "runtime_error")
+        self.assertIn("资源读取异常", status["error"])
+        self.assertIn("RuntimeError", status["traceback"])
+
+    def test_status_can_probe_separate_application_data_without_changing_windows_profile(self):
+        self.paths.root.write_bytes(b"original data location blocked")
+        isolated = self.paths.root.parent / "isolated"
+        with patch.dict(os.environ, {"EQUIPEFFI_STATUS_DATA_DIR": str(isolated)}):
+            result, status = self._status()
+            self.assertEqual(result, 0)
+            self.assertTrue(status["storage"]["available"])
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                main(["--status", "--status-file", str(isolated / "records.sqlite")])
+        self.assertFalse(isolated.exists())
+        self.assertEqual(self.paths.root.read_bytes(), b"original data location blocked")
 
     def test_status_and_startup_report_directory_occupied_by_file(self):
         self.paths.root.write_bytes(b"keep me")

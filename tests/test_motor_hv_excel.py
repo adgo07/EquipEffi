@@ -50,13 +50,14 @@ class HvExcelTests(unittest.TestCase):
     def test_hidden_contract_and_output_formula_negative_cases(self):
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)/"bad.xlsx"
+            path = Path(directory) / "output-formula.xlsx"
             V64MotorTemplateResource().download_to(path)
             workbook = load_workbook(path)
             workbook["电动机"]["N10"] = "=94"
             workbook.save(path); workbook.close()
             self.assertFalse(validate_v6_template(path).is_valid)
-            V64MotorTemplateResource().download_to(path, overwrite=True)
+            path = Path(directory) / "unknown-motor-contract.xlsx"
+            V64MotorTemplateResource().download_to(path)
             workbook = load_workbook(path)
             workbook.defined_names["EQUIPEFFI_SHEET_CONTRACT_motor"].attr_text = '"motor-input.v99"' if "EQUIPEFFI_SHEET_CONTRACT_motor" in workbook.defined_names else '"motor-input.v99"'
             workbook.save(path); workbook.close()
@@ -136,7 +137,7 @@ class HvExcelTests(unittest.TestCase):
         from equipeffi.infrastructure.excel.unified_workbook_reader import MotorWorkbookReader
         with tempfile.TemporaryDirectory() as directory:
             for resource in (V62MotorTemplateResource(), V63MotorTemplateResource()):
-                path = Path(directory)/"old.xlsx"
+                path = Path(directory) / resource.identity["filename"]
                 resource.download_to(path)
                 workbook = load_workbook(path)
                 fill(workbook["电动机"], I="", F=HV_CATEGORY.category_id)
