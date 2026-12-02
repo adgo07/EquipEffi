@@ -20,6 +20,7 @@ from ...domain.devices.motor.input_contract import (
     legacy_visible_fields as motor_legacy_visible_fields,
     visible_fields as motor_visible_fields,
 )
+from ...application.ports.batch_workbook import CorruptBatchWorkbookError
 from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 
 
@@ -325,6 +326,10 @@ class TemplateResourceError(ValueError):
     """模板资源不存在、损坏或结构不符合模板契约。"""
 
 
+class CorruptTemplateWorkbookError(TemplateResourceError, CorruptBatchWorkbookError):
+    """The outer workbook package or workbook XML is unreadable."""
+
+
 @dataclass(frozen=True)
 class TemplateValidationResult:
     path: str
@@ -359,12 +364,14 @@ def _workbook_sheet_names(path: Path) -> tuple[str, ...]:
     try:
         with ZipFile(path) as archive:
             xml = archive.read("xl/workbook.xml")
-    except (BadZipFile, KeyError, OSError) as exc:
-        raise TemplateResourceError(f"无法读取Excel工作簿结构：{exc}") from exc
+    except (BadZipFile, KeyError) as exc:
+        raise CorruptTemplateWorkbookError(f"无法读取Excel工作簿结构：{exc}") from exc
+    except OSError as exc:
+        raise TemplateResourceError(f"无法访问Excel工作簿：{exc}") from exc
     try:
         root = ElementTree.fromstring(xml)
     except ElementTree.ParseError as exc:
-        raise TemplateResourceError(f"Excel工作簿结构XML无效：{exc}") from exc
+        raise CorruptTemplateWorkbookError(f"Excel工作簿结构XML无效：{exc}") from exc
     namespace = {"main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     return tuple(str(node.attrib.get("name", "")) for node in root.findall("main:sheets/main:sheet", namespace) if node.attrib.get("name"))
 
@@ -1838,6 +1845,11 @@ DEFAULT_V69_TEMPLATE = V69_TEMPLATE_IDENTITY["filename"]
 
 class V610ExtendedTemplateResource(V68ExtendedTemplateResource):
     version = "V6.10"
+
+    @property
+    def device_sheet_count(self) -> int:
+        return sum(sheet.get("sheet_id") not in {"configuration", "instructions", "template_notes"}
+                   for sheet in self.entry["sheets"])
 
     @property
     def identity(self):

@@ -119,8 +119,10 @@ class ExtendedAnalysisService:
         groups = defaultdict(list)
         for spec in self.profiles.values():
             groups[spec["standard"]].append(spec["label"])
-        return [dict(standard_code=code, name=NAMES[code], edition=code[-4:],
+        return [dict(standard_code=code, name=NAMES[code], standard_name=STANDARD_NAMES[code], edition=code[-4:],
                      supported_categories=labels, support_status=extended_support_status(code),
+                     scope_text=("已接入第7章的以下分项：" + "、".join(labels)
+                                 if code == "GB/T 36561-2018" else ""),
                      effective_date=EFFECTIVE_DATES[code])
                 for code, labels in groups.items()]
 
@@ -218,6 +220,18 @@ NAMES = {"GB 19761-2020":"通风机", "GB 28381-2026":"鼓风机", "GB 32030-202
          "GB 19576-2019":"单元式空气调节机", "GB 37479-2019":"风管送风式空调机组",
          "GB 21454-2021":"多联式空调（热泵）机组", "GB 29541-2013":"热泵热水机",
          "GB 19577-2024":"热泵和冷水机组", "GB/T 36561-2018":"清洁节能热处理装备（第七章）"}
+
+STANDARD_NAMES = {
+    "GB 19761-2020": "通风机能效限定值及能效等级",
+    "GB 28381-2026": "鼓风机能效限定值及能效等级",
+    "GB 32030-2022": "潜水电泵能效限定值及能效等级",
+    "GB 19576-2019": "单元式空气调节机能效限定值及能效等级",
+    "GB 37479-2019": "风管送风式空调机组能效限定值及能效等级",
+    "GB 21454-2021": "多联式空调（热泵）机组能效限定值及能效等级",
+    "GB 29541-2013": "热泵热水机（器）能效限定值及能效等级",
+    "GB 19577-2024": "热泵和冷水机组能效限定值及能效等级",
+    "GB/T 36561-2018": "清洁节能热处理装备技术要求及评价体系",
+}
 
 
 

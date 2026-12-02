@@ -56,6 +56,28 @@ class MotorQtTests(unittest.TestCase):
     def setUpClass(cls):
         cls.application = QApplication.instance() or QApplication([])
 
+    def test_motor_identity_and_explicit_categories(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = AppDataPaths(Path(directory))
+            service = create_motor_analysis_service(paths=paths)
+            page = MotorAnalysisPage(service)
+            try:
+                categories = (page.category.itemText(i) for i in range(1, page.category.count()))
+                self.assertTrue(all("GB " in label for label in categories))
+                page.category.setCurrentIndex(page.category.findData("three_phase_induction"))
+                self.assertIsNone(page.evaluate())
+                self.assertIn("请先填写设备资料", page.conclusion.text())
+                self.assertIsNone(page.last_saved_record_id)
+                identity = dict(project_name="工厂抽查", equipment_no="M-02", location="轧制线")
+                for key, value in identity.items():
+                    page.identity_inputs[key].setText(f"  {value}  ")
+                page.category.setCurrentIndex(page.category.findData("UNCERTAIN_CATEGORY"))
+                self.assertEqual(page.evaluate().evaluation_status, "INSUFFICIENT_DATA")
+                snapshot = service._records.load_record(page.last_saved_record_id).input_snapshot
+                self.assertEqual({key: snapshot[key] for key in identity}, identity)
+            finally:
+                _dispose_widget(page)
+
     def test_category_fields_and_real_history(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = AppDataPaths(Path(directory))

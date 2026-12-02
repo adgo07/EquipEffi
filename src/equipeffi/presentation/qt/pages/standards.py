@@ -215,7 +215,9 @@ class StandardsPage(QWidget):
                 item = QTableWidgetItem(value)
                 if column in (0, 1):
                     item.setForeground(QColor("#197CC2"))
-                    item.setToolTip("打开标准详情")
+                    font = item.font()
+                    font.setUnderline(True)
+                    item.setFont(font)
                 self.table.setItem(index, column, item)
             if row["standard_code"] == code:
                 self.table.selectRow(index)
@@ -295,6 +297,9 @@ class StandardsPage(QWidget):
             text = "当前元数据未提供标准要求摘要，请查阅标准原文。"
         self.section_labels[2].setText(text)
         self.stack.setCurrentIndex(1)
+        location = item.get("document_url") or item.get("document_path")
+        has_source = bool(location and (str(location).startswith(("https://", "http://")) or Path(location).is_file()))
+        self.source_button.setVisible(has_source)
         self.start_button.setEnabled(item.get("analysis_enabled", True))
         if not self.start_button.isEnabled():
             self.feedback.setText("该标准尚未开放分析。")

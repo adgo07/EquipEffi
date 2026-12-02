@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from openpyxl import load_workbook
 
@@ -162,13 +163,60 @@ class AllStandardBatchMatrix(unittest.TestCase):
                 self.assertEqual(version, template.identity["template_version"])
                 self.check_workbook(template, version)
 
+    def test_location_comparison_keeps_standards_and_errors_separate(self):
+        path = self.batch.template_resource.download_to(self.root / "two-workshops.xlsx")
+        pump = BASE_ROWS[0][4]
+        with closing(load_workbook(path)) as book:
+            for row, overrides in (
+                (4, dict(D=5, E="一号车间")),
+                (5, dict(D=7, E="二号车间")),
+                (6, dict(D="错误数量", E="一号车间")),
+                (7, dict(D=3, E="  ")),
+                (8, dict(D=4, E="一号车间", G=-1)),
+                (9, dict(D=6, E="二号车间", C="SIMULATE-ERROR")),
+            ):
+                for column, value in (pump | overrides).items():
+                    book["离心泵"][f"{column}{row}"] = value
+            for row, fixture, quantity in ((4, BASE_ROWS[2][4], 2), (5, BASE_ROWS[3][4], 11),
+                                           (6, {"F": "类别未知"}, 13)):
+                for column, value in (fixture | {"D": quantity, "E": "一号车间"}).items():
+                    book["电动机"][f"{column}{row}"] = value
+            book.save(path)
+
+        evaluate = self.batch.analysis.evaluate
+
+        def evaluate_or_fail(request):
+            if request.equipment_no == "SIMULATE-ERROR":
+                raise RuntimeError("test execution failure")
+            return evaluate(request)
+
+        with patch.object(self.batch.analysis, "evaluate", side_effect=evaluate_or_fail):
+            result = self.batch.evaluate_workbook(path)
+        saved = self.batch.open_batch_record(result.batch_record_id).summary
+        groups = saved["location_standard_summaries"]
+        self.assertEqual(saved["location_quantities"], {"一号车间": 35, "二号车间": 13})
+        self.assertEqual(saved["location_unspecified_quantity"], 3)
+        self.assertEqual(groups["一号车间"]["GB 19762-2025"], {
+            "total_quantity": 9, "input_error_quantity": 4, "execution_error_quantity": 0,
+            "conclusion_quantities": {"1级": 5},
+        })
+        self.assertEqual(groups["二号车间"]["GB 19762-2025"]["execution_error_quantity"], 6)
+        self.assertEqual(groups["二号车间"]["GB 19762-2025"]["conclusion_quantities"], {"1级": 7})
+        self.assertEqual(groups["一号车间"]["GB 18613-2020"]["conclusion_quantities"], {"1级": 2})
+        self.assertEqual(groups["一号车间"]["GB 30254-2024"]["conclusion_quantities"], {"2级": 11})
+        self.assertEqual(groups["一号车间"][""]["conclusion_quantities"], {})
+        self.assertEqual(groups[""]["GB 19762-2025"]["conclusion_quantities"], {"1级": 3})
+        pump_sheet = next(sheet for sheet in saved["sheets"] if sheet["sheet_name"] == "离心泵")
+        self.assertEqual(pump_sheet["location_standard_summaries"]["一号车间"],
+                         {"GB 19762-2025": groups["一号车间"]["GB 19762-2025"]})
+
     def check_workbook(self, template, version):
         path = self.root / f"matrix-{version}.xlsx"
         template.download_to(path)
         expected = []
         with closing(load_workbook(path)) as workbook:
             for quantity, (sheet, row, column, grade, fields) in enumerate(BASE_ROWS, 1):
-                for letter, value in (fields | {"D": quantity}).items():
+                for letter, value in (fields | {"D": quantity, "E": "一号工厂"}).items():
                     workbook[sheet][f"{letter}{row}"] = value
                 expected.append((sheet, f"{column}{row}", grade, quantity))
             for index, (_, key, inputs, grade) in enumerate(CASES, 8):
@@ -215,7 +263,15 @@ class AllStandardBatchMatrix(unittest.TestCase):
             for name, cell, grade, quantity in expected:
                 self.assertEqual(result[name][cell].value, grade, (name, cell))
                 totals[grade] = totals.get(grade, 0) + quantity
+            self.assertNotIn("1级", result["模板说明"]["B32"].value)
         self.assertEqual(run.summary.conclusion_quantities, totals)
         record = self.batch.open_batch_record(run.batch_record_id)
         self.assertEqual((record.template_version, record.standard_code), (version, "MULTI"))
         self.assertEqual(record.source_workbook_sha256.lower(), digest.hex())
+        motor = next(sheet for sheet in record.summary["sheets"] if sheet["sheet_name"] == "电动机")
+        self.assertEqual(
+            {code: stats["conclusion_quantities"] for code, stats in motor["standard_summaries"].items()},
+            {"GB 18613-2020": {"1级": 3}, "GB 30254-2024": {"2级": 4}, "GB 30253-2024": {"1级": 5}})
+        self.assertEqual(motor["location_quantities"], {"一号工厂": 12})
+        self.assertEqual(record.summary["location_quantities"], {"一号工厂": 28})
+        self.assertEqual(record.summary["location_unspecified_quantity"], 108)

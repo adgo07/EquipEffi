@@ -119,6 +119,7 @@ class MotorProductFlowTests(unittest.TestCase):
                 for column, value in {"D": quantity, "F": label, "G": 380,
                                       "H": frequency, "J": 0.14, "K": poles, "M": 71.43}.items():
                     workbook["电动机"][f"{column}{row}"] = value
+            workbook["电动机"]["U7"] = 0.2
             workbook.save(source)
             workbook.close()
             before = source.read_bytes()
@@ -127,6 +128,10 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertEqual(result.summary.total_quantity, 14)
             self.assertEqual(result.summary.evaluated_quantity, 9)
             self.assertEqual(result.summary.input_error_quantity, 5)
+            row_issues = {issue.kind: issue for issue in result.summary.issues if issue.row_number == 7}
+            self.assertEqual(row_issues["INPUT_ERROR"].field_label, "极数")
+            self.assertIn("U7", row_issues["INPUT_WARNING"].reason)
+            self.assertEqual(row_issues["INPUT_WARNING"].field_label, "")
             self.assertEqual(result.summary.conclusion_quantities, {"3级": 2, "不在范围": 7})
             output = load_workbook(result.result_workbook, data_only=True)
             self.assertEqual([output["电动机"][f"Q{r}"].value for r in range(4, 8)],
@@ -220,12 +225,14 @@ class MotorProductFlowTests(unittest.TestCase):
             from equipeffi.application.services.batch_summary_formatter import format_device_summary_lines
             device_lines = format_device_summary_lines(record.summary["sheets"])
             self.assertEqual(device_lines, format_device_summary_lines(result.summary.sheets))
-            for device, quantity, conclusion in (("离心泵", 3, "不在范围"),
-                                                  ("变压器", 4, "不在范围"),
-                                                  ("电动机", 2, "3级")):
+            for device, code, quantity, conclusion in (
+                ("离心泵", "GB 19762-2025", 3, "不在范围"),
+                ("变压器", "GB 20052-2024", 4, "不在范围"),
+                ("电动机", "GB 18613-2020", 2, "3级"),
+            ):
                 index = device_lines.index(f"{device}：共 {quantity} 台（数据 1 行）")
-                self.assertIn(f"{conclusion} {quantity} 台", device_lines[index + 1])
-                self.assertIn("2级 0 台", device_lines[index + 1])
+                self.assertEqual(device_lines[index + 1], f"{code}：{quantity} 台")
+                self.assertEqual(device_lines[index + 2], f"{conclusion} {quantity} 台")
             repeated = batch.evaluate_workbook(Path(result.result_workbook))
             self.assertEqual(repeated.summary.conclusion_quantities, result.summary.conclusion_quantities)
             with self.assertRaisesRegex(ValueError, "未启用"):

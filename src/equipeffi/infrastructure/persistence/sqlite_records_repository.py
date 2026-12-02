@@ -246,6 +246,7 @@ class SqliteRecordRepository:
                 "json_extract(input_snapshot_json, '$.project_name')",
                 "json_extract(input_snapshot_json, '$.device_name')",
                 "json_extract(input_snapshot_json, '$.equipment_no')",
+                "json_extract(input_snapshot_json, '$.location')",
             )
             clauses.append("(" + " OR ".join(
                 f"instr(LOWER({field}), ?) > 0" for field in searchable
@@ -268,6 +269,11 @@ class SqliteRecordRepository:
             clauses.append("instr(as_of, ?) = 1")
             params.append(as_of_prefix)
 
+        order_by = "finalized_at_utc DESC, record_id ASC"
+        if query.sort_column in {"display_name", "product_category", "standard_code", "ui_conclusion",
+                                  "as_of", "equipment_no", "location"}:
+            direction = "DESC" if query.descending else "ASC"
+            order_by = f"{query.sort_column} COLLATE NOCASE {direction}, {order_by}"
         where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         with _persistence("查询正式记录", self.database), \
                 closing(sqlite3.connect(self.database)) as connection:
@@ -275,7 +281,7 @@ class SqliteRecordRepository:
                 f"SELECT COUNT(*) FROM record{where}", params).fetchone()[0])
             rows = connection.execute(
                 f"SELECT {_SUMMARY_COLUMNS} FROM record{where}"
-                " ORDER BY finalized_at_utc DESC, record_id ASC LIMIT ? OFFSET ?",
+                f" ORDER BY {order_by} LIMIT ? OFFSET ?",
                 (*params, limit, offset),
             ).fetchall()
         return RecordPage(
@@ -301,7 +307,9 @@ _DISPLAY_NAME_SQL = (
 )
 _SUMMARY_COLUMNS = (
     "record_id, standard_code, product_category, as_of, evaluation_status, "
-    "grade, ui_conclusion, finalized_at_utc, " + _DISPLAY_NAME_SQL
+    "grade, ui_conclusion, finalized_at_utc, CAST(" + _DISPLAY_NAME_SQL + " AS TEXT) AS display_name"
+    + ", CAST(json_extract(input_snapshot_json, '$.equipment_no') AS TEXT) AS equipment_no"
+    + ", CAST(json_extract(input_snapshot_json, '$.location') AS TEXT) AS location"
 )
 
 
@@ -310,6 +318,7 @@ def _summary_from_row(row) -> RecordSummary:
         record_id=row[0], standard_code=row[1], product_category=row[2],
         as_of=row[3], evaluation_status=row[4], grade=row[5],
         ui_conclusion=row[6], finalized_at_utc=row[7], display_name=row[8],
+        equipment_no=row[9] or "", location=row[10] or "",
     )
 
 

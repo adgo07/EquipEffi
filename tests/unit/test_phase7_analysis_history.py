@@ -255,15 +255,27 @@ class EvaluationDateTests(Phase7TestCase):
     def test_as_of_defaults_to_local_today(self):
         page = self.page()
         self.fill(page, "单级单吸清水离心泵")
-        request = page._collect_request()
-        self.assertEqual(request.as_of, date.today())
+        expected_day = date(2026, 11, 30)
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            clock.today.return_value = expected_day
+            request = page._collect_request()
+        self.assertEqual(request.as_of, expected_day)
 
     def test_as_of_is_recorded_for_traceability(self):
         page = self.page()
         self.fill(page, "单级单吸清水离心泵")
-        page.evaluate()
-        record = self.service.open_record(page.last_saved_record_id)
-        self.assertEqual(record.as_of, date.today().isoformat())
+        days = (date(2026, 11, 30), date(2026, 12, 1))
+        record_ids = []
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            for day in days:
+                clock.today.return_value = day
+                page.evaluate()
+                record_ids.append(page.last_saved_record_id)
+        self.assertNotEqual(record_ids[0], record_ids[1])
+        self.assertEqual(
+            [self.service.open_record(record_id).as_of for record_id in record_ids],
+            [day.isoformat() for day in days],
+        )
 
     def test_mismatched_date_only_warns_and_never_blocks(self):
         """评价日期不是业务门禁：早于实施日仍计算、仍记录。"""
@@ -714,8 +726,8 @@ class ReVerificationBlockerTests(Phase7TestCase):
         basis = page.basis.text()
         for name, value in derived.items():
             with self.subTest(metric=name):
-                # 每个派生量都必须出现其**名称**
-                self.assertIn(str(name), basis)
+                display_name = str(name).replace("比转速用流量", "用于计算比转速的流量")
+                self.assertIn(display_name, basis)
                 # 且数值部分按 2 位（或整数值不补位）显示
                 self.assertIn(format_metric(value, name=str(name)), basis)
         # 不得出现未格式化的长小数

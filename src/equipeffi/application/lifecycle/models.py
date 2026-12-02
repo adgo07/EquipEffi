@@ -198,6 +198,8 @@ class RecordQuery:
     limit: int = 100
     #: 偏移量，用于"加载更多"。
     offset: int = 0
+    sort_column: str = ""
+    descending: bool = False
 
 
 @dataclass(frozen=True)
@@ -217,6 +219,8 @@ class RecordSummary:
     ui_conclusion: str
     finalized_at_utc: str
     display_name: str = ""
+    equipment_no: str = ""
+    location: str = ""
 
 
 @dataclass(frozen=True)

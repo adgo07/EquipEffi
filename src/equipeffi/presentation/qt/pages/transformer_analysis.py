@@ -4,11 +4,13 @@ from __future__ import annotations
 import logging
 from datetime import date
 
+from PySide6.QtCore import QSignalBlocker, QTimer
 from PySide6.QtWidgets import (
     QComboBox, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
     QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.transformer_analysis_service import (
     TransformerAnalysisRequest,
     TRANSFORMER_SCOPE_HINT,
@@ -20,8 +22,9 @@ from ..widgets.page_layout import page_gutter
 from ..style import heading
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields, rejected_states, restore_rejection
-from ..widgets.form_fields import (RECORD_NOTICE, searchable_categories, selected_category, field_form,
-                                  field_row, responsive_forms, primary_action)
+from ..widgets.form_fields import (EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, device_identity_fields,
+                                  device_identity_values, searchable_categories, selected_category,
+                                  field_form, field_row, responsive_forms, primary_action)
 
 _LOGGER = logging.getLogger("equipeffi.qt.transformer")
 
@@ -70,36 +73,45 @@ class TransformerAnalysisPage(QWidget):
             f"适用标准：{standard.get('standard_code', 'GB 20052-2024')}《"
             f"{standard.get('name', '电力变压器能效限定值及能效等级')}》"
         )
-        if standard.get("support_status") == "IMPLEMENTED":
-            standard_label.setText(standard_label.text() + "\n测试支持")
+        standard_label.setText(standard_label.text() + " · "
+                               + STANDARD_SUPPORT_LABELS.get(standard.get("support_status"), "未开放"))
         standard_label.setWordWrap(True)
         outer.addWidget(standard_label)
 
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(TOKENS.section_gap)
 
-        basic = QGroupBox("基本信息")
-        basic_form = field_form(basic)
-        self.project_name = QLineEdit()
-        self.equipment_no = QLineEdit()
-        field_row(basic_form, "企业/项目名称（可选）", self.project_name)
-        field_row(basic_form, "设备编号（可选）", self.equipment_no)
+        basic, self.identity_inputs = device_identity_fields(self._mark_stale)
+        self.project_name = self.identity_inputs["project_name"]
+        self.equipment_no = self.identity_inputs["equipment_no"]
         layout.addWidget(basic)
 
         category_box = QGroupBox("产品类别")
         category_layout = QVBoxLayout(category_box)
+        voltage_label = QLabel("按电压等级筛选")
+        self.voltage_filter = ChoiceComboBox()
+        voltage_label.setBuddy(self.voltage_filter)
+        category_layout.addWidget(voltage_label)
+        category_layout.addWidget(self.voltage_filter)
+        self.voltage_filter.addItem("全部电压等级", None)
+        voltages = {option.route_facts.get("voltage_class_kv") for option in self.category_options}
+        for voltage in sorted(voltages - {None}):
+            self.voltage_filter.addItem(f"{voltage} kV", voltage)
+        voltage_label.setVisible(self.voltage_filter.count() > 1)
+        self.voltage_filter.setVisible(self.voltage_filter.count() > 1)
         self.category = ChoiceComboBox()
         self.category.setAccessibleName("产品类别")
         self.category.setObjectName("transformerCategory")
-        self.category.addItem("请选择产品类别…", None)
-        for option in self.category_options:
-            self.category.addItem(option.label, option.category_id)
         searchable_categories(self.category)
+        self._populate_categories()
         category_layout.addWidget(self.category)
+        search_hint = QLabel("也可按资料中的型式搜索，例如油浸式、干式或新能源。")
+        search_hint.setWordWrap(True)
+        category_layout.addWidget(search_hint)
         self.category_help = QLabel(TRANSFORMER_SCOPE_HINT)
         self.category_help.setWordWrap(True)
         category_layout.addWidget(self.category_help)
@@ -107,14 +119,14 @@ class TransformerAnalysisPage(QWidget):
 
         self.fields_group = QGroupBox("额定参数")
         self.fields_form = field_form(self.fields_group)
-        self.conditions_group = QGroupBox("铁芯材质和绝缘等级")
+        self.conditions_group = QGroupBox("铁芯材质、联结组与绝缘等级")
         self.conditions_form = field_form(self.conditions_group)
         layout.addWidget(self.conditions_group)
         layout.addWidget(self.fields_group)
         self.loss_group = QGroupBox("损耗数据")
         self.loss_form = field_form(self.loss_group)
         layout.addWidget(self.loss_group)
-        self._forms = [basic_form, self.conditions_form, self.fields_form, self.loss_form]
+        self._forms = [basic.layout(), self.conditions_form, self.fields_form, self.loss_form]
 
         self.evaluate_button = QPushButton("分析")
         self.evaluate_button.setProperty("primary", True)
@@ -129,8 +141,6 @@ class TransformerAnalysisPage(QWidget):
         action_row.addStretch()
         self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
-        layout.addWidget(self.record_notice)
-        layout.addLayout(action_row)
 
         self.result_group = QGroupBox("分析结果")
         self.result_group.hide()
@@ -164,11 +174,28 @@ class TransformerAnalysisPage(QWidget):
         layout.addStretch()
         scroll.setWidget(body)
         outer.addWidget(scroll, 1)
+        outer.addWidget(self.record_notice)
+        outer.addLayout(action_row)
 
         self.category.currentIndexChanged.connect(self._on_category_changed)
+        self.voltage_filter.currentIndexChanged.connect(self._filter_categories)
         self.category.editTextChanged.connect(self._mark_stale)
-        self.project_name.textChanged.connect(self._mark_stale)
-        self.equipment_no.textChanged.connect(self._mark_stale)
+        self._on_category_changed()
+
+    def _populate_categories(self):
+        selection = selected_category(self.category)
+        voltage = self.voltage_filter.currentData()
+        with QSignalBlocker(self.category):
+            self.category.clear()
+            self.category.addItem("请选择产品类别…", None)
+            for option in self.category_options:
+                category_voltage = option.route_facts.get("voltage_class_kv")
+                if voltage is None or category_voltage in (None, voltage):
+                    self.category.addItem(option.label, option.category_id)
+            self.category.setCurrentIndex(max(0, self.category.findData(selection)))
+
+    def _filter_categories(self):
+        self._populate_categories()
         self._on_category_changed()
 
     def resizeEvent(self, event):
@@ -209,7 +236,7 @@ class TransformerAnalysisPage(QWidget):
                 "（适用时必填）" if field.required_when else "")
             label = field.label + marker
             if field.field_id == "standard_conditions":
-                label = "铁芯材质和绝缘等级" + marker
+                label = "适用条件组合" + marker
             if field.unit:
                 label += f"（{field.unit}）"
             if field.field_id == "standard_conditions":
@@ -217,7 +244,7 @@ class TransformerAnalysisPage(QWidget):
                 control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
                 control.setMinimumContentsLength(10)
                 control.setObjectName("transformerStandardConditions")
-                control.addItem("请选择铁芯材质和绝缘等级等适用条件…", None)
+                control.addItem("请选择适用条件组合…", None)
                 for option in options:
                     control.addItem(option.label, option.condition_id)
             else:
@@ -255,12 +282,7 @@ class TransformerAnalysisPage(QWidget):
         if not category_id:
             raise ValueError("请先选择产品类别。")
         category = self._category_by_id[category_id]
-        values = {
-            "category_id": category_id,
-            "category": category.label,
-            "project_name": self.project_name.text().strip() or None,
-            "equipment_no": self.equipment_no.text().strip() or None,
-        }
+        values = {}
         for field_id, control in self.field_inputs.items():
             if isinstance(control, QComboBox):
                 value = control.currentData()
@@ -269,10 +291,16 @@ class TransformerAnalysisPage(QWidget):
                 value = raw_text if raw_text.strip() else None
             if value not in (None, ""):
                 values[field_id] = value
+        identity = device_identity_values(self.identity_inputs)
+        if self.field_inputs and not values and not identity:
+            raise ValueError(EMPTY_ANALYSIS_NOTICE)
+        values.update(category_id=category_id, category=category.label, project_name=None, equipment_no=None)
+        values.update(identity)
         return values
 
     def evaluate(self):
         self.result_group.show()
+        QTimer.singleShot(0, self, lambda: self.scroll.ensureWidgetVisible(self.conclusion, 0, 12))
         self._last_result = None
         self._last_outcome = None
         self.last_record_status = None

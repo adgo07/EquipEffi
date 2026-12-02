@@ -31,7 +31,6 @@
 """
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import uuid
@@ -45,6 +44,7 @@ from xml.etree import ElementTree as ET
 
 from ...application.ports.batch_workbook import BatchRowOutcome
 from ...application.result_projection import PUMP_METRIC_IDS
+from ...application.services.batch_workbook_service import publish_batch_file
 from .ooxml_reader import worksheet_part_path
 from .result_invariants import (
     InvariantViolation,
@@ -627,15 +627,8 @@ def _sheet_target(archive: ZipFile, sheet_name: str) -> str | None:
 
 def publish_result_workbook(temporary: Path, destination: Path, *, overwrite: bool) -> None:
     """Publish a complete file atomically, with exclusive creation by default."""
-    if overwrite:
-        os.replace(temporary, destination)
-        return
     try:
-        if os.name == "nt":
-            # Windows rename fails if the destination already exists.
-            os.rename(temporary, destination)
-        else:
-            os.link(temporary, destination)
+        publish_batch_file(temporary, destination, overwrite=overwrite)
     except FileExistsError as error:
         raise ResultWorkbookExistsError(
             f"结果工作簿已存在，不得静默覆盖：{destination}") from error

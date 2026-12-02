@@ -24,6 +24,7 @@ _OLD_RETIRED_PUMP_FIELDS = _OLD_LARGE_TABLE_FIELDS - {
     "thrust_disc_sliding_bearing",
 }
 _CURRENT_PUMP_CHOICES = {"pump_basis_source", "pump_large_motor_kind", "small_pump_motor_basis"}
+_DEVICE_IDENTITY_FIELDS = (("model", "型号"), ("location", "安装位置"))
 _DOWNLOAD_CHILLER_LABELS = {
     "labelled_metric": "能效指标", "labelled_secondary_metric": "附加指标1",
     "labelled_tertiary_metric": "附加指标2",
@@ -100,7 +101,17 @@ def basic_input_profiles():
     return air_water | furnace
 
 
-def current_download_contract(contract, profiles=None):
+def _with_device_identity(contract):
+    fields = list(contract["fields"])
+    for key, label in _DEVICE_IDENTITY_FIELDS:
+        if key == "model" and contract["sheet_id"] == "submersible_pump":
+            continue  # 产品型号 already exists and may determine the pump's evaluation inputs.
+        fields.append(dict(column=column_letter(len(fields) + 1), field_id=key, label=label,
+                           unit="", role="input", identity_metadata=True))
+    return dict(contract, fields=fields)
+
+
+def current_download_contract(contract, profiles=None, *, include_identity=True):
     """Keep existing column addresses and add the current Application input fields."""
     contract = _previous_download_contract(contract)
     if contract.get("contract_revision") != "extended-input.v1":
@@ -141,7 +152,8 @@ def current_download_contract(contract, profiles=None):
     for (key, label, unit), choices in additions.items():
         fields.append(dict(column=column_letter(len(fields) + 1), field_id=key, label=label, unit=unit,
                            role="input", new_input=True, choices=tuple(choices)))
-    return dict(contract, fields=fields)
+    current = dict(contract, fields=fields)
+    return _with_device_identity(current) if include_identity else current
 
 
 def _old_guided_pump_contract(previous, current):
@@ -160,7 +172,9 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
         return actual[:len(expected)] == expected
 
     if identity["template_version"] == "V6.10":
-        current = current_download_contract(contract, profiles)
+        current = current_download_contract(contract, profiles, include_identity=False)
+        download = _with_device_identity(current)
+        identity_labels = {label for _, label in _DEVICE_IDENTITY_FIELDS}
         previous = _previous_download_contract(contract)
         new_keys = {"fan_peak_absolute_pa", "fan_peak_kappa", "fan_rotor_kw", "blower_head",
                     "blower_total_head", "blower_input_kw", "blower_mass_flow", "blower_actual_flow",
@@ -169,7 +183,7 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
         layout = identity.get("download_layout_revision")
         old_guided_pump = (_old_guided_pump_contract(previous, current)
                            if contract["sheet_id"] == "submersible_pump" else None)
-        if identity.get("download_layout_revision") not in (None, "unmarked"):
+        if layout not in (None, "unmarked"):
             if layout in ("v6.10-guided.v1", "v6.10-guided.v2") and earlier != current:
                 later_labels = {field["label"] for field in current["fields"][len(earlier["fields"]):]}
                 if any(isinstance(value, str) and value.rsplit("（", 1)[0] in later_labels
@@ -183,12 +197,18 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
                        for value in actual[old_length:]):
                     raise OOXMLReadError(f"{name}新增列与声明的旧版模板布局不一致。")
                 current = old_guided_pump
+            basic_inputs = current != previous
+            if layout == "v6.10-guided.v4":
+                current = download
+            elif any(value in identity_labels
+                     for value in actual[len(current["fields"]):] if isinstance(value, str)):
+                raise OOXMLReadError(f"{name}设备身份列与声明的旧版模板布局不一致。")
             fields = current["fields"]
             if not matches([download_header(current, field) for field in fields]):
                 raise OOXMLReadError(f"{name}表头与声明的模板布局不一致。请下载新模板并复制填报数据。")
-            return dict(current, basic_inputs=current != previous, fields=[
+            return dict(current, basic_inputs=basic_inputs, fields=[
                 dict(field, retired=True) if is_retained_field(current, field) else field for field in fields])
-        basic_layouts = [current, earlier]
+        basic_layouts = [download, current, earlier]
         if old_guided_pump is not None:
             basic_layouts.append(old_guided_pump)
         elif contract["sheet_id"] == "axial_fan":
@@ -201,14 +221,16 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
         for candidate in basic_layouts:
             fields = candidate["fields"]
             if matches([download_header(candidate, field) for field in fields]):
-                if candidate is not current and len(fields) < len(current["fields"]):
-                    late_labels = {f["label"] for f in current["fields"][len(fields):]}
+                if candidate is not download and len(fields) < len(download["fields"]):
+                    late_labels = {f["label"] for f in download["fields"][len(fields):]}
                     if any(isinstance(v, str) and (v in late_labels or v.rsplit("（", 1)[0] in late_labels)
                            for v in actual[len(fields):]):
                         raise OOXMLReadError(f"{name}新增基础参数列的单位或顺序与模板不一致")
-                return dict(candidate, basic_inputs=candidate != previous, fields=[
+                business_layout = current if candidate is download else candidate
+                return dict(candidate, basic_inputs=business_layout != previous, fields=[
                     dict(field, retired=True) if is_retained_field(candidate, field) else field for field in fields])
-        added_labels = {field["label"] for field in current["fields"] if field.get("new_input")}
+        added_labels = {field["label"] for field in download["fields"]
+                        if field.get("new_input") or field.get("identity_metadata")}
         if any(isinstance(value, str) and
                (value in added_labels or value.rsplit("（", 1)[0] in added_labels) for value in actual):
             raise OOXMLReadError(f"{name}基础参数列名、单位或顺序与模板不一致")
@@ -272,6 +294,7 @@ def read_extended(book, name, contract, profiles, identity):
     retained = [(i, f) for i, f in enumerate(fields)
                 if is_retained_chiller_field(contract, f) or f.get("retired")]
     inputs = [(i, f) for i, f in enumerate(fields) if f["role"] == "input" and (i, f) not in retained]
+    identity_fields = [(f["field_id"], f["label"], f["unit"]) for _, f in inputs if f.get("identity_metadata")]
     legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
                       if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}
     columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs}
@@ -289,7 +312,7 @@ def read_extended(book, name, contract, profiles, identity):
             if cell and (cell.has_formula or cell.cell_type == "e" or cell.is_date or cell.is_percentage):
                 errors.append(f"{address}（{header(f)}）请填写固定值，不使用公式、Excel 错误值、日期或百分比格式。")
             if cell and cell.cell_type in ("","n") and cell.raw_value and not cell.has_formula:
-                value = _excel_numeric_input(cell.raw_value)
+                value = cell.raw_value if f.get("identity_metadata") else _excel_numeric_input(cell.raw_value)
                 if value != cell.raw_value:
                     numeric_ingress.append(dict(cell=address, raw=cell.raw_value, value=value))
             if value not in (None, ""):
@@ -300,6 +323,7 @@ def read_extended(book, name, contract, profiles, identity):
         key = by_label.get(label) if label or len(by_label) != 1 else next(iter(by_label.values()))
         values = {"category_id": key or label, "quantity": entries.get(("quantity","数量","台"),""),
                   "device_name": entries.get(("device_name","设备名称",""),"")}
+        values.update({field[0]: entries[field] for field in identity_fields if field in entries})
         excluded_profile_fields = ()
         if key:
             profile = profiles[key]
@@ -334,4 +358,9 @@ def read_extended(book, name, contract, profiles, identity):
         if numeric_ingress:
             source_values["excel_numeric_ingress"] = numeric_ingress
         rows.append(BatchSourceRow(number, values, tuple(errors), source_values))
-    return BatchSourceWorkbook(str(book.path), tuple(rows), len(grid[3:])-len(rows), identity)
+    labels = {}
+    for _, field in inputs:
+        labels.setdefault(field["field_id"], set()).add(field["label"])
+    return BatchSourceWorkbook(
+        str(book.path), tuple(rows), len(grid[3:]) - len(rows), identity,
+        field_labels={key: next(iter(names)) for key, names in labels.items() if len(names) == 1})

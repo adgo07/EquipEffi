@@ -562,7 +562,7 @@ class AnalysisLayeringTests(ProductShellTestCase):
         page = self.page()
         self.fill(page, WATER)
         page.evaluate()
-        self.assertIn("1级能效效率限值（%）", page.values_label.text())
+        self.assertIn("1级效率限值（%）", page.values_label.text())
         self.assertNotIn("1级效率_%", page.values_label.text())
 
     def test_evaluation_date_remains_a_non_blocking_notice(self):
@@ -726,7 +726,7 @@ class SettingsPageTests(ProductShellTestCase):
         self.assertEqual(transformer_overview["support_status"], "SUPPORTED")
         self.assertNotIn("测试支持", about)
         self.assertNotIn("IMPLEMENTED", about)
-        self.assertIn("本版本已正式支持", about)
+        self.assertIn("电力变压器软件状态：正式支持", about)
         self.assertNotIn("草稿", page.runtime.text())
 
     def test_settings_content_is_reachable_in_a_small_window(self):
@@ -749,7 +749,7 @@ class SettingsPageTests(ProductShellTestCase):
             scroll.horizontalScrollBar().maximum(), 0,
             "小窗口应换行显示内容，不应依赖水平滚动来读完整文本",
         )
-        self.assertIn("本版本已正式支持", page.about.text())
+        self.assertIn("电力变压器软件状态：正式支持", page.about.text())
         self.assertEqual(f"运行日志位置：{self.paths.logs_dir}", page.runtime.text())
         self.assertIn(str(self.paths.root), page.data_location_label.text())
         self.assertTrue(page.data_location_label.isVisible())

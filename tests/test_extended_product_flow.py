@@ -10,6 +10,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -172,12 +173,14 @@ class ExtendedProductFlowTests(unittest.TestCase):
                         widget.setCurrentIndex(option_index)
                     else:
                         widget.setText(value)
-                QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
+                with patch("equipeffi.presentation.qt.pages.extended_analysis.date", wraps=date) as clock:
+                    clock.today.return_value = EVALUATION_DATE
+                    QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
                 self.assertEqual(grade, page.result.text().splitlines()[0], page.result.text())
                 self.assertFalse(page.record.isHidden())
                 QTest.mouseClick(page.record, Qt.MouseButton.LeftButton)
                 record = self.service.records.load_record(opened[-1]["record_id"])
-                self.assertEqual((standard, grade, date.today().isoformat()), (
+                self.assertEqual((standard, grade, EVALUATION_DATE.isoformat()), (
                     record.standard_code, record.ui_conclusion, record.as_of,
                 ))
                 if key == "centrifugal_fan":
@@ -241,6 +244,49 @@ class ExtendedProductFlowTests(unittest.TestCase):
         record = self.service.records.load_record(page.record_id)
         self.assertEqual("2级", record.ui_conclusion)
         self.assertEqual("195", record.result_snapshot["details"]["parameter_derivation"]["value"])
+
+    def test_qt_identity_and_folded_fan_inputs_are_saved_after_blank_guard(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication, QComboBox
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        page = ExtendedAnalysisPage(self.service, SimpleNamespace(open_records=lambda **kw: None))
+        self.addCleanup(page.close)
+        page.show()
+        page.select_standard("GB 19761-2020")
+        app.processEvents()
+        page.evaluate()
+        self.assertIn("请先填写设备资料", page.result.text())
+        self.assertEqual(self.record_counts(), (0, 0))
+
+        page.fan_report.set_expanded(True)
+        inputs = BASIC_CENTRIFUGAL_FAN | {"fan_total_pressure_pa": "",
+                          "fan_inlet_stagnation_pressure_pa": "100000",
+                          "fan_outlet_stagnation_pressure_pa": "101200"}
+        for key, value in inputs.items():
+            widget = page.widgets[key]
+            if isinstance(widget, QComboBox):
+                widget.setCurrentIndex(widget.findData(value))
+            else:
+                widget.setText(value)
+        identity = dict(project_name="工厂抽查", equipment_no="F-03", location="动力车间")
+        for key, value in identity.items():
+            page.identity_inputs[key].setText(f"  {value}  ")
+        page.fan_report.set_expanded(False)
+        page.evaluate()
+        record = self.service.records.load_record(page.record_id)
+        self.assertEqual(record.ui_conclusion, "1级", page.result.text())
+        self.assertEqual({key: record.input_snapshot[key] for key in identity}, identity)
+        self.assertEqual(record.input_snapshot["fan_inlet_stagnation_pressure_pa"], "100000")
+
+        page.select_standard("GB 19577-2024")
+        family = page.findChild(QComboBox, "chillerTypeFilter")
+        family.setCurrentIndex(family.findData("水源高温热泵"))
+        self.assertEqual(page.widgets["category"].count(), 11)
+        self.assertGreaterEqual(page.widgets["category"].findData("水源高温热泵 / H1a"), 0)
+        page.select_standard("GB/T 36561-2018")
+        self.assertEqual(page.category_label.text(), "评价项目")
 
     def test_v610_performance_warning_does_not_prevent_grading_or_batch_record(self):
         template = V610ExtendedTemplateResource()

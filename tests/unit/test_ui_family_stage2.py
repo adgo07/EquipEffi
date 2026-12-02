@@ -206,6 +206,53 @@ class UiFamilyStage2Tests(unittest.TestCase):
             page.log_level.setCurrentIndex((page.log_level.currentIndex() + 1) % page.log_level.count())
         self.assertIn("设置未保存", page.notice.text())
 
+    def test_identity_search_sort_and_date_formats(self):
+        record = self._pump_record()
+        repository = create_records_runtime(paths=self.paths)[1]
+        for index, equipment in enumerate(("B02", "A01")):
+            repository.append_record(replace(record, record_id=f"trial-{index}",
+                input_snapshot=dict(record.input_snapshot, equipment_no=equipment, location="北泵房")))
+        self.window.open_records()
+        page = self.window.records_page
+        page.search.setText("北泵房")
+        page.date_filter.setText(record.as_of[:7].replace("-", "/"))
+        page.list.horizontalHeader().sectionClicked.emit(5)
+        self.assertEqual([item.equipment_no for item in page.filtered_records()], ["A01", "B02"])
+        page.list.horizontalHeader().sectionClicked.emit(5)
+        self.assertEqual(page.list.item(0, 5).text(), "B02")
+        page.list.cellWidget(0, 7).click()
+        self.assertIn("设备编号：B02", page.detail.text())
+        page.back_button.click()
+        page.date_filter.setText("2026-02-31")
+        self.assertIn("有效日期", page.filter_summary.text())
+        page.refresh()
+        self.assertIn("有效日期", page.filter_summary.text())
+        page.clear_filters()
+        repository.append_record(replace(record, record_id="numeric-id",
+            input_snapshot=dict(record.input_snapshot, equipment_no=12345, location=0)))
+        page.search.setText("12345")
+        self.assertEqual(page.list.item(0, 5).text(), "12345")
+        self.assertEqual(page.list.item(0, 6).text(), "0")
+        page.list.cellWidget(0, 7).click()
+        self.assertIn("安装位置：0", page.detail.text())
+
+    def test_refresh_reuses_record_action_and_exports_selected_snapshot(self):
+        from PySide6.QtWidgets import QPushButton
+        record = self._pump_record()
+        self.window.open_records()
+        page = self.window.records_page
+        button = page.list.cellWidget(0, page.list.columnCount() - 1)
+        for _ in range(3):
+            page.refresh()
+        self.assertEqual([b for b in page.list.findChildren(QPushButton) if b.text() == "查看"], [button])
+        button.click()
+        self.assertIn(record.as_of, page.detail.text())
+        target = self.paths.root / "记录.pdf"
+        with patch("equipeffi.presentation.qt.pages.records.QFileDialog.getSaveFileName",
+                   return_value=(str(target), "PDF (*.pdf)")):
+            page.export_button.click()
+        self.assertTrue(target.read_bytes().startswith(b"%PDF-"))
+
     def test_small_record_list_has_complete_row_and_mouse_keyboard_roundtrips(self):
         record = self._pump_record()
         self.window.resize(560, 420)

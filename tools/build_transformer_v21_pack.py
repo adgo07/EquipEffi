@@ -385,7 +385,6 @@ def _read_workbook_sheets(path: Path) -> dict[int, dict[str, Any]]:
             for row_number in sorted(rows_by_number):
                 if row_number < 4:
                     continue
-                row_cells = rows_by_number[row_number]
                 source_row_id = cell(row_number, "A")[1].strip()
                 capacity_text = cell(row_number, "B")[1].strip()
                 threshold_texts = [cell(row_number, column)[1].strip() for column in "GHIJKL"]

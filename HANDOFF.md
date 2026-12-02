@@ -1,5 +1,11 @@
 # EquipEffi 交接
 
+历史分支、旧工作树和 stash 的处置见[本地历史遗留物盘点](docs/governance/LOCAL_EVIDENCE_RECONCILIATION_20261202.md)。[工厂试用记录](docs/trials/factory_trial_20261202/README.md)收录可重放的合成样本，逐项对应 33 条观察。跨午夜测试的原始对照见[跨日回归](docs/governance/CI_FLAKE_AUDIT_20261202.md)。
+
+## 2026-12-02 工厂试用修复
+
+设备编号与位置进入单台记录和检索，填报版 4 追加扩展设备型号与位置。批量结果按实际标准统计，分别展示工作表、位置和逐行问题；空白误点在单台入口提示补录。已保存记录继续使用原快照。修复分支已合入 master 的桌面更新 `422ce8ad`，保留新版视觉层级及窄窗行为。试用 33 项的处置和复核见 [QA-FACTORY-20261202](QA_BACKLOG.md#qa-factory-20261202-设备管理员试用)。
+
 ## 全设备候选项目审查
 
 Excel 类型、工作簿写回、数值、历史记录、安装更新与便携包校验均有可复现样例。改动及待处理项见[全项目审查](docs/governance/PROJECT_AUDIT_20261202.md)。

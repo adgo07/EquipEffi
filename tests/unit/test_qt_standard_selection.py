@@ -55,6 +55,11 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertEqual(len(info.toolTip().splitlines()), len(trial_codes))
         self.assertTrue(all(code in info.accessibleDescription() for code in trial_codes))
         self.assertEqual(len(catalog._catalog), 16)
+        self.assertIn("已接入 16 项标准 / 17 类设备", window.settings_page.about.text())
+        self.assertIn("正式支持 10 项，测试支持 6 项", window.settings_page.about.text())
+        titles = {row["standard_code"]: row["name"] for row in catalog._catalog}
+        self.assertEqual(titles["GB 19761-2020"], "通风机能效限定值及能效等级")
+        self.assertEqual(titles["GB/T 36561-2018"], "清洁节能热处理装备技术要求及评价体系")
         self.assertEqual({item["standard_code"] for item in catalog._catalog if item["support"] == "测试支持"},
                          trial_codes)
         self.assertEqual(sum(item["support"] == "正式支持" for item in catalog._catalog), 10)
@@ -74,7 +79,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertIsNone(window.analysis_page)
         self.assertNotIn("离心泵", window.windowTitle())
         self.assertEqual([item["standard_code"] for item in window.standards_page._catalog], [code])
-        self.assertIn("已安装标准：1 项", window.settings_page.about.text())
+        self.assertIn("已接入 1 项标准 / 1 类设备", window.settings_page.about.text())
         window.open_settings()
         window.settings_page.standards_button.click()
         self.assertIs(window.pages.currentWidget(), window.standards_page)
@@ -105,7 +110,10 @@ class QtStandardSelectionTests(unittest.TestCase):
             page.field_inputs["standard_conditions"].findData(condition.condition_id))
         for key, value in (("capacity_kva", "630"), ("no_load_loss_w", "100"), ("load_loss_w", "200")):
             page.field_inputs[key].setText(value)
-        self.assertIsNotNone(page.evaluate())
+        evaluation_day = date(2026, 11, 30)
+        with patch("equipeffi.presentation.qt.pages.transformer_analysis.date", wraps=date) as clock:
+            clock.today.return_value = evaluation_day
+            self.assertIsNotNone(page.evaluate())
         self.assertNotIn("评价日期", page.summary.text())
         self.assertIsNotNone(page.last_saved_record_id)
 
@@ -114,7 +122,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertEqual(motor.home_page.records.item(0, 1).text(), "GB 20052-2024")
         motor.open_records(record_id=page.last_saved_record_id)
         self.assertIn("GB 20052-2024", motor.records_page.detail.text())
-        self.assertIn(date.today().isoformat(), motor.records_page.detail.text())
+        self.assertIn(evaluation_day.isoformat(), motor.records_page.detail.text())
         self.assertIn("额定容量", motor.records_page.inputs_detail.text())
 
     def test_low_voltage_motor_only_evaluates_and_opens_its_record(self):
@@ -260,7 +268,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         page = window.records_page
         page.search.setText("旧型号")
         self.assertEqual(page.list.rowCount(), 1)
-        page.list.cellWidget(0, 5).click()
+        page.list.cellWidget(0, page.list.columnCount() - 1).click()
         self.assertIn("旧记录说明", page.detail.text())
         self.assertIn("评价日期：2026-11-01", page.detail.text())
         self.assertIn("旧型号 A1", page.inputs_detail.text())
