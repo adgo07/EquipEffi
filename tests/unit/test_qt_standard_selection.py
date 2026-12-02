@@ -45,6 +45,23 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.addCleanup(dispose)
         return window
 
+    def test_device_keyword_search_only_enables_a_selected_page(self):
+        from PySide6.QtWidgets import QWidget
+        from equipeffi.presentation.qt.pages.transformer_analysis import DeviceAnalysisPage
+
+        labels = ("离心泵", "变压器", "空压机", "工业锅炉", "鼓风机", "潜水电泵", "热泵热水机")
+        options = [(name, name, QWidget()) for name in labels]
+        page = DeviceAnalysisPage(options=options)
+        self.addCleanup(page.close)
+        selector = page.device_selector
+        selector.setEditText("热水")
+        self.assertFalse(page.pages.isEnabled())
+        selector.completer().setCompletionPrefix("热水")
+        self.assertEqual(selector.completer().currentCompletion(), "热泵热水机")
+        selector.setCurrentIndex(selector.findText("热泵热水机"))
+        self.assertTrue(page.pages.isEnabled())
+        self.assertIs(page.pages.currentWidget(), options[-1][2])
+
     def assert_only_standard(self, window, code, device):
         self.assertIsNone(window.analysis_page)
         self.assertNotIn("离心泵", window.windowTitle())

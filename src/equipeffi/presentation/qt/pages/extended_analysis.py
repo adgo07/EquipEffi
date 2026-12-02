@@ -5,6 +5,7 @@ from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
                                QLabel, QPushButton, QScrollArea)
 from ....application.services.extended_analysis import ExtendedRequest
+from ..widgets.form_fields import searchable_categories, selected_category, short_choice_control
 from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
 
 
@@ -90,16 +91,21 @@ class ExtendedAnalysisPage(QWidget):
                     widget.addItem("请选择", "")
                     for value in choices:
                         widget.addItem(value, value)
-                    widget.currentIndexChanged.connect(self.refresh_fields)
+                    if len(choices) >= 7:
+                        searchable_categories(widget)
+                        widget.lineEdit().setPlaceholderText("输入关键词筛选")
+                        widget.currentTextChanged.connect(self.refresh_fields)
+                    else:
+                        widget.currentIndexChanged.connect(self.refresh_fields)
                 else:
                     widget = QLineEdit()
                     widget.textChanged.connect(self.refresh_fields)
                 widget.setObjectName(f"extendedField_{key}")
-                control = widget
+                control = short_choice_control(widget, label) if choices else widget
                 if key == "rated_power" and isinstance(widget, QLineEdit):
                     control = numeric_container(numeric_field(widget, label))
                 caption = QLabel(label + (f"（{unit}）" if unit else ""))
-                caption.setBuddy(widget)
+                caption.setBuddy(control)
                 self.form.addRow(caption, control)
                 self.field_rows[key] = control
                 self.widgets[key] = widget
@@ -126,7 +132,7 @@ class ExtendedAnalysisPage(QWidget):
                 self.form.setRowVisible(row, key in keys)
 
     def input_values(self):
-        return {key: (w.currentData() or "") if isinstance(w, QComboBox) else w.text()
+        return {key: (selected_category(w) or "") if isinstance(w, QComboBox) else w.text()
                 for key, w in self.widgets.items()}
 
     def evaluate(self):
