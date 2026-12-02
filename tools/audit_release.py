@@ -245,7 +245,7 @@ def _audit_standard_provenance(
     checks: dict[str, Any],
     source_dir: Path | None = None,
 ) -> None:
-    """记录标准包来源追溯覆盖；缺页码只告警，不猜测也不阻断发布。"""
+    """按来源类型检查记录定位（PDF 页码或来源工作簿的工作表、单元格）。"""
 
     try:
         from .audit_standard_provenance import audit
@@ -263,7 +263,7 @@ def _audit_standard_provenance(
     incomplete = [
         item for item in result.get("packs", [])
         if item.get("record_count")
-        and item.get("records_with_id_and_page") != item.get("record_count")
+        and item.get("records_with_id_and_location") != item.get("record_count")
     ]
     if incomplete:
         warnings.append(
