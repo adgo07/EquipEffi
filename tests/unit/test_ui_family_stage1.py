@@ -168,7 +168,10 @@ class UiFamilyStage1Tests(unittest.TestCase):
         self.assertGreater(scroll.verticalScrollBar().maximum(), 0)
         scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
         self.app.processEvents()
-        self.assertTrue(self.window.analysis_page.result_group.isVisible())
+        page = self.window.analysis_page
+        self.assertTrue(page.result_group.isHidden())
+        page.evaluate_button.click()
+        self.assertTrue(page.result_group.isVisible())
 
     def test_new_detail_starts_at_top_and_back_preserves_list_context(self):
         self.window.resize(560, 420)

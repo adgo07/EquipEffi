@@ -41,6 +41,7 @@ from ..labels import user_facing_issue_kind
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..style import heading, icon
+from ..widgets.supplementary_info import SupplementaryInfo
 
 SYSTEM_FAILURE_TEXT = "批量评价未能完成，请检查工作簿或联系技术人员。"
 
@@ -96,12 +97,13 @@ class BatchPage(QWidget):
     LAST_DIR_SETTING = "last.directory"
 
     def __init__(self, batch, navigator=None,
-                 settings=None, external_launch_context=None):
+                 settings=None, external_launch_context=None, testing_standards=()):
         super().__init__()
         self.batch = batch
         self.navigator = navigator
         #: 可选的设置服务：只用于记住上次选择的目录
         self.settings = settings
+        self.testing_standards = testing_standards
         self._external_launch_context = external_launch_context or nullcontext
         self.last_result = None
         #: 后台执行状态（None 表示空闲）
@@ -121,30 +123,33 @@ class BatchPage(QWidget):
         page_gutter(layout, scroll.viewport())
         layout.setSpacing(TOKENS.section_gap)
         layout.addWidget(heading("表格导入"))
-        template_box = QGroupBox("模板与说明")
+        template_box = QGroupBox("空白模板")
         template_layout = QVBoxLayout(template_box)
         version = getattr(self.batch, "template_identity", {}).get("template_version") or "当前构建模板"
-        self.template_label = QLabel(f"统一工作簿 · {version}\n按需填写行数，保留各设备工作表。")
+        self.template_label = QLabel(version)
         self.template_label.setWordWrap(True)
         template_layout.addWidget(self.template_label)
-        self.template_button = QPushButton("下载空白模板")
+        self.testing_info = SupplementaryInfo("查看测试支持的标准", "\n".join(self.testing_standards))
+        self.testing_info.toggle_button.setText("测试标准")
+        template_layout.addWidget(self.testing_info)
+        self.template_button = QPushButton("导出空白模板")
         self.template_button.setIcon(icon("download"))
         self.template_button.clicked.connect(self.export_blank_template)
         template_layout.addWidget(self.template_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(template_box)
-        picker = QGroupBox("文件选择")
+        picker = QGroupBox("工作簿")
         picker_layout = QVBoxLayout(picker)
+        source_label = QLabel("输入工作簿")
+        picker_layout.addWidget(source_label)
         self.source_edit = QLineEdit()
+        source_label.setBuddy(self.source_edit)
         self.source_edit.setReadOnly(True)
-        self.source_edit.setPlaceholderText("请选择软件模板填写的工作簿（.xlsx）")
+        self.source_edit.setPlaceholderText("未选择文件（.xlsx）")
         self.source_edit.textChanged.connect(self._invalidate_source)
         picker_layout.addWidget(self.source_edit)
-        self.source_button = QPushButton("选择 / 更换文件")
+        self.source_button = QPushButton("选择工作簿…")
         self.source_button.clicked.connect(self._pick_source)
         picker_layout.addWidget(self.source_button, alignment=Qt.AlignmentFlag.AlignLeft)
-        self.target_hint = QLabel("默认自动保存为新文件（带时间戳），不会覆盖输入。")
-        self.target_hint.setWordWrap(True)
-        picker_layout.addWidget(self.target_hint)
         self.target_toggle = QPushButton("更改输出位置…")
         self.target_toggle.setCheckable(True)
         self.target_toggle.toggled.connect(self._toggle_target_row)
@@ -152,7 +157,10 @@ class BatchPage(QWidget):
         self.target_row_widget = QWidget()
         target_row = QVBoxLayout(self.target_row_widget)
         target_row.setContentsMargins(0, 0, 0, 0)
+        target_label = QLabel("结果文件路径")
+        target_row.addWidget(target_label)
         self.target_edit = QLineEdit()
+        target_label.setBuddy(self.target_edit)
         self.target_edit.setPlaceholderText("留空则自动生成新文件")
         target_row.addWidget(self.target_edit)
         self.target_button = QPushButton("另存为…")
@@ -163,11 +171,13 @@ class BatchPage(QWidget):
         layout.addWidget(picker)
         check = QGroupBox("数据预览与检查")
         check_layout = QVBoxLayout(check)
-        self.check_label = QLabel("选择文件后自动检查结构及数据行；字段问题以正式评价结果为准。")
+        self.check_label = QLabel()
         self.check_label.setWordWrap(True)
         self.check_label.setTextFormat(Qt.TextFormat.PlainText)
         self.check_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         check_layout.addWidget(self.check_label)
+        self.unprocessed_info = SupplementaryInfo("未参与评价的工作表")
+        check_layout.addWidget(self.unprocessed_info)
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)
         self.progress.setTextVisible(False)
@@ -176,14 +186,15 @@ class BatchPage(QWidget):
         self.run_button = QPushButton("批量评价")
         self.run_button.setProperty("primary", True)
         self.run_button.clicked.connect(self.start_run)
-        record_notice = QLabel("每个工作簿生成一条批次记录，不为每行生成单台记录；记录保存失败会在处理结果中提示。")
+        record_notice = QLabel("完成评价后另存结果工作簿，并新增一条批次记录。")
         record_notice.setWordWrap(True)
         check_layout.addWidget(record_notice)
         check_layout.addWidget(self.run_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(check)
-        result_box = QGroupBox("处理结果")
+        self.result_box = result_box = QGroupBox("处理结果")
+        self.result_box.hide()
         result_layout = QVBoxLayout(result_box)
-        self.summary_label = QLabel("尚未开始。")
+        self.summary_label = QLabel()
         self.conclusion_label = QLabel("")
         self.issue_label = QLabel("")
         for label in (self.summary_label, self.conclusion_label, self.issue_label):
@@ -221,9 +232,11 @@ class BatchPage(QWidget):
         had_previous = self.last_result is not None or self.last_check is not None
         self.last_result = None
         self.last_check = None
+        self.unprocessed_info.set_content("")
         self._reset_quick_actions()
         self._update_run_enabled()
-        self.summary_label.setText("已更换文件，原检查与结果已失效。请重新评价。" if had_previous else "尚未开始。")
+        self.result_box.setVisible(had_previous)
+        self.summary_label.setText("已更换文件，请重新评价。" if had_previous else "")
         self.conclusion_label.clear()
         self.issue_label.clear()
 
@@ -354,6 +367,7 @@ class BatchPage(QWidget):
         """
 
         self.last_check = None
+        self.unprocessed_info.set_content("")
         source = self.source_edit.text().strip()
         if not source:
             self.check_label.setText("请先选择要批量评价的工作簿。")
@@ -378,21 +392,20 @@ class BatchPage(QWidget):
     def _render_preflight(self, workbook):
         self.last_check = workbook
         sheets = getattr(workbook, "sheets", None)
-        if sheets is not None:
-            row_count = sum(len(sheet.rows) for sheet in sheets.values())
-            skipped = sum(sheet.skipped_blank_rows for sheet in sheets.values())
-            details = "；".join(f"{name} {len(sheet.rows)} 行" for name, sheet in sheets.items())
-            unprocessed = tuple(getattr(workbook, "unprocessed_sheets", ()))
-            if unprocessed:
-                details += "。以下工作表原样保留、不参与评价：" + "、".join(unprocessed)
+        if sheets is None:
+            row_count = len(workbook.rows)
+            sheet_counts = []
         else:
-            row_count, skipped = len(workbook.rows), workbook.skipped_blank_rows
-            details = ""
-        details += "。".join(getattr(workbook, "compatibility_messages", ()))
-        self.check_label.setText(
-            f"文件结构已读取：发现 {row_count} 行需要评价的数据"
-            f"（另有 {skipped} 行完全空白，已跳过）。"
-            "字段有效性与结论以批量评价结果为准。" + details)
+            sheet_counts = [(name, len(sheet.rows)) for name, sheet in sheets.items() if sheet.rows]
+            row_count = sum(count for _, count in sheet_counts)
+        lines = [f"待评价 {row_count} 行"]
+        if sheet_counts:
+            lines.append("、".join(f"{name} {count} 行" for name, count in sheet_counts))
+        unprocessed = getattr(workbook, "unprocessed_sheets", ())
+        self.unprocessed_info.set_content(
+            "以下工作表原样保留：" + "、".join(unprocessed) if unprocessed else "")
+        lines.extend(getattr(workbook, "compatibility_messages", ()))
+        self.check_label.setText("\n".join(lines))
 
     # -- 完成后快捷操作 ----------------------------------------------------
 
@@ -514,7 +527,8 @@ class BatchPage(QWidget):
         target = self.resolve_target()
         self.last_result = None
         self._reset_quick_actions()
-        self.summary_label.setText("正在处理当前工作簿，请稍候。")
+        self.result_box.hide()
+        self.summary_label.clear()
         self.conclusion_label.clear()
         self.issue_label.clear()
 
@@ -612,6 +626,7 @@ class BatchPage(QWidget):
         return self._thread is None
 
     def _render(self, result) -> None:
+        self.result_box.show()
         self.open_record_button.setEnabled(bool(result.batch_record_saved and self.navigator))
         summary = result.summary
         self.open_source_button.setVisible(bool(summary.input_error_rows))
@@ -665,6 +680,7 @@ class BatchPage(QWidget):
             self.issue_label.setText("")
 
     def _show_error(self, message: str) -> None:
+        self.result_box.show()
         self.summary_label.setText(message)
         self.conclusion_label.setText("")
         self.issue_label.setText("")

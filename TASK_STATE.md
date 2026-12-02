@@ -1,5 +1,9 @@
 # 当前任务状态
 
+## 2026-12-02 全设备候选
+
+Windows 候选纳入已登记的全部设备。10 项当前标准正式支持，6 项开放测试；单台分析和统一 Excel 入口均可使用。[产品范围](V1_SCOPE.md)
+
 ## 2026-11-30 六项标准独立验收
 
 六项标准在已接入的资料评价范围完成原表、边界、反例及同包 Windows 独立验收。候选状态共 10 项 SUPPORTED、6 项 IMPLEMENTED。[六项 Stage D 总验收](docs/governance/stage_d_final_six/README.md)。未正式发布。

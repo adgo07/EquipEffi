@@ -419,7 +419,9 @@ class StandardsPageTests(ProductShellTestCase):
         overview = self.service.standard_overview()
         page.open_detail(0)
         text = "\n".join(label.text() for label in page.section_labels)
-        for key in ("standard_code", "standard_name", "effective_date"):
+        self.assertEqual(page.detail_heading.text(), overview["standard_name"])
+        self.assertNotIn(overview["standard_name"], text)
+        for key in ("standard_code", "effective_date"):
             self.assertIn(str(overview[key]), text)
         self.assertEqual(page.table.columnCount(), 5)
 
@@ -749,7 +751,7 @@ class SettingsPageTests(ProductShellTestCase):
         self.assertIn(transformer_overview["standard_code"], about)
         self.assertIn(transformer_overview["name"], about)
         self.assertEqual(transformer_overview["support_status"], "SUPPORTED")
-        self.assertNotIn("已接入，尚待正式支持验收", about)
+        self.assertNotIn("测试支持", about)
         self.assertNotIn("IMPLEMENTED", about)
         self.assertIn("本版本已正式支持", about)
         self.assertNotIn("草稿", page.runtime.text())

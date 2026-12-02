@@ -132,10 +132,8 @@ QPushButton#taskCard[primary="true"]:pressed { background:#094E7C; }
 QPushButton#taskCard:focus { border:2px solid #298CCB; }
 QPushButton#taskCard:disabled, QPushButton#taskCard[primary="true"]:disabled { background:#F0F4F8; border-color:#DAE7F1; }
 QLabel#taskTitle { font-size:20px; font-weight:600; color:#18364F; }
-QLabel#taskDescription { font-size:13px; color:#526A7D; }
 QLabel#taskTitle[onPrimary="true"] { color:white; }
-QLabel#taskDescription[onPrimary="true"] { color:#DCEFFC; }
-QLabel#taskTitle:disabled, QLabel#taskDescription:disabled { color:#698198; }
+QLabel#taskTitle:disabled { color:#698198; }
 QLineEdit, QComboBox { background:white; border:2px solid #DAE7F1; border-radius:6px; min-height:36px; max-height:36px; padding:0 10px; selection-background-color:#D6EBF9; }
 QLineEdit:read-only { background:#F7FAFD; color:#526A7D; }
 QLineEdit:hover, QComboBox:hover { border-color:#B5CDDE; }

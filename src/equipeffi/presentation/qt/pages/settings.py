@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....build_identity import software_build_identity
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
@@ -129,9 +130,6 @@ class SettingsPage(QWidget):
         self.notice = QLabel("")
         self.notice.setWordWrap(True)
 
-        settings_note = QLabel("上次使用的目录仅用于文件选择。")
-        settings_note.setWordWrap(True)
-        preferences_layout.addWidget(settings_note)
         layout.addWidget(preferences)
 
         about = QGroupBox("应用信息")
@@ -143,12 +141,19 @@ class SettingsPage(QWidget):
             Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextSelectableByKeyboard
         )
         about_layout.addWidget(self.about)
+        if self.capabilities is not None and self.navigator is not None:
+            self.standards_button = QPushButton("查看标准库")
+            self.standards_button.clicked.connect(self.navigator.open_standards)
+            about_layout.addWidget(self.standards_button, alignment=Qt.AlignmentFlag.AlignLeft)
         layout.insertWidget(1, about)
 
         self.runtime_section = CollapsibleSection("高级运行信息")
         runtime = self.runtime_section.content
         runtime_layout = QVBoxLayout(runtime)
-        runtime_layout.addWidget(QLabel("日志级别（自动保存）"))
+        level_label = QLabel("日志级别（自动保存）")
+        level_label.setBuddy(self.log_level)
+        self.log_level.setAccessibleName("日志级别（自动保存）")
+        runtime_layout.addWidget(level_label)
         runtime_layout.addWidget(self.log_level)
         runtime_layout.addWidget(SupplementaryInfo("日志级别说明",
             "调试级别会记录更详细的运行过程，便于排查问题；日志级别不影响能效分析结果。"))
@@ -167,7 +172,7 @@ class SettingsPage(QWidget):
         self.scroll_area.setWidget(content)
         page_layout.addWidget(self.scroll_area)
         self._wrapped_labels = (
-            self.data_location_label, self.last_directory, self.notice, settings_note, self.about, self.runtime)
+            self.data_location_label, self.last_directory, self.notice, self.about, self.runtime)
         for label in self._wrapped_labels:
             # 标签按视口宽度换行，避免长路径把内容区撑出水平滚动范围。
             label.setSizePolicy(
@@ -198,16 +203,8 @@ class SettingsPage(QWidget):
 
     def _standard_lines(self) -> list[str]:
         if self.capabilities is not None:
-            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待独立验收"}
-            installed = []
-            for item in self.capabilities:
-                if not item.available:
-                    continue
-                state = status_labels.get(item.support_status, "尚未开放")
-                if not item.enabled:
-                    state += "，当前未启用"
-                installed.append(f"{item.display_code}（{state}）")
-            return ["当前已安装标准：", *installed] if installed else ["当前没有已安装的能效标准。"]
+            count = sum(1 for item in self.capabilities if item.available)
+            return [f"已安装标准：{count} 项"]
         overview = self.service.standard_overview() if self.service is not None else None
         lines = []
         if overview is None:
@@ -229,7 +226,7 @@ class SettingsPage(QWidget):
             ))
             support_status = transformer.get("support_status")
             if support_status == "IMPLEMENTED":
-                status_text = "已接入，尚待正式支持验收"
+                status_text = "测试支持"
             elif support_status == "SUPPORTED":
                 status_text = "本版本已正式支持"
             else:
@@ -238,18 +235,22 @@ class SettingsPage(QWidget):
         if self.motor_service is not None:
             overviews = getattr(self.motor_service, "standard_overviews",
                                 lambda: [self.motor_service.standard_overview()])()
-            status_labels = {"SUPPORTED": "正式支持", "IMPLEMENTED": "已实现，待独立验收"}
-            standards = [f"{entry['standard_code']}（{status_labels[entry['support_status']]}）"
-                         for entry in overviews if entry.get("support_status") in status_labels]
+            standards = [f"{entry['standard_code']}（{STANDARD_SUPPORT_LABELS[entry['support_status']]}）"
+                         for entry in overviews if entry.get("support_status") in STANDARD_SUPPORT_LABELS]
             if standards:
                 lines.append("电动机：" + "；".join(standards))
         if self.boiler_service is not None:
-            lines.append("锅炉：GB 24500-2020（已实现，待独立验收；有机热载体未开放）")
+            overview = self.boiler_service.standard_overview()
+            state = STANDARD_SUPPORT_LABELS.get(overview.get("support_status"), "未开放")
+            lines.append(f"锅炉：{overview['standard_code']}（{state}）")
         if self.compressor_service is not None:
-            compressor = self.compressor_service.standard_overview()
-            lines.append(f"空压机：{compressor['standard_code']}（已实现，待独立验收）")
+            overview = self.compressor_service.standard_overview()
+            state = STANDARD_SUPPORT_LABELS.get(overview.get("support_status"), "未开放")
+            lines.append(f"空压机：{overview['standard_code']}（{state}）")
         if self.extended_service is not None:
-            lines.extend(f"{item['name']}：{item['standard_code']}" for item in self.extended_service.standard_overviews())
+            for item in self.extended_service.standard_overviews():
+                state = STANDARD_SUPPORT_LABELS.get(item.get("support_status"), "未开放")
+                lines.append(f"{item['name']}：{item['standard_code']}（{state}）")
         return lines
 
     def refresh(self) -> None:
@@ -262,13 +263,13 @@ class SettingsPage(QWidget):
         # 普通用户不得看到内部机器键名（last.directory / window.geometry /
         # window.state / log.level 等）。只展示业务中文名称与真实路径。
         location = str(self.data_location) if self.data_location else "（未能确定，请检查安装）"
-        self.data_location_label.setText(f"数据存储位置：{location}\n历史记录保存在此目录。")
+        self.data_location_label.setText(f"数据存储位置：{location}")
         self.runtime.setText(f"运行日志位置：{self.data_location / 'logs'}"
                              if self.data_location else "运行日志位置：未能确定，请检查安装。")
 
         last = self.settings.get("last.directory", "")
         self.last_directory.setText(
-            f"上次使用的目录：{last}" if last else "上次使用的目录：（尚未使用）")
+            f"上次选择文件的目录：{last}" if last else "上次选择文件的目录：（尚未使用）")
         self._adjust_wrapped_label_heights()
 
     # -- 动作 ---------------------------------------------------------------

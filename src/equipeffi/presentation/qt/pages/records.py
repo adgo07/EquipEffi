@@ -179,24 +179,33 @@ class RecordsPage(QWidget):
         single.setContentsMargins(0, 0, 0, 0)
         filters = QGridLayout()
         self.search = QLineEdit()
+        self.search.setAccessibleName("搜索单台分析记录")
         self.search.setPlaceholderText("搜索设备/项目名称、记录编号、类别、标准或结论")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._apply_filters)
         filters.addWidget(self.search, 0, 0, 1, 2)
         self.category_filter = QComboBox()
+        self.category_filter.setAccessibleName("设备类别")
         self.category_filter.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.category_filter.setMinimumContentsLength(8)
         self.category_filter.currentIndexChanged.connect(self._apply_filters)
         filters.addWidget(self.category_filter, 1, 0)
         self.conclusion_filter = QComboBox()
+        self.conclusion_filter.setAccessibleName("评价结论")
         for label, _ in CONCLUSION_FILTERS:
             self.conclusion_filter.addItem(label)
         self.conclusion_filter.currentIndexChanged.connect(self._apply_filters)
         filters.addWidget(self.conclusion_filter, 1, 1)
         self.date_filter = QLineEdit()
-        self.date_filter.setPlaceholderText("评价日期 YYYY-MM-DD")
+        self.date_filter.setAccessibleName("评价日期（YYYY-MM-DD）")
         self.date_filter.textChanged.connect(self._apply_filters)
-        filters.addWidget(self.date_filter, 2, 0)
+        date_row = QHBoxLayout()
+        date_label = QLabel("评价日期")
+        date_label.setBuddy(self.date_filter)
+        self.date_filter.setPlaceholderText("YYYY-MM-DD")
+        date_row.addWidget(date_label)
+        date_row.addWidget(self.date_filter, 1)
+        filters.addLayout(date_row, 2, 0)
         self.clear_filters_button = QPushButton("清除筛选")
         self.clear_filters_button.clicked.connect(self.clear_filters)
         filters.addWidget(self.clear_filters_button, 2, 1)
@@ -204,6 +213,7 @@ class RecordsPage(QWidget):
         self.filter_summary = QLabel()
         self.filter_summary.setWordWrap(True)
         self.list = self._table(["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "操作"], [230, 240, 160, 100, 120, 90])
+        self.list.setAccessibleName("单台分析记录")
         self.list.setMinimumHeight(220)
         self.list.cellActivated.connect(lambda row, column: self._on_selected(row))
         self.list.cellDoubleClicked.connect(lambda row, column: self._on_selected(row))
@@ -220,11 +230,13 @@ class RecordsPage(QWidget):
         footer.addWidget(self.filter_summary, 1)
         footer.addWidget(self.load_more_button)
         single.addLayout(footer)
+        single.addStretch()
         self.lists.addWidget(self.single_tab)
         self.batch_tab = QWidget()
         batch_layout = QVBoxLayout(self.batch_tab)
         batch_layout.setContentsMargins(0, 0, 0, 0)
         self.batch_search = QLineEdit()
+        self.batch_search.setAccessibleName("搜索批量评价记录")
         self.batch_search.setPlaceholderText("搜索全部批次：输入文件名、标准或工作表")
         self.batch_search.setClearButtonEnabled(True)
         self.batch_search.textChanged.connect(self.refresh_batch_records)
@@ -232,6 +244,7 @@ class RecordsPage(QWidget):
         self.batch_summary = QLabel()
         self.batch_summary.setWordWrap(True)
         self.batch_list = self._table(["输入文件", "标准/设备", "数据行数", "设备台数", "处理摘要", "保存时间", "操作"], [220, 200, 100, 100, 210, 200, 90])
+        self.batch_list.setAccessibleName("批量评价记录")
         self.batch_list.setMinimumHeight(220)
         self.batch_list.cellActivated.connect(lambda row, column: self._on_batch_selected(row))
         self.batch_list.cellDoubleClicked.connect(lambda row, column: self._on_batch_selected(row))
@@ -248,6 +261,7 @@ class RecordsPage(QWidget):
         batch_footer.addWidget(self.batch_summary, 1)
         batch_footer.addWidget(self.batch_load_more_button)
         batch_layout.addLayout(batch_footer)
+        batch_layout.addStretch()
         self.lists.addWidget(self.batch_tab)
         self.classification.idClicked.connect(self.lists.setCurrentIndex)
         layout.addWidget(self.lists, 1)
@@ -353,9 +367,9 @@ class RecordsPage(QWidget):
             if reset:
                 self._batch_visible = []
                 self.batch_list.setRowCount(0)
-            self.batch_summary.setText("读取失败")
+            self.batch_summary.clear()
             self._set_empty_state(True,
-                "读取批量评价记录失败，请重试。" if reset else "更早批次读取失败，已加载记录仍可查看。", "重试")
+                "读取批量评价记录失败。" if reset else "更早批次读取失败，已加载记录仍可查看。", "重试")
             self.batch_load_more_button.setEnabled(False)
             return
 
@@ -376,6 +390,7 @@ class RecordsPage(QWidget):
             for column, value in enumerate(values):
                 self.batch_list.setItem(row, column, QTableWidgetItem(value))
             button = QPushButton("查看")
+            button.setAccessibleName(f"查看{values[0]}的批量评价记录")
             button.clicked.connect(lambda checked=False, rid=record.batch_record_id: self.show_batch_record(rid))
             self.batch_list.setCellWidget(row, 6, button)
             if record.batch_record_id == selected_id:
@@ -385,13 +400,11 @@ class RecordsPage(QWidget):
             "没有符合筛选条件的批次记录。" if self.batch_search.text().strip() else "暂无批量评价记录。",
             "清除筛选" if self.batch_search.text().strip() else "表格导入" if self.batch_import_available else "",
             visible=not self._batch_visible)
+        shown = len(self._batch_visible)
         if self._batch_has_more:
-            self.batch_summary.setText(
-                f"已显示 {len(self._batch_visible)} 条批次记录，可继续加载。")
+            self.batch_summary.setText(f"已显示 {shown} 条批次记录")
         else:
-            self.batch_summary.setText(
-                f"已显示 {len(self._batch_visible)} 条批次记录，"
-                "已全部显示。")
+            self.batch_summary.setText(f"共 {shown} 条批次记录" if shown else "")
         self.batch_load_more_button.setEnabled(self._batch_has_more)
 
     def _on_batch_selected(self, row: int) -> None:
@@ -524,9 +537,9 @@ class RecordsPage(QWidget):
                 self.list.setRowCount(0)
             self._retry_reset = reset
             self.load_more_button.setEnabled(False)
-            self.filter_summary.setText("读取失败")
+            self.filter_summary.clear()
             self._set_empty_state(False,
-                "读取分析记录失败，请重试。" if reset else "更早记录读取失败，已加载记录仍可查看。", "重试")
+                "读取分析记录失败。" if reset else "更早记录读取失败，已加载记录仍可查看。", "重试")
             return
         self._total = page.total
         self._visible = list(page.records) if reset else [*self._visible,
@@ -547,6 +560,7 @@ class RecordsPage(QWidget):
             for column, value in enumerate(values):
                 self.list.setItem(row, column, QTableWidgetItem(value))
             button = QPushButton("查看")
+            button.setAccessibleName(f"查看{values[0]}的分析记录")
             button.clicked.connect(lambda checked=False, rid=record.record_id: self.show_record(rid))
             self.list.setCellWidget(row, 5, button)
         self.list.resizeRowsToContents()
@@ -563,6 +577,16 @@ class RecordsPage(QWidget):
     def _set_empty_state(self, batch, text, action, *, visible=True):
         label = self.batch_empty_status if batch else self.empty_status
         button = self.batch_empty_action if batch else self.empty_action
+        table = self.batch_list if batch else self.list
+        tab = self.batch_tab if batch else self.single_tab
+        more = self.batch_load_more_button if batch else self.load_more_button
+        has_rows = table.rowCount() > 0
+        table.setVisible(has_rows)
+        more.setVisible(has_rows)
+        layout = tab.layout()
+        layout.setStretch(layout.count() - 1, 0 if has_rows else 1)
+        if not batch:
+            self.clear_filters_button.setVisible(not (visible and action == "清除筛选"))
         label.setText(text)
         button.setText(action)
         button.setEnabled(action in ("重试", "清除筛选") or bool(self.navigator))
@@ -591,9 +615,9 @@ class RecordsPage(QWidget):
         shown = len(self._visible)
         if shown < self._total:
             self.filter_summary.setText(
-                f"已显示 {shown} / {self._total} 条记录，可继续加载。")
+                f"已显示 {shown} / {self._total} 条记录")
         else:
-            self.filter_summary.setText(f"已显示 {shown} / {self._total} 条记录，已全部显示。")
+            self.filter_summary.setText(f"共 {shown} 条记录" if shown else "")
         self.load_more_button.setEnabled(shown < self._total)
 
     def _apply_filters(self, *_args) -> None:
@@ -652,6 +676,8 @@ class RecordsPage(QWidget):
             f"评价日期：{snapshot.as_of}",
             f"评价结论：{snapshot.ui_conclusion}",
         ]
+        if result.get("support_status") == "IMPLEMENTED":
+            basic.append("保存时软件状态：测试支持")
         explanation = result.get("explanation")
         if explanation:
             basic.append(explanation)
@@ -791,7 +817,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：已实现，待独立验收")
+            basic.append("保存时软件状态：测试支持")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
@@ -821,7 +847,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：已实现，待独立验收")
+            basic.append("保存时软件状态：测试支持")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
@@ -860,7 +886,7 @@ class RecordsPage(QWidget):
                  f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         if result.get("support_status") == "IMPLEMENTED":
-            lines.append("软件状态：已接入，尚待正式支持验收。")
+            lines.append("保存时软件状态：测试支持")
         for field in contract.snapshot_fields(category, inputs):
             value = inputs.get(field.field_id)
             if value is None or value == "":
@@ -948,7 +974,7 @@ class RecordsPage(QWidget):
         if threshold_lines:
             lines.extend(threshold_lines)
         if result.get("support_status") == "IMPLEMENTED":
-            lines.append("软件状态：已接入，尚待正式支持验收。")
+            lines.append("保存时软件状态：测试支持")
         if snapshot.finalized_at_utc:
             lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
@@ -983,7 +1009,7 @@ class RecordsPage(QWidget):
         if inputs.get("device_name"):
             basic.append(f"设备名称：{inputs['device_name']}")
         status = result.get("support_status")
-        basic.append("保存时软件状态：" + ("已接入，尚待正式支持验收" if status == "IMPLEMENTED"
+        basic.append("保存时软件状态：" + ("测试支持" if status == "IMPLEMENTED"
                      else support_status_text(status) if status else absent))
         if result.get("explanation"):
             basic.append(f"判定说明：{result['explanation']}")
@@ -1157,7 +1183,7 @@ class RecordsPage(QWidget):
             # Phase 3/4 期间形成的 chemical Record 快照里是
             # `NOT_IN_RELEASE_SCOPE`，这里就显示"当前版本未支持"，
             # 不会被追溯改成"正式支持"。不重算、不改写 snapshot。
-            (("开发状态", "已接入，尚待正式支持验收")
+            (("开发状态", "测试支持")
              if result.get("support_status") == "IMPLEMENTED"
              else ("支持状态", support_status_text(result.get("support_status")))),
             ("规则集标识", standard.get("rule_profile") or snapshot.ruleset_version or "—"),

@@ -7,6 +7,7 @@ from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QLineEdit, QComboBox, QPushButton, QTableWidgetItem,
     QAbstractItemView, QStackedWidget, QScrollArea, QGroupBox)
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ..style import heading, icon
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
@@ -52,6 +53,7 @@ class StandardsPage(QWidget):
         layout.addLayout(filters)
         self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持"],
                                   [160, 300, 115, 120, 220], [122, 200, 78, 92, 148])
+        self.table.setAccessibleName("标准列表")
         self._column_timer = QTimer(self)
         self._column_timer.setSingleShot(True)
         self._column_timer.timeout.connect(self._resize_columns)
@@ -145,6 +147,13 @@ class StandardsPage(QWidget):
         self.retry_button.hide()
         self._filter()
 
+    @property
+    def testing_standards(self):
+        return tuple(
+            f"{item['standard_code']} {item['name']}" for item in self._catalog
+            if item.get("support_status") == "IMPLEMENTED" and item.get("analysis_enabled", True)
+        )
+
     def _read_catalog(self):
         if self.capabilities is not None:
             return [
@@ -173,10 +182,8 @@ class StandardsPage(QWidget):
             except (ValueError, TypeError):
                 state = "UNKNOWN"
         row["lifecycle_state"] = state
-        if overview.get("support_status") == "SUPPORTED":
-            row["support"] = "正式支持"
-        elif overview.get("support_status") == "IMPLEMENTED":
-            row["support"] = "已实现，待独立验收"
+        if overview.get("support_status") in STANDARD_SUPPORT_LABELS:
+            row["support"] = STANDARD_SUPPORT_LABELS[overview["support_status"]]
         else:
             statuses = [s.get("support_status") for s in overview.get("scopes", ())]
             row["support"] = "正式支持" if statuses and all(s == "SUPPORTED" for s in statuses) else "未开放"
@@ -189,7 +196,7 @@ class StandardsPage(QWidget):
             self._visible = []
             self.table.setRowCount(0)
             self.clear_filters_button.hide()
-            self.list_status.setText("暂时无法读取标准目录，请重试。")
+            self.list_status.setText("暂时无法读取标准目录。")
             return
         self.clear_filters_button.hide()
         keyword = self.search.text().strip().casefold().replace("—", "-")
@@ -219,7 +226,7 @@ class StandardsPage(QWidget):
         elif not self._catalog:
             status = "当前没有可用的设备能效标准。"
         else:
-            status = "没有匹配的标准，请调整关键词或标准状态。"
+            status = "没有匹配的标准。"
         self.list_status.setText(status)
 
         self.clear_filters_button.setVisible(not self._visible and bool(keyword or state))
@@ -262,9 +269,10 @@ class StandardsPage(QWidget):
         self.detail_heading.setText(item["name"])
         self.feedback.clear()
         self.section_labels[0].setText("\n".join((
-            f"标准编号：{item['standard_code']}", f"标准名称：{item['name']}",
+            f"标准编号：{item['standard_code']}",
             f"版本：{item.get('edition') or item['standard_code'].rsplit('-', 1)[-1]}",
             f"标准状态：{LIFECYCLE_STATE_LABELS.get(item['lifecycle_state'], '未提供')}",
+            f"软件支持：{item['support']}",
             f"实施日期：{item.get('effective_date') or '未提供'}")))
         self.section_labels[1].setText(item["scope"] or "当前元数据未提供适用范围，请查阅标准原文。")
         # 这里只概述已有评价模型，不复制限值、公式或类别选表规则。

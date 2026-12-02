@@ -174,7 +174,11 @@ class CompressorProductTests(unittest.TestCase):
             self.assertFalse(result.batch_record_error)
             summary = next(s for s in result.summary.sheets if s["sheet_id"] == "compressor")
             self.assertEqual(summary["data_row_count"], 5)
-            rows = load_workbook(out, data_only=False)["空压机"]
+            self.assertEqual(summary["testing_standards"], ["GB 19153-2019"])
+            self.assertEqual(result.summary.testing_standards, {"GB 19153-2019"})
+            output = load_workbook(out, data_only=False)
+            self.assertIn("本次评价使用测试支持标准：GB 19153-2019", output["模板说明"]["B33"].value)
+            rows = output["空压机"]
             self.assertEqual([rows[f"O{n}"].value for n in range(4, 9)], ["1级", "无法判定", "无法判定", "输入错误", "2级"])
             self.assertIn("横杠", rows["R5"].value)
             self.assertFalse(rows["R4"].value)
@@ -182,6 +186,7 @@ class CompressorProductTests(unittest.TestCase):
             with closing(sqlite3.connect(paths.records_db)) as c:
                 self.assertEqual(c.execute("select count(*) from record").fetchone()[0], 0)
                 payload = json.loads(c.execute("select summary_json from batch_record").fetchone()[0])
+                self.assertEqual(payload["testing_standards"], ["GB 19153-2019"])
                 evidence = payload["compressor_row_evidence"]
                 self.assertEqual(len(evidence), 5)
                 self.assertEqual(evidence[0]["raw_input"]["specific_power_kw_per_m3_min"], "5.8")
@@ -208,7 +213,7 @@ class CompressorProductTests(unittest.TestCase):
                     motor=create_motor_analysis_service(paths=paths),
                     compressor=create_compressor_analysis_service(paths=paths))
                 self.assertIn("空压机",window.windowTitle())
-                self.assertIn("空压机：GB 19153-2019（已实现，待独立验收）",window.settings_page.about.text())
+                self.assertIn("空压机：GB 19153-2019（测试支持）",window.settings_page.about.text())
                 codes={entry["standard_code"] for entry in window.standards_page._catalog}
                 self.assertEqual(codes,{"GB 19762-2025","GB 20052-2024","GB 18613-2020","GB 30254-2024","GB 30253-2024","GB 19153-2019"})
             finally:
@@ -219,6 +224,7 @@ class CompressorProductTests(unittest.TestCase):
             paths = AppDataPaths(Path(d))
             service = create_compressor_analysis_service(paths=paths)
             page = CompressorAnalysisPage(service)
+            self.assertTrue(page.result_group.isHidden())
             history = None
             device = None
             try:

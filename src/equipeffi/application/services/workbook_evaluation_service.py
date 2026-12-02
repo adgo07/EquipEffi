@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..lifecycle import BatchRecordSnapshot
+from ..standard_runtime import extended_support_status
 from ..ports.batch_workbook import BatchRowOutcome
 from ..ports.unified_workbook import UnifiedSourceWorkbook
 from .batch_workbook_service import (
@@ -278,6 +279,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
             for label, count in getattr(summary, key).items():
                 target[label] = target.get(label, 0) + count
         total.issues.extend(summary.issues)
+        total.testing_standards.update(summary.testing_standards)
 
     @staticmethod
     def _standard_summary(route, rows):
@@ -529,6 +531,9 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     evidence["thresholds"] = result.thresholds
                 if "parameter_derivation" in result.details:
                     evidence["parameter_derivation"] = result.details["parameter_derivation"]
+        support = extended_support_status(result.standard_code) if extended else result.support_status
+        if support == "IMPLEMENTED":
+            summary.testing_standards.add(result.standard_code)
         messages = tuple(message for message in (
             result.explanation, *basis_formatter(result.trace))
             if message)

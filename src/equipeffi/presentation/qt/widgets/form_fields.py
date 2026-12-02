@@ -4,6 +4,9 @@ from PySide6.QtWidgets import QComboBox, QCompleter, QFormLayout, QLabel
 from .numeric_input import numeric_container
 
 
+RECORD_NOTICE = "每次完成分析，自动新增一条记录。"
+
+
 def searchable_categories(combo):
     combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     combo.setMinimumContentsLength(10)
@@ -28,6 +31,8 @@ def field_form(group):
 
 def field_row(form, text, control):
     label = QLabel(text)
+    label.setBuddy(control)
+    control.setAccessibleName(text)
     label.setWordWrap(True)
     label.setMinimumWidth(190)
     form.addRow(label, numeric_container(control) if hasattr(control, "numeric_error") else control)

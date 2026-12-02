@@ -33,9 +33,9 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.settings, logger = create_settings_runtime(paths=self.paths)
         self.addCleanup(close_logging, logger)
 
-    def window(self, standard):
+    def window(self, standard, *, batch=None):
         runtime = create_standard_runtime(paths=self.paths, standards=standard)
-        window = MainWindow(self.settings, runtime=runtime, data_location=self.paths.root)
+        window = MainWindow(self.settings, runtime=runtime, batch=batch, data_location=self.paths.root)
 
         def dispose():
             window.close()
@@ -45,12 +45,41 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.addCleanup(dispose)
         return window
 
+    def test_full_catalog_opens_test_standards_and_preserves_historical_blower_scope(self):
+        window = self.window(None, batch=composition.create_batch_evaluation_service(paths=self.paths))
+        catalog = window.standards_page
+        trial_codes = {"GB 30253-2024", "GB 19153-2019", "GB 24500-2020", "GB 19576-2019",
+                       "GB 37479-2019", "GB 29541-2013"}
+        info = window.batch_page.testing_info.toggle_button
+        self.assertEqual(info.accessibleName(), "查看测试支持的标准")
+        self.assertEqual(len(info.toolTip().splitlines()), len(trial_codes))
+        self.assertTrue(all(code in info.accessibleDescription() for code in trial_codes))
+        self.assertEqual(len(catalog._catalog), 16)
+        self.assertEqual({item["standard_code"] for item in catalog._catalog if item["support"] == "测试支持"},
+                         trial_codes)
+        self.assertEqual(sum(item["support"] == "正式支持" for item in catalog._catalog), 10)
+        for index, item in enumerate(catalog._catalog):
+            with self.subTest(code=item["standard_code"]):
+                catalog.open_detail(index)
+                self.assertIn(item["support"], catalog.section_labels[0].text())
+                self.assertTrue(catalog.start_button.isEnabled())
+                catalog.start_button.click()
+                self.assertIs(window.pages.currentWidget(), window.device_analysis_page)
+                self.assertIs(window.device_analysis_page.pages.currentWidget(),
+                              window._analysis_routes[item["standard_code"]])
+        self.assertIn("GB 28381-2026", {item["standard_code"] for item in catalog._catalog})
+        self.assertNotIn("GB 28381-2012", {item["standard_code"] for item in catalog._catalog})
+
     def assert_only_standard(self, window, code, device):
         self.assertIsNone(window.analysis_page)
         self.assertNotIn("离心泵", window.windowTitle())
         self.assertEqual([item["standard_code"] for item in window.standards_page._catalog], [code])
-        self.assertIn(code, window.settings_page.about.text())
-        self.assertNotIn("GB 19762", window.settings_page.about.text())
+        self.assertIn("已安装标准：1 项", window.settings_page.about.text())
+        window.open_settings()
+        window.settings_page.standards_button.click()
+        self.assertIs(window.pages.currentWidget(), window.standards_page)
+        self.assertEqual(window.standards_page.table.item(0, 0).text(), code)
+        window.open_home()
         self.assertTrue(window.home_page.task_buttons[1].isEnabled())
         self.assertTrue(window.home_page.task_buttons[3].isEnabled())
         window.home_page.task_buttons[0].click()

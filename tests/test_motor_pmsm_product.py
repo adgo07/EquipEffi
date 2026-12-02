@@ -87,7 +87,7 @@ class PmsmQtTests(unittest.TestCase):
             history = RecordsPage(pump)
             try:
                 row = next(item for item in catalog._catalog if item["standard_code"] == STANDARD_CODE)
-                self.assertEqual(row["support"], "已实现，待独立验收")
+                self.assertEqual(row["support"], "测试支持")
                 self.assertTrue(selector.select_standard(STANDARD_CODE))
                 self.assertIn(STANDARD_CODE, page.standard_title.text())
                 self.assertIsNone(page.category.currentData())

@@ -667,6 +667,8 @@ def _batch_summary_values(batch_summary: dict | None,
     warning = ("以下Sheet未评价，内容保留原样：" + "、".join(unprocessed)
                if unprocessed else "无未评价Sheet。")
     notices = [warning, *batch_summary.get("compatibility_messages", ())]
+    if batch_summary.get("testing_standards"):
+        notices.append("本次评价使用测试支持标准：" + "、".join(batch_summary["testing_standards"]))
     if count("input_error_rows"):
         first_rows = {}
         for issue in batch_summary.get("issues") or ():

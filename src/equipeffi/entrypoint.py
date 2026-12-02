@@ -49,7 +49,7 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
 
     def project(item):
         result = dict(item.overview, standard_code=item.display_code, version=item.version,
-                      device=item.device, support_status=item.support_status,
+                      device=item.device, scope_status="IN_V1", support_status=item.support_status,
                       enabled=item.enabled, available=item.available, reason=item.reason)
         if item.enabled and not item.available:
             result["error"] = item.reason

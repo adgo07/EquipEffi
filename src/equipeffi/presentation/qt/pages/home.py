@@ -12,10 +12,10 @@ from ..widgets.compact_table import CompactTable
 
 
 class TaskCard(QPushButton):
-    """保留原生按钮键盘/焦点行为，标题与说明分别排版。"""
+    """保留原生按钮键盘/焦点行为，图标与动作名称分行排列。"""
 
     def __init__(self, name, description, symbol, primary=False):
-        super().__init__(f"{name}\n{description}")
+        super().__init__(name)
         self.setObjectName("taskCard")
         self.setProperty("primary", primary)
         self.setMinimumHeight(150)
@@ -28,19 +28,12 @@ class TaskCard(QPushButton):
         symbol_label = QLabel()
         symbol_label.setPixmap(icon(symbol, "#FFFFFF" if primary else "#197CC2").pixmap(36, 36))
         layout.addWidget(symbol_label, alignment=Qt.AlignmentFlag.AlignLeft)
-        text = QVBoxLayout()
-        text.setSpacing(10)
         title = QLabel(name)
         title.setObjectName("taskTitle")
         title.setProperty("onPrimary", primary)
-        description_label = QLabel(description)
-        description_label.setObjectName("taskDescription")
-        description_label.setProperty("onPrimary", primary)
-        for label in (title, description_label):
-            label.setWordWrap(True)
-            label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-            text.addWidget(label)
-        layout.addLayout(text)
+        title.setWordWrap(True)
+        title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(title)
         for label in self.findChildren(QLabel):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
@@ -97,13 +90,14 @@ class HomePage(QWidget):
         self.cards = QGridLayout()
         self.cards.setSpacing(14)
         self.task_buttons = []
+        primary_task = "新建分析" if analysis_available else "表格导入" if batch_available else "标准库"
         for name, description, symbol, action in (
             ("标准库", "标准要求与适用范围", "book", self._open_standard),
             ("新建分析", "单台设备能效评价", "plus", self._start_new_analysis),
             ("表格导入", "统一工作簿批量评价", "excel", lambda: navigator.open_batch() if navigator else None),
             ("分析记录", "单台与批量评价结果", "records", lambda: navigator.open_records() if navigator else None),
         ):
-            button = TaskCard(name, description, symbol, primary=not self.task_buttons)
+            button = TaskCard(name, description, symbol, primary=name == primary_task)
             button.clicked.connect(action)
             self.task_buttons.append(button)
         self.task_buttons[1].setEnabled(analysis_available)
@@ -131,6 +125,7 @@ class HomePage(QWidget):
         recent.addLayout(row)
         self.records = CompactTable(["设备/项目", "采用标准", "结论", "评价日期", "操作"],
                                     [210, 160, 100, 115, 68], [200, 180, 75, 110, 62])
+        self.records.setAccessibleName("最近分析记录")
         self.records.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.records.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.records.cellActivated.connect(lambda row, column: self._open_record(row))
@@ -198,6 +193,7 @@ class HomePage(QWidget):
                 item.setData(Qt.ItemDataRole.UserRole, record.record_id)
                 self.records.setItem(row, column, item)
             button = QPushButton("打开")
+            button.setAccessibleName(f"打开{name}的分析记录")
             button.clicked.connect(lambda checked=False, index=row: self._open_record(index))
             self.records.setCellWidget(row, 4, button)
 
