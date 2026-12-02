@@ -9,6 +9,8 @@ class CompactTable(QTableWidget):
         super().__init__(0, len(headers), parent)
         self.narrow_widths, self.compact_widths = narrow_widths, compact_widths
         self.setHorizontalHeaderLabels(headers)
+        self.setShowGrid(False)
+        self.setAlternatingRowColors(True)
         self.setWordWrap(True)
         self.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.verticalHeader().hide()

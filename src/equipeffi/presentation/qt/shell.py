@@ -85,7 +85,8 @@ class MainWindow(QMainWindow):
         self.sidebar.setFixedWidth(TOKENS.navigation_width)
         sidebar_layout = QVBoxLayout(self.sidebar)
         sidebar_layout.setContentsMargins(14, 24, 14, 20)
-        sidebar_layout.addWidget(brand(46))
+        self.sidebar_brand = brand(46)
+        sidebar_layout.addWidget(self.sidebar_brand)
         self.brand_title = QLabel("设备能效分析工具")
         self.brand_title.setWordWrap(True)
         sidebar_layout.addWidget(self.brand_title)
@@ -293,8 +294,12 @@ class MainWindow(QMainWindow):
         self._show_page("新建分析")
 
     def resizeEvent(self, event):
-        if hasattr(self, "sidebar"):
-            self.sidebar.setFixedWidth(TOKENS.navigation_width)
+        if hasattr(self, "sidebar_brand"):
+            narrow = event.size().width() < 760
+            self.sidebar.setFixedWidth(160 if narrow else TOKENS.navigation_width)
+            inset = 8 if narrow else 14
+            self.sidebar.layout().setContentsMargins(inset, 24, inset, 20)
+            self.sidebar_brand.setFixedWidth(140 if narrow else 180)
         super().resizeEvent(event)
 
     def open_records(self, record_id: str | None = None) -> None:

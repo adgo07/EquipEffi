@@ -111,7 +111,7 @@ def numeric_field(edit, label, mode="positive", *, motor_field=None, permanent_m
     edit.numeric_label = label
     edit.numeric_error = QLabel()
     edit.numeric_error.setWordWrap(True)
-    edit.numeric_error.setStyleSheet("color:#B9484A; font-size:13px;")
+    edit.numeric_error.setObjectName("numericError")
     edit.numeric_error.hide()
     edit.installEventFilter(validator)
     whole_field_selected = False
