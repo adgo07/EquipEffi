@@ -305,10 +305,6 @@ class RecordsPage(QWidget):
             labels.append(label)
         self.detail, self.inputs_detail = labels
         self.batch_detail = self.detail
-        # 既有内部投影不加入产品页面控件树；正式快照中的证据保持完整。
-        self.technical = QLabel()
-        self.technical.hide()
-        self.technical_box = None
         detail_layout.addWidget(self.detail_tabs, 1)
         self.stack.addWidget(detail_page)
 
@@ -792,7 +788,6 @@ class RecordsPage(QWidget):
         lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
         self._display_record(snapshot, result, self._pump_record_details(snapshot, result, input_snapshot))
-        self._render_technical(snapshot, result)
         return text
 
     def _show_generic_record(self, snapshot, result, inputs):
@@ -1154,24 +1149,20 @@ class RecordsPage(QWidget):
             lines.append(f"标准数据指纹：{snapshot.canonical_package_hash}")
 
         # 命中依据来自快照自身的 trace「标准查询结果」步骤（真实存在才展示）。
-        data_ids: list[str] = []
         tables: list[str] = []
         clauses: list[str] = []
         for step in (result.get("calculation_trace") or {}).get("steps") or []:
             if not isinstance(step, dict) or step.get("step_type") != "标准查询结果":
                 continue
-            data_ids.extend(str(item) for item in (step.get("data_ids") or []))
             if step.get("table"):
                 tables.append(str(step["table"]))
             if step.get("clause"):
                 clauses.append(str(step["clause"]))
-        # 面向用户的标准依据用**标准表 / 条款**；内部 `data_id`
-        # （如 `GB19762-T3-01`）是审计标识，只允许出现在折叠的审计信息区。
+        # 标准表和条款供用户查对；data_id 随快照存档。
         if tables:
             lines.append("标准表：" + "、".join(dict.fromkeys(tables)))
         if clauses:
             lines.append("标准条款：" + "、".join(dict.fromkeys(clauses)))
-        del data_ids  # 仅在审计信息区展示
 
         # 依据类字段（数据版本 / 指纹 / 命中条目 / 表 / 条款）一个都没有时，
         # 说明这是保存时未冻结依据的旧 Record：明确降级，不伪造。
@@ -1182,31 +1173,3 @@ class RecordsPage(QWidget):
         if not has_detail:
             lines.append("该历史记录保存时未包含完整标准依据。")
         return lines
-
-    def _render_technical(self, snapshot, result) -> None:
-        """审计信息：内部标识集中在此，不进入普通业务详情。"""
-
-        standard = snapshot.reference_snapshot.get("standard") or {}
-        rows = [
-            ("评价状态", snapshot.evaluation_status or "—"),
-            ("命中规则", result.get("matched_rule_id") or "—"),
-            ("类别状态", result.get("category_status") or "—"),
-            # 支持状态取自**不可变快照本身**，因此它天然就是"当时"的事实：
-            # Phase 3/4 期间形成的 chemical Record 快照里是
-            # `NOT_IN_RELEASE_SCOPE`，这里就显示"当前版本未支持"，
-            # 不会被追溯改成"正式支持"。不重算、不改写 snapshot。
-            (("开发状态", "测试支持")
-             if result.get("support_status") == "IMPLEMENTED"
-             else ("支持状态", support_status_text(result.get("support_status")))),
-            ("规则集标识", standard.get("rule_profile") or snapshot.ruleset_version or "—"),
-            ("标准包", standard.get("pack_id") or "—"),
-            ("数据版本", snapshot.canonical_version or "—"),
-            ("数值配置", snapshot.numeric_profile_id or "—"),
-            ("结果契约", snapshot.result_contract_version or "—"),
-            ("输入指纹", snapshot.input_snapshot.get("request_fingerprint") or "—"),
-            ("命中数据 ID", "、".join(
-                str(item) for step in (result.get("calculation_trace") or {}).get("steps") or []
-                if isinstance(step, dict) and step.get("step_type") == "标准查询结果"
-                for item in (step.get("data_ids") or [])) or "—"),
-        ]
-        self.technical.setText("\n".join(f"{name}：{value}" for name, value in rows))

@@ -36,14 +36,7 @@ CHEMICAL_DIR = ROOT / "specs/equipment_efficiency/golden/pump_chemical"
 #: 测试 harness 固定日期；这只是测试条件，不是产品默认值。
 TEST_AS_OF = date(2026, 8, 23)
 
-#: 化学表2 ns 分档端点（标准原文：20≤ns<60、60≤ns<120、120≤ns≤210、210<ns≤300）。
-NS_ENDPOINTS: tuple[tuple[str, bool], ...] = (
-    ("20", True), ("60", False), ("120", True), ("210", True), ("300", True),
-)
-
-STEP = Decimal("0.000001")
-
-#: 端点 → 期望唯一规则行（单级石化泵、5<Q≤300）。
+#: 各档内部的样本与期望唯一规则行（单级石化泵、5<Q≤300）。
 CHEMICAL_SINGLE_NS_RULES: tuple[tuple[str, str], ...] = (
     ("30", "GB19762-R000011"),
     ("90", "GB19762-R000012"),
@@ -211,10 +204,10 @@ class UnifiedBoundaryTests(unittest.TestCase):
     def setUpClass(cls):
         cls.service = _service()
 
-    def _evaluate(self, category: str, *, q: str, h: str, stages: str = "1",
+    def _evaluate(self, category: str, *, q: str, h: str, speed: str = "2900", stages: str = "1",
                   suction: str = "单吸", efficiency: str = "80"):
         return self.service.evaluate(PumpAnalysisRequest(
-            category, TEST_AS_OF, QBEP=q, HBEP=h, speed="2900",
+            category, TEST_AS_OF, QBEP=q, HBEP=h, speed=speed,
             efficiency=efficiency, suction=suction, stages=stages))
 
     def test_chemical_flow_lower_endpoint_is_exclusive(self):
@@ -239,22 +232,30 @@ class UnifiedBoundaryTests(unittest.TestCase):
     def test_chemical_ns_endpoints_are_inclusive_or_exclusive_as_published(self):
         """20/60/120/210/300 端点按标准开闭语义，且各命中唯一规则行。"""
 
-        # ns 由 Q/H/n 反推；用 Q=100、n=2900，改 H 得到不同 ns（单吸 S=1、stages=1）
-        samples = {
-            "20": "100", "60": "100", "120": "100", "210": "100", "300": "100",
-        }
-        observed_rules = set()
-        for target in NS_ENDPOINTS:
-            ns_value, _inclusive = target
-            h = self._head_for_ns(float(ns_value))
-            with self.subTest(ns=ns_value):
-                result = self._evaluate("单级石油化工离心泵", q="100", h=h)
-                self.assertIn(result.evaluation_status,
-                              {"SUCCESS", "OUT_OF_STANDARD_SCOPE"})
-                if result.matched_rule_id:
-                    observed_rules.add(result.matched_rule_id)
-        self.assertTrue(observed_rules.issubset(
-            {f"GB19762-R0000{n}" for n in range(11, 19)}), observed_rules)
+        # 总流量 225 m³/h、单吸和单级令 sqrt(Q_ns)=0.25。
+        # 扬程取 1.825⁴，则 H_ns^0.75=1.825³，故令 n=6.66125×ns。
+        # 表2对单级石化泵且 5<Q≤300 的区间为 [20,60)、[60,120)、[120,210]、(210,300]。
+        endpoints = (
+            (20, "GB19762-R000011", True),
+            (60, "GB19762-R000012", True),
+            (120, "GB19762-R000013", False),
+            (210, "GB19762-R000013", False),
+            (300, "GB19762-R000014", True),
+        )
+        for ns, rule_id, uses_delta in endpoints:
+            with self.subTest(ns=ns):
+                result = self._evaluate(
+                    "单级石油化工离心泵", q="225", h="11.093062890625",
+                    speed=str(Decimal("6.66125") * ns),
+                )
+                self.assertEqual(result.evaluation_status, "SUCCESS")
+                self.assertEqual(Decimal(result.calculation_trace["derived"]["比转速 ns"]), ns)
+                self.assertEqual(result.matched_rule_id, rule_id)
+                steps = result.calculation_trace["steps"]
+                formula_steps = [step for step in steps if step["step_type"] == "公式计算"]
+                self.assertEqual(len(formula_steps), 1)
+                self.assertEqual(formula_steps[0]["data_id"], rule_id)
+                self.assertIs(formula_steps[0]["eta0_uses_delta"], uses_delta)
 
     def test_chemical_ns_outside_published_range_is_not_applicable(self):
         huge = self._evaluate("单级石油化工离心泵", q="100", h="1")

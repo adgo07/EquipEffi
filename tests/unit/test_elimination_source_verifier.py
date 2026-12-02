@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -5,7 +6,6 @@ from pathlib import Path
 
 from docx import Document
 
-from tools.extract_elimination_catalogs import sha256
 from tools.verify_elimination_sources import verify
 
 
@@ -40,7 +40,7 @@ class EliminationSourceVerifierTests(unittest.TestCase):
             for batch, name in names.items():
                 path = root / name
                 self._docx(path, batch)
-                sources.append({"batch": batch, "file": name, "sha256": sha256(path), "entry_count": 1})
+                sources.append({"batch": batch, "file": name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "entry_count": 1})
                 entries.append({"batch": f"第{'一二三四'[batch - 1]}批"})
             catalog = root / "catalog.json"
             catalog.write_text(json.dumps({"status": "normalized", "sources": sources, "entries": entries}), encoding="utf-8")

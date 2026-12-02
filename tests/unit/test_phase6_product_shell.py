@@ -8,7 +8,7 @@ AppShell：五页均为真实页面，无 placeholder、无开发态文案
 导航契约：切页 / 选择目标对象 / 载入已有对象
 首页：新建分析 / 最近草稿 / 最近记录 / 当前标准
 标准库：标准事实来自 Application read model，无第二真值源
-Analysis：五层产品信息层级 + 技术详情默认折叠
+Analysis：面向用户的结果与关键参数，底层保留技术证据
 Records：搜索/筛选/历史快照不漂移/Reopen 不重算
 Settings：只显示真实可配置项，不暴露算法契约
 QA-P5-001 / QA-P5-002 / QA-P3-003：已收口或已给出明确不能关闭的 blocker
@@ -22,13 +22,14 @@ import os
 import re
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton
 from PySide6.QtTest import QTest
 
 from equipeffi.composition import create_settings_runtime
@@ -168,8 +169,8 @@ def _visible_text(widget) -> str:
     parts += [field.text() for field in widget.findChildren(QLineEdit)]
     parts += [field.placeholderText() for field in widget.findChildren(QLineEdit)]
     parts += [button.text() for button in widget.findChildren(QPushButton)]
-    parts += [field.itemText(i) for field in widget.findChildren(QLineEdit)
-              for i in range(0)]
+    parts += [combo.itemText(index) for combo in widget.findChildren(QComboBox)
+              for index in range(combo.count())]
     return "\n".join(parts)
 
 
@@ -509,7 +510,7 @@ class AnalysisLayeringTests(ProductShellTestCase):
         if page.stages.isEnabled():
             page.stages.setText(values["stages"])
 
-    def test_water_result_has_five_layers(self):
+    def test_water_result_shows_conclusion_limits_and_key_parameters(self):
         page = self.page()
         self.fill(page, WATER)
         result = page.evaluate()
@@ -521,9 +522,10 @@ class AnalysisLayeringTests(ProductShellTestCase):
         self.assertIn("实际泵效率", page.values_label.text())
         self.assertIn("对应等级效率限值", page.values_label.text())
         self.assertIn("关键计算参数", page.basis.text())
-        self.assertEqual(page.reason_label.text().strip(), "")
-        self.assertNotIn("所选标准", page.basis.text())
-        self.assertNotIn("标准依据", page.basis.text())
+        ordinary = _visible_text(page.result_group)
+        for text in ("判定说明", "为什么", "所选标准", "标准依据"):
+            with self.subTest(text=text):
+                self.assertNotIn(text, ordinary)
 
     def test_chemical_result_has_the_same_layers(self):
         page = self.page()
@@ -539,10 +541,7 @@ class AnalysisLayeringTests(ProductShellTestCase):
         page = self.page()
         self.fill(page, CHEMICAL)
         page.evaluate()
-        ordinary = "\n".join([
-            page.conclusion.text(), page.summary.text(), page.values_label.text(),
-            page.reason_label.text(), page.basis.text(),
-        ])
+        ordinary = _visible_text(page.result_group)
         for token in INTERNAL_TOKENS:
             with self.subTest(token=token):
                 self.assertNotIn(token, ordinary)
@@ -645,15 +644,14 @@ class RecordsPageTests(ProductShellTestCase):
     def test_history_snapshot_is_displayed_without_drift(self):
         self._finalize(WATER, "P6-W-3")
         page = self.window().records_page
-        snapshot = self.service.open_record("P6-W-3")
-        before = snapshot.result_snapshot_json if hasattr(
-            snapshot, "result_snapshot_json") else None
-        text = page.show_record("P6-W-3")
-        self.assertIn("P6-W-3", text)
-        self.assertIn(snapshot.ui_conclusion, text)
+        before = deepcopy(self.service.open_record("P6-W-3"))
+        page.show_record("P6-W-3")
+        self.assertIn(before.ui_conclusion, page.detail.text())
+        self.assertIn("标准条款：", page.inputs_detail.text())
         after = self.service.open_record("P6-W-3")
-        if before is not None:
-            self.assertEqual(before, after.result_snapshot_json)
+        self.assertEqual(before.input_snapshot, after.input_snapshot)
+        self.assertEqual(before.result_snapshot, after.result_snapshot)
+        self.assertEqual(before.reference_snapshot, after.reference_snapshot)
 
     def test_reopen_does_not_recalculate(self):
         self._finalize(CHEMICAL, "P6-C-4")
@@ -661,31 +659,6 @@ class RecordsPageTests(ProductShellTestCase):
         with patch.object(self.service, "evaluate",
                           side_effect=AssertionError("Reopen 不得重算")):
             page.show_record("P6-C-4")
-
-    @staticmethod
-    def _snapshot_stub(support_status="NOT_IN_RELEASE_SCOPE"):
-        """只读快照替身：字段与 RecordSnapshot 一致，用于渲染层断言。"""
-
-        from types import SimpleNamespace
-
-        return SimpleNamespace(
-            evaluation_status="SUCCESS", canonical_version="2026.09.26",
-            numeric_profile_id="EQUIPEFFI_PUMP_DECIMAL50_V2",
-            result_contract_version="v1",
-            reference_snapshot={"standard": {"rule_profile": "pump_chemical"}},
-            input_snapshot={"request_fingerprint": "FP", "workspace_revision": 1},
-            support_status=support_status)
-
-    def test_record_detail_shows_snapshot_support_status_not_today_value(self):
-        """历史 Record 显示**当时**的支持状态，不追溯改写。"""
-
-        request = _request(CHEMICAL)
-        result = self.service.evaluate(request)
-        self.assertEqual(result.support_status, "SUPPORTED")
-        page = self.window().records_page
-        page._render_technical(self._snapshot_stub(),
-                                {"matched_rule_id": "X",
-                                 "support_status": "NOT_IN_RELEASE_SCOPE"})
 
     def test_no_lineage_or_audit_or_reproduce_was_implemented(self):
         source = (SRC / "equipeffi" / "presentation" / "qt" / "pages"
@@ -1027,22 +1000,23 @@ class R1SecondRoundBlockerTests(ProductShellTestCase):
         result = page.evaluate()
         self.assertIn("CATEGORY_UNCERTAIN", result.issue_codes)
 
-        ordinary = "\n".join([
-            page.conclusion.text(), page.summary.text(), page.values_label.text(),
-            page.reason_label.text(), page.basis.text(),
-        ])
+        ordinary = _visible_text(page.result_group)
         self.assertNotIn("CATEGORY_UNCERTAIN", ordinary)
         self.assertNotIn("CATEGORY_", ordinary)
         # 应显示中文说明
         self.assertIn("尚未确认产品类别", ordinary)
 
-    def test_raw_issue_code_remains_available_in_technical_detail(self):
-        """审计能力不删：原始提示码保留在折叠技术详情区。"""
+    def test_raw_issue_code_remains_available_in_saved_result(self):
+        """可归档的业务终态在结果快照中保留原始提示码。"""
 
         page = AnalysisPage(self.service)
-        self.addCleanup(lambda: page.deleteLater())
-        page.category.setCurrentIndex(page.category.findData("不确定类别"))
-        page.evaluate()
+        self.addCleanup(_dispose_widget, page)
+        page.category.setCurrentIndex(page.category.findData("其他类别"))
+        result = page.evaluate()
+        self.assertIn("CATEGORY_NOT_APPLICABLE", result.issue_codes)
+        self.assertEqual(page.last_record_status, "RECORDED")
+        snapshot = self.service.open_record(page.last_saved_record_id)
+        self.assertEqual(snapshot.result_snapshot["issue_codes"], list(result.issue_codes))
 
     def test_all_mapped_issue_codes_are_chinese(self):
         """所有已知内部码都必须有中文映射，且映射值不得是内部英文码。"""

@@ -185,12 +185,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         except OSError as exc:
             return _report_status_file_error(status_file, exc)
 
-    if args.qt or args.gui:
-        if args.status or args.status_file is not None:
-            parser.error("--qt/--gui 不能与 --status 同时使用")
-        from .composition import launch_qt
-
-        return launch_qt(**selection)
+    desktop_requested = args.qt or args.gui
+    if desktop_requested and args.status:
+        parser.error("--qt/--gui 不能与 --status 同时使用")
     if args.status:
         if args.core_only:
             selection["core_only"] = True
@@ -227,7 +224,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     payload = json.dumps(status, ensure_ascii=True, indent=2)
             print(payload)
         return 0 if status["ready"] else 1
-    if not argv or args.motor_candidate or args.standard is not None:
+    if desktop_requested or not argv or args.motor_candidate or args.standard is not None:
         from .composition import launch_qt
 
         return launch_qt(**selection)

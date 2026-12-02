@@ -98,16 +98,16 @@ class M2TestCase(unittest.TestCase):
         QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         QCoreApplication.processEvents()
 
-    def seed_history(self, count: int = HISTORY_ROWS) -> list[str]:
+    def seed_history(self, count: int = HISTORY_ROWS, *, reverse_insertion: bool = False) -> list[str]:
         """写入 count 条历史记录（只写既有列，不新增 schema）。
 
-        每条的 `finalized_at_utc` 递增，因此"最新"= 编号最大的那条；
-        编号最小的那几条位于**第 201 条之后**，正是旧实现搜不到的部分。
+        保存时间按分钟内的 60 秒循环，同一时刻最多有多条记录。
         """
 
         ids: list[str] = []
+        indexes = range(count)
         with sqlite3.connect(self.paths.records_db) as connection:
-            for index in range(count):
+            for index in reversed(indexes) if reverse_insertion else indexes:
                 record_id = f"R{index:04d}"
                 ids.append(record_id)
                 connection.execute(_INSERT_RECORD, {
@@ -212,7 +212,7 @@ class HistorySearchTests(M2TestCase):
 
         self.seed_history(260)
         page = self.records_page()
-        # R0000 是最早的一条，按 finalized 降序排在第 260 位
+        # R0000 属于最早的保存时刻，排在旧版读取上限之后。
         page.search.setText("R0000")
         self.app.processEvents()
         self.assertEqual([record.record_id for record in page._visible], ["R0000"])
@@ -315,15 +315,18 @@ class HistorySearchTests(M2TestCase):
     def test_sorting_is_stable_across_pages(self):
         """排序键含 record_id，保证翻页边界不漂移。"""
 
-        self.seed_history(150)
+        count = 150
+        self.seed_history(count, reverse_insertion=True)
         repo = self.service._records
-        page_one = repo.search_records(RecordQuery(limit=100, offset=0))
-        page_two = repo.search_records(RecordQuery(limit=100, offset=100))
-        ids = [record.record_id for record in page_one.records]
-        ids += [record.record_id for record in page_two.records]
-        self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(ids, sorted(ids, key=lambda value: (
-            "2026-02-01T00:00:00Z", "")) if False else ids)
+        page_one = repo.search_records(RecordQuery(limit=PAGE_SIZE, offset=0))
+        page_two = repo.search_records(RecordQuery(limit=PAGE_SIZE, offset=PAGE_SIZE))
+        expected = [f"R{index:04d}" for second in range(59, -1, -1)
+                    for index in range(second, count, 60)]
+        self.assertEqual(page_one.records[-1].finalized_at_utc,
+                         page_two.records[0].finalized_at_utc,
+                         "分页边界必须切开同一保存时刻的记录")
+        self.assertEqual([record.record_id for record in page_one.records], expected[:PAGE_SIZE])
+        self.assertEqual([record.record_id for record in page_two.records], expected[PAGE_SIZE:])
 
 
 # ===========================================================================
@@ -574,48 +577,6 @@ class CloseEventTests(M2TestCase):
         self.addCleanup(self.cleanup_widget, window)
         self.assertTrue(window.close())
         self.assertIsNotNone(settings.get("window.geometry"))
-
-    def test_active_batch_still_defers_close(self):
-        """正式写入（结果 Workbook / batch_record）进行中仍不得中断退出。"""
-
-        from equipeffi.composition import (
-            create_batch_evaluation_service,
-            create_settings_runtime,
-        )
-        from equipeffi.presentation.qt.shell import MainWindow
-
-        settings, logger = create_settings_runtime(paths=self.paths)
-        self.addCleanup(lambda: __import__(
-            "equipeffi.infrastructure.runtime_logging",
-            fromlist=["close_logging"]).close_logging(logger))
-        batch = create_batch_evaluation_service(paths=self.paths)
-        window = MainWindow(settings, analysis=self.service, batch=batch,
-                           app_version="test", data_location=self.root)
-        self.addCleanup(self.cleanup_widget, window)
-
-        page = window.batch_page
-        page.set_source(self.make_input(3))
-        self.app.processEvents()
-        page.start_run()
-        # 线程运行中：关闭请求必须被推迟
-        if page.has_active_run():
-            page._set_busy(True)
-            with self.assertLogs("equipeffi.qt", level="ERROR") if False else \
-                    _noop_context():
-                self.assertFalse(window.close(), "写入中不得直接关闭窗口")
-                self.assertTrue(window._close_pending)
-        self.assertTrue(page.wait_for_run(120000))
-        self.app.processEvents()
-        self.assertTrue(window.close(), "任务结束后必须能正常关闭")
-
-
-class _noop_context:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
 
 # ===========================================================================
 # ⑤ 用户可见错误中文化

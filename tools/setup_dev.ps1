@@ -53,13 +53,12 @@ function Write-Step([string]$Message) {
 
 # 统一的原生命令调用：返回退出码，绝不因 stderr 抛终止错误。
 #   -Quiet      ：吞掉 stdout/stderr（用于探测）
-#   -Capture    ：把 stdout 捕获为字符串返回（结果放在 -Result）
+#   -Result     ：把捕获的输出写入调用方指定的变量
 function Invoke-Native {
     param(
         [Parameter(Mandatory = $true)][string]$File,
         [Parameter(Mandatory = $true)][string[]]$Arguments,
         [switch]$Quiet,
-        [switch]$Capture,
         [string]$Result = ''
     )
     $previous = $ErrorActionPreference
@@ -88,7 +87,7 @@ function Invoke-Native {
 function Get-PythonMinor([string]$Executable) {
     if (-not $Executable) { return $null }
     $captured = ''
-    $code = Invoke-Native -File $Executable -Arguments @('-c', "import sys; print('%d.%d' % sys.version_info[:2])") -Quiet -Capture -Result 'captured'
+    $code = Invoke-Native -File $Executable -Arguments @('-c', "import sys; print('%d.%d' % sys.version_info[:2])") -Quiet -Result 'captured'
     if ($code -ne 0) { return $null }
     $value = $captured.Trim()
     if ($value -match '^\d+\.\d+$') { return $value }
@@ -116,7 +115,7 @@ function Find-BasePython {
     $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
     if ($pyLauncher) {
         $probe = ''
-        $code = Invoke-Native -File $pyLauncher.Source -Arguments @('-3.12', '-c', 'import sys; print(sys.executable)') -Quiet -Capture -Result 'probe'
+        $code = Invoke-Native -File $pyLauncher.Source -Arguments @('-3.12', '-c', 'import sys; print(sys.executable)') -Quiet -Result 'probe'
         if ($code -eq 0) {
             $path = $probe.Trim()
             if ((Get-PythonMinor $path) -eq '3.12') { return $path }

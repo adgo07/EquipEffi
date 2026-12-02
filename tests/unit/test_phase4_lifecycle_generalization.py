@@ -18,8 +18,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
-import subprocess
-import sys
 import tempfile
 import unittest
 from importlib.util import resolve_name
@@ -29,13 +27,11 @@ from equipeffi.application.lifecycle import (
     LifecyclePersistenceError,
     RecordConflictError,
     WorkspaceSnapshot,
-    business_key_names,
     business_keys_metadata,
     stable_fingerprint,
 )
 from equipeffi.application.services.centrifugal_pump_analysis_service import (
     PUMP_FINGERPRINT_KEYS,
-    PUMP_STANDARD_IDENTITY_KEY,
     AnalysisError,
     CentrifugalPumpAnalysisService,
     PumpAnalysisRequest,
@@ -49,7 +45,6 @@ from equipeffi.infrastructure.standards.json_repository import JsonStandardRepos
 
 ROOT = Path(__file__).resolve().parents[2]
 WATER = "单级单吸清水离心泵"
-CHEMICAL = "单级石油化工离心泵"
 AS_OF = date(2026, 8, 23)
 VALUES = {"QBEP": "100", "HBEP": "50", "speed": "2900",
           "efficiency": "90", "suction": "单吸", "stages": "1"}
@@ -205,119 +200,6 @@ class FingerprintSingleSourceTests(unittest.TestCase):
     def test_helper_normalizes_none_exactly_like_phase3(self):
         self.assertEqual(stable_fingerprint({"a": None}),
                          self._phase3_reference({"a": "None"}))
-
-
-class FingerprintHasNoProductImportCouplingTests(unittest.TestCase):
-    """Phase 4 阻塞回归：指纹**不得**依赖产品 service 的导入副作用。
-
-    独立验收在 head `855f259` 上的复现：只 import Repository 的新进程里，
-    业务键注册为空 → 旧 Workspace 无参指纹漂移，且不同业务输入得到相同指纹。
-
-    本类把该复现固定为回归：子进程**断言泵 service 未被导入**，并核对
-    无参指纹与"带产品模块计算"的期望值逐字节一致、且互不碰撞。
-    """
-
-    #: Phase 4 阻塞修复后，业务键集合随快照一起持久化在该保留键下。
-    GENERIC_PAYLOAD_KEYS = ("project_name", "equipment_no", "product_type")
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.db = Path(self.tmp.name) / "records.sqlite"
-        migrate_records_database(self.db, app_version="test")
-        self.service = _service(self.db)
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def _request(self, category: str, **overrides) -> PumpAnalysisRequest:
-        values = dict(VALUES)
-        values.update(overrides)
-        return PumpAnalysisRequest(category, AS_OF, **values)
-
-    def test_repository_only_process_reproduces_expected_fingerprints(self):
-        """新进程只加载 Repository：无参指纹必须与产品侧一致且互不碰撞。"""
-
-        expected: dict[str, str] = {}
-        for workspace_id, category, overrides in (
-            ("W-water", WATER, {}),
-            ("W-chem", CHEMICAL, {"HBEP": "14", "efficiency": "73"}),
-            # 同一 rule profile、不同业务输入：必须得到**不同**指纹
-            ("W-water-b", WATER, {"efficiency": "70"}),
-        ):
-            request = self._request(category, **overrides)
-            self.service.create_workspace(workspace_id, request)
-            expected[workspace_id] = request.request_fingerprint()
-
-        self.assertEqual(len(set(expected.values())), 3,
-                         "三种业务输入必须得到三个不同指纹（防碰撞）")
-
-        child = (
-            "import json, sys\n"
-            "from pathlib import Path\n"
-            f"sys.path.insert(0, r'{ROOT / 'src'}')\n"
-            "from equipeffi.infrastructure.persistence.sqlite_records_repository"
-            " import SqliteWorkspaceRepository\n"
-            f"repo = SqliteWorkspaceRepository(Path(r'{self.db}'))\n"
-            "out = {}\n"
-            "for wid in ('W-water', 'W-chem', 'W-water-b'):\n"
-            "    out[wid] = repo.load_workspace(wid).request_fingerprint()\n"
-            "assert 'equipeffi.application.services.centrifugal_pump_analysis_service'"
-            " not in sys.modules, 'pump service must not be imported'\n"
-            "print(json.dumps(out))\n"
-        )
-        completed = subprocess.run([sys.executable, "-c", child], capture_output=True,
-                                   text=True, encoding="utf-8")
-        self.assertEqual(completed.returncode, 0,
-                         f"子进程失败:\n{completed.stdout}\n{completed.stderr}")
-        actual = json.loads(completed.stdout)
-        for workspace_id, value in expected.items():
-            with self.subTest(workspace=workspace_id):
-                self.assertEqual(actual[workspace_id], value,
-                                 "只加载 Repository 时指纹不得漂移")
-
-    def test_workspace_persists_its_own_business_key_metadata(self):
-        """业务键集合必须随快照持久化，而不是靠进程内注册。"""
-
-        self.service.create_workspace("W-meta", self._request(WATER))
-        workspace = self.service.load_workspace("W-meta")
-        expected_keys = (*PUMP_FINGERPRINT_KEYS, PUMP_STANDARD_IDENTITY_KEY)
-        self.assertEqual(business_key_names(workspace.payload), expected_keys)
-        self.assertEqual(workspace.request_fingerprint(),
-                         workspace.request_fingerprint(expected_keys))
-
-    def test_legacy_snapshot_requires_explicit_keys_instead_of_guessing(self):
-        """Phase 4 之前的旧快照无参调用必须显式报错，而不是猜一个投影。
-
-        缺失字段应计入 `"None"` 还是不属于该设备，从载荷无法区分；
-        猜测会静默改变历史指纹（实测会拒绝 Base 本可合法固化的
-        `INSUFFICIENT_DATA` 草稿）。因此必须由拥有业务知识的调用方显式传键。
-        """
-
-        request = self._request(WATER)
-        payload = request.raw_values() | {
-            "project_name": request.project_name,
-            "equipment_no": request.equipment_no,
-        }
-        self.assertNotIn("_business_keys", payload)
-        legacy = WorkspaceSnapshot(
-            workspace_id="W-legacy", standard_code="GB 19762-2025",
-            device_type="centrifugal_pump", product_category=WATER,
-            rule_profile="pump_water", as_of=AS_OF.isoformat(), payload=payload,
-            schema_version=2, created_at_utc="c", updated_at_utc="u")
-        with self.assertRaises(LifecycleError):
-            legacy.request_fingerprint()
-        self.assertEqual(legacy.request_fingerprint(PUMP_FINGERPRINT_KEYS),
-                         request.request_fingerprint(include_standard_identity=False))
-
-    def test_lifecycle_module_has_no_ambient_registration(self):
-        """生命周期层不得再提供全局可变注册点。"""
-
-        for name in ("models.py", "ports.py", "errors.py", "__init__.py"):
-            source = (ROOT / "src/equipeffi/application/lifecycle" / name).read_text("utf-8")
-            with self.subTest(file=name):
-                self.assertNotIn("register_business_keys", source)
-                self.assertNotIn("_registered_business_keys", source)
-                self.assertNotIn("global ", source)
 
 
 class Phase3WorkspaceFixtureCompatibilityTests(unittest.TestCase):

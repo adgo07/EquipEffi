@@ -73,14 +73,12 @@ class CompressorEvaluator:
         cooling_method = str(_value(values, "cooling_method", "冷却方式") or "")
         matching = "型式+功率+压力+冷却方式" if cooling_required else "型式+功率+压力"
         matches = [
-            row for row in pack.get("rows", [])
-            if str(row.get("type")) == category
-            and decimal(row.get("power_kw")) == input_power
+            row for row in category_rows
+            if decimal(row.get("power_kw")) == input_power
             and decimal(row.get("pressure_mpa")) == discharge_pressure
             and str(row.get("cooling")) == cooling_method
         ]
         if not matches:
-            category_rows = [row for row in pack.get("rows", []) if str(row.get("type")) == category]
             lookup = {
                 "step_type": "精确查表",
                 "table": "/".join(sorted({str(row.get("table")) for row in category_rows if row.get("table") not in (None, "")})) or "表1～表4",

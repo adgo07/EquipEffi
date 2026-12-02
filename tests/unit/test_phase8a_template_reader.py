@@ -21,6 +21,8 @@ import unittest
 from decimal import Decimal
 from importlib import resources as importlib_resources
 from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -377,18 +379,33 @@ class ReaderNumericFidelityTests(unittest.TestCase):
         self.assertEqual(_parse_number("abc"), "abc")
 
     def test_workbook_read_returns_decimal_for_fractional_cells(self):
+        literal = "0.12345678901234567890123456789012345"
+        main = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+        sheet_part = "xl/worksheets/sheet1.xml"
         with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "fixture.xlsx"
             target = Path(tmp) / "numeric.xlsx"
-            workbook = _blank_workbook()
-            sheet = workbook[PUMP_SHEET]
-            sheet[f"G{FIRST_DATA_ROW}"] = Decimal("0.123456789012345678901234567890")
-            sheet[f"B{FIRST_DATA_ROW}"] = "精度测试"
-            workbook.save(target)
+            workbook = openpyxl.Workbook()
+            workbook.active.title = PUMP_SHEET
+            workbook.active["G4"] = 1
+            workbook.save(source)
             workbook.close()
+
+            with ZipFile(source) as original, ZipFile(target, "w") as modified:
+                for info in original.infolist():
+                    data = original.read(info)
+                    if info.filename == sheet_part:
+                        root = ElementTree.fromstring(data)
+                        value_node = root.find(f".//{main}c[@r='G4']/{main}v")
+                        self.assertIsNotNone(value_node)
+                        value_node.text = literal
+                        data = ElementTree.tostring(root, encoding="utf-8")
+                    modified.writestr(info, data)
+
             with OOXMLWorkbook(target) as book:
-                grid = book.rows(PUMP_SHEET)
-            value = grid[FIRST_DATA_ROW + 2][6]
-            self.assertNotIsInstance(value, float)
+                value = book.rows(PUMP_SHEET)[3][6]  # G4
+            self.assertIsInstance(value, Decimal)
+            self.assertEqual(value, Decimal(literal))
 
 
 class ReaderRowEnablementTests(unittest.TestCase):

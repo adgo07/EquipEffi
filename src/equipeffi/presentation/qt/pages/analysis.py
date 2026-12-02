@@ -352,15 +352,7 @@ class AnalysisPage(QWidget):
         self.values_label.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.values_label)
 
-        # Owner Phase 8 R1 / UI02：普通结果区不再展示「判定说明 / 为什么 /
-        # 所选标准 / 标准依据」。底层 explanation / references / provenance
-        # 仍完整保存在 Result 与 Record 中（只是本页不展示）。
-        self.reason_label = QLabel("")
-        self.reason_label.setWordWrap(True)
-        self.reason_label.setTextFormat(Qt.TextFormat.PlainText)
-        layout.addWidget(self.reason_label)
-
-        # 第四层：所选标准与已有标准依据。
+        # 关键计算参数。
         self.basis = QLabel("")
         self.basis.setWordWrap(True)
         self.basis.setTextFormat(Qt.TextFormat.PlainText)
@@ -522,7 +514,6 @@ class AnalysisPage(QWidget):
         self.summary.setText(message)
         self.basis.setText("")
         self.values_label.setText("")
-        self.reason_label.setText("")
         self.record_label.setText("")
         self.warning_label.setText("")
         self.warning_label.setVisible(False)
@@ -544,7 +535,7 @@ class AnalysisPage(QWidget):
             self.record_label.setStyleSheet("color: #956420;")
 
     def _render(self, result: PumpAnalysisResult) -> None:
-        """按产品信息层级渲染：结论 → 实际值与限值 → 解释 → 标准依据。
+        """显示结论、实际值、限值和关键计算参数。
 
         普通层只用 Result Contract 已提供的信息；**不由 UI 发明业务解释**。
         内部证据（provenance / rule / pack hash / trace）仍完整保存在 Result 与
@@ -597,10 +588,6 @@ class AnalysisPage(QWidget):
         if not second:
             second.append("本次评价没有可展示的实际值与限值对比。")
         self.values_label.setText("\n".join(second))
-
-        # Owner Phase 8 R1 / UI02：删除「为什么是这个结果」「所选标准」
-        # 「标准依据」三块普通用户解释/依据文案。
-        self.reason_label.setText("")
 
         # 保留：关键计算参数（用户友好名称 + 合理格式化）。
         stable_details = [result.metrics_by_id[metric_id]
