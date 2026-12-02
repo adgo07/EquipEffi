@@ -1,12 +1,14 @@
 """空压机薄表单：只经Application计算与保存。"""
 from datetime import date
 import logging
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.compressor_analysis_service import CompressorAnalysisRequest
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
-from ..widgets.form_fields import RECORD_NOTICE, field_form, field_row, selected_category, searchable_categories
+from ..widgets.form_fields import (EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, field_form, field_row,
+                                  selected_category, searchable_categories)
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields
 
 
@@ -29,7 +31,7 @@ class CompressorAnalysisPage(QWidget):
         title = QLabel(f"{overview['standard_code']}《{overview['name']}》 · {state}")
         title.setWordWrap(True)
         outer.addWidget(title)
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
@@ -47,12 +49,11 @@ class CompressorAnalysisPage(QWidget):
         layout.addWidget(self.fields_group)
         self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
-        layout.addWidget(self.record_notice)
         self.evaluate_button = QPushButton("分析")
         self.evaluate_button.setProperty("primary", True)
         self.evaluate_button.clicked.connect(self.evaluate)
-        layout.addWidget(self.evaluate_button)
         self.conclusion = QLabel()
+        self.conclusion.setWordWrap(True)
         self.conclusion.setProperty("coreResult", True)
         self.explanation = QLabel()
         self.explanation.setWordWrap(True)
@@ -73,7 +74,9 @@ class CompressorAnalysisPage(QWidget):
         layout.addWidget(self.result_group)
         layout.addStretch()
         scroll.setWidget(body)
-        outer.addWidget(scroll)
+        outer.addWidget(scroll, 1)
+        outer.addWidget(self.record_notice)
+        outer.addWidget(self.evaluate_button)
         self.category.currentIndexChanged.connect(self._category_changed)
         self._category_changed()
 
@@ -124,6 +127,7 @@ class CompressorAnalysisPage(QWidget):
 
     def evaluate(self):
         self.result_group.show()
+        QTimer.singleShot(0, self, lambda: self.scroll.ensureWidgetVisible(self.conclusion, 0, 12))
         self.view_record_button.hide()
         self.stale_label.hide()
         self.record_label.clear()
@@ -137,13 +141,16 @@ class CompressorAnalysisPage(QWidget):
         if not validate_numeric_fields(self.field_inputs.values()):
             self.conclusion.setText("请修正标出的数值输入。此次未形成分析记录。")
             return None
-        values = {
-            "category_id": selected_category(
-                self.category),
-            "input_contract_revision": "compressor-input.v1"}
+        category = selected_category(self.category)
+        values = {}
         for key, widget in self.field_inputs.items():
             values[key] = widget.currentData() if isinstance(
                 widget, QComboBox) else widget.text()
+        if (category and not any(value and str(value).strip() for value in values.values())
+                and any(field.required for field in self.service.input_contract.visible_fields(category))):
+            self.conclusion.setText(EMPTY_ANALYSIS_NOTICE)
+            return None
+        values.update(category_id=category, input_contract_revision="compressor-input.v1")
         self.evaluate_button.setEnabled(False)
         self.evaluate_button.setText("分析中…")
         try:

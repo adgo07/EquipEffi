@@ -6,12 +6,64 @@ import hashlib
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
+from time import monotonic
 from typing import Any, Callable
 from uuid import uuid4
 
 from ..lifecycle import BatchRecordSnapshot
+from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
 from .record_history_service import BatchRecordHistoryService
 
+
+class BatchCancelled(Exception):
+    """The batch stopped before writing any result."""
+
+
+class BatchProgress:
+    """Coordinate cancellation and progress without depending on a GUI."""
+
+    def __init__(self, report: Callable[[int, int, float | None, bool], None]):
+        self._report = report
+        self._lock = Lock()
+        self._cancelled = False
+        self._saving = False
+        self._started = self._updated = 0.0
+        self._total = self._completed = 0
+
+    def request_cancel(self) -> bool:
+        with self._lock:
+            if self._saving:
+                return False
+            self._cancelled = True
+            return True
+
+    def check_cancelled(self) -> None:
+        with self._lock:
+            if self._cancelled:
+                raise BatchCancelled
+
+    def start_rows(self, total: int) -> None:
+        self.check_cancelled()
+        self._total = total
+        self._started = self._updated = monotonic()
+        self._report(0, total, None, False)
+
+    def row_completed(self) -> None:
+        self.check_cancelled()
+        self._completed += 1
+        current = monotonic()
+        if current - self._updated >= 0.25 or self._completed == self._total:
+            remaining = (current - self._started) * (self._total - self._completed) / self._completed
+            self._report(self._completed, self._total, remaining, False)
+            self._updated = current
+
+    def begin_save(self) -> None:
+        with self._lock:
+            if self._cancelled:
+                raise BatchCancelled
+            self._saving = True
+        self._report(self._completed, self._total, None, True)
 
 def _chunks(handle):
     return iter(lambda: handle.read(1024 * 1024), b"")
@@ -25,8 +77,18 @@ def _sha256_of(path: Path) -> str:
     return digest.hexdigest().upper()
 
 
+def publish_batch_file(temporary: Path, destination: Path, *, overwrite: bool = False) -> None:
+    """Publish a complete file atomically, with exclusive creation by default."""
+    if overwrite:
+        os.replace(temporary, destination)
+    elif os.name == "nt":
+        os.rename(temporary, destination)
+    else:
+        os.link(temporary, destination)
+
+
 @contextmanager
-def source_snapshot(source: Path):
+def source_snapshot(source: Path, *, progress: BatchProgress | None = None):
     """Capture once; every workbook port opens the same private copy."""
     with TemporaryDirectory(prefix="equipeffi-workbook-") as directory:
         snapshot = Path(directory) / source.name
@@ -34,11 +96,15 @@ def source_snapshot(source: Path):
         with source.open("rb") as original, snapshot.open("wb") as copy:
             before = os.fstat(original.fileno())
             for chunk in _chunks(original):
+                if progress is not None:
+                    progress.check_cancelled()
                 copy.write(chunk)
                 digest.update(chunk)
             after = os.fstat(original.fileno())
             if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-                raise ValueError("读取时输入工作簿发生变化，请重新选择文件。")
+                raise BatchWorkbookUserError("读取时输入工作簿发生变化，请重新选择文件。")
+        if progress is not None:
+            progress.check_cancelled()
         yield snapshot, digest.hexdigest().upper()
 
 
@@ -76,12 +142,15 @@ class BatchRowIssue:
     reason: str
     quantity: int | None = None
     sheet_name: str = ""
+    field_label: str = ""
 
     def as_dict(self) -> dict:
         result = {"row": self.row_number, "kind": self.kind,
                   "reason": self.reason, "quantity": self.quantity}
         if self.sheet_name:
             result["sheet_name"] = self.sheet_name
+        if self.field_label:
+            result["field_label"] = self.field_label
         return result
 
 
@@ -112,9 +181,37 @@ class BatchEvaluationSummary:
     input_error_quantity: int = 0
     issues: list[BatchRowIssue] = field(default_factory=list)
     testing_standards: set[str] = field(default_factory=set)
+    location_quantities: dict[str, int] = field(default_factory=dict)
+    location_unspecified_quantity: int = 0
+    location_standard_summaries: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+
+    def count_location(self, location: Any, standard_code: str, outcome: BatchRowOutcome) -> None:
+        quantity = outcome.quantity
+        if quantity <= 0:
+            return
+        label = str(location).strip() if location is not None else ""
+        if label:
+            self.location_quantities[label] = self.location_quantities.get(label, 0) + quantity
+        else:
+            self.location_unspecified_quantity += quantity
+        standards = self.location_standard_summaries.setdefault(label, {})
+        counts = standards.get(standard_code)
+        if counts is None:
+            counts = standards[standard_code] = {
+                "total_quantity": 0, "input_error_quantity": 0,
+                "execution_error_quantity": 0, "conclusion_quantities": {},
+            }
+        counts["total_quantity"] += quantity
+        if outcome.is_input_error:
+            counts["input_error_quantity"] += quantity
+        elif outcome.is_execution_error:
+            counts["execution_error_quantity"] += quantity
+        elif standard_code:
+            conclusions = counts["conclusion_quantities"]
+            conclusions[outcome.conclusion] = conclusions.get(outcome.conclusion, 0) + quantity
 
     def as_dict(self) -> dict:
-        return {
+        summary = {
             "data_row_count": self.data_row_count,
             "total_quantity": self.total_quantity,
             "evaluated_quantity": self.evaluated_quantity,
@@ -127,7 +224,20 @@ class BatchEvaluationSummary:
             "input_error_quantity": self.input_error_quantity,
             "issues": [issue.as_dict() for issue in self.issues],
             **({"testing_standards": sorted(self.testing_standards)} if self.testing_standards else {}),
+            **({"location_quantities": dict(sorted(self.location_quantities.items()))}
+               if self.location_quantities else {}),
+            **({"location_unspecified_quantity": self.location_unspecified_quantity}
+               if self.location_unspecified_quantity else {}),
         }
+        if self.location_standard_summaries:
+            summary["location_standard_summaries"] = {
+                location: {
+                    code: counts | {"conclusion_quantities": dict(sorted(counts["conclusion_quantities"].items()))}
+                    for code, counts in sorted(standards.items())
+                }
+                for location, standards in sorted(self.location_standard_summaries.items())
+            }
+        return summary
 
 
 @dataclass
@@ -167,6 +277,10 @@ class BatchWorkbookService:
         self._record_id_factory = record_id_factory or (
             lambda: f"BATCH-{uuid4().hex[:12]}")
 
+    @property
+    def template_device_sheet_count(self) -> int | None:
+        return getattr(self.template_resource, "device_sheet_count", None)
+
     def list_batch_records(self, limit: int = 50, *, keyword: str = "") -> list[BatchRecordSnapshot]:
         return BatchRecordHistoryService(self.batch_repository).list_batch_records(limit, keyword=keyword)
 
@@ -184,10 +298,10 @@ class BatchWorkbookService:
     def _output_destination(self, source: Path, destination: Path | None) -> Path:
         target = self.default_destination(source) if destination is None else Path(destination)
         if source.resolve() == target.resolve():
-            raise ValueError("结果工作簿不得覆盖原始输入文件")
+            raise BatchWorkbookUserError("结果工作簿不得覆盖原始输入文件。")
         try:
             if source.samefile(target):
-                raise ValueError("结果工作簿不得覆盖原始输入文件")
+                raise BatchWorkbookUserError("结果工作簿不得覆盖原始输入文件。")
         except FileNotFoundError:
             pass
         return target

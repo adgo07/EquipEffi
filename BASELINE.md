@@ -1,5 +1,13 @@
 # 本轮关键资源基线
 
+## 2026-12-02 工厂试用修复
+
+模板清单按 Git LF 字节核对，由 `2dae1f3eb0fb871b232555f0bcf27d05809eb9a311b34e334e106e73cf59c2e1` 更新至 `8ca9d127adc7f04f787df0dfaa22f94b59faba186c00d3313b8cf91267290f75`。内置 V6.10 工作簿仍为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。填报版布局修订号为 `v6.10-guided.v4`。既有 v3 下载件读取复验证据见 QA-FACTORY-20261202。
+
+离心泵评价请求新增选填安装位置，按既有来源清单计算的实现指纹由 `d3ee24a9ccc5c031f9f2faabc7bad092a5f171689ff9a73c4a1ad840c0e441cf` 更新至 `08cc28eaedd71159cd72a4d1f987323d175177a502927937105fc6bc0cb31613`。
+
+九项扩展标准的目录元数据与评价入口位于同一来源文件。按既有来源清单重建 `extended_rule_fingerprints.json`，LF SHA-256 由 `3fe02371b41f7ddce362706e49e2424c4c477e47f8415757f3cfa064a592b857` 变为 `909771ff49a260b31ba81f6e1cdb8b375f16992369c06c39968fabef8348ff54`。各标准的 rule_version 与表值沿用原基线。
+
 ## 2026-12-02 查表追溯数据 ID 收集逻辑合并
 
 相对 `422ce8ad`，离心泵计算器复用同一函数收集嵌套查表的数据 ID，保留首次出现顺序。按既有源码清单计算的 SHA-256 从 `4c7679c0c6021c0464bf902c3e1d66fead2baae0254559d8b41a9c4bc2ced316` 更新为 `d3ee24a9ccc5c031f9f2faabc7bad092a5f171689ff9a73c4a1ad840c0e441cf`。

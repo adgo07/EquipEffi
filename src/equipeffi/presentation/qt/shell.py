@@ -168,7 +168,8 @@ class MainWindow(QMainWindow):
             standalone_analysis = next(iter(analysis_widgets.values()))
         self._analysis_routes = {code: analysis_widgets[device] for code, device in routes.items()}
         self.home_page = HomePage(records, self, analysis_available=bool(analysis_widgets),
-                                  batch_available=batch is not None)
+                                  batch_available=batch is not None,
+                                  batch_history=runtime.batch_records if runtime is not None else None)
         self.standards_page = StandardsPage(
             services["pump"], self, transformer=services["transformer"], motor=services["motor"],
             compressor=services["compressor"], boiler=services["boiler"], extended=extended,

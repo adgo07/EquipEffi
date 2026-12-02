@@ -10,10 +10,10 @@ from typing import Any, Callable
 
 from ..lifecycle import BatchRecordSnapshot
 from ..standard_runtime import extended_support_status
-from ..ports.batch_workbook import BatchRowOutcome
+from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
 from ..ports.unified_workbook import UnifiedSourceWorkbook
 from .batch_workbook_service import (
-    BatchEvaluationResult, BatchEvaluationSummary, BatchRowIssue, BatchWorkbookService,
+    BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue, BatchWorkbookService,
     _sha256_of, parse_quantity, source_snapshot,
 )
 from .pump_batch_evaluation_service import PUMP_STANDARD_CODE, _BatchProvenance, evaluate_pump_row
@@ -155,10 +155,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
         if self._reject_disabled_motor and (
                 workbook.unprocessed_rows.get("电动机")
                 or getattr(workbook.sheets.get("电动机"), "rows", ())):
-            raise ValueError("本配置未启用电动机分析，不能评价电动机Sheet。")
+            raise BatchWorkbookUserError("本配置未启用电动机分析，不能评价「电动机」工作表。")
         if not any(sheet.rows for sheet in workbook.sheets.values()):
-            message = "没有可评价数据，请检查已启用标准对应Sheet中的输入。"
-            raise ValueError(" ".join((message, *workbook.compatibility_messages)))
+            message = "没有可评价数据，请检查已启用标准对应工作表中的输入。"
+            raise BatchWorkbookUserError(" ".join((message, *workbook.compatibility_messages)))
         return workbook
 
     def _selected_workbook(self, workbook):
@@ -214,7 +214,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
         return f"「{name}」第 {sample} 行共 {len(numbers)} 行未评价（{reason}），原样保留。"
 
     def evaluate_workbook(self, source: Path, *, destination: Path | None = None,
-                          as_of: date | None = None, persist: bool = True):
+                          as_of: date | None = None, persist: bool = True,
+                          progress: BatchProgress | None = None):
         source = Path(source)
         destination = self._output_destination(source, destination)
         as_of = as_of or date.today()
@@ -222,8 +223,12 @@ class WorkbookEvaluationService(BatchWorkbookService):
         evidence = {"motor": [], "compressor": []} if persist_evidence else {}
         boiler_evidence = []
         extended_evidence = {}
-        with source_snapshot(source) as (snapshot, source_sha):
+        if progress is not None:
+            progress.check_cancelled()
+        with source_snapshot(source, progress=progress) as (snapshot, source_sha):
             workbook = self._read_workbook(snapshot)
+            if progress is not None:
+                progress.start_rows(sum(len(sheet.rows) for sheet in workbook.sheets.values()))
             total = WorkbookEvaluationSummary(
                 unprocessed_sheets=workbook.unprocessed_sheets,
                 compatibility_messages=workbook.compatibility_messages,
@@ -237,10 +242,20 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     row_evidence = boiler_evidence
                 elif route.service is self.extended and persist_evidence and sheet.rows:
                     row_evidence = extended_evidence.setdefault(name, [])
-                by_sheet[name] = {
-                    row.row_number: route.handler(row, as_of, batch, row_evidence)
-                    for row in sheet.rows
-                }
+                outcomes = by_sheet[name] = {}
+                standard_summaries = {}
+                single_standard = next(iter(route.standard_devices)) if route.row_standard is None else ""
+                for row in sheet.rows:
+                    outcome = outcomes[row.row_number] = route.handler(row, as_of, batch, row_evidence)
+                    if field := outcome.derived.get("invalid_field"):
+                        batch.summary.issues[-1].field_label = sheet.field_labels.get(field, "")
+                    code = route.row_standard(row) if route.row_standard else single_standard
+                    location = row.values.get("location")
+                    batch.summary.count_location(location, code, outcome)
+                    total.count_location(location, code, outcome)
+                    self._count_by_standard(standard_summaries, code, outcome)
+                    if progress is not None:
+                        progress.row_completed()
                 for issue in batch.summary.issues:
                     issue.sheet_name = name
                 self._add_summary(total, batch.summary)
@@ -248,10 +263,13 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     "sheet_name": name,
                     "sheet_id": route.sheet_id,
                     "template": sheet.template_identity,
+                    "standard_summaries": standard_summaries,
                     "evaluation_provenance": batch.references or self._pump_references(batch.pump_provenance),
                 } | self._standard_summary(route, sheet.rows))
             total.boiler_row_evidence = boiler_evidence
             total.boiler_minimum_limit = self._boiler_summary(boiler_evidence)
+            if progress is not None:
+                progress.begin_save()
             result_path = self.writer.write(snapshot, by_sheet, destination, batch_summary=total.as_dict())
         result = BatchEvaluationResult(
             batch_record_id=self._record_id_factory(), source_workbook=str(source),
@@ -267,6 +285,26 @@ class WorkbookEvaluationService(BatchWorkbookService):
             except Exception as error:
                 result.batch_record_error = f"{type(error).__name__}: {error}"
         return result
+
+    @staticmethod
+    def _count_by_standard(groups, code, outcome):
+        stats = groups.get(code)
+        if stats is None:
+            stats = groups[code] = {
+                "data_row_count": 0, "total_quantity": 0, "evaluated_quantity": 0,
+                "input_error_rows": 0, "execution_error_rows": 0, "conclusion_quantities": {},
+            }
+        stats["data_row_count"] += 1
+        stats["total_quantity"] += outcome.quantity
+        if outcome.is_input_error:
+            stats["input_error_rows"] += 1
+        elif outcome.is_execution_error:
+            stats["execution_error_rows"] += 1
+        elif code:
+            if outcome.evaluated:
+                stats["evaluated_quantity"] += outcome.quantity
+            distribution = stats["conclusion_quantities"]
+            distribution[outcome.conclusion] = distribution.get(outcome.conclusion, 0) + outcome.quantity
 
     @staticmethod
     def _add_summary(total, summary):
@@ -431,7 +469,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
                                    messages=row.input_errors, quantity=quantity, is_input_error=True)
         if error:
             summary.input_error_rows += 1
-            summary.issues.append(BatchRowIssue(row.row_number, "INPUT_ERROR", error))
+            summary.issues.append(BatchRowIssue(row.row_number, "INPUT_ERROR", error, field_label="数量"))
             return BatchRowOutcome(row.row_number, False, "输入错误", "INVALID_INPUT", None,
                                    messages=(error,), is_input_error=True)
         quantity = int(quantity)

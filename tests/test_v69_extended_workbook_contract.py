@@ -17,9 +17,10 @@ from openpyxl.utils.cell import get_column_letter, range_boundaries
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.domain.devices.extended.furnace import LEGACY_PRODUCT_ENERGY_KINDS, PRODUCT_ENERGY_KINDS
 from equipeffi.infrastructure.excel.extended_sheets import (
-    _previous_download_contract, current_download_contract, download_header, profile_sheet, read_extended,
+    _previous_download_contract, current_download_contract, download_header, is_retained_field,
+    profile_sheet, read_extended,
 )
-from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
+from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from equipeffi.infrastructure.excel.template_resource import V610ExtendedTemplateResource
 from equipeffi.infrastructure.excel.worksheet_patch import WorksheetPatch
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
@@ -224,7 +225,9 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 self.assertNotIn("待验收", workbook["注意事项"]["H14"].value)
                 self.assertIn("连续工作制（S1）", workbook["注意事项"]["H15"].value)
                 self.assertIn("对应能效指标", workbook["注意事项"]["H24"].value)
-                self.assertIn("H、J、L", workbook[CHILLER]["A2"].value)
+                self.assertIn("H、J、L", workbook[CHILLER]["A1"].value)
+                self.assertIn("额定工况", workbook[CHILLER]["A2"].value)
+                self.assertIn("V6.10 填报版 4", workbook["模板说明"]["A1"].value)
                 self.assertIn("H、J、L", workbook["模板说明"]["B46"].value)
                 self.assertEqual([workbook[CHILLER][col + "3"].value for col in "HJL"],
                                  ["能效指标", "附加指标1", "附加指标2"])
@@ -274,6 +277,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 furnace["D7"] = "井式中温炉"
                 furnace["H7"] = 750
                 self.assertTrue(furnace.column_dimensions[fields["loading_weight"]].hidden)
+                self.assertFalse(furnace.column_dimensions[fields["load_mass_kg"]].hidden)
                 workbook.save(path)
             result = batch.evaluate_workbook(path)
             self.assertEqual(result.summary.input_error_rows, 0)
@@ -336,22 +340,29 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 fan_rule, = [r for r in workbook["鼓风机"].data_validations.dataValidation if "E10003" in r]
                 self.assertIn("轴流鼓风机", fan_rule.prompt)
                 self.assertNotIn("罗茨", fan_rule.prompt)
-                for name, hidden in (("热处理设备", ("H", "N", "Z")),
-                                     ("潜水电泵", ("Q", "U"))):
-                    self.assertFalse(workbook[name].protection.formatColumns)
-                    self.assertTrue(all(workbook[name].column_dimensions[col].hidden for col in hidden))
                 for name in (CHILLER, "潜水电泵", "离心通风机", "轴流通风机", "热处理设备"):
                     sheet = workbook[name]
                     table = next(iter(sheet.tables.values()))
                     self.assertEqual([f.name for f in table.tableColumns], [cell.value for cell in sheet[3]])
                 for original in self.resource.entry["sheets"]:
                     sheet = workbook[original["sheet_name"]]
+                    if original.get("profiles"):
+                        self.assertIn("A1:F1", sheet.merged_cells)
+                        self.assertIn("A2:F2", sheet.merged_cells)
+                        self.assertIn("从", sheet["A2"].value)
                     for field in current_download_contract(original).get("fields", ()):
                         column = field["column"]
-                        if field.get("retired"):
+                        if is_retained_field(original, field):
                             self.assertTrue(sheet.column_dimensions[column].hidden)
                             self.assertTrue(sheet[column + "10003"].protection.locked)
                             self.assertFalse(any(column + "10003" in rule for rule in sheet.data_validations.dataValidation))
+                            continue
+                        if original.get("profiles"):
+                            self.assertFalse(sheet.column_dimensions[column].hidden)
+                        if field.get("identity_metadata"):
+                            self.assertEqual(sheet.column_dimensions[column].number_format, "@")
+                            self.assertFalse(sheet.column_dimensions[column].protection.locked)
+                            self.assertEqual(sheet[column + "3"].value, field["label"])
                         elif field.get("new_input"):
                             self.assertFalse(sheet.column_dimensions[column].hidden)
                             self.assertFalse(sheet.column_dimensions[column].protection.locked)
@@ -445,6 +456,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                             sheet[f"{current[key]}500"] = value
                         if layout == "basic_locked_ratio":
                             del workbook.defined_names["EQUIPEFFI_DOWNLOAD_LAYOUT_REVISION"]
+                            sheet.delete_cols(sheet[f"{current['model']}3"].column, 2)
                             sheet["J3"] = "轮毂比（保留）"
                             sheet["J500"] = "0.99"
                         else:
@@ -476,6 +488,48 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     self.assertEqual(sheet[f"{original['hub_ratio']}500"].value, "0.99" if layout == "basic_locked_ratio" else "0.35")
                     if has_dimensions:
                         self.assertEqual(sheet[f"{current['fan_hub_diameter_mm']}500"].value, 210)
+
+    def test_downloaded_identity_is_optional_and_preserved_in_result(self):
+        name = "轴流通风机"
+        contract = next(s for s in self.resource.entry["sheets"] if s["sheet_name"] == name)
+        columns = {f["field_id"]: f["column"] for f in current_download_contract(contract)["fields"]}
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            batch = create_batch_evaluation_service(paths=AppDataPaths(folder / "data"))
+            path = batch.export_blank_template(folder / "input.xlsx")
+            values = dict(quantity=1, hub_ratio="0.35", size_number=6, fan_efficiency=76, fan_use="一般用途",
+                          inlet_box="否", diffuser="否", variable_pitch="否", reversible="否")
+            with closing(load_workbook(path)) as workbook:
+                for number, metadata in ((4, {}), (10003, {"model": "00123", "location": "总装车间"})):
+                    for key, value in (values | metadata).items():
+                        workbook[name][f"{columns[key]}{number}"] = value
+                workbook.save(path)
+            rows = batch.reader.read_selected(path, frozenset({name})).sheets[name].rows
+            self.assertNotIn("model", rows[0].values)
+            self.assertEqual(rows[1].values["model"], "00123")
+            self.assertEqual(rows[1].source_values["location"], "总装车间")
+            result = batch.evaluate_workbook(path)
+            self.assertEqual(result.summary.conclusion_rows, {"1级": 2})
+            with closing(load_workbook(result.result_workbook, data_only=True)) as workbook:
+                self.assertEqual(workbook[name][f"{columns['model']}10003"].value, "00123")
+                self.assertEqual(workbook[name][f"{columns['location']}10003"].value, "总装车间")
+            old_path = folder / "prior-guided.xlsx"
+            with closing(load_workbook(path)) as workbook:
+                workbook.defined_names["EQUIPEFFI_DOWNLOAD_LAYOUT_REVISION"].attr_text = '"v6.10-guided.v3"'
+                workbook.save(old_path)
+                with self.assertRaisesRegex(OOXMLReadError, "设备身份列"):
+                    batch.reader.read_selected(old_path, frozenset({name}))
+                for spec in self.resource.entry["sheets"]:
+                    if not spec.get("profiles"):
+                        continue
+                    sheet = workbook[spec["sheet_name"]]
+                    previous_count = len(current_download_contract(spec, include_identity=False)["fields"])
+                    sheet.delete_cols(previous_count + 1, sheet.max_column - previous_count)
+                workbook.save(old_path)
+            previous = batch.reader.read(old_path)
+            self.assertEqual(previous.template_identity["download_layout_revision"], "v6.10-guided.v3")
+            self.assertNotIn("model", previous.sheets[name].rows[1].values)
+            self.assertEqual(batch.evaluate_workbook(old_path).summary.conclusion_rows, {"1级": 2})
 
     def test_current_download_accepts_d05_distinct_flow_point(self):
         with TemporaryDirectory() as directory:

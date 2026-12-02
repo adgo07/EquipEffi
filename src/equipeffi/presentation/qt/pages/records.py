@@ -8,13 +8,14 @@ Phase 6 补齐搜索与筛选。筛选只作用于**快照里已有的字段**�
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+import re
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTabWidget, QVBoxLayout,
     QWidget, QStackedWidget, QScrollArea, QTableWidgetItem,
-    QAbstractItemView, QGridLayout, QButtonGroup, QSizePolicy, QLayout,
+    QCalendarWidget, QMenu, QWidgetAction, QFileDialog, QMessageBox, QAbstractItemView, QGridLayout, QButtonGroup, QSizePolicy, QLayout,
 )
 
 from ..widgets.page_layout import page_gutter
@@ -56,7 +57,7 @@ _LEGACY_STANDARD_DEVICE_TYPES = {"GB 19762-2025": PUMP_PUBLIC_DEVICE_TYPE}
 _MISSING_SNAPSHOT_VALUE = "该记录未保存此信息"
 
 
-def format_saved_time(value: str) -> str:
+def format_saved_time(value: str, *, include_zone: bool = True) -> str:
     """仅转换显示；UTC快照保留原值，无法解析的旧记录不猜测。"""
     if not value:
         return "未记录"
@@ -64,7 +65,7 @@ def format_saved_time(value: str) -> str:
         stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
         if stamp.tzinfo is None:
             stamp = stamp.replace(tzinfo=timezone.utc)
-        return stamp.astimezone().strftime("%Y-%m-%d %H:%M:%S") + "（本地时间）"
+        return stamp.astimezone().strftime("%Y-%m-%d %H:%M:%S") + ("（本地时间）" if include_zone else "")
     except (ValueError, OverflowError, OSError):
         return value
 
@@ -141,6 +142,8 @@ class RecordsPage(QWidget):
         self._batch_visible: list = []
         self._batch_has_more = False
         self._batch_retry_reset = True
+        self._sort_column = ""
+        self._sort_descending = False
         self._build()
         self.refresh()
 
@@ -180,7 +183,7 @@ class RecordsPage(QWidget):
         filters = QGridLayout()
         self.search = QLineEdit()
         self.search.setAccessibleName("搜索单台分析记录")
-        self.search.setPlaceholderText("搜索设备/项目名称、记录编号、类别、标准或结论")
+        self.search.setPlaceholderText("搜索设备编号、位置、项目、标准或结论")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._apply_filters)
         filters.addWidget(self.search, 0, 0, 1, 2)
@@ -202,9 +205,24 @@ class RecordsPage(QWidget):
         date_row = QHBoxLayout()
         date_label = QLabel("评价日期")
         date_label.setBuddy(self.date_filter)
-        self.date_filter.setPlaceholderText("YYYY-MM-DD")
+        self.date_filter.setPlaceholderText("年 / 年-月 / 年-月-日")
         date_row.addWidget(date_label)
         date_row.addWidget(self.date_filter, 1)
+        choose_date = QPushButton("选择日期")
+        menu = QMenu(choose_date)
+        calendar = QCalendarWidget(menu)
+        calendar_action = QWidgetAction(menu)
+        calendar_action.setDefaultWidget(calendar)
+        menu.addAction(calendar_action)
+        calendar.clicked.connect(lambda day: self.date_filter.setText(day.toString("yyyy-MM-dd")))
+        calendar.clicked.connect(menu.close)
+        from PySide6.QtCore import QDate
+        for label, months, fmt in (("本月", 0, "yyyy-MM"), ("上月", -1, "yyyy-MM"), ("今年", 0, "yyyy")):
+            action = menu.addAction(label)
+            action.triggered.connect(lambda checked=False, n=months, f=fmt:
+                                     self.date_filter.setText(QDate.currentDate().addMonths(n).toString(f)))
+        choose_date.setMenu(menu)
+        date_row.addWidget(choose_date)
         filters.addLayout(date_row, 2, 0)
         self.clear_filters_button = QPushButton("清除筛选")
         self.clear_filters_button.clicked.connect(self.clear_filters)
@@ -212,8 +230,11 @@ class RecordsPage(QWidget):
         single.addLayout(filters)
         self.filter_summary = QLabel()
         self.filter_summary.setWordWrap(True)
-        self.list = self._table(["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "操作"], [230, 240, 160, 100, 120, 90])
+        self.list = self._table(["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "设备编号", "安装位置", "操作"], [175, 160, 125, 80, 110, 105, 115, 72])
         self.list.setAccessibleName("单台分析记录")
+        header = self.list.horizontalHeader()
+        header.setSectionsClickable(True)
+        header.sectionClicked.connect(self._change_sort)
         self.list.setMinimumHeight(220)
         self.list.cellActivated.connect(lambda row, column: self._on_selected(row))
         self.list.cellDoubleClicked.connect(lambda row, column: self._on_selected(row))
@@ -243,7 +264,7 @@ class RecordsPage(QWidget):
         batch_layout.addWidget(self.batch_search)
         self.batch_summary = QLabel()
         self.batch_summary.setWordWrap(True)
-        self.batch_list = self._table(["输入文件", "标准/设备", "数据行数", "设备台数", "处理摘要", "保存时间", "操作"], [220, 200, 100, 100, 210, 200, 90])
+        self.batch_list = self._table(["输入文件", "标准/设备", "数据行数", "设备台数", "处理摘要", "保存时间（本地）", "操作"], [220, 200, 100, 100, 210, 200, 90])
         self.batch_list.setAccessibleName("批量评价记录")
         self.batch_list.setMinimumHeight(220)
         self.batch_list.cellActivated.connect(lambda row, column: self._on_batch_selected(row))
@@ -277,10 +298,16 @@ class RecordsPage(QWidget):
         self.back_button = QPushButton("返回分析记录")
         self.back_button.setIcon(icon("back"))
         self.back_button.setProperty("role", "light")
-        self.back_button.clicked.connect(lambda: self.stack.setCurrentIndex(0))
+        self.back_button.clicked.connect(self._return_to_list)
         self.detail_heading = heading("记录详情")
         detail_header = QHBoxLayout()
         detail_header.addWidget(self.detail_heading, 1)
+        self.export_button = QPushButton("导出 PDF")
+        self.export_button.clicked.connect(self._export_pdf)
+        detail_header.addWidget(self.export_button)
+        self.print_button = QPushButton("打印")
+        self.print_button.clicked.connect(self._print_record)
+        detail_header.addWidget(self.print_button)
         detail_header.addWidget(self.back_button)
         detail_layout.addLayout(detail_header)
         self.detail_tabs = QTabWidget()
@@ -310,7 +337,7 @@ class RecordsPage(QWidget):
 
     @staticmethod
     def _table(headers, widths):
-        compact = [110, 140, 120, 68, 92, 62] if len(headers) == 6 else [100, 85, 66, 66, 115, 118, 62]
+        compact = [82, 90, 94, 55, 80, 70, 84, 62] if len(headers) == 8 else [100, 85, 66, 66, 115, 118, 62]
         table = CompactTable(headers, widths, compact)
         table.setHorizontalHeaderLabels(headers)
         table.verticalHeader().hide()
@@ -321,7 +348,51 @@ class RecordsPage(QWidget):
         table.verticalHeader().setMinimumSectionSize(48)
         return table
 
+    def _record_document(self):
+        from PySide6.QtGui import QTextDocument
+
+        document = QTextDocument()
+        document.setPlainText("\n\n".join((self.detail_heading.text(), self.detail.text(), self.inputs_detail.text())))
+        return document
+
+    def _print_record(self):
+        from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setDocName(self.detail_heading.text())
+        dialog = QPrintDialog(printer, self)
+        if dialog.exec():
+            self._record_document().print_(printer)
+
+    def _export_pdf(self):
+        filename, _ = QFileDialog.getSaveFileName(self, "导出分析记录", self.detail_heading.text() + ".pdf", "PDF (*.pdf)")
+        if not filename:
+            return
+        from PySide6.QtCore import QSaveFile, QIODevice
+        from PySide6.QtGui import QPdfWriter
+
+        output = QSaveFile(filename)
+        if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+            QMessageBox.warning(self, "导出失败", output.errorString())
+            return
+        writer = QPdfWriter(output)
+        writer.setTitle(self.detail_heading.text())
+        self._record_document().print_(writer)
+        del writer
+        if not output.commit():
+            QMessageBox.warning(self, "导出失败", output.errorString())
+
+    def _return_to_list(self):
+        table = self.batch_list if self.lists.currentIndex() == 1 else self.list
+        row = table.currentRow()
+        self.stack.setCurrentIndex(0)
+        if row >= 0:
+            table.setFocus()
+            table.setCurrentCell(row, 0)
+
     def _enter_detail(self, title):
+        self.export_button.setVisible("无法读取" not in title)
+        self.print_button.setVisible("无法读取" not in title)
         self.detail_heading.setText(title)
         self.detail_tabs.setCurrentIndex(0)
         self.stack.setCurrentIndex(1)
@@ -381,20 +452,20 @@ class RecordsPage(QWidget):
         self.batch_list.setRowCount(len(self._batch_visible))
         for row, record in enumerate(self._batch_visible):
             summary = record.summary or {}
+            standards = _batch_standard_label(record.standard_code, summary)
+            compact_standard = f"{len(standards.split('、'))} 项标准" if "、" in standards else standards
             values = (record.source_file_name or "未记录文件名",
-                      _batch_standard_label(record.standard_code, summary),
+                      compact_standard,
                       str(record.data_row_count), str(record.total_quantity),
                       f"已评价 {record.evaluated_count} 行；未形成结论 {record.unevaluated_count} 行",
-                      format_saved_time(record.created_at_utc))
+                      format_saved_time(record.created_at_utc, include_zone=False))
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column in (2, 3):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.batch_list.setItem(row, column, item)
-            button = QPushButton("查看")
-            button.setAccessibleName(f"查看{values[0]}的批量评价记录")
-            button.clicked.connect(lambda checked=False, rid=record.batch_record_id: self.show_batch_record(rid))
-            self.batch_list.setCellWidget(row, 6, button)
+            self.batch_list.item(row, 1).setToolTip(standards)
+            self.batch_list.row_action(row, 6, "查看", f"查看{values[0]}的批量评价记录", self._on_batch_selected)
             if record.batch_record_id == selected_id:
                 self.batch_list.selectRow(row)
         self.batch_list.resizeRowsToContents()
@@ -440,8 +511,17 @@ class RecordsPage(QWidget):
             f"完成正式评价行数：{snapshot.evaluated_count} 行",
             f"未形成正式结论行数：{snapshot.unevaluated_count} 行",
         ]
-        from ....application.services.batch_summary_formatter import format_device_summary_lines
-        lines.extend(format_device_summary_lines(summary.get("sheets", ())))
+        from ....application.services.batch_summary_formatter import (
+            combine_standard_summaries, format_device_summary_lines, format_location_summary_lines,
+        )
+        sheets = summary.get("sheets", ())
+        totals = combine_standard_summaries(sheets)
+        if totals:
+            for code, counts in totals.items():
+                grades = "；".join(f"{name} {n} 台" for name, n in counts["conclusion_quantities"].items())
+                lines.append(f"{code or '标准未确定'}：共 {counts['total_quantity']} 台" + (f"（{grades}）" if grades else ""))
+        else:
+            lines.extend(format_device_summary_lines(sheets))
         unprocessed = summary.get("unprocessed_sheets") or ()
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
@@ -453,11 +533,13 @@ class RecordsPage(QWidget):
         else:
             lines.append(f"输入错误或执行失败行数：{snapshot.invalid_count} 行")
         conclusion_quantities = summary.get("conclusion_quantities")
-        if isinstance(conclusion_quantities, dict) and conclusion_quantities:
+        if (not totals and snapshot.standard_code not in ("MULTI", "", None)
+                and isinstance(conclusion_quantities, dict) and conclusion_quantities):
             distribution = "；".join(
                 f"{name} {quantity} 台"
                 for name, quantity in conclusion_quantities.items())
             lines.append(f"正式结论分布：{distribution}")
+        lines.extend(format_location_summary_lines(summary))
         lines.extend(("工作簿与评价信息",
             f"采用标准：{_batch_standard_label(snapshot.standard_code, summary)}",
             f"工作表：{_batch_sheet_label(snapshot.sheet_name, summary.get('sheets', ())) }",
@@ -500,6 +582,18 @@ class RecordsPage(QWidget):
         self.category_filter.setCurrentIndex(index if index >= 0 else 0)
         self.category_filter.blockSignals(False)
 
+    def _change_sort(self, index):
+        columns = ("display_name", "product_category", "standard_code", "ui_conclusion", "as_of", "equipment_no", "location")
+        if index >= len(columns):
+            return
+        column = columns[index]
+        self._sort_descending = column == self._sort_column and not self._sort_descending
+        self._sort_column = column
+        header = self.list.horizontalHeader()
+        header.setSortIndicator(index, Qt.SortOrder.DescendingOrder if self._sort_descending else Qt.SortOrder.AscendingOrder)
+        header.setSortIndicatorShown(True)
+        self._reload()
+
     def build_query(self, offset: int = 0) -> RecordQuery:
         """把界面筛选条件转成**查询参数**（筛选在 SQL 里执行）。"""
 
@@ -510,9 +604,10 @@ class RecordsPage(QWidget):
             keyword=self.search.text().strip(),
             product_category=category or "",
             statuses=tuple(statuses),
-            as_of_prefix=self.date_filter.text().strip(),
+            as_of_prefix=self.date_filter.text().strip().replace("/", "-"),
             limit=PAGE_SIZE,
             offset=max(offset, 0),
+            sort_column=self._sort_column, descending=self._sort_descending,
         )
 
     def _reload(self) -> None:
@@ -559,7 +654,8 @@ class RecordsPage(QWidget):
         for row, record in enumerate(self._visible):
             conclusion = saved_record_conclusion(record)
             category = self._category_label(record.product_category)
-            values = (getattr(record, "display_name", "") or category, category, record.standard_code, conclusion, record.as_of)
+            values = (getattr(record, "display_name", "") or category, category, record.standard_code, conclusion, record.as_of,
+                      getattr(record, "equipment_no", "") or "—", getattr(record, "location", "") or "—")
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column == 3:
@@ -567,10 +663,7 @@ class RecordsPage(QWidget):
                     font.setBold(True)
                     item.setFont(font)
                 self.list.setItem(row, column, item)
-            button = QPushButton("查看")
-            button.setAccessibleName(f"查看{values[0]}的分析记录")
-            button.clicked.connect(lambda checked=False, rid=record.record_id: self.show_record(rid))
-            self.list.setCellWidget(row, 5, button)
+            self.list.row_action(row, 7, "查看", f"查看{values[0]}的分析记录", self._on_selected)
         self.list.resizeRowsToContents()
         if 0 <= selected < len(self._visible):
             self.list.selectRow(selected)
@@ -632,6 +725,15 @@ class RecordsPage(QWidget):
         """筛选条件变化：回到第一页重新查询。"""
 
         self._reload()
+        value = self.date_filter.text().strip().replace("/", "-")
+        if value:
+            try:
+                pattern = r"[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?"
+                if not re.fullmatch(pattern, value):
+                    raise ValueError
+                date.fromisoformat((value + "-01-01")[:10])
+            except ValueError:
+                self.filter_summary.setText("请输入有效日期，例如 2026-12 或 2026-12-02。")
 
     def filtered_records(self) -> list:
         """当前**已加载**的筛选结果（只用于界面显示与测试）。"""
@@ -684,11 +786,16 @@ class RecordsPage(QWidget):
             f"评价日期：{snapshot.as_of}",
             f"评价结论：{snapshot.ui_conclusion}",
         ]
+        for key, label in (("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("location", "安装位置")):
+            if input_snapshot.get(key):
+                basic.append(f"{label}：{input_snapshot[key]}")
         if result.get("support_status") == "IMPLEMENTED":
             basic.append("保存时软件状态：测试支持")
         explanation = result.get("explanation")
         if explanation:
             basic.append(explanation)
+        if snapshot.finalized_at_utc:
+            basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         self.detail.setText("\n".join(basic))
         fields = [f"{label}（{unit}）：{input_snapshot[key]}" if unit else f"{label}：{input_snapshot[key]}"
                   for key, label, unit in result.get("fields", ())
@@ -803,7 +910,7 @@ class RecordsPage(QWidget):
             basic.append(f"判定说明：{result['explanation']}")
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         input_lines = [f"{label}：{inputs[key]}" for key, label in (
-            ("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("device_name", "设备名称"),
+            ("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("device_name", "设备名称"), ("location", "安装位置"),
         ) if inputs.get(key)]
         self.detail.setText("\n".join(basic))
         self.inputs_detail.setText("保存时输入数据\n" + "\n".join(input_lines or ["该记录没有可显示的输入字段。"]))
@@ -1013,6 +1120,12 @@ class RecordsPage(QWidget):
         if show_project:
             for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
                 basic.append(f"{label}：{inputs.get(key) or absent}")
+        if not show_project:
+            for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
+                if inputs.get(key):
+                    basic.append(f"{label}：{inputs[key]}")
+        if inputs.get("location"):
+            basic.append(f"安装位置：{inputs['location']}")
         if inputs.get("device_name"):
             basic.append(f"设备名称：{inputs['device_name']}")
         status = result.get("support_status")

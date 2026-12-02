@@ -9,9 +9,15 @@ from typing import Any
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
+from ...application.ports.batch_workbook import CorruptBatchWorkbookError, UnsupportedBatchWorkbookError
 
-class OOXMLReadError(ValueError):
+
+class OOXMLReadError(UnsupportedBatchWorkbookError):
     """Office Open XML工作簿无法读取。"""
+
+
+class CorruptOOXMLReadError(OOXMLReadError, CorruptBatchWorkbookError):
+    """An Excel package or its worksheet data could not be decoded."""
 
 
 _MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -150,10 +156,16 @@ class OOXMLWorkbook:
         self.path = Path(path)
         try:
             self.archive = ZipFile(self.path)
-        except (BadZipFile, OSError) as exc:
+        except BadZipFile as exc:
+            raise CorruptOOXMLReadError(f"无法打开xlsx文件: {exc}") from exc
+        except OSError as exc:
             raise OOXMLReadError(f"无法打开xlsx文件: {exc}") from exc
-        self._shared_strings = self._read_shared_strings()
-        self._sheets = self._read_sheet_targets()
+        try:
+            self._shared_strings = self._read_shared_strings()
+            self._sheets = self._read_sheet_targets()
+        except Exception:
+            self.archive.close()
+            raise
         self._merged_ranges: dict[str, tuple[str, ...]] = {}
 
     def __enter__(self) -> "OOXMLWorkbook":
@@ -165,17 +177,19 @@ class OOXMLWorkbook:
     def _read_shared_strings(self) -> tuple[str, ...]:
         try:
             xml = self.archive.read("xl/sharedStrings.xml")
+            root = ElementTree.fromstring(xml)
         except KeyError:
             return ()
-        root = ElementTree.fromstring(xml)
+        except (BadZipFile, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"工作簿共享字符串无效: {exc}") from exc
         return tuple(_inline_text(node) for node in root.findall(_tag(_MAIN_NS, "si")))
 
     def _read_sheet_targets(self) -> dict[str, str]:
         try:
             workbook_root = ElementTree.fromstring(self.archive.read("xl/workbook.xml"))
             rel_root = ElementTree.fromstring(self.archive.read("xl/_rels/workbook.xml.rels"))
-        except (KeyError, ElementTree.ParseError) as exc:
-            raise OOXMLReadError(f"工作簿关系结构无效: {exc}") from exc
+        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"工作簿关系结构无效: {exc}") from exc
         relationships = {
             node.attrib.get("Id", ""): node.attrib.get("Target", "")
             for node in rel_root.findall(_tag(_PKG_REL_NS, "Relationship"))
@@ -207,8 +221,8 @@ class OOXMLWorkbook:
             root = ElementTree.fromstring(self.archive.read("xl/styles.xml"))
         except KeyError:
             return frozenset(), frozenset()
-        except ElementTree.ParseError as exc:
-            raise OOXMLReadError(f"工作簿样式结构无效: {exc}") from exc
+        except (BadZipFile, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"工作簿样式结构无效: {exc}") from exc
 
         formats = {
             int(node.attrib["numFmtId"]): node.attrib.get("formatCode", "")
@@ -247,8 +261,8 @@ class OOXMLWorkbook:
             raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
         try:
             root = ElementTree.fromstring(self.archive.read(target))
-        except (KeyError, ElementTree.ParseError) as exc:
-            raise OOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
 
         date_styles, percentage_styles = self._date_and_percentage_style_indexes()
         result: dict[str, OOXMLCellMetadata] = {}
@@ -308,8 +322,8 @@ class OOXMLWorkbook:
             raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
         try:
             root = ElementTree.fromstring(self.archive.read(target))
-        except (KeyError, ElementTree.ParseError) as exc:
-            raise OOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
         pattern = re.compile(re.escape(column) + r"([1-9][0-9]*)\Z")
         result = {}
         for cell in root.findall(f"{{{_MAIN_NS}}}sheetData/{{{_MAIN_NS}}}row/{{{_MAIN_NS}}}c"):
@@ -327,8 +341,8 @@ class OOXMLWorkbook:
             raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
         try:
             root = ElementTree.fromstring(self.archive.read(target))
-        except (KeyError, ElementTree.ParseError) as exc:
-            raise OOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
         merge_cells = root.find(_tag(_MAIN_NS, "mergeCells"))
         self._merged_ranges[sheet_name] = (
             tuple(node.attrib.get("ref", "")

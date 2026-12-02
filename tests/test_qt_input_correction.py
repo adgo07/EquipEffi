@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPoint, QTimer, Qt
 from PySide6.QtGui import QContextMenuEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMenu, QScrollArea
+from PySide6.QtWidgets import QApplication, QDialog, QMenu, QScrollArea, QTableView
 
 from equipeffi.composition import (
     create_batch_evaluation_service,
@@ -157,6 +157,7 @@ class QtInputCorrectionTests(unittest.TestCase):
         self.window.open_analysis(standard_code="GB 19761-2020")
         page = self.window.extended_page
         self.choose(page.category, "centrifugal_fan")
+        page.widgets["size_number"].setText("6")
         with patch.object(self.extended.records, "append_record", side_effect=sqlite3.OperationalError("read-only")):
             page.button.click()
         self.assertIn("无法判定", page.result.text())
@@ -273,8 +274,18 @@ class QtInputCorrectionTests(unittest.TestCase):
         first = page.last_result
         self.assertIsNotNone(first)
         self.assertEqual(first.summary.input_error_rows, 2)
-        for text in ("电动机", "第 4 行", "第 5 行", "额定", "批量评价"):
-            self.assertIn(text, page.issue_label.text())
+        self.assertIn("问题共 2 条", page.issue_label.text())
+
+        def inspect_issues(dialog):
+            model = dialog.findChild(QTableView).model()
+            self.assertEqual(model.rowCount(), 2)
+            self.assertEqual({model.index(i, 1).data() for i in range(2)}, {"4", "5"})
+            for i in range(2):
+                self.assertEqual(model.index(i, 0).data(), "电动机")
+                self.assertIn("额定", model.index(i, 4).data())
+
+        with patch.object(QDialog, "exec", inspect_issues):
+            page.view_issues_button.click()
         self.assertTrue(page.open_source_button.isVisible())
         with patch.object(page, "_try_open_path", return_value=True) as open_path:
             QTest.mouseClick(page.open_source_button, Qt.MouseButton.LeftButton)

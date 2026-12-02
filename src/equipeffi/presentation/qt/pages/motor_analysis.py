@@ -1,7 +1,7 @@
 """Shared single motor page. The Application contract supplies its fields."""
 from datetime import date
 import logging
-from PySide6.QtCore import QSignalBlocker
+from PySide6.QtCore import QSignalBlocker, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QLabel, QHBoxLayout,
     QComboBox, QLineEdit, QPushButton, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
@@ -14,8 +14,9 @@ from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields, rejected_states, restore_rejection
-from ..widgets.form_fields import (RECORD_NOTICE, searchable_categories, selected_category, field_form,
-                                  field_row, responsive_forms, primary_action)
+from ..widgets.form_fields import (EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, device_identity_fields,
+                                  device_identity_values, searchable_categories, selected_category,
+                                  field_form, field_row, responsive_forms, primary_action)
 
 
 class MotorAnalysisPage(QWidget):
@@ -41,8 +42,8 @@ class MotorAnalysisPage(QWidget):
         overview = service.standard_overview()
         overviews = getattr(service, "standard_overviews", lambda: [overview])()
         self._standard_titles = {
-            item["standard_code"]: f"{item['standard_code']}《{item['name']}》" + (
-                " · " + STANDARD_SUPPORT_LABELS["IMPLEMENTED"] if item.get("support_status") == "IMPLEMENTED" else "")
+            item["standard_code"]: f"{item['standard_code']}《{item['name']}》 · "
+            + STANDARD_SUPPORT_LABELS.get(item.get("support_status"), "未开放")
             for item in overviews
         }
         self._default_standard = overview["standard_code"]
@@ -50,12 +51,14 @@ class MotorAnalysisPage(QWidget):
         self.standard_title = title
         title.setWordWrap(True)
         outer.addWidget(title)
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(TOKENS.section_gap)
+        identity, self.identity_inputs = device_identity_fields(self._mark_stale)
+        layout.addWidget(identity)
         category_group = QGroupBox("产品类别与适用条件")
         category_layout = QVBoxLayout(category_group)
         self.category = ChoiceComboBox()
@@ -88,8 +91,6 @@ class MotorAnalysisPage(QWidget):
         actions.addStretch()
         self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
-        layout.addWidget(self.record_notice)
-        layout.addLayout(actions)
         self.result_group = QGroupBox("分析结果")
         self.result_group.hide()
         result_layout = QVBoxLayout(self.result_group)
@@ -111,7 +112,9 @@ class MotorAnalysisPage(QWidget):
         layout.addWidget(self.result_group)
         layout.addStretch()
         scroll.setWidget(body)
-        outer.addWidget(scroll)
+        outer.addWidget(scroll, 1)
+        outer.addWidget(self.record_notice)
+        outer.addLayout(actions)
         self.category.currentIndexChanged.connect(self._on_category_changed)
         self.category.editTextChanged.connect(self._mark_stale)
         self._on_category_changed()
@@ -122,7 +125,9 @@ class MotorAnalysisPage(QWidget):
             self.category.addItem("请选择永磁电动机类别…" if self._pmsm_standard_selected else "请选择设备类别…", None)
             for item in self.contract.categories:
                 if not self._pmsm_standard_selected or is_pmsm_category(item.category_id):
-                    self.category.addItem(item.label, item.category_id)
+                    standard = (PMSM_STANDARD if is_pmsm_category(item.category_id) else
+                                HV_STANDARD if item.category_id == HV_CATEGORY_ID else LV_STANDARD)
+                    self.category.addItem(f"{item.label}（{standard}）", item.category_id)
             self.category.setCurrentIndex(max(0, self.category.findData(selected)) if selected is not None else 0)
 
     def select_standard(self, standard_code):
@@ -231,17 +236,23 @@ class MotorAnalysisPage(QWidget):
         category = selected_category(self.category)
         if not category:
             raise ValueError("请先选择设备类别。")
-        values = {"category_id": category, "input_contract_revision": motor_input_revision(category)}
+        values = {}
         for key, widget in self.field_inputs.items():
             if not widget.isEnabled():
                 continue
             value = widget.currentData() if isinstance(widget, QComboBox) else widget.text()
             if value is not None and str(value).strip():
                 values[key] = value
+        identity = device_identity_values(self.identity_inputs)
+        if self.field_inputs and not values and not identity:
+            raise ValueError(EMPTY_ANALYSIS_NOTICE)
+        values.update(identity)
+        values.update(category_id=category, input_contract_revision=motor_input_revision(category))
         return values
 
     def evaluate(self):
         self.result_group.show()
+        QTimer.singleShot(0, self, lambda: self.scroll.ensureWidgetVisible(self.conclusion, 0, 12))
         self._last_result = self._last_outcome = None
         self.last_record_status = None
         self.last_saved_record_id = None

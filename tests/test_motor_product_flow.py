@@ -220,12 +220,14 @@ class MotorProductFlowTests(unittest.TestCase):
             from equipeffi.application.services.batch_summary_formatter import format_device_summary_lines
             device_lines = format_device_summary_lines(record.summary["sheets"])
             self.assertEqual(device_lines, format_device_summary_lines(result.summary.sheets))
-            for device, quantity, conclusion in (("离心泵", 3, "不在范围"),
-                                                  ("变压器", 4, "不在范围"),
-                                                  ("电动机", 2, "3级")):
+            for device, code, quantity, conclusion in (
+                ("离心泵", "GB 19762-2025", 3, "不在范围"),
+                ("变压器", "GB 20052-2024", 4, "不在范围"),
+                ("电动机", "GB 18613-2020", 2, "3级"),
+            ):
                 index = device_lines.index(f"{device}：共 {quantity} 台（数据 1 行）")
-                self.assertIn(f"{conclusion} {quantity} 台", device_lines[index + 1])
-                self.assertIn("2级 0 台", device_lines[index + 1])
+                self.assertEqual(device_lines[index + 1], f"{code}：{quantity} 台")
+                self.assertEqual(device_lines[index + 2], f"{conclusion} {quantity} 台")
             repeated = batch.evaluate_workbook(Path(result.result_workbook))
             self.assertEqual(repeated.summary.conclusion_quantities, result.summary.conclusion_quantities)
             with self.assertRaisesRegex(ValueError, "未启用"):

@@ -170,7 +170,7 @@ class R4Tests(unittest.TestCase):
         for key in ("no_load_loss_w", "load_loss_w"):
             transformer.field_inputs[key].setText("0")
             self.assertTrue(transformer.field_inputs[key].hasAcceptableInput())
-        self.assertEqual(transformer.conditions_group.title(), "铁芯材质和绝缘等级")
+        self.assertEqual(transformer.conditions_group.title(), "铁芯材质、联结组与绝缘等级")
         self.window.open_analysis(standard_code="GB 18613-2020")
         motor = self.window.motor_analysis_page
         motor.category.setCurrentIndex(1)

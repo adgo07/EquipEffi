@@ -80,11 +80,14 @@ def _pump_payload(request: "PumpAnalysisRequest") -> dict[str, Any]:
     被导入，也不依赖全局可变状态，且不同业务输入不会碰撞。
     """
 
-    return request.raw_values() | {
+    payload = request.raw_values() | {
         "project_name": request.project_name,
         "equipment_no": request.equipment_no,
         PUMP_STANDARD_IDENTITY_KEY: request.standard_code,
-    } | business_keys_metadata((*PUMP_FINGERPRINT_KEYS, PUMP_STANDARD_IDENTITY_KEY))
+    }
+    if request.location:
+        payload["location"] = request.location
+    return payload | business_keys_metadata((*PUMP_FINGERPRINT_KEYS, PUMP_STANDARD_IDENTITY_KEY))
 
 #: 已确认“不适用”的类别文本（沿用 evaluator 既有契约，不在此新造规则）。
 OTHER_CATEGORY_VALUES: frozenset[str] = frozenset(
@@ -459,6 +462,7 @@ class PumpAnalysisRequest:
     standard_code: str = GB19762_STANDARD_CODE
     #: 绑定草稿修订号；从 Workspace 评价时由 `request_from_workspace` 填入。
     workspace_revision: int | None = None
+    location: str | None = None
 
     def raw_values(self) -> dict[str, Any]:
         """转成领域 evaluator 消费的原始字段字典。
@@ -482,7 +486,7 @@ class PumpAnalysisRequest:
             "as_of": self.as_of.isoformat(),
             "project_name": self.project_name,
             "equipment_no": self.equipment_no,
-        }
+        } | ({"location": self.location} if self.location else {})
 
     def request_fingerprint(self, *, include_standard_identity: bool = True) -> str:
         """输入指纹：对影响业务结论的全部输入取稳定哈希。
@@ -1200,6 +1204,7 @@ class CentrifugalPumpAnalysisService:
             stages=payload.get("stages"),
             project_name=payload.get("project_name"),
             equipment_no=payload.get("equipment_no"),
+            location=payload.get("location"),
             record_id=record_id,
             standard_code=workspace.standard_code,
             workspace_revision=workspace.revision,

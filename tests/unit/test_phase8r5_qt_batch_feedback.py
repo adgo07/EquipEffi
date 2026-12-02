@@ -3,16 +3,19 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
+import csv
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QThread, Qt
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QMessageBox, QTableView
 
 import openpyxl
 
@@ -81,7 +84,131 @@ class QtBatchFeedbackTests(unittest.TestCase):
                 patch(question) as confirm:
             self.assertIsNone(self.page.export_blank_template())
             confirm.assert_not_called()
-        self.assertIn(".xlsx", self.page.template_label.text())
+        self.assertIn(".xlsx", self.page.template_status.text())
+        self.assertIn("V6.10 填报版", self.page.template_label.text())
+        self.assertIn("15 张设备表", self.page.template_label.text())
+
+    def test_complete_issue_export_including_rows_after_tenth(self):
+        from equipeffi.application.services.batch_workbook_service import BatchRowIssue
+
+        issues = [BatchRowIssue(row, "INPUT_ERROR", "缺少数量", sheet_name=PUMP_SHEET, field_label="数量")
+                  for row in range(4, 10004)]
+        examples = ["=1+2", "  ＋1", "\t说明", "\r说明", "\n说明", "\uFEFF@字段", "说明,有逗号"]
+        for issue, reason in zip(issues, examples):
+            issue.reason = reason
+        self.page.last_result = SimpleNamespace(
+            source_workbook=str(self.source), summary=SimpleNamespace(issues=issues))
+
+        def inspect_issue_dialog(dialog):
+            model = dialog.findChild(QTableView).model()
+            self.assertIs(model.sourceModel().rows, issues)
+            self.assertEqual(model.rowCount(), 10000)
+            dialog.findChild(QLineEdit).setText("10003")
+            QTest.qWait(250)
+            self.assertEqual(model.rowCount(), 1)
+            self.assertEqual(model.index(0, 1).data(), "10003")
+
+        with patch.object(QDialog, "exec", inspect_issue_dialog):
+            self.page._view_issues()
+        destination = self.root / "问题清单.csv"
+        with patch("equipeffi.presentation.qt.pages.batch.QFileDialog.getSaveFileName",
+                   return_value=(str(destination), "")):
+            self.page._export_issues()
+        with destination.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 10000)
+        self.assertEqual((rows[-1]["工作表"], rows[-1]["行号"], rows[-1]["字段"]),
+                         (PUMP_SHEET, "10003", "数量"))
+        self.assertEqual([row["原因"] for row in rows[:len(examples)]],
+                         ["'" + value for value in examples[:-1]] + [examples[-1]])
+
+    def test_issue_export_exposes_no_partial_file_if_serialization_fails(self):
+        from equipeffi.application.services.batch_workbook_service import BatchRowIssue
+
+        self.page.last_result = SimpleNamespace(
+            source_workbook=str(self.source),
+            summary=SimpleNamespace(issues=[BatchRowIssue(5, "INPUT_ERROR", "缺少数量")]))
+        target = self.root / "问题清单.csv"
+        with patch("equipeffi.presentation.qt.pages.batch.QFileDialog.getSaveFileName",
+                   return_value=(str(target), "")), patch(
+                       "equipeffi.presentation.qt.pages.batch.csv.writer") as csv_writer:
+            csv_writer.return_value.writerow.side_effect = [None, OSError("disk full")]
+            self.page._export_issues()
+        self.assertFalse(target.exists())
+        self.assertEqual(list(self.root.glob(".equipeffi-csv-*")), [])
+        self.assertIn("无法导出问题清单", self.page.issue_export_status.text())
+        target.write_bytes(b"existing result")
+        with patch("equipeffi.presentation.qt.pages.batch.QFileDialog.getSaveFileName",
+                   return_value=(str(target), "")):
+            self.page._export_issues()
+        self.assertEqual(target.read_bytes(), b"existing result")
+        self.assertEqual(list(self.root.glob(".equipeffi-csv-*")), [])
+        self.assertIn("该文件已存在", self.page.issue_export_status.text())
+
+    def test_result_table_splits_standards_and_keeps_sheet_filter_while_sorting(self):
+        def counts(quantity, grade):
+            return {"data_row_count": 1, "total_quantity": quantity,
+                    "evaluated_quantity": quantity, "input_error_rows": 0, "execution_error_rows": 0,
+                    "conclusion_quantities": {grade: quantity}}
+
+        motor = {
+            "sheet_name": "电动机", "data_row_count": 2, "standard_code": "MULTI",
+            "standard_summaries": {"GB 18613-2020": counts(4, "1级"), "GB 30254-2024": counts(12, "2级")},
+        }
+        pump = {
+            "sheet_name": PUMP_SHEET, "standard_code": "GB 19762-2025", "data_row_count": 1,
+            "standard_summaries": {"GB 19762-2025": counts(10**20, "3级")},
+        }
+        summary = SimpleNamespace(sheets=[motor, pump])
+        self.page._render_result_table(summary)
+        table = self.page.result_table
+        self.assertEqual(table.rowCount(), 3)
+        self.page.sheet_filter.setCurrentText("电动机")
+        table.sortItems(2, Qt.SortOrder.DescendingOrder)
+        visible = list(range(table.rowCount()))
+        self.assertEqual([table.item(row, 1).text() for row in visible],
+                         ["GB 30254—2024", "GB 18613—2020"])
+        self.assertEqual([table.item(row, 2).text() for row in visible], ["12", "4"])
+        fan_sheets = [
+            {"sheet_name": name, "data_row_count": 1,
+             "standard_summaries": {"GB 19761-2020": counts(quantity, grade)}}
+            for name, quantity, grade in (("离心通风机", 4, "1级"), ("轴流通风机", 7, "2级"))
+        ]
+        self.page._render_result_table(SimpleNamespace(sheets=fan_sheets))
+        self.assertEqual(table.rowCount(), 1)
+        self.assertEqual([table.item(0, column).text() for column in (1, 2, 6, 7)],
+                         ["GB 19761—2020", "11", "4", "7"])
+        self.page.sheet_filter.setCurrentText("离心通风机")
+        self.assertEqual(table.item(0, 2).text(), "4")
+
+    def test_location_view_preserves_historical_totals_without_inventing_standard(self):
+        legacy_summary = SimpleNamespace(location_quantities={"旧车间": 2}, location_unspecified_quantity=3)
+        self.page.last_result = SimpleNamespace(summary=legacy_summary)
+        with patch.object(self.page, "_show_details_table") as show:
+            self.page._view_locations()
+        _, headers, rows, _ = show.call_args.args
+        self.assertEqual(rows, [
+            ("整批", "旧车间", "未记录", 2, None, None),
+            ("整批", "（未填写）", "未记录", 3, None, None),
+        ])
+        self.assertNotIn("1级", headers)
+
+    def test_location_view_displays_standard_and_grade_with_missing_position_separate(self):
+        counts = {"total_quantity": 8, "input_error_quantity": 1, "execution_error_quantity": 2,
+                  "conclusion_quantities": {"1级": 5}}
+        summary = SimpleNamespace(location_standard_summaries={
+            "一号车间": {"GB 19762-2025": counts},
+            "": {"": {"total_quantity": 3, "input_error_quantity": 3, "execution_error_quantity": 0}},
+        })
+        self.page.last_result = SimpleNamespace(summary=summary)
+        with patch.object(self.page, "_show_details_table") as show:
+            self.page._view_locations()
+        _, headers, rows, _ = show.call_args.args
+        self.assertEqual(headers[-1], "1级")
+        self.assertEqual(rows, [
+            ("整批", "一号车间", "GB 19762—2025", 8, 1, 2, 5),
+            ("整批", "（未填写）", "标准未确定", 3, 3, 0, None),
+        ])
 
     def test_async_completion_replaces_progress_and_persists_batch_record(self):
         destination = self.root / "异步结果.xlsx"

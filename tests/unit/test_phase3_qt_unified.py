@@ -103,7 +103,9 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         self.assertNotIn("pump_water", ordinary)
         # Phase 6：第二层用用户可理解名称展示限值，不再使用内部阈值键。
         self.assertIn("对应等级效率限值", ordinary)
-        self.assertIn("1级能效效率限值（%）", ordinary)
+        self.assertIn("1级效率限值（%）", ordinary)
+        self.assertNotIn("比转速用流量", ordinary)
+        self.assertFalse(self.page.calculation_details.toggle_button.isChecked())
         # 审计能力保留
         # Phase 7：分析页不再显示技术详情；内部证据仍在 Result 契约中。
         self.assertTrue(result.matched_rule_id)
@@ -219,6 +221,7 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         self.page.category.setCurrentIndex(self.page.category.findData("单级单吸清水离心泵"))
         request = self.page._collect_request()
         self.assertEqual(request.as_of, date.today())
+        self.page.point_inputs["QBEP"].setText("100")
         self.assertIsNotNone(self.page.evaluate())
         labels = [w.text() for w in self.page.findChildren(QLabel)]
         self.assertNotIn("评价日期", "\n".join(labels))
@@ -312,6 +315,27 @@ class AnalysisSaveFlowTests(unittest.TestCase):
         self.page.evaluate()
         self.assertEqual(self.page.last_record_status, "RECORDED")
         self.assertEqual(len(self.service.list_records()), 1)
+
+    def test_blank_submission_skips_record_and_keeps_action_visible_at_small_size(self):
+        self.addCleanup(self.page.close)
+        self.page.resize(610, 460)
+        self.page.show()
+        self.app.processEvents()
+        self.page.category.setCurrentIndex(self.page.category.findData("单级单吸清水离心泵"))
+        self.assertEqual(self.page.stages.text(), "1")
+        self.assertGreater(self.page.scroll.verticalScrollBar().maximum(), 0)
+        self.assertTrue(self.page.evaluate_button.isVisible())
+        self.assertFalse(self.page.scroll.isAncestorOf(self.page.evaluate_button))
+        self.page.evaluate_button.click()
+        self.assertIn("请先填写设备资料", self.page.summary.text())
+        self.assertEqual(self.service.list_records(), [])
+        self.page.location.setText("  一车间  ")
+        self.page.point_inputs["QBEP"].setText("100")
+        self.page.evaluate_button.click()
+        record = self.service.open_record(self.page.last_saved_record_id)
+        self.assertEqual(record.evaluation_status, "INSUFFICIENT_DATA")
+        self.assertEqual(record.input_snapshot["location"], "一车间")
+        self.assertIn("请补充", self.page.summary.text())
 
     def test_record_save_failure_is_reported_and_not_hidden(self):
         """计算结果已产生但持久化失败时，不得显示为已保存。"""

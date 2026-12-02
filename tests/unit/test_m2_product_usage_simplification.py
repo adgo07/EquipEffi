@@ -444,8 +444,8 @@ class BatchFlowTests(M2TestCase):
         self.app.processEvents()
 
         text = page.issue_label.text()
-        self.assertIn("需要关注的行", text)
-        self.assertIn("输入数据有误", text)
+        self.assertIn("需要关注的问题共 1 条", text)
+        self.assertFalse(page.view_issues_button.isHidden())
         self.assertNotIn("INPUT_ERROR", text)
 
     def test_target_row_is_hidden_by_default(self):

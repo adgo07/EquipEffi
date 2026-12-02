@@ -196,6 +196,7 @@ class TransformerQtTests(unittest.TestCase):
         page.field_inputs["capacity_kva"].setText("0630.00")
         page.field_inputs["no_load_loss_w"].setText("00123.450")
         page.field_inputs["load_loss_w"].setText("456")
+        page.identity_inputs["location"].setText("  动力站  ")
         condition = service.input_contract.condition_options(category.category_id)[1]
         page.field_inputs["standard_conditions"].setCurrentIndex(
             page.field_inputs["standard_conditions"].findData(condition.condition_id))
@@ -206,6 +207,7 @@ class TransformerQtTests(unittest.TestCase):
         self.assertEqual(values["capacity_kva"], "0630.00")
         self.assertEqual(values["no_load_loss_w"], "00123.450")
         self.assertEqual(values["standard_conditions"], condition.condition_id)
+        self.assertEqual(values["location"], "动力站")
         self.assertIn("测试支持", page.summary.text())
         self.assertNotIn("IMPLEMENTED", page.summary.text())
         self.assertNotIn("private-record-id", page.record_label.text())
@@ -241,8 +243,23 @@ class TransformerQtTests(unittest.TestCase):
                 page = self._track(TransformerAnalysisPage(service))
                 category = service.input_contract.categories[0]
                 page.category.setCurrentIndex(page.category.findData(category.category_id))
+                page.field_inputs["capacity_kva"].setText("630")
                 page.evaluate()
                 self.assertIn(expected, page.record_label.text())
+
+    def test_voltage_filter_and_blank_submission_preserve_explicit_category_choices(self):
+        service = _TransformerService()
+        page = self._track(TransformerAnalysisPage(service))
+        page.voltage_filter.setCurrentIndex(page.voltage_filter.findData(10))
+        self.assertEqual(page.category.findData("GB20052-T03"), -1)
+        page.category.setCurrentIndex(page.category.findData("GB20052-T01"))
+        self.assertIsNone(page.evaluate())
+        self.assertIn("请先填写设备资料", page.conclusion.text())
+        self.assertFalse(service.requests)
+        self.assertIn("联结组", page.conditions_group.title())
+        page.category.setCurrentIndex(page.category.findData("UNCERTAIN_CATEGORY"))
+        page.evaluate()
+        self.assertEqual(service.requests[0].values["category_id"], "UNCERTAIN_CATEGORY")
 
     def test_device_switch_defaults_to_pump_and_keeps_original_widget(self):
         pump = QWidget()
@@ -324,7 +341,7 @@ class TransformerQtTests(unittest.TestCase):
         self.assertIn("离心泵、变压器", text)
         self.assertIn("未处理工作表：电动机", text)
         self.assertIn("变压器：共 4 台（数据 1 行）", text)
-        self.assertIn("1级 4 台；2级 0 台；3级 0 台", text)
+        self.assertIn("1级 4 台", text)
         self.assertIn("总台数未记录", text)  # 旧泵快照不得由行数补造台数。
 
     def test_batch_summary_names_sheet_for_issues_and_reports_unprocessed(self):
@@ -339,7 +356,8 @@ class TransformerQtTests(unittest.TestCase):
             conclusion_quantities={"符合能效1级要求": 1},
             sheets=[{"sheet_name": "变压器", "data_row_count": 1,
                      "evaluated_quantity": 6, "total_quantity": 6,
-                     "conclusion_quantities": {"2级": 6}, "sheet_id": "transformer"}],
+                     "conclusion_quantities": {"2级": 6}, "sheet_id": "transformer",
+                     "standard_code": "GB 20052-2024"}],
             unprocessed_sheets=("电动机",),
             issues=[SimpleNamespace(row_number=8, kind="INPUT_ERROR",
                                     reason="额定容量无效", sheet_name="变压器")],
@@ -350,11 +368,15 @@ class TransformerQtTests(unittest.TestCase):
         )
         page._render(result)
         text = page.summary_label.text() + page.issue_label.text()
-        self.assertIn("变压器", text)
         self.assertIn("未处理工作表：电动机", text)
-        self.assertIn("变压器 · 第 8 行", text)
-        self.assertIn("变压器：共 6 台（数据 1 行）", text)
-        self.assertIn("1级 0 台；2级 6 台；3级 0 台", text)
+        self.assertIn("需要关注的问题共 1 条", text)
+        self.assertFalse(page.view_issues_button.isHidden())
+        table = page.result_table
+        self.assertEqual(table.item(0, 0).text(), "变压器")
+        self.assertEqual(table.item(0, 1).text(), "GB 20052—2024")
+        self.assertEqual(table.item(0, 2).text(), "6")
+        self.assertEqual(table.horizontalHeaderItem(6).text(), "2级")
+        self.assertEqual(table.item(0, 6).text(), "6")
         self.assertNotIn("transformer", text)
         self.assertNotIn("MULTI", text)
 
