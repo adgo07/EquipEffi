@@ -69,12 +69,15 @@ class BoilerProductTests(unittest.TestCase):
     def test_record_immutable_repeated_legal_failures_and_today(self):
         with TemporaryDirectory() as d:
             paths=AppDataPaths(Path(d));service=create_boiler_analysis_service(paths=paths)
-            a=service.analyze_and_record(BoilerAnalysisRequest(BASE | dict(qnet_kj_kg="8000",design_limit_pct="90")))
+            before = date.today()
+            request = BoilerAnalysisRequest(BASE | dict(qnet_kj_kg="8000", design_limit_pct="90"))
+            self.assertIn(request.as_of, (before, date.today()))
+            a = service.analyze_and_record(request)
             b=service.analyze_and_record(BoilerAnalysisRequest(BASE))
             mixed=service.analyze_and_record(BoilerAnalysisRequest(dict(category_id="steam_mixed")))
             self.assertEqual((a.record_status,b.record_status,mixed.record_status),("SAVED",)*3)
             self.assertNotEqual(a.record.record_id,b.record.record_id)
-            self.assertEqual(a.record.as_of,date.today().isoformat())
+            self.assertEqual(a.record.as_of, request.as_of.isoformat())
             self.assertEqual(a.record.result_snapshot["minimum_limit"]["met"],False)
             self.assertEqual(a.record.input_snapshot["normalized_numeric_values"]["rated_pressure_mpa"]["denominator"],"10")
             self.assertEqual(a.record.result_snapshot["thresholds"]["grade_3"]["original_table_value"],"80")

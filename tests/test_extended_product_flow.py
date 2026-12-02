@@ -10,6 +10,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -172,12 +173,14 @@ class ExtendedProductFlowTests(unittest.TestCase):
                         widget.setCurrentIndex(option_index)
                     else:
                         widget.setText(value)
-                QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
+                with patch("equipeffi.presentation.qt.pages.extended_analysis.date", wraps=date) as clock:
+                    clock.today.return_value = EVALUATION_DATE
+                    QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
                 self.assertEqual(grade, page.result.text().splitlines()[0], page.result.text())
                 self.assertFalse(page.record.isHidden())
                 QTest.mouseClick(page.record, Qt.MouseButton.LeftButton)
                 record = self.service.records.load_record(opened[-1]["record_id"])
-                self.assertEqual((standard, grade, date.today().isoformat()), (
+                self.assertEqual((standard, grade, EVALUATION_DATE.isoformat()), (
                     record.standard_code, record.ui_conclusion, record.as_of,
                 ))
                 if key == "centrifugal_fan":

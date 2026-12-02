@@ -110,7 +110,10 @@ class QtStandardSelectionTests(unittest.TestCase):
             page.field_inputs["standard_conditions"].findData(condition.condition_id))
         for key, value in (("capacity_kva", "630"), ("no_load_loss_w", "100"), ("load_loss_w", "200")):
             page.field_inputs[key].setText(value)
-        self.assertIsNotNone(page.evaluate())
+        evaluation_day = date(2026, 11, 30)
+        with patch("equipeffi.presentation.qt.pages.transformer_analysis.date", wraps=date) as clock:
+            clock.today.return_value = evaluation_day
+            self.assertIsNotNone(page.evaluate())
         self.assertNotIn("评价日期", page.summary.text())
         self.assertIsNotNone(page.last_saved_record_id)
 
@@ -119,7 +122,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertEqual(motor.home_page.records.item(0, 1).text(), "GB 20052-2024")
         motor.open_records(record_id=page.last_saved_record_id)
         self.assertIn("GB 20052-2024", motor.records_page.detail.text())
-        self.assertIn(date.today().isoformat(), motor.records_page.detail.text())
+        self.assertIn(evaluation_day.isoformat(), motor.records_page.detail.text())
         self.assertIn("额定容量", motor.records_page.inputs_detail.text())
 
     def test_low_voltage_motor_only_evaluates_and_opens_its_record(self):
