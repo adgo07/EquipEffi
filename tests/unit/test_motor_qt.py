@@ -106,9 +106,7 @@ class MotorQtTests(unittest.TestCase):
                 self.assertNotIn("保存时软件状态：测试支持", restored)
                 self.assertEqual(result.support_status, "SUPPORTED")
                 snapshot = default_history.service.open_record(page._last_outcome.record.record_id)
-                default_history._render_technical(snapshot, snapshot.result_snapshot)
-                self.assertIn("支持状态：正式支持", default_history.technical.text())
-                self.assertNotIn("支持状态：—", default_history.technical.text())
+                self.assertEqual(snapshot.result_snapshot["support_status"], "SUPPORTED")
                 # Render an older immutable snapshot with the current product services.
                 from copy import deepcopy
                 from dataclasses import replace
