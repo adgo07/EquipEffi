@@ -34,16 +34,23 @@ New-Item -ItemType Directory -Force -Path $target | Out-Null
 $staging = Join-Path ([IO.Path]::GetTempPath()) ("equipeffi-native-" + [Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $staging | Out-Null
 try {
-    Expand-Archive -LiteralPath $package -DestinationPath $staging -Force
-    $root = Join-Path $staging "equipeffi"
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($package, $staging)
+    $root = (Get-Item -LiteralPath (Join-Path $staging "equipeffi")).FullName
     $exe = Join-Path $root "equipeffi.exe"
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
         throw "原生ZIP缺少 equipeffi/equipeffi.exe：$package"
     }
     # 只更新目标目录中的程序文件，不删除目标目录中用户保留的其他文件。
-    # 逐项使用LiteralPath，避免通配符在LiteralPath下被当成普通字符。
-    Get-ChildItem -LiteralPath $root -Force | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+    # 显式映射相对路径，使首次安装和已有同名子目录的升级使用相同目标。
+    Get-ChildItem -LiteralPath $root -Force -Recurse | ForEach-Object {
+        $relative = $_.FullName.Substring($root.Length + 1)
+        $destination = Join-Path $target $relative
+        if ($_.PSIsContainer) {
+            [void][IO.Directory]::CreateDirectory($destination)
+        } else {
+            Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
+        }
     }
     $installed = Join-Path $target "equipeffi.exe"
     $statusFile = Join-Path $staging "installed-status.json"

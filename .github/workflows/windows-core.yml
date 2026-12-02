@@ -108,6 +108,9 @@ jobs:
       - name: Install native build dependencies
         run: python -m pip install -e ".[tools,desktop]" PyInstaller==6.22.3 PySide6==6.11.2
 
+      - name: Verify Windows installation and upgrade scripts
+        run: python -m unittest -v tests.unit.test_windows_install_scripts
+
       - name: Build and run the Windows executable
         shell: pwsh
         run: |
