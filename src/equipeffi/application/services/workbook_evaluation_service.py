@@ -246,9 +246,12 @@ class WorkbookEvaluationService(BatchWorkbookService):
                 standard_summaries = {}
                 single_standard = next(iter(route.standard_devices)) if route.row_standard is None else ""
                 for row in sheet.rows:
+                    first_issue = len(batch.summary.issues)
                     outcome = outcomes[row.row_number] = route.handler(row, as_of, batch, row_evidence)
                     if field := outcome.derived.get("invalid_field"):
-                        batch.summary.issues[-1].field_label = sheet.field_labels.get(field, "")
+                        for issue in batch.summary.issues[first_issue:]:
+                            if issue.kind == "INPUT_ERROR":
+                                issue.field_label = sheet.field_labels.get(field, "")
                     code = route.row_standard(row) if route.row_standard else single_standard
                     location = row.values.get("location")
                     batch.summary.count_location(location, code, outcome)

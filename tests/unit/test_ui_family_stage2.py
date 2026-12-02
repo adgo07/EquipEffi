@@ -225,6 +225,16 @@ class UiFamilyStage2Tests(unittest.TestCase):
         page.back_button.click()
         page.date_filter.setText("2026-02-31")
         self.assertIn("有效日期", page.filter_summary.text())
+        page.refresh()
+        self.assertIn("有效日期", page.filter_summary.text())
+        page.clear_filters()
+        repository.append_record(replace(record, record_id="numeric-id",
+            input_snapshot=dict(record.input_snapshot, equipment_no=12345, location=0)))
+        page.search.setText("12345")
+        self.assertEqual(page.list.item(0, 5).text(), "12345")
+        self.assertEqual(page.list.item(0, 6).text(), "0")
+        page.list.cellWidget(0, 7).click()
+        self.assertIn("安装位置：0", page.detail.text())
 
     def test_refresh_reuses_record_action_and_exports_selected_snapshot(self):
         from PySide6.QtWidgets import QPushButton

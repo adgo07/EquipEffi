@@ -57,6 +57,17 @@ _LEGACY_STANDARD_DEVICE_TYPES = {"GB 19762-2025": PUMP_PUBLIC_DEVICE_TYPE}
 _MISSING_SNAPSHOT_VALUE = "该记录未保存此信息"
 
 
+def _identity_lines(inputs, *, show_missing_project=False):
+    lines = []
+    for key, label in (("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("location", "安装位置")):
+        value = inputs.get(key)
+        if value not in (None, ""):
+            lines.append(f"{label}：{value}")
+        elif show_missing_project and key != "location":
+            lines.append(f"{label}：{_MISSING_SNAPSHOT_VALUE}")
+    return lines
+
+
 def format_saved_time(value: str, *, include_zone: bool = True) -> str:
     """仅转换显示；UTC快照保留原值，无法解析的旧记录不猜测。"""
     if not value:
@@ -625,8 +636,22 @@ class RecordsPage(QWidget):
         self._load_page(reset=False)
 
     def _load_page(self, *, reset: bool) -> None:
+        query = self.build_query(self._offset)
+        if value := query.as_of_prefix:
+            try:
+                if not re.fullmatch(r"[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?", value):
+                    raise ValueError
+                date.fromisoformat((value + "-01-01")[:10])
+            except ValueError:
+                self._visible = []
+                self._total = self._offset = 0
+                self.list.setRowCount(0)
+                self.load_more_button.setEnabled(False)
+                self.filter_summary.setText("请输入有效日期，例如 2026-12 或 2026-12-02。")
+                self._set_empty_state(False, "请调整评价日期筛选。", "清除筛选")
+                return
         try:
-            page = self.service.search_records(self.build_query(self._offset))
+            page = self.service.search_records(query)
         except Exception:  # noqa: BLE001 - 查询失败只提示，不伪装成"无记录"
             import logging
 
@@ -725,15 +750,6 @@ class RecordsPage(QWidget):
         """筛选条件变化：回到第一页重新查询。"""
 
         self._reload()
-        value = self.date_filter.text().strip().replace("/", "-")
-        if value:
-            try:
-                pattern = r"[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?"
-                if not re.fullmatch(pattern, value):
-                    raise ValueError
-                date.fromisoformat((value + "-01-01")[:10])
-            except ValueError:
-                self.filter_summary.setText("请输入有效日期，例如 2026-12 或 2026-12-02。")
 
     def filtered_records(self) -> list:
         """当前**已加载**的筛选结果（只用于界面显示与测试）。"""
@@ -786,9 +802,7 @@ class RecordsPage(QWidget):
             f"评价日期：{snapshot.as_of}",
             f"评价结论：{snapshot.ui_conclusion}",
         ]
-        for key, label in (("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("location", "安装位置")):
-            if input_snapshot.get(key):
-                basic.append(f"{label}：{input_snapshot[key]}")
+        basic.extend(_identity_lines(input_snapshot))
         if result.get("support_status") == "IMPLEMENTED":
             basic.append("保存时软件状态：测试支持")
         explanation = result.get("explanation")
@@ -840,10 +854,7 @@ class RecordsPage(QWidget):
             value = input_snapshot.get(key)
             if value not in (None, ""):
                 lines.append(f"{label}：{value}")
-        if input_snapshot.get("project_name"):
-            lines.append(f"企业/项目名称：{input_snapshot['project_name']}")
-        if input_snapshot.get("equipment_no"):
-            lines.append(f"设备编号：{input_snapshot['equipment_no']}")
+        lines.extend(_identity_lines(input_snapshot))
         metric_snapshot = result.get("metrics_by_id")
         actual_metric = (metric_snapshot.get(PUMP_METRIC_IDS["actual_efficiency"])
                          if isinstance(metric_snapshot, dict) else None)
@@ -911,7 +922,7 @@ class RecordsPage(QWidget):
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         input_lines = [f"{label}：{inputs[key]}" for key, label in (
             ("project_name", "企业/项目名称"), ("equipment_no", "设备编号"), ("device_name", "设备名称"), ("location", "安装位置"),
-        ) if inputs.get(key)]
+        ) if inputs.get(key) not in (None, "")]
         self.detail.setText("\n".join(basic))
         self.inputs_detail.setText("保存时输入数据\n" + "\n".join(input_lines or ["该记录没有可显示的输入字段。"]))
         self.single_button.setChecked(True)
@@ -1117,15 +1128,7 @@ class RecordsPage(QWidget):
                  f"设备类别：{category_label or self._category_label(category)}",
                  f"评价日期：{snapshot.as_of or absent}",
                  f"评价结论：{saved_record_conclusion(snapshot, result)}"]
-        if show_project:
-            for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
-                basic.append(f"{label}：{inputs.get(key) or absent}")
-        if not show_project:
-            for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
-                if inputs.get(key):
-                    basic.append(f"{label}：{inputs[key]}")
-        if inputs.get("location"):
-            basic.append(f"安装位置：{inputs['location']}")
+        basic.extend(_identity_lines(inputs, show_missing_project=show_project))
         if inputs.get("device_name"):
             basic.append(f"设备名称：{inputs['device_name']}")
         status = result.get("support_status")

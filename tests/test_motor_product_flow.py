@@ -119,6 +119,7 @@ class MotorProductFlowTests(unittest.TestCase):
                 for column, value in {"D": quantity, "F": label, "G": 380,
                                       "H": frequency, "J": 0.14, "K": poles, "M": 71.43}.items():
                     workbook["电动机"][f"{column}{row}"] = value
+            workbook["电动机"]["U7"] = 0.2
             workbook.save(source)
             workbook.close()
             before = source.read_bytes()
@@ -127,6 +128,10 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertEqual(result.summary.total_quantity, 14)
             self.assertEqual(result.summary.evaluated_quantity, 9)
             self.assertEqual(result.summary.input_error_quantity, 5)
+            row_issues = {issue.kind: issue for issue in result.summary.issues if issue.row_number == 7}
+            self.assertEqual(row_issues["INPUT_ERROR"].field_label, "极数")
+            self.assertIn("U7", row_issues["INPUT_WARNING"].reason)
+            self.assertEqual(row_issues["INPUT_WARNING"].field_label, "")
             self.assertEqual(result.summary.conclusion_quantities, {"3级": 2, "不在范围": 7})
             output = load_workbook(result.result_workbook, data_only=True)
             self.assertEqual([output["电动机"][f"Q{r}"].value for r in range(4, 8)],

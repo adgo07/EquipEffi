@@ -307,8 +307,9 @@ _DISPLAY_NAME_SQL = (
 )
 _SUMMARY_COLUMNS = (
     "record_id, standard_code, product_category, as_of, evaluation_status, "
-    "grade, ui_conclusion, finalized_at_utc, " + _DISPLAY_NAME_SQL + " AS display_name"
-    + ", json_extract(input_snapshot_json, '$.equipment_no') AS equipment_no, json_extract(input_snapshot_json, '$.location') AS location"
+    "grade, ui_conclusion, finalized_at_utc, CAST(" + _DISPLAY_NAME_SQL + " AS TEXT) AS display_name"
+    + ", CAST(json_extract(input_snapshot_json, '$.equipment_no') AS TEXT) AS equipment_no"
+    + ", CAST(json_extract(input_snapshot_json, '$.location') AS TEXT) AS location"
 )
 
 
