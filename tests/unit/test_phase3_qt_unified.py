@@ -205,9 +205,12 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
 
         self.assertFalse(hasattr(self.page, "as_of"))
         self.page.category.setCurrentIndex(self.page.category.findData("单级单吸清水离心泵"))
-        request = self.page._collect_request()
+        expected_day = date(2026, 11, 30)
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            clock.today.return_value = expected_day
+            request = self.page._collect_request()
         self.assertIsNotNone(request)
-        self.assertEqual(request.as_of, date.today())
+        self.assertEqual(request.as_of, expected_day)
 
     def test_missing_category_is_reported_before_any_calculation(self):
         self.assertIsNone(self.page.evaluate())
@@ -218,9 +221,12 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         """Phase 7：新分析自动采用本机当天日期，页面不显示、也不要求填写。"""
 
         self.page.category.setCurrentIndex(self.page.category.findData("单级单吸清水离心泵"))
-        request = self.page._collect_request()
-        self.assertEqual(request.as_of, date.today())
-        self.assertIsNotNone(self.page.evaluate())
+        expected_day = date(2026, 12, 1)
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            clock.today.return_value = expected_day
+            request = self.page._collect_request()
+            self.assertIsNotNone(self.page.evaluate())
+        self.assertEqual(request.as_of, expected_day)
         labels = [w.text() for w in self.page.findChildren(QLabel)]
         self.assertNotIn("评价日期", "\n".join(labels))
 
@@ -252,14 +258,17 @@ class AnalysisSaveFlowTests(unittest.TestCase):
 
     def test_analysis_automatically_creates_a_real_formal_record(self):
         self._fill_water()
-        self.page.evaluate()
+        expected_day = date(2026, 11, 30)
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            clock.today.return_value = expected_day
+            self.page.evaluate()
 
         self.assertEqual(self.page.last_record_status, "RECORDED")
         self.assertIsNotNone(self.page.last_saved_record_id)
         record = self.service.open_record(self.page.last_saved_record_id)
         self.assertEqual(record.ui_conclusion, "1级")
         self.assertEqual(record.product_category, "单级单吸清水离心泵")
-        self.assertEqual(record.as_of, date.today().isoformat())
+        self.assertEqual(record.as_of, expected_day.isoformat())
         self.assertEqual(record.input_snapshot["efficiency"], "90")
         self.assertTrue(record.input_snapshot["request_fingerprint"])
 

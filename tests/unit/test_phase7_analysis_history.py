@@ -255,15 +255,27 @@ class EvaluationDateTests(Phase7TestCase):
     def test_as_of_defaults_to_local_today(self):
         page = self.page()
         self.fill(page, "单级单吸清水离心泵")
-        request = page._collect_request()
-        self.assertEqual(request.as_of, date.today())
+        expected_day = date(2026, 11, 30)
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            clock.today.return_value = expected_day
+            request = page._collect_request()
+        self.assertEqual(request.as_of, expected_day)
 
     def test_as_of_is_recorded_for_traceability(self):
         page = self.page()
         self.fill(page, "单级单吸清水离心泵")
-        page.evaluate()
-        record = self.service.open_record(page.last_saved_record_id)
-        self.assertEqual(record.as_of, date.today().isoformat())
+        days = (date(2026, 11, 30), date(2026, 12, 1))
+        record_ids = []
+        with patch("equipeffi.presentation.qt.pages.analysis.date", wraps=date) as clock:
+            for day in days:
+                clock.today.return_value = day
+                page.evaluate()
+                record_ids.append(page.last_saved_record_id)
+        self.assertNotEqual(record_ids[0], record_ids[1])
+        self.assertEqual(
+            [self.service.open_record(record_id).as_of for record_id in record_ids],
+            [day.isoformat() for day in days],
+        )
 
     def test_mismatched_date_only_warns_and_never_blocks(self):
         """评价日期不是业务门禁：早于实施日仍计算、仍记录。"""
