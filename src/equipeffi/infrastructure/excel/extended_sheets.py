@@ -4,7 +4,7 @@ from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN
 from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkbook
 from ...domain.devices.extended.air_water import AXIAL_FLOW_AT_SPECIFIED_HEAD
 from .boiler_sheet_contract import column_letter
-from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
+from .ooxml_reader import OOXMLReadError
 
 _LEGACY_PUMP_FIELDS = (
     ("head_at_rated_flow", "额定流量下扬程", "m"),

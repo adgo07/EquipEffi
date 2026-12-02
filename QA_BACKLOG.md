@@ -144,13 +144,13 @@ PR31 最终验收发现，artifact-tool 导出的合法 XLSX 可被 `UnifiedWork
 | QA-AUD-009 | OPEN | V1_RUNTIME / Future | 标准、字段与示例仍有多处 Python 表达，存在数据漂移风险；Canonical 仍是标准数据权威，不因台账而静默删除或改写业务数据。 |
 | QA-AUD-010 | VERIFY | V1_RUNTIME / VERIFY_BEFORE_PHASE9 | **P0：** `evaluators/shared.py:_interval_hit` 的边界判定仍需标准原文与跨案例覆盖。既有 12 个开闭端点 probe 未发现错误，但不足以证明所有标准 / Golden 场景安全；无 Hotfix 授权。 |
 | QA-AUD-024 | OPEN | V1_RUNTIME / Future | Application ports 的 Protocol、实现接线和导出约定尚未全部统一；保留正式批量链使用的现有端口。 |
-| QA-AUD-025 | OPEN | DEV_ONLY / Future | `config/settings.py` 仍保留，但目前仅有架构边界测试读取、无运行时调用；继续跟踪该配置入口的实际用途，不把它与已退役的 V4 模板审计混为一项。 |
+| QA-AUD-025 | CLOSED | DEV_ONLY | 已移除仅架构测试导入的配置占位。版本一致性测试改查桌面实际使用的 software_build_identity。 |
 | QA-AUD-032 | OPEN | DEV_ONLY / Future | `src/equipeffi/__init__.py`、`pyproject.toml` 与构建入口仍有版本声明分散，可能造成追溯漂移。 |
 | QA-AUD-038 | OPEN | V1_RUNTIME / Future | Writer / JSON repository 的异常路径可能丢失底层根因；诊断质量风险，不把执行错误转成业务不可判定。 |
 | QA-AUD-041 | OPEN | V1_RUNTIME / VERIFY_BEFORE_PHASE9 | `json_repository.py` 缺键可能抛裸 `KeyError`，缺文件语义与线性查找仍需发布前给出结论；现有发布审计检查只构成部分缓解。 |
 | QA-AUD-042 | OPEN | V1_RUNTIME / VERIFY_BEFORE_PHASE9 | V6 批量 Workbook 的高峰内存历史测量需要在最终发布候选复测。基线记录的 10,000 行结果曾达 952.0 MB、266.357 / 287.861 s；固定参考为 [332d79c](https://github.com/adgo07/EquipEffi/commit/332d79c7d999feb4047c920ecb4359655bf9440e)。旧测量不代替当前候选测量。2026-11-03源码候选复测10000行275.609秒、tracemalloc峰值1000.7 MB且无丢行/输入错误/执行错误；不等同打包EXE整机峰值，条目保持OPEN，详见本轮候选收口记录。 |
 | QA-AUD-047 | OPEN | DEV_ONLY / Future | 仓库发布文档仍缺正式 LICENSE / CHANGELOG 或存在交接式说明，作为发布与维护资料风险跟踪。 |
-| QA-AUD-049 | OPEN | DEV_ONLY / Future | `tools/extract_*.py` 中仍有本机 G 盘路径，换环境可能误读本地资料；通用人工校对工具未因 V4 退役而自动删除。 |
+| QA-AUD-049 | CLOSED | DEV_ONLY | 已移除固定读取本机旧分析表的三份 extract 脚本。保留的淘汰目录提取工具从命令行取得输入。 |
 | QA-AUD-053 | OPEN | DEV_ONLY / Future | `application/ports/__init__.py` 的导出策略与子端口模块不完全一致；保留具体差异待统一。 |
 | QA-P3-002 | OPEN | V1_RUNTIME / 标准映射 | Canonical pack 目前提供 `effective_date`，未提供 `superseded_by` / 废止日期等生命周期字段；软件不应私造标准生命周期规则。补齐须走标准映射流程。 |
 | QA-P5-005 | OPEN | Phase 9 | v0.2.1免安装ZIP已发布；安装器、签名及新版正式发布仍未完成。本轮仅构建未发布候选，不推进Phase 9。 |

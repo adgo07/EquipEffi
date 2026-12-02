@@ -211,10 +211,6 @@ _NAME_START = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_:")
 _NAME_CHARS = _NAME_START | set("0123456789.-")
 
 
-def _is_name_start(char: str) -> bool:
-    return char in _NAME_START
-
-
 def _is_name_char(char: str) -> bool:
     return char in _NAME_CHARS
 

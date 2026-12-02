@@ -19,10 +19,8 @@ from .xml_model import (
     EMPTY,
     MAIN_NS,
     START,
-    Attribute,
     Element,
     XMLLexError,
-    decode_entities,
     parse_elements,
 )
 

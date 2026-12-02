@@ -130,20 +130,6 @@ def _xml_bytes(root: ET.Element) -> bytes:
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def _relationship_target(package: ZipFile, owner_path: str, rel_id: str) -> str:
-    owner_dir = owner_path.rsplit("/", 1)[0]
-    rel_path = f"{owner_dir}/_rels/{owner_path.rsplit('/', 1)[1]}.rels"
-    root = _parse_xml(package.read(rel_path))
-    for node in root.findall(f"{{{PKG_REL_NS}}}Relationship"):
-        if node.attrib.get("Id") != rel_id:
-            continue
-        target = node.attrib.get("Target", "")
-        if target.startswith("/"):
-            return target.lstrip("/")
-        return str(Path(owner_dir, target)).replace("\\", "/")
-    raise ValueError(f"找不到OOXML关系：{owner_path} / {rel_id}")
-
-
 def _sheet_target(package: ZipFile, sheet_name: str) -> str:
     workbook = _parse_xml(package.read("xl/workbook.xml"))
     rel_root = _parse_xml(package.read("xl/_rels/workbook.xml.rels"))

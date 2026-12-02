@@ -67,21 +67,6 @@ def _normalized_ink(image: Image.Image, size: int = 40) -> tuple[Image.Image, fl
     return canvas, ratio
 
 
-def _glyph_image(rendered: Image.Image, char: dict[str, Any], scale: float) -> tuple[Image.Image, float]:
-    # 自定义字体的字符框在排版方向上大量重叠；按字符中心截取一个字距，
-    # 避免把相邻两三个数字一并当成当前字形。
-    pad = 1.0
-    center_y = (char["top"] + char["bottom"]) / 2
-    half_advance = max(2.15, min(char["height"] / 2, 2.6))
-    box = (
-        max(0, int((char["x0"] - pad) * scale)),
-        max(0, int((center_y - half_advance) * scale)),
-        min(rendered.width, int((char["x1"] + pad) * scale)),
-        min(rendered.height, int((center_y + half_advance) * scale)),
-    )
-    return _normalized_ink(rendered.crop(box))
-
-
 def _distance(left: tuple[Image.Image, float], right: tuple[Image.Image, float]) -> float:
     diff = ImageChops.difference(left[0], right[0])
     histogram = diff.histogram()

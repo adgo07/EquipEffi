@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QGridLayout, QButtonGroup, QSizePolicy, QLayout,
 )
 
-from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
 from ..style import heading, icon

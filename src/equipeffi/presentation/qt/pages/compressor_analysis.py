@@ -1,7 +1,7 @@
 """空压机薄表单：只经Application计算与保存。"""
 from datetime import date
 import logging
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QFormLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
 from ....application.services.compressor_analysis_service import CompressorAnalysisRequest
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
