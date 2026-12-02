@@ -105,8 +105,11 @@ class ExtendedAnalysisPage(QWidget):
                 if key == "rated_power" and isinstance(widget, QLineEdit):
                     control = numeric_container(numeric_field(widget, label))
                 caption = QLabel(label + (f"（{unit}）" if unit else ""))
-                caption.setBuddy(control)
+                caption.setBuddy(widget)
+                widget.setAccessibleName(caption.text())
                 self.form.addRow(caption, control)
+                if choices and control is not widget:
+                    caption.setBuddy(control.focusProxy())
                 self.field_rows[key] = control
                 self.widgets[key] = widget
         self.refresh_fields()
