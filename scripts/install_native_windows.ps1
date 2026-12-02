@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $false)]
     [string]$PackagePath = "",
     [string]$InstallDir = "$env:LOCALAPPDATA\EquipEffi\native",

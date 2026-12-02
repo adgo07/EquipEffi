@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$WheelPath = "",
     [string]$InstallDir = "$env:LOCALAPPDATA\EquipEffi"
 )
