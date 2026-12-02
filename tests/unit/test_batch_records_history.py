@@ -78,8 +78,14 @@ class _SettingsPageStub(_BarePage):
 
 
 class _SettingsStub:
-    def get(self, _key):
-        return ""
+    def __init__(self):
+        self.values = {}
+
+    def get(self, key, default=""):
+        return self.values.get(key, default)
+
+    def set(self, key, value):
+        self.values[key] = value
 
 
 class _AnalysisServiceStub:
@@ -174,11 +180,12 @@ class BatchRecordHistoryShellTests(unittest.TestCase):
     def test_shell_injects_batch_history_and_refreshes_on_navigation(self):
         batch = _BatchServiceStub([_snapshot(1)])
         launch_context = object()
-        patches = (
-            "HomePage", "StandardsPage", "AnalysisPage")
+        class StandardsStub(_BarePage):
+            testing_standards = ("批量历史测试用标准",)
+
         with patch.multiple(
-                shell_module, SettingsPage=_SettingsPageStub,
-                **{name: _BarePage for name in patches}):
+                shell_module, SettingsPage=_SettingsPageStub, HomePage=_BarePage,
+                StandardsPage=StandardsStub, AnalysisPage=_BarePage):
             window = MainWindow(
                 _SettingsStub(), _AnalysisServiceStub(), batch=batch,
                 external_launch_context=launch_context)
@@ -186,6 +193,7 @@ class BatchRecordHistoryShellTests(unittest.TestCase):
 
         page = window.records_page
         self.assertIsNotNone(page.batch_list)
+        self.assertEqual(window.batch_page.testing_standards, StandardsStub.testing_standards)
         self.assertIs(window.batch_page._external_launch_context, launch_context)
         # 页面构建先加载一次；导航到历史页会再读一次并展示批次。
         window.open_records()

@@ -15,7 +15,7 @@ class Transformer:
         if request.values.get("category") == "crash":
             raise RuntimeError("fixture")
         return SimpleNamespace(standard_code="GB 20052-2024", evaluation_status="SUCCESS", grade="1", ui_conclusion="1级",
-                               thresholds={"no_load_loss_1": "10"},
+                               support_status="SUPPORTED", thresholds={"no_load_loss_1": "10"},
                                explanation="fixture", trace=("fixture",),
                                references={"numeric_profile_id": "fixture"})
 
