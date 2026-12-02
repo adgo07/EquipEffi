@@ -37,7 +37,7 @@ from typing import Callable
 from ..ports.batch_workbook import BatchRowOutcome, BatchSourceRow, BatchSourceWorkbook
 from ..lifecycle import BatchRecordSnapshot
 from .batch_workbook_service import (
-    BatchEvaluationResult, BatchEvaluationSummary, BatchRowIssue, BatchWorkbookService,
+    BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue, BatchWorkbookService,
     _sha256_of, parse_quantity, source_snapshot,
 )
 from .centrifugal_pump_analysis_service import (
@@ -164,7 +164,8 @@ class PumpBatchEvaluationService(BatchWorkbookService):
     # -- 主流程 ------------------------------------------------------------
 
     def evaluate_workbook(self, source: Path, *, destination: Path | None = None,
-                          as_of: date | None = None, persist: bool = True):
+                          as_of: date | None = None, persist: bool = True,
+                          progress: BatchProgress | None = None):
         """读取 → 逐行正式评价 → 写结果 Workbook → 记一条 batch_record。
 
         持久化时点（Owner Phase 8B）：必须在「正式批量评价完成 + 结果 Workbook
@@ -177,16 +178,25 @@ class PumpBatchEvaluationService(BatchWorkbookService):
         source = Path(source)
         as_of = as_of or date.today()
         destination = self._output_destination(source, destination)
-        with source_snapshot(source) as (snapshot, source_sha):
+        if progress is not None:
+            progress.check_cancelled()
+        with source_snapshot(source, progress=progress) as (snapshot, source_sha):
             workbook = self.reader.read(snapshot)
+            if progress is not None:
+                progress.start_rows(len(workbook.rows))
             summary = BatchEvaluationSummary(data_row_count=len(workbook.rows))
             outcomes: dict[int, BatchRowOutcome] = {}
             provenance = _BatchProvenance()
 
             for row in workbook.rows:
-                outcomes[row.row_number] = evaluate_pump_row(
+                outcome = outcomes[row.row_number] = evaluate_pump_row(
                     self.analysis, row, as_of=as_of, summary=summary, provenance=provenance)
+                summary.count_location(row.values.get("location"), PUMP_STANDARD_CODE, outcome)
+                if progress is not None:
+                    progress.row_completed()
 
+            if progress is not None:
+                progress.begin_save()
             result_path = self.writer.write(snapshot, outcomes, destination)
         result_sha = _sha256_of(result_path)
 
@@ -307,7 +317,7 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
             summary.input_error_quantity += int(quantity)
         summary.issues.append(BatchRowIssue(
             row.row_number, "INPUT_ERROR", quantity_error,
-            int(quantity) if quantity is not None else None))
+            int(quantity) if quantity is not None else None, field_label="数量"))
         return BatchRowOutcome(
             row_number=row.row_number, evaluated=False,
             conclusion=INVALID_CONCLUSION, evaluation_status=None, grade=None,

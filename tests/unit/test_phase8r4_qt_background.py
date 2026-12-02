@@ -240,18 +240,25 @@ class QtBatchBackgroundTests(unittest.TestCase):
 
     def test_file_picker_preflights_in_background_and_shows_actionable_errors(self):
         from unittest.mock import patch
+        from equipeffi.presentation.qt.pages.batch import TEMPLATE_ERROR_TEXT
+
+        wrong_workbook = self.root / "普通表格.xlsx"
+        workbook = openpyxl.Workbook()
+        workbook.save(wrong_workbook)
+        workbook.close()
 
         entered, release = threading.Event(), threading.Event()
+        original = self.batch.preflight_workbook
 
         def preflight(source):
-            self.assertEqual(source, self.source)
+            self.assertEqual(source, wrong_workbook)
             entered.set()
             release.wait(5)
-            raise ValueError("请使用已登记的工作簿模板")
+            return original(source)
 
         with patch.object(self.batch, "preflight_workbook", side_effect=preflight), patch(
             "equipeffi.presentation.qt.pages.batch.QFileDialog.getOpenFileName",
-            return_value=(str(self.source), ""),
+            return_value=(str(wrong_workbook), ""),
         ):
             self.page._pick_source()
             try:
@@ -262,7 +269,84 @@ class QtBatchBackgroundTests(unittest.TestCase):
             finally:
                 release.set()
                 self.assertTrue(self.page.wait_for_run())
-        self.assertEqual(self.page.check_label.text(), "请使用已登记的工作簿模板")
+        self.assertEqual(self.page.check_label.text(), TEMPLATE_ERROR_TEXT)
+        self.assertFalse(self.page.template_help_button.isHidden())
+
+    def test_corrupt_workbook_has_distinct_recovery_instructions(self):
+        from zipfile import ZipFile
+        from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
+        from equipeffi.presentation.qt.pages.batch import CORRUPT_WORKBOOK_TEXT
+
+        corrupt = self.root / "损坏文件.xlsx"
+        corrupt.write_bytes(b"not a ZIP file")
+        self.page.set_source(corrupt)
+        self.assertEqual(self.page.check_label.text(), CORRUPT_WORKBOOK_TEXT)
+        self.assertTrue(self.page.template_help_button.isHidden())
+        with ZipFile(corrupt, "w") as archive:
+            archive.writestr("xl/workbook.xml", "<unterminated")
+        self.page.set_source(corrupt)
+        self.assertEqual(self.page.check_label.text(), CORRUPT_WORKBOOK_TEXT)
+        with OOXMLWorkbook(self.source) as workbook, ZipFile(corrupt, "w") as damaged:
+            pump_part = workbook._sheets[PUMP_SHEET]
+            for item in workbook.archive.infolist():
+                contents = b"<unterminated" if item.filename == pump_part else workbook.archive.read(item.filename)
+                damaged.writestr(item, contents)
+        self.page.set_source(corrupt)
+        self.assertEqual(self.page.check_label.text(), CORRUPT_WORKBOOK_TEXT)
+
+    def test_cancel_after_first_row_leaves_no_workbook_or_record(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+
+        self.page.set_source(self.source)
+        destination = self.root / "cancelled.xlsx"
+        self.page.target_edit.setText(str(destination))
+        entered, release = threading.Event(), threading.Event()
+        route = self.batch._routes["离心泵"]
+
+        def hold_after_first_row(*args):
+            outcome = route.handler(*args)
+            entered.set()
+            if not release.wait(5):
+                raise RuntimeError("test worker release timeout")
+            return outcome
+
+        with patch.dict(self.batch._routes, {"离心泵": replace(route, handler=hold_after_first_row)}):
+            self.page.start_run()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.app.processEvents()
+                self.assertIn("已处理 0/3 行", self.page.check_label.text())
+                self.assertTrue(self.page.cancel_button.isEnabled())
+                self.page.cancel_button.click()
+            finally:
+                release.set()
+                self.assertTrue(self.page.wait_for_run())
+
+        self.assertIn("已取消批量评价", self.page.check_label.text())
+        self.assertFalse(destination.exists())
+        self.assertEqual(self.batch.list_batch_records(), [])
+        self.assertIsNone(self.page.last_result)
+
+    def test_saving_is_a_non_cancellable_boundary(self):
+        from equipeffi.application.services.batch_workbook_service import BatchProgress
+
+        destination = self.root / "saved.xlsx"
+        events = []
+        cancellation = []
+
+        def observe(completed, total, remaining, saving):
+            events.append((completed, total, saving))
+            if saving:
+                cancellation.append(progress.request_cancel())
+
+        progress = BatchProgress(observe)
+        result = self.batch.evaluate_workbook(self.source, destination=destination, progress=progress)
+        self.assertEqual(events[0], (0, 3, False))
+        self.assertEqual(events[-2:], [(3, 3, False), (3, 3, True)])
+        self.assertEqual(cancellation, [False])
+        self.assertTrue(destination.exists())
+        self.assertEqual(self.batch.open_batch_record(result.batch_record_id).batch_record_id, result.batch_record_id)
 
     def test_missing_source_is_still_a_clear_error(self):
         self.page.source_edit.setText("")

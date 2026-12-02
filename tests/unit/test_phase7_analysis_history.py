@@ -714,8 +714,8 @@ class ReVerificationBlockerTests(Phase7TestCase):
         basis = page.basis.text()
         for name, value in derived.items():
             with self.subTest(metric=name):
-                # 每个派生量都必须出现其**名称**
-                self.assertIn(str(name), basis)
+                display_name = str(name).replace("比转速用流量", "用于计算比转速的流量")
+                self.assertIn(display_name, basis)
                 # 且数值部分按 2 位（或整数值不补位）显示
                 self.assertIn(format_metric(value, name=str(name)), basis)
         # 不得出现未格式化的长小数

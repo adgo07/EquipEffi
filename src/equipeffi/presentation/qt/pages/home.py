@@ -17,7 +17,7 @@ class TaskCard(QPushButton):
     def __init__(self, name, description, symbol, primary=False):
         super().__init__(name)
         self.setObjectName("taskCard")
-        self.setProperty("primary", primary)
+        self.setProperty("recommendedAction", primary)
         self.setMinimumHeight(150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setAccessibleName(name)
@@ -26,11 +26,11 @@ class TaskCard(QPushButton):
         layout.setContentsMargins(16, 20, 16, 20)
         layout.setSpacing(12)
         symbol_label = QLabel()
-        symbol_label.setPixmap(icon(symbol, "#FFFFFF" if primary else "#197CC2").pixmap(36, 36))
+        symbol_label.setPixmap(icon(symbol).pixmap(36, 36))
         layout.addWidget(symbol_label, alignment=Qt.AlignmentFlag.AlignLeft)
         title = QLabel(name)
         title.setObjectName("taskTitle")
-        title.setProperty("onPrimary", primary)
+        title.setProperty("recommendedAction", primary)
         title.setWordWrap(True)
         title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(title)
@@ -54,10 +54,12 @@ class TaskCard(QPushButton):
 
 class HomePage(QWidget):
     def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
-                 analysis_available=True, batch_available=True):
+                 analysis_available=True, batch_available=True, batch_history=None):
         super().__init__(parent)
         self.service, self.navigator = service, navigator
         self.analysis_available = analysis_available
+        self.batch_history = batch_history
+        self._recent_batch_id = None
         self._record_ids = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -143,6 +145,18 @@ class HomePage(QWidget):
         self.new_analysis_button.clicked.connect(self._start_new_analysis)
         self.new_analysis_button.setEnabled(navigator is not None)
         recent.addWidget(self.new_analysis_button, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self.recent_batch = QWidget()
+        batch_row = QHBoxLayout(self.recent_batch)
+        batch_row.setContentsMargins(0, 0, 0, 0)
+        self.recent_batch_status = QLabel()
+        self.recent_batch_status.setWordWrap(True)
+        self.recent_batch_status.setTextFormat(Qt.TextFormat.PlainText)
+        batch_row.addWidget(self.recent_batch_status, 1)
+        self.recent_batch_button = QPushButton("打开批次")
+        self.recent_batch_button.clicked.connect(self._open_recent_batch)
+        batch_row.addWidget(self.recent_batch_button)
+        self.recent_batch.setVisible(batch_history is not None)
+        recent.addWidget(self.recent_batch)
         layout.addWidget(self.recent_card)
         layout.addStretch()
         scroll.setWidget(body)
@@ -162,7 +176,7 @@ class HomePage(QWidget):
         super().resizeEvent(event)
 
     def refresh(self):
-        self.records.setRowCount(0)
+        batch_failed = self._refresh_recent_batch()
         self.records.hide()
         self.record_status.show()
         self._record_ids = []
@@ -171,10 +185,11 @@ class HomePage(QWidget):
             records = self.service.list_records(limit=5) if self.service is not None else ()
         except Exception:
             logging.getLogger("equipeffi.qt.home").exception("最近分析记录读取失败")
+            self.records.setRowCount(0)
             self.record_status.setText("暂时无法读取记录")
             self.retry_button.show()
             return
-        self.retry_button.hide()
+        self.retry_button.setVisible(batch_failed)
         self.records.setVisible(bool(records))
         self.record_status.setVisible(not records)
         self.records.setRowCount(len(records))
@@ -191,10 +206,32 @@ class HomePage(QWidget):
                 item = QTableWidgetItem(str(value))
                 item.setData(Qt.ItemDataRole.UserRole, record.record_id)
                 self.records.setItem(row, column, item)
-            button = QPushButton("打开")
-            button.setAccessibleName(f"打开{name}的分析记录")
-            button.clicked.connect(lambda checked=False, index=row: self._open_record(index))
-            self.records.setCellWidget(row, 4, button)
+            self.records.row_action(row, 4, "打开", f"打开{name}的分析记录", self._open_record)
+
+    def _refresh_recent_batch(self) -> bool:
+        self._recent_batch_id = None
+        self.recent_batch_button.hide()
+        if self.batch_history is None:
+            return False
+        try:
+            batches = self.batch_history.list_batch_records(limit=1)
+        except Exception:
+            logging.getLogger("equipeffi.qt.home").exception("最近批次读取失败")
+            self.recent_batch_status.setText("暂时无法读取最近批次")
+            return True
+        if batches:
+            batch = batches[0]
+            self._recent_batch_id = batch.batch_record_id
+            title = batch.source_file_name or "批量评价"
+            self.recent_batch_status.setText(f"最近批次：{title} · {batch.evaluation_date} · {batch.total_quantity} 台")
+            self.recent_batch_button.setVisible(self.navigator is not None)
+        else:
+            self.recent_batch_status.setText("暂无批量评价记录")
+        return False
+
+    def _open_recent_batch(self):
+        if self.navigator and self._recent_batch_id:
+            self.navigator.open_batch_record(self._recent_batch_id)
 
     def _start_new_analysis(self):
         if self.navigator:

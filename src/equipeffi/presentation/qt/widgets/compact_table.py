@@ -1,7 +1,7 @@
 """可换行列表：默认48 DIP，长中文按内容增加行高。"""
 from PySide6.QtCore import QEvent, QTimer, Qt, QRect
 from PySide6.QtGui import QFontMetrics
-from PySide6.QtWidgets import QTableWidget, QHeaderView
+from PySide6.QtWidgets import QTableWidget, QHeaderView, QPushButton
 
 
 class CompactTable(QTableWidget):
@@ -31,6 +31,14 @@ class CompactTable(QTableWidget):
         self.fit_columns()
         self.itemChanged.connect(lambda *_: self._fit_timer.start(0))
         self.horizontalHeader().sectionResized.connect(lambda *_: self._fit_timer.start(0))
+
+    def row_action(self, row, column, label, description, on_row):
+        button = self.cellWidget(row, column)
+        if button is None:
+            button = QPushButton(label)
+            button.clicked.connect(lambda checked=False: on_row(row))
+            self.setCellWidget(row, column, button)
+        button.setAccessibleName(description)
 
     def setItem(self, row, column, item):
         item.setToolTip(item.text())

@@ -607,7 +607,7 @@ class BatchPageTests(BatchTestCase):
         result = page.run()
         self.assertIsNotNone(result)
         self.assertIn("数据行数 1 行", page.summary_label.text())
-        self.assertIn("已保存批次总结记录", page.summary_label.text())
+        self.assertIn("批次总结记录均已保存", page.check_label.text())
         self.assertTrue(Path(result.result_workbook).is_file())
 
     def test_default_target_never_overwrites_the_source(self):

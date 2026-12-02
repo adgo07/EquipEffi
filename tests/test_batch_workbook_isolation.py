@@ -208,7 +208,8 @@ class BatchWorkbookIsolationTests(TestCase):
         workbook = load_workbook(self.source)
         try:
             sheet = workbook["鼓风机"]
-            sheet.delete_cols(sheet[columns["blower_head"] + "3"].column, 7)
+            first_new = sheet[columns["blower_head"] + "3"].column
+            sheet.delete_cols(first_new, sheet.max_column - first_new + 1)
             sheet[columns["specific_energy"] + "4"] = 195
             marker = TEMPLATE_MANIFEST["identity_markers"]["download_layout_revision"]
             fan = workbook["离心通风机"]

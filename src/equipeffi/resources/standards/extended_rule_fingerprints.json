@@ -1,9 +1,9 @@
 {
   "GB 19761-2020": {
     "rule_version": "gb19761-2020.v6",
-    "sha256": "071078dfda412155fdd9aac132ddd57e5e4ee8f71986f0eb47a3d5874b4a34d3",
+    "sha256": "a95e4eb92246555074741e4468ccc881e88255a8a556b4e742ff647a396768ed",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/air_water.py": "e6ad22deabe29eee220f85ab9dce2ad2f3efa9a408dd4d9e19b2f9090145fd5b",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
@@ -15,9 +15,9 @@
   },
   "GB 28381-2026": {
     "rule_version": "gb28381-2026.v4",
-    "sha256": "83fb8daf8389f95ad211978188ae6a1a2dd4b1882541887277fd54dcb14ea387",
+    "sha256": "4e7c11665d771141c2633b81e862e7f71e42a3be891a4b3d4c8d144d8f529769",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/air_water.py": "e6ad22deabe29eee220f85ab9dce2ad2f3efa9a408dd4d9e19b2f9090145fd5b",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
@@ -26,9 +26,9 @@
   },
   "GB 32030-2022": {
     "rule_version": "gb32030-2022.v10",
-    "sha256": "f9443c39832d5f959592e9d468dd87d44ebbdafd926514bb6a93238e22d36064",
+    "sha256": "393e5e26f621daf8273091f213ccef7b536a632622cf6a375d0b9b4c7c9af5f8",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/air_water.py": "e6ad22deabe29eee220f85ab9dce2ad2f3efa9a408dd4d9e19b2f9090145fd5b",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
@@ -44,9 +44,9 @@
   },
   "GB 19576-2019": {
     "rule_version": "gb19576-2019.v4",
-    "sha256": "3de58519b93e6104ac614f86bdb6a32641787dca443d5b18317f1f66b04c670d",
+    "sha256": "f4a5e8f18ff6e9929e0aee980b5a39b0286807ff4480db38ff6066f5ba18ba1c",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/climate.py": "2ee1ffd5bb1acdae66c0a7fb8766ecd862bc1720b6f959b1b0f9c54a214fec86",
       "domain/evaluation/decimal_math.py": "8c0ea2b7a1fd2e06b25c31cfd01d22de9ca47fd1f0b43f8143cdb27ec5778ff6"
@@ -54,9 +54,9 @@
   },
   "GB 37479-2019": {
     "rule_version": "gb37479-2019.v3",
-    "sha256": "3de58519b93e6104ac614f86bdb6a32641787dca443d5b18317f1f66b04c670d",
+    "sha256": "f4a5e8f18ff6e9929e0aee980b5a39b0286807ff4480db38ff6066f5ba18ba1c",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/climate.py": "2ee1ffd5bb1acdae66c0a7fb8766ecd862bc1720b6f959b1b0f9c54a214fec86",
       "domain/evaluation/decimal_math.py": "8c0ea2b7a1fd2e06b25c31cfd01d22de9ca47fd1f0b43f8143cdb27ec5778ff6"
@@ -64,9 +64,9 @@
   },
   "GB 21454-2021": {
     "rule_version": "gb21454-2021.v5",
-    "sha256": "c29c6edd08a77171e4c72fc12773808a3f8a4302a12f2796c9840c24c6bf14c5",
+    "sha256": "88d1828726c773fd16fc3df423b56356ec005c5834654b0cdb0e0f10342ca278",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/climate.py": "2ee1ffd5bb1acdae66c0a7fb8766ecd862bc1720b6f959b1b0f9c54a214fec86",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
@@ -77,9 +77,9 @@
   },
   "GB 29541-2013": {
     "rule_version": "gb29541-2013.v3",
-    "sha256": "3de58519b93e6104ac614f86bdb6a32641787dca443d5b18317f1f66b04c670d",
+    "sha256": "f4a5e8f18ff6e9929e0aee980b5a39b0286807ff4480db38ff6066f5ba18ba1c",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/climate.py": "2ee1ffd5bb1acdae66c0a7fb8766ecd862bc1720b6f959b1b0f9c54a214fec86",
       "domain/evaluation/decimal_math.py": "8c0ea2b7a1fd2e06b25c31cfd01d22de9ca47fd1f0b43f8143cdb27ec5778ff6"
@@ -87,9 +87,9 @@
   },
   "GB 19577-2024": {
     "rule_version": "gb19577-2024.v6",
-    "sha256": "14dbbf11aa06386cee8a8059ae286555302d89459b0cd402a489c6b3f7ed21f2",
+    "sha256": "a093465f0372dee94b3b6ed5c46995cc46143de4d26887767ef20aad1099d2c0",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/climate.py": "2ee1ffd5bb1acdae66c0a7fb8766ecd862bc1720b6f959b1b0f9c54a214fec86",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",
@@ -100,9 +100,9 @@
   },
   "GB/T 36561-2018": {
     "rule_version": "gbt36561-2018-chapter7.v5",
-    "sha256": "25da7e8a67a793678cba4e5fa40677017d96b2869a1683c02ca23126a6279282",
+    "sha256": "a5b2926294023ea1efd8e06efcdac7e75960e3ca1b48ff32e443af1f26b86a67",
     "sources": {
-      "application/services/extended_analysis.py": "547299cf547091fbe8cfd2963955442ffeb579799b8d6547c6dbff8af260923b",
+      "application/services/extended_analysis.py": "333f960f05ee8a0295e16b7f39a1da67b2425d38362ace1dc2c69c057f91c8df",
       "domain/devices/extended/reference_data.py": "8240c598b4549645d77340650413f56e12034a48313db0320d13d28e8294a795",
       "domain/devices/extended/furnace.py": "987b696ad8439cd0da4402240bac9238924218438793c2aee16d263ab330603d",
       "domain/devices/extended/grading_decisions.py": "0ea575d05d4f0ff54fd2c160b3e058409ea3d25d64e8beb09c8ba680b42e556f",

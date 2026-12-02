@@ -19,24 +19,36 @@ M2 起**不再要求**用户先点一次独立的「导入检查」：选择文�
 """
 from __future__ import annotations
 
-import logging
-from pathlib import Path
 from contextlib import nullcontext
+import csv
 from functools import partial
+import logging
+from math import ceil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unicodedata import category, normalize
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile
 
-from PySide6.QtCore import QObject, QThread, QUrl, Qt, Signal
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QSortFilterProxyModel, QThread, QTimer, QUrl, Qt, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QFileDialog,
+    QComboBox, QDialog, QDialogButtonBox, QFileDialog, QHeaderView, QHBoxLayout,
     QGroupBox,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QTableView, QTableWidget, QTableWidgetItem,
     QVBoxLayout,
     QWidget, QScrollArea, QGridLayout, QProgressBar, QSizePolicy,
 )
 
+from ....application.ports.batch_workbook import (
+    BatchWorkbookUserError, CorruptBatchWorkbookError, UnsupportedBatchWorkbookError,
+)
+from ....application.services.batch_summary_formatter import combine_standard_summaries, location_comparison_rows
+from ....application.services.batch_workbook_service import BatchCancelled, BatchProgress, publish_batch_file
 from ..labels import user_facing_issue_kind
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
@@ -44,6 +56,10 @@ from ..style import heading, icon
 from ..widgets.supplementary_info import SupplementaryInfo
 
 SYSTEM_FAILURE_TEXT = "批量评价未能完成，请检查工作簿或联系技术人员。"
+TEMPLATE_ERROR_TEXT = "工作簿与本软件的模板不兼容。请导出空白模板，将设备数据填入对应工作表后重新选择。"
+CORRUPT_WORKBOOK_TEXT = "无法读取该 Excel 工作簿。请在 Excel 中打开并另存为 .xlsx，或重新取得完整文件后再选择。"
+ISSUE_HEADERS = ("工作表", "行号", "类型", "字段", "原因", "数量（台）")
+CONCLUSIONS = ("1级", "2级", "3级", "未达3级", "达到限定值", "未达到限定值", "不在范围", "无法判定")
 
 
 def _open_path(path: Path) -> bool:
@@ -62,23 +78,106 @@ def _file_error(error: Exception, fallback: str) -> str:
         return "无法访问文件，请检查文件权限，或关闭占用工作簿的程序后重试。"
     if isinstance(error, FileNotFoundError):
         return "找不到文件，请重新选择工作簿。"
-    if isinstance(error, ValueError) and str(error):
+    if isinstance(error, (CorruptBatchWorkbookError, BadZipFile, ParseError)):
+        return CORRUPT_WORKBOOK_TEXT
+    if isinstance(error, UnsupportedBatchWorkbookError):
+        return TEMPLATE_ERROR_TEXT
+    if isinstance(error, BatchWorkbookUserError):
         return str(error)
     return fallback
+
+
+def _issue_values(issue):
+    return (
+        issue.sheet_name if getattr(issue, "sheet_name", None) else "离心泵",
+        issue.row_number,
+        user_facing_issue_kind(issue.kind),
+        getattr(issue, "field_label", ""),
+        "请重试。如仍失败，请联系技术人员。" if issue.kind == "EXECUTION_ERROR" else issue.reason,
+        getattr(issue, "quantity", None),
+    )
+
+
+def _csv_value(value):
+    if isinstance(value, str):
+        for character in value:
+            if category(character) in {"Cc", "Cf"} or normalize("NFKC", character) in {"=", "+", "-", "@"}:
+                return "'" + value
+            if not character.isspace():
+                break
+    return value
+
+
+class _DetailsTableModel(QAbstractTableModel):
+    def __init__(self, headers, rows, parent=None, *, project_row=None):
+        super().__init__(parent)
+        self.headers = headers
+        self.rows = rows
+        self.project_row = project_row
+
+    def value(self, index):
+        row = self.rows[index.row()]
+        values = self.project_row(row) if self.project_row else row
+        return values[index.column()]
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.rows)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.headers)
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if index.isValid() and role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
+            value = self.value(index)
+            return str(value) if value not in (None, "") else "—"
+        return None
+
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
+            return self.headers[section]
+        return super().headerData(section, orientation, role)
+
+
+class _DetailsFilter(QSortFilterProxyModel):
+    def lessThan(self, left, right):
+        model = self.sourceModel()
+        first = model.value(left)
+        second = model.value(right)
+        if isinstance(first, int) and isinstance(second, int):
+            return first < second
+        return super().lessThan(left, right)
+
+
+class _QuantityItem(QTableWidgetItem):
+    def __init__(self, value: int):
+        super().__init__(str(value))
+        self.value = value
+        self.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+    def __lt__(self, other):
+        if isinstance(other, _QuantityItem):
+            return self.value < other.value
+        return super().__lt__(other)
 
 
 class _BatchWorker(QObject):
     finished = Signal(object)
     failed = Signal(str)
+    cancelled = Signal()
+    progress = Signal(int, int, object, bool)
 
-    def __init__(self, operation, fallback):
+    def __init__(self, operation, fallback, *, track_progress=False):
         super().__init__()
         self.operation = operation
         self.fallback = fallback
+        self.control = BatchProgress(self.progress.emit) if track_progress else None
 
     def run(self) -> None:
         try:
-            result = self.operation()
+            result = self.operation(progress=self.control) if self.control is not None else self.operation()
+        except BatchCancelled:
+            self.cancelled.emit()
+            return
         except Exception as error:
             logging.getLogger("equipeffi.qt.batch").exception("工作簿处理失败")
             self.failed.emit(_file_error(error, self.fallback))
@@ -109,6 +208,7 @@ class BatchPage(QWidget):
         #: 后台执行状态（None 表示空闲）
         self._thread = None
         self._worker = None
+        self._close_deferred = False
         self._build()
 
     # -- 构建 --------------------------------------------------------------
@@ -116,28 +216,46 @@ class BatchPage(QWidget):
     def _build(self) -> None:
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
         page_gutter(layout, scroll.viewport())
         layout.setSpacing(TOKENS.section_gap)
         layout.addWidget(heading("表格导入"))
-        template_box = QGroupBox("空白模板")
+        template_box = QGroupBox("模板与说明")
         template_layout = QVBoxLayout(template_box)
-        version = getattr(self.batch, "template_identity", {}).get("template_version") or "当前构建模板"
-        self.template_label = QLabel(version)
+        identity = getattr(self.batch, "template_identity", {})
+        version = identity.get("template_version", "")
+        title_parts = ["空白模板"]
+        if version:
+            title_parts.append(version)
+        if revision := identity.get("download_layout_revision"):
+            title_parts.append("填报版")
+            generation = revision.rsplit(".v", 1)[-1]
+            if generation.isdecimal():
+                title_parts.append(generation)
+        self.template_title = " ".join(title_parts)
+        sheet_count = getattr(self.batch, "template_device_sheet_count", None)
+        instructions = "填写方法见工作簿的「注意事项」工作表。"
+        description = f"含 {sheet_count} 张设备表。{instructions}" if sheet_count else instructions
+        self.template_label = QLabel(f"{self.template_title}\n{description}")
         self.template_label.setWordWrap(True)
         template_layout.addWidget(self.template_label)
         self.testing_info = SupplementaryInfo("查看测试支持的标准", "\n".join(self.testing_standards))
-        self.testing_info.toggle_button.setText("测试标准")
+        self.testing_info.toggle_button.setText(f"查看测试支持的标准（{len(self.testing_standards)} 项）")
         template_layout.addWidget(self.testing_info)
         self.template_button = QPushButton("导出空白模板")
         self.template_button.setIcon(icon("download"))
         self.template_button.clicked.connect(self.export_blank_template)
         template_layout.addWidget(self.template_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.template_status = QLabel()
+        self.template_status.setWordWrap(True)
+        self.template_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.template_status.hide()
+        template_layout.addWidget(self.template_status)
         layout.addWidget(template_box)
-        picker = QGroupBox("工作簿")
+        picker = QGroupBox("文件选择")
         picker_layout = QVBoxLayout(picker)
         source_label = QLabel("输入工作簿")
         picker_layout.addWidget(source_label)
@@ -176,37 +294,85 @@ class BatchPage(QWidget):
         self.check_label.setTextFormat(Qt.TextFormat.PlainText)
         self.check_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         check_layout.addWidget(self.check_label)
+        self.template_help_button = QPushButton("打开模板说明")
+        self.template_help_button.clicked.connect(self._show_template_help)
+        self.template_help_button.hide()
+        check_layout.addWidget(self.template_help_button, alignment=Qt.AlignmentFlag.AlignLeft)
         self.unprocessed_info = SupplementaryInfo("未参与评价的工作表")
         check_layout.addWidget(self.unprocessed_info)
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)
         self.progress.setTextVisible(False)
+        self.progress.setAccessibleName("批量评价进度")
         self.progress.hide()
         check_layout.addWidget(self.progress)
         self.run_button = QPushButton("批量评价")
         self.run_button.setProperty("primary", True)
         self.run_button.clicked.connect(self.start_run)
+        self.cancel_button = QPushButton("取消评价")
+        self.cancel_button.clicked.connect(self._cancel_run)
+        self.cancel_button.hide()
         record_notice = QLabel("完成评价后另存结果工作簿，并新增一条批次记录。")
         record_notice.setWordWrap(True)
         check_layout.addWidget(record_notice)
-        check_layout.addWidget(self.run_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        run_actions = QHBoxLayout()
+        run_actions.addWidget(self.run_button)
+        run_actions.addWidget(self.cancel_button)
+        run_actions.addStretch()
+        check_layout.addLayout(run_actions)
         layout.addWidget(check)
         self.result_box = result_box = QGroupBox("处理结果")
         self.result_box.hide()
         result_layout = QVBoxLayout(result_box)
         self.summary_label = QLabel()
-        self.conclusion_label = QLabel("")
-        self.issue_label = QLabel("")
-        for label in (self.summary_label, self.conclusion_label, self.issue_label):
-            label.setWordWrap(True)
-            label.setTextFormat(Qt.TextFormat.PlainText)
-            label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-            result_layout.addWidget(label)
+        self.summary_label.setWordWrap(True)
+        self.summary_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.summary_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.summary_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        result_layout.addWidget(self.summary_label)
+        self.sheet_filter = QComboBox()
+        self.sheet_filter.setAccessibleName("选择结果统计范围")
+        self.sheet_filter.currentIndexChanged.connect(self._show_grouped_results)
+        self.sheet_filter.hide()
+        result_layout.addWidget(self.sheet_filter, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.result_table = QTableWidget()
+        self.result_table.setAccessibleName("各工作表评价结果")
+        self.result_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.result_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.result_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.result_table.verticalHeader().hide()
+        self.result_table.verticalHeader().setDefaultSectionSize(44)
+        self.result_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.result_table.setMinimumHeight(164)
+        self.result_table.setMaximumHeight(280)
+        self.result_table.hide()
+        result_layout.addWidget(self.result_table)
+        self.issue_label = QLabel()
+        self.issue_label.setWordWrap(True)
+        self.issue_label.setTextFormat(Qt.TextFormat.PlainText)
+        result_layout.addWidget(self.issue_label)
         self.open_source_button = QPushButton("打开输入工作簿")
         self.open_source_button.clicked.connect(self.open_source_for_correction)
         self.open_source_button.hide()
-        result_layout.addWidget(self.open_source_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.view_issues_button = QPushButton("查看问题清单")
+        self.view_issues_button.clicked.connect(self._view_issues)
+        self.export_issues_button = QPushButton("导出问题清单")
+        self.export_issues_button.clicked.connect(self._export_issues)
+        self.locations_button = QPushButton("查看安装位置分布")
+        self.locations_button.clicked.connect(self._view_locations)
+        issue_actions = QHBoxLayout()
+        for button in (self.view_issues_button, self.export_issues_button, self.open_source_button):
+            button.hide()
+            issue_actions.addWidget(button)
+        issue_actions.addStretch()
+        result_layout.addLayout(issue_actions)
+        self.locations_button.hide()
+        result_layout.addWidget(self.locations_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.issue_export_status = QLabel()
+        self.issue_export_status.setWordWrap(True)
+        self.issue_export_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.issue_export_status.hide()
+        result_layout.addWidget(self.issue_export_status)
         actions = QGridLayout()
         self.open_result_button = QPushButton("打开结果")
         self.open_result_button.clicked.connect(self.open_result)
@@ -233,12 +399,12 @@ class BatchPage(QWidget):
         self.last_result = None
         self.last_check = None
         self.unprocessed_info.set_content("")
+        self.template_help_button.hide()
         self._reset_quick_actions()
         self._update_run_enabled()
         self.result_box.setVisible(had_previous)
         self.summary_label.setText("已更换文件，请重新评价。" if had_previous else "")
-        self.conclusion_label.clear()
-        self.issue_label.clear()
+        self._clear_result_details()
 
     def open_batch_record(self):
         if self.navigator and self.last_result and self.last_result.batch_record_saved:
@@ -249,13 +415,17 @@ class BatchPage(QWidget):
     def export_blank_template(self) -> str | None:
         """一次操作复制 package 内正式 V6 模板；**不**询问任何行数。"""
 
-        default = Path.home() / "设备能效分析空白模板.xlsx"
+        default = Path.home() / f"设备能效分析{self.template_title}.xlsx"
         chosen, _ = QFileDialog.getSaveFileName(
             self, "输出空白模板", str(default), "Excel 工作簿 (*.xlsx)",
             options=QFileDialog.Option.DontConfirmOverwrite)
         if not chosen:
             return None
         destination = Path(chosen)
+        if destination.suffix.lower() != ".xlsx":
+            self.template_status.setText("请将空白模板保存为 .xlsx 工作簿。")
+            self.template_status.show()
+            return None
         try:
             try:
                 target = self.batch.export_blank_template(destination)
@@ -270,10 +440,19 @@ class BatchPage(QWidget):
             import logging
 
             logging.getLogger("equipeffi.qt.batch").exception("输出空白模板失败")
-            self.template_label.setText(_file_error(error, "无法输出模板，请检查保存位置。"))
+            self.template_status.setText(_file_error(error, "无法输出模板，请检查保存位置。"))
+            self.template_status.show()
             return None
-        self.template_label.setText(f"已输出空白模板：{target}")
+        self.template_status.setText(f"已输出空白模板：{target}")
+        self.template_status.show()
         return str(target)
+
+    def _show_template_help(self) -> None:
+        QMessageBox.information(
+            self, "模板填写说明",
+            "在本页导出空白模板，查阅工作簿中的「注意事项」和「模板说明」。"
+            "在对应设备工作表填写数据，数量须为正整数。"
+            "保留工作表名称与标题行，保存后重新选择工作簿。")
 
     # -- 选择与检查 --------------------------------------------------------
 
@@ -388,9 +567,11 @@ class BatchPage(QWidget):
 
     def _preflight_failed(self, message):
         self.check_label.setText(message)
+        self.template_help_button.setVisible(message == TEMPLATE_ERROR_TEXT)
 
     def _render_preflight(self, workbook):
         self.last_check = workbook
+        self.template_help_button.hide()
         sheets = getattr(workbook, "sheets", None)
         if sheets is None:
             row_count = len(workbook.rows)
@@ -406,6 +587,134 @@ class BatchPage(QWidget):
             "以下工作表原样保留：" + "、".join(unprocessed) if unprocessed else "")
         lines.extend(getattr(workbook, "compatibility_messages", ()))
         self.check_label.setText("\n".join(lines))
+
+    def _view_issues(self) -> None:
+        if self.last_result is None:
+            return
+        self._show_details_table(
+            "问题清单", ISSUE_HEADERS, self.last_result.summary.issues,
+            "搜索工作表、行号、字段或原因", stretch=4, widths=(122, 64, 106, 96, 0, 88),
+            project_row=_issue_values)
+
+    def _view_locations(self) -> None:
+        if self.last_result is None:
+            return
+        summary = self.last_result.summary
+        whole_batch = {key: getattr(summary, key, None) for key in (
+            "location_quantities", "location_unspecified_quantity", "location_standard_summaries",
+        )}
+        scopes = [("整批", whole_batch)]
+        scopes.extend((sheet["sheet_name"], sheet) for sheet in getattr(summary, "sheets", ()))
+        groups = [(scope, location, code, counts) for scope, data in scopes
+                  for location, code, counts in location_comparison_rows(data)]
+        labels = {label for _, _, code, counts in groups if code
+                  for label in counts.get("conclusion_quantities", {})}
+        conclusions = [label for label in CONCLUSIONS if label in labels]
+        conclusions.extend(sorted(labels.difference(CONCLUSIONS)))
+        rows = []
+        for scope, location, code, counts in groups:
+            distribution = counts.get("conclusion_quantities", {}) if code else None
+            rows.append((
+                scope, location or "（未填写）",
+                "未记录" if code is None else (code.replace("-", "—") if code else "标准未确定"),
+                counts["total_quantity"], counts.get("input_error_quantity"), counts.get("execution_error_quantity"),
+                *(distribution.get(label) if distribution is not None else None for label in conclusions),
+            ))
+        self._show_details_table(
+            "安装位置分布",
+            ("统计范围", "安装位置", "标准号", "有效数量（台）", "输入错误（台）", "执行失败（台）", *conclusions),
+            rows, "搜索位置、标准或工作表", stretch=None,
+            widths=(105, 145, 148, 118, 118, 118, *((65,) * len(conclusions))),
+            description="按同一标准比较车间。数量无效的行见问题清单。空白位置计为「未填写」。")
+
+    def _show_details_table(self, title, headers, rows, search_hint, *, stretch, widths,
+                            description="", project_row=None) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        layout = QVBoxLayout(dialog)
+        if description:
+            layout.addWidget(QLabel(description))
+        search = QLineEdit()
+        search.setPlaceholderText(search_hint)
+        search.setAccessibleName(search_hint)
+        layout.addWidget(search)
+        table = QTableView()
+        table.setAccessibleName(title)
+        model = _DetailsTableModel(headers, rows, table, project_row=project_row)
+        filtered = _DetailsFilter(table)
+        filtered.setSourceModel(model)
+        filtered.setFilterKeyColumn(-1)
+        filtered.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        table.setModel(filtered)
+        table.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        table.setSortingEnabled(True)
+        table.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
+        table.verticalHeader().hide()
+        table.verticalHeader().setDefaultSectionSize(44)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        if stretch is not None:
+            table.horizontalHeader().setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
+        for column, width in enumerate(widths):
+            if width:
+                table.setColumnWidth(column, width)
+        layout.addWidget(table)
+        if headers == ISSUE_HEADERS:
+            detail = QLabel()
+            detail.setTextFormat(Qt.TextFormat.PlainText)
+            detail.setWordWrap(True)
+            detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            table.selectionModel().currentRowChanged.connect(
+                lambda current, _: detail.setText(
+                    filtered.index(current.row(), 4).data() if current.isValid() else ""))
+            layout.addWidget(detail)
+        count = QLabel(f"共 {len(rows)} 条")
+        layout.addWidget(count)
+
+        def apply_filter():
+            filtered.setFilterFixedString(search.text().strip())
+            count.setText(f"显示 {filtered.rowCount()} 条，共 {len(rows)} 条")
+
+        filter_timer = QTimer(dialog)
+        filter_timer.setSingleShot(True)
+        filter_timer.timeout.connect(apply_filter)
+        search.textChanged.connect(lambda _text: filter_timer.start(150))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText("关闭")
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.resize(920, 540)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def _export_issues(self) -> None:
+        if self.last_result is None:
+            return
+        source = Path(self.last_result.source_workbook)
+        chosen, _ = QFileDialog.getSaveFileName(
+            self, "导出问题清单", str(source.with_name(f"{source.stem}_问题清单.csv")),
+            "CSV 文件 (*.csv)", options=QFileDialog.Option.DontConfirmOverwrite)
+        if not chosen:
+            return
+        path = Path(chosen)
+        if path.suffix.lower() != ".csv":
+            path = path.with_suffix(".csv")
+        try:
+            with TemporaryDirectory(dir=path.parent, prefix=".equipeffi-csv-", ignore_cleanup_errors=True) as directory:
+                temporary = Path(directory) / "issues.csv"
+                with temporary.open("w", encoding="utf-8-sig", newline="") as output:
+                    writer = csv.writer(output, quoting=csv.QUOTE_ALL)
+                    writer.writerow(ISSUE_HEADERS)
+                    for issue in self.last_result.summary.issues:
+                        writer.writerow(_csv_value(value) for value in _issue_values(issue))
+                publish_batch_file(temporary, path)
+        except (OSError, UnicodeError) as error:
+            logging.getLogger("equipeffi.qt.batch").exception("导出问题清单失败")
+            message = ("该文件已存在，请选择新的文件名。" if isinstance(error, FileExistsError)
+                       else "无法导出问题清单，请检查保存位置和访问权限。")
+        else:
+            message = f"已导出问题清单：{path}"
+        self.issue_export_status.setText(message)
+        self.issue_export_status.show()
 
     # -- 完成后快捷操作 ----------------------------------------------------
 
@@ -529,29 +838,62 @@ class BatchPage(QWidget):
         self._reset_quick_actions()
         self.result_box.hide()
         self.summary_label.clear()
-        self.conclusion_label.clear()
-        self.issue_label.clear()
+        self._clear_result_details()
 
         return self._start_worker(
             partial(self.batch.evaluate_workbook, Path(source), destination=target),
-            self._on_finished, self._on_failed, "正在批量评价，请稍候…", SYSTEM_FAILURE_TEXT,
+            self._on_finished, self._on_failed, "正在读取工作簿…", SYSTEM_FAILURE_TEXT,
+            track_progress=True,
         )
 
-    def _start_worker(self, operation, finished, failed, message, fallback):
+    def _start_worker(self, operation, finished, failed, message, fallback, *, track_progress=False):
+        self.progress.setRange(0, 0)
         self._set_busy(True, message)
-        self.run_button.setText(message)
+        self.cancel_button.setEnabled(track_progress)
+        self.cancel_button.setVisible(track_progress)
         thread = QThread(self)
-        worker = _BatchWorker(operation, fallback)
+        worker = _BatchWorker(operation, fallback, track_progress=track_progress)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.finished.connect(finished)
         worker.failed.connect(failed)
         worker.finished.connect(thread.quit)
         worker.failed.connect(thread.quit)
+        worker.cancelled.connect(self._on_cancelled)
+        worker.cancelled.connect(thread.quit)
+        worker.progress.connect(self._on_progress)
         thread.finished.connect(self._on_thread_finished)
         self._thread, self._worker = thread, worker
         thread.start()
         return thread
+
+    def _cancel_run(self) -> None:
+        control = self._worker.control if self._worker is not None else None
+        if control is not None and control.request_cancel():
+            self.cancel_button.setEnabled(False)
+            self.check_label.setText("正在取消批量评价…")
+
+    def _on_progress(self, completed, total, remaining, saving) -> None:
+        if not self.cancel_button.isEnabled() and not saving:
+            return
+        if saving:
+            self.cancel_button.setEnabled(False)
+            self.progress.setRange(0, 0)
+            if not self._close_deferred:
+                self.check_label.setText(f"已处理 {completed}/{total} 行，正在保存结果工作簿和批次记录…")
+            return
+        self.progress.setRange(0, total)
+        self.progress.setValue(completed)
+        text = f"已处理 {completed}/{total} 行"
+        if remaining is not None and completed < total:
+            minutes, seconds = divmod(max(1, ceil(remaining)), 60)
+            duration = f"{minutes} 分 {seconds} 秒" if minutes else f"{seconds} 秒"
+            text += f"，预计还需 {duration} 完成评价"
+        if not self._close_deferred:
+            self.check_label.setText(text)
+
+    def _on_cancelled(self) -> None:
+        self.check_label.setText("已取消批量评价，未生成结果工作簿或批次记录。")
 
     def _set_busy(self, busy: bool, message: str = "") -> None:
         self.busy = busy
@@ -575,6 +917,7 @@ class BatchPage(QWidget):
 
     def _on_failed(self, message: str) -> None:
         self._show_error(message)
+        self.template_help_button.setVisible(message == TEMPLATE_ERROR_TEXT)
         self._set_busy(
             self._thread is not None,
             "批量评价失败。请查看下方提示，修正后重试。",
@@ -583,7 +926,9 @@ class BatchPage(QWidget):
     def _on_thread_finished(self) -> None:
         self._thread = None
         self._worker = None
+        self._close_deferred = False
         self._set_busy(False)
+        self.cancel_button.hide()
         self.background_idle.emit()
 
     def has_active_run(self) -> bool:
@@ -601,6 +946,7 @@ class BatchPage(QWidget):
         """告知用户：为保证结果/数据库完整性，任务结束后自动关闭。"""
 
         if self.has_active_run():
+            self._close_deferred = True
             self.check_label.setText(
                 "批量评价仍在运行。为避免损坏结果，任务结束后软件将自动退出。")
 
@@ -639,48 +985,106 @@ class BatchPage(QWidget):
             f"未形成正式结论 {summary.unevaluated_rows} 行。",
             f"结果工作簿：{result.result_workbook or '（未输出）'}",
         ]
-        from ....application.services.batch_summary_formatter import format_device_summary_lines
-        lines.extend(format_device_summary_lines(getattr(summary, "sheets", ())))
+        self._render_result_table(summary)
         unprocessed = getattr(summary, "unprocessed_sheets", ()) or ()
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
         lines.extend(getattr(summary, "compatibility_messages", ()))
-        if result.batch_record_saved:
-            lines.append(f"已保存批次总结记录：{result.batch_record_id}")
-        else:
+        if not result.batch_record_saved:
             # 结果文件已生成但历史记录保存失败：必须明确告知，不得静默吞错。
             lines.append(
                 "结果文件已生成，但软件历史记录保存失败："
                 "请检查历史数据目录的可写权限和磁盘空间。")
         self.summary_label.setText("\n".join(lines))
 
-        quantities = summary.conclusion_quantities
-        self.conclusion_label.setText(
-            "按数量统计：" + ("；".join(f"{name} {count} 台"
-                                     for name, count in quantities.items())
-                          if quantities else "无"))
-        if summary.issues:
-            # 界面只出现中文类别；内部 kind（INPUT_ERROR 等）不展示给普通用户。
-            lines = []
-            for issue in summary.issues[:10]:
-                sheet_name = getattr(issue, "sheet_name", None)
-                location = f"{sheet_name} · " if sheet_name else ""
-                lines.append(
-                    f"{location}第 {issue.row_number} 行 · "
-                    f"{user_facing_issue_kind(issue.kind)}：{issue.reason}")
-            more = "" if len(summary.issues) <= 10 else (
-                f"\n…共 {len(summary.issues)} 行需要关注。")
-            correction = (
-                "\n在原输入工作簿中找到对应工作表和行，按提示修改该字段，"
-                "保存并关闭后再点击「批量评价」。"
-                if summary.input_error_rows else ""
-            )
-            self.issue_label.setText("需要关注的行：\n" + "\n".join(lines) + more + correction)
+        self.view_issues_button.setVisible(bool(summary.issues))
+        self.export_issues_button.setVisible(bool(summary.issues))
+        self.locations_button.setVisible(bool(getattr(summary, "location_quantities", {})
+                                              or getattr(summary, "location_unspecified_quantity", 0)))
+        correction = ("。有输入错误时，请按工作表、行号和原因修改原工作簿，再重新评价"
+                      if summary.input_error_rows else "")
+        self.issue_label.setText(f"需要关注的问题共 {len(summary.issues)} 条{correction}。"
+                                 if summary.issues else "")
+        self.issue_export_status.hide()
+        self.scroll.ensureWidgetVisible(self.summary_label, 0, TOKENS.section_gap)
+
+    def _render_result_table(self, summary) -> None:
+        sheets = getattr(summary, "sheets", None)
+        if sheets is None and summary.data_row_count and hasattr(summary, "as_dict"):
+            sheets = [summary.as_dict() | {"sheet_name": "离心泵", "standard_code": "GB 19762-2025"}]
+        self._result_sheets = [sheet for sheet in sheets or () if sheet.get("data_row_count")]
+        self._result_totals = combine_standard_summaries(self._result_sheets) if len(self._result_sheets) > 1 else {}
+        self.sheet_filter.blockSignals(True)
+        self.sheet_filter.clear()
+        if self._result_totals:
+            self.sheet_filter.addItem("整批 · 按标准汇总", "batch")
+        self.sheet_filter.addItem("全部工作表 · 按标准明细", "")
+        for sheet in self._result_sheets:
+            name = str(sheet.get("sheet_name") or "设备")
+            self.sheet_filter.addItem(name, name)
+        self.sheet_filter.blockSignals(False)
+        self.sheet_filter.setVisible(len(self._result_sheets) > 1)
+        self._show_grouped_results()
+
+    def _show_grouped_results(self, *_):
+        selected = self.sheet_filter.currentData()
+        groups = []
+        if selected == "batch":
+            testing = {code for sheet in self._result_sheets for code in sheet.get("testing_standards", ())}
+            groups = [("整批", code, counts, testing) for code, counts in self._result_totals.items()]
         else:
-            self.issue_label.setText("")
+            for sheet in self._result_sheets:
+                name = str(sheet.get("sheet_name") or "设备")
+                if selected and selected != name:
+                    continue
+                standards = sheet.get("standard_summaries")
+                if standards is None:
+                    code = sheet.get("standard_code")
+                    standards = {code if code and code != "MULTI" else "": sheet}
+                for code, counts in standards.items():
+                    groups.append((name, code, counts, sheet.get("testing_standards", ())))
+        labels = {label: None for _, code, counts, _ in groups if code
+                  for label in counts.get("conclusion_quantities", {})}
+        conclusions = [label for label in CONCLUSIONS if label in labels]
+        conclusions.extend(label for label in labels if label not in CONCLUSIONS)
+        table = self.result_table
+        table.setSortingEnabled(False)
+        table.clear()
+        table.setRowCount(len(groups))
+        columns = ("设备工作表", "标准号", "总台数", "数据行", "输入错误行", "执行失败行", *conclusions, "测试支持提示")
+        table.setColumnCount(len(columns))
+        table.setHorizontalHeaderLabels(columns)
+        for row, (name, code, counts, testing_standards) in enumerate(groups):
+            distribution = counts.get("conclusion_quantities") if code else None
+            values = (
+                name, code.replace("-", "—") if code else "标准未确定",
+                counts.get("total_quantity"), counts["data_row_count"],
+                counts.get("input_error_rows", 0), counts.get("execution_error_rows", 0),
+                *(distribution.get(label) if distribution is not None else None for label in conclusions),
+                "测试支持" if code in testing_standards else "—",
+            )
+            for column, value in enumerate(values):
+                item = (_QuantityItem(value) if isinstance(value, int)
+                        else QTableWidgetItem("—" if value is None else value))
+                table.setItem(row, column, item)
+        table.setSortingEnabled(True)
+        table.setColumnHidden(0, selected == "batch")
+        table.sortItems(1 if selected == "batch" else 0, Qt.SortOrder.AscendingOrder)
+        table.setVisible(bool(groups))
+
+    def _clear_result_details(self):
+        self._result_sheets = []
+        self._result_totals = {}
+        self.issue_label.clear()
+        self.sheet_filter.hide()
+        self.result_table.hide()
+        self.view_issues_button.hide()
+        self.export_issues_button.hide()
+        self.locations_button.hide()
+        self.issue_export_status.hide()
 
     def _show_error(self, message: str) -> None:
         self.result_box.show()
         self.summary_label.setText(message)
-        self.conclusion_label.setText("")
-        self.issue_label.setText("")
+        self._clear_result_details()
+        self.scroll.ensureWidgetVisible(self.summary_label, 0, TOKENS.section_gap)

@@ -28,7 +28,7 @@ import logging
 from datetime import date
 from typing import Any, Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox,
     QCompleter,
@@ -51,7 +51,9 @@ from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_ANALYSIS_DETAIL_METRIC_IDS,
     PUMP_LEVEL_LIMIT_METRIC_IDS,
     PUMP_METRIC_IDS,
+    OTHER_CATEGORY_VALUES,
     THRESHOLD_DISPLAY_NAMES,
+    UNCERTAIN_CATEGORY,
     CentrifugalPumpAnalysisService,
     PumpAnalysisRequest,
     PumpAnalysisResult,
@@ -69,7 +71,8 @@ from ..labels import (
 _LOGGER = logging.getLogger("equipeffi.qt.analysis")
 
 from ..widgets.choice_combo import ChoiceComboBox
-from ..widgets.form_fields import RECORD_NOTICE
+from ..widgets.collapsible import CollapsibleSection
+from ..widgets.form_fields import EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE
 from ..widgets.numeric_input import numeric_field, numeric_container, validate_numeric_fields
 
 #: 设备参数字段（用户可见标签 + 内部字段名 + 单位）。
@@ -89,6 +92,10 @@ SUCTION_OPTIONS: tuple[str, ...] = ("单吸", "双吸")
 
 #: 系统执行失败的统一用户文案（真实原因只进日志）。
 SYSTEM_FAILURE_TEXT = "分析未能完成，请检查输入或联系技术人员。"
+
+
+def _metric_label(label: str) -> str:
+    return label.replace("能效效率限值", "效率限值").replace("比转速用流量", "用于计算比转速的流量")
 
 
 def format_display_number(value: Any, *, name: str = "") -> str:
@@ -131,11 +138,11 @@ class AnalysisPage(QWidget):
         heading.setObjectName("pageHeading")
         outer.addWidget(heading)
 
-        standard = QLabel("适用标准：GB 19762—2025《离心泵能效限定值及能效等级》")
+        standard = QLabel("适用标准：GB 19762—2025《离心泵能效限定值及能效等级》 · 正式支持")
         standard.setWordWrap(True)
         outer.addWidget(standard)
 
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
@@ -147,12 +154,12 @@ class AnalysisPage(QWidget):
         layout.addWidget(self._conditions_group())
         self.record_notice = QLabel(RECORD_NOTICE)
         self.record_notice.setWordWrap(True)
-        layout.addWidget(self.record_notice)
-        layout.addWidget(self._actions())
         layout.addWidget(self._result_group())
         layout.addStretch()
         scroll.setWidget(body)
         outer.addWidget(scroll, 1)
+        outer.addWidget(self.record_notice)
+        outer.addWidget(self._actions())
         # 先建好输入控件再应用一次类别联动，避免信号早于控件创建。
         self._on_category_changed()
         self.stale_label = QLabel("输入已变更，请重新分析")
@@ -160,7 +167,7 @@ class AnalysisPage(QWidget):
         self.stale_label.setStyleSheet("color:#956420;")
         self.result_group.layout().insertWidget(0, self.stale_label)
         self.stale_label.hide()
-        for edit in (self.project_name, self.equipment_no, self.stages, *self.point_inputs.values()):
+        for edit in (self.project_name, self.equipment_no, self.location, self.stages, *self.point_inputs.values()):
             edit.textChanged.connect(self._mark_stale)
         self.category.currentIndexChanged.connect(self._mark_stale)
         self.suction.currentIndexChanged.connect(self._mark_stale)
@@ -213,7 +220,9 @@ class AnalysisPage(QWidget):
         group = QGroupBox("基本信息")
         self.project_name = QLineEdit()
         self.equipment_no = QLineEdit()
-        self._fields(group, [("企业/项目名称（可选）", self.project_name), ("设备编号（可选）", self.equipment_no)])
+        self.location = QLineEdit()
+        self._fields(group, [("企业/项目名称（可选）", self.project_name), ("设备编号（可选）", self.equipment_no),
+                             ("安装位置（可选）", self.location)])
         return group
 
     def _category_group(self) -> QGroupBox:
@@ -259,7 +268,7 @@ class AnalysisPage(QWidget):
             numeric_field(edit, label, "pump_percent" if key == "efficiency" else "positive")
             if key in {"QBEP", "HBEP", "efficiency"}:
                 edit.setAccessibleDescription("取同一最高效率点的资料值。")
-            fields.append((f"{label}（{unit}）", edit))
+            fields.append((f"{label}（{unit}，判级必填）", edit))
             self.point_inputs[key] = edit
         self._fields(group, fields)
         operating_point = QLabel("流量、扬程和泵效率取同一最高效率点。")
@@ -364,7 +373,9 @@ class AnalysisPage(QWidget):
         self.basis = QLabel("")
         self.basis.setWordWrap(True)
         self.basis.setTextFormat(Qt.TextFormat.PlainText)
-        layout.addWidget(self.basis)
+        self.calculation_details = CollapsibleSection("关键计算参数")
+        self.calculation_details.set_content(self.basis)
+        layout.addWidget(self.calculation_details)
 
         # 历史记录状态：明确区分"已形成历史记录"与"记录保存失败"。
         self.record_label = QLabel("")
@@ -460,6 +471,7 @@ class AnalysisPage(QWidget):
             stages=stages,
             project_name=self.project_name.text().strip() or None,
             equipment_no=self.equipment_no.text().strip() or None,
+            location=self.location.text().strip() or None,
             **values,
         )
 
@@ -488,9 +500,18 @@ class AnalysisPage(QWidget):
         self.evaluate_button.style().polish(self.evaluate_button)
 
         self.result_group.show()
+        QTimer.singleShot(0, self, lambda: self.scroll.ensureWidgetVisible(self.conclusion, 0, 12))
         request = self._collect_request()
         if request is None:
             return None
+        category = request.product_category
+        if category not in OTHER_CATEGORY_VALUES and category != UNCERTAIN_CATEGORY:
+            automatic = category_field_constraints(category)
+            submitted = request.raw_values().keys() - {"product_type"} - automatic.keys()
+            if not submitted and not (request.project_name or request.equipment_no or request.location):
+                self.last_record_status = "NOT_RECORDED"
+                self._show_error(EMPTY_ANALYSIS_NOTICE)
+                return None
         try:
             outcome = self.service.analyze_and_record(
                 request, record_id=self._next_record_id())
@@ -521,6 +542,7 @@ class AnalysisPage(QWidget):
         self.conclusion.setText("—")
         self.summary.setText(message)
         self.basis.setText("")
+        self.calculation_details.hide()
         self.values_label.setText("")
         self.reason_label.setText("")
         self.record_label.setText("")
@@ -557,7 +579,7 @@ class AnalysisPage(QWidget):
         self.conclusion.setText(user_conclusion_text(result))
         first = [f"设备类别：{result.product_category}"]
         if result.missing_fields:
-            first.append("缺失信息：" + "、".join(result.missing_fields))
+            first.append("请补充：" + "、".join(result.missing_fields))
         # 普通结果区只显示用户可读的中文说明；内部 `issue_codes` 是审计标识，
         # 保存在 Result / Record 中，本页不展示。
         hints = issue_code_texts(result.issue_codes)
@@ -585,13 +607,13 @@ class AnalysisPage(QWidget):
         if stable_thresholds:
             # 普通界面限值保留 2 位小数（**仅显示**；等级比较仍用完整精度）。
             second.append("对应等级效率限值：" + "；".join(
-                f"{metric.display_name} "
+                f"{_metric_label(metric.display_name)} "
                 f"{format_metric(metric.value, name=metric.display_name)}"
                 for metric in stable_thresholds))
         elif result.thresholds:
             # Phase 3–8 历史结果对象仍可按原显示映射读取。
             second.append("对应等级效率限值：" + "；".join(
-                f"{THRESHOLD_DISPLAY_NAMES.get(name, name)} "
+                f"{_metric_label(THRESHOLD_DISPLAY_NAMES.get(name, name))} "
                 f"{format_metric(value, name=str(name))}"
                 for name, value in result.thresholds.items()))
         if not second:
@@ -608,14 +630,15 @@ class AnalysisPage(QWidget):
                           if metric_id in result.metrics_by_id]
         if stable_details:
             self.basis.setText("关键计算参数：" + "；".join(
-                f"{metric.display_name} "
+                f"{_metric_label(metric.display_name)} "
                 f"{format_metric(metric.value, name=metric.display_name)}"
                 for metric in stable_details))
         else:
             derived = result.calculation_trace.get("derived") or {}
             if derived:
                 self.basis.setText("关键计算参数：" + "；".join(
-                    f"{name} {format_metric(value, name=str(name))}"
+                    f"{_metric_label(name)} {format_metric(value, name=str(name))}"
                     for name, value in derived.items()))
             else:
                 self.basis.setText("")
+        self.calculation_details.setVisible(bool(self.basis.text()))

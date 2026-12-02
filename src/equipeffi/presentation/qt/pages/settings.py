@@ -203,8 +203,12 @@ class SettingsPage(QWidget):
 
     def _standard_lines(self) -> list[str]:
         if self.capabilities is not None:
-            count = sum(1 for item in self.capabilities if item.available)
-            return [f"已安装标准：{count} 项"]
+            available = {item.display_code: item for item in self.capabilities if item.available}
+            profile_count = sum(item.profile_count for item in available.values())
+            supported = sum(item.support_status == "SUPPORTED" for item in available.values())
+            tested = sum(item.support_status == "IMPLEMENTED" for item in available.values())
+            return [f"已接入 {len(available)} 项标准 / {profile_count} 类设备",
+                    f"标准的软件支持：正式支持 {supported} 项，测试支持 {tested} 项"]
         overview = self.service.standard_overview() if self.service is not None else None
         lines = []
         if overview is None:
@@ -224,13 +228,7 @@ class SettingsPage(QWidget):
                 f"离心泵：{overview['standard_code']}《{overview['standard_name']}》",
                 f"电力变压器：{transformer['standard_code']}《{transformer_name}》",
             ))
-            support_status = transformer.get("support_status")
-            if support_status == "IMPLEMENTED":
-                status_text = "测试支持"
-            elif support_status == "SUPPORTED":
-                status_text = "本版本已正式支持"
-            else:
-                status_text = "当前状态以软件记录为准"
+            status_text = STANDARD_SUPPORT_LABELS.get(transformer.get("support_status"), "未开放")
             lines.append(f"电力变压器软件状态：{status_text}")
         if self.motor_service is not None:
             overviews = getattr(self.motor_service, "standard_overviews",

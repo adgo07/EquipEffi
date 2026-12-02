@@ -1,6 +1,7 @@
 """Unified V6 through V6.5 workbook input adapter."""
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
@@ -637,7 +638,11 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 with OOXMLWorkbook(source) as book:
                     sheets[name] = read_extended(book, name, sheet, self.extended_profiles, identity)
             elif reader := self._sheet_readers.get(sheet_id):
-                sheets[name] = reader(source, identity)
+                workbook = reader(source, identity)
+                sheets[name] = replace(workbook, field_labels={
+                    field["field_id"]: field["label"] for field in sheet["fields"]
+                    if field.get("role") == "input" and field.get("label")
+                })
             elif name in validation.sheet_names:
                 unprocessed.append(name)
         if not sheets and selected is None:

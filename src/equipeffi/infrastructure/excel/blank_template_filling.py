@@ -34,17 +34,13 @@ _COLORS = {
     "旧表保留": "E7E6E6",
 }
 _EDITABLE = {"必填", "按类别填写", "选填"}
-_COMPACT = {
-    "潜水电泵": ("K:O", "R:R", "U:AH"),
-    "热处理设备": ("H:I", "K:Q", "T:U", "X:AU"),
-}
 _PUMP_GUIDE = (
     "先填C类别、D结构型式、E额定功率、F机组效率。G填资料已有的产品标准规定机组效率；"
     "按表查基准时填型号及规定点I/J，按类别补充对应资料。小型泵缺表内点时补型号、规定流量和扬程、电动机查表资料及叶轮吸入型式。"
     "大中型泵可填资料规定效率，或在T选择按附录A计算，按型式补规定流量、电机和水力资料。"
     "独立混流泵表外可用相应附录A图读泵效率和电机保证值计算。"
     "R为资料引用版次，U:AH为其他适用结构与工况。大中型轴流泵一、二级用J规定扬程及S规定流量下扬程；三级用I规定流量及P规定扬程下流量。"
-    "可选缺列两侧的列标并右击「取消隐藏」。无需组织试验或自行确认试验合格。"
+    "按已选类别填写可用资料，无需组织试验或自行确认试验合格。"
 )
 _CENTRIFUGAL_FAN_GUIDE = (
     "类别选择表1、2或表4，按资料填写结构和稳定工作区最高效率。请从同一最高效率点取风量、风机压力、"
@@ -58,12 +54,24 @@ _AXIAL_FAN_GUIDE = (
 )
 _HEAT_GUIDE = (
     "C选第7章评价项目或附录A计算。G/J录入已有可比单耗（电炉kW·h/t，燃料炉kgce/t）；"
-    "用统计量时显示H:I、K:M。H排除保护气氛发生装置用电。已有折合重量填I，缺重量时按相应炉型展开AA:AP填写工件资料。"
-    "7.2单位产品能耗显示N:Q，表8炉型按7.1评价。温升填R:S，空炉升温填V并按需显示T:U；"
-    "空炉损耗用W功率比或显示X填损耗功率。附录A独立计算从Z列起填写。"
+    "用统计量时填写H:I、K:M。H排除保护气氛发生装置用电。已有折合重量填I，缺重量时按相应炉型在AA:AP填写工件资料。"
+    "7.2单位产品能耗填N:Q，表8炉型按7.1评价。温升填R:S，空炉升温填V并按需补T:U；"
+    "空炉损耗填W功率比或X损耗功率。附录A独立计算从Z列起填写。"
     "适用时按同一批次填实际装载量与对应容量，或按同一工件填加热部分重及单件总重。"
-    "可选所需列组两侧的列标并右击「取消隐藏」，只填所选项目需要的资料。"
+    "只填所选项目需要的资料。"
 )
+_EXTENDED_GUIDANCE = {
+    "离心通风机": ("C列选类别，填写稳定工作区最高效率点。", "从风机性能表取同一工况的效率、风量、压力、密度和转速。"),
+    "轴流通风机": ("C列可留空，填写用途、结构及最高效率。", "从性能表取最高效率，从选型资料取轮毂比或对应断面直径。"),
+    "鼓风机": ("C列选类别，按表头填该类设备的效率或比功率。", "从铭牌、选型资料或检测报告取对应工况的指标及参数。"),
+    "潜水电泵": ("C列选类别，填写结构、额定功率及机组效率。", "从铭牌取产品型号，从样本或检测报告取规定点及机组效率。"),
+    "热处理设备": ("C列选评价项目，只填该项目所需的指标。", "从生产统计、电表或检测记录取同批资料，详细分支见「模板说明」。"),
+    "热泵和冷水机组": ("C列可留空，D列选机组型式，H、J、L列填适用指标。", "从铭牌、样本或检测报告取额定工况资料，按表头核对单位。"),
+    "热泵热水机": ("C列可留空，按机组型式填写额定能效指标。", "从铭牌、样本或检测报告取额定工况的制热量与性能系数。"),
+    "风管送风式空调": ("C列可留空，按类别填写额定能效指标。", "从铭牌、样本或检测报告取额定制冷量及相应能效指标。"),
+    "单元式空调": ("C列可留空，按机组型式填写额定能效指标。", "从铭牌、样本或检测报告取额定制冷量及相应能效指标。"),
+    "多联式空调": ("C列可留空，按机组型式填写对应能效指标。", "从铭牌、样本或检测报告取同一机组的容量和适用能效指标。"),
+}
 
 
 def boiler_download_rules():
@@ -118,7 +126,7 @@ class _FillingStyles:
             xf.set("fillId", self.fill_ids[color])
             xf.set("applyFill", "1")
         if number_format is not None:
-            xf.set("numFmtId", number_format)
+            xf.attrib.update(numFmtId=number_format, applyNumberFormat="1")
         if header:
             alignment = xf.find(_tag("alignment"))
             if alignment is None:
@@ -262,9 +270,6 @@ def _device_sheet(root, sheet, styles):
             selection.attrib.update(pane="bottomLeft", activeCell="A4", sqref="A4")
     fields = sheet["fields"]
     roles = {field["column"]: _role(sheet, field) for field in fields}
-    compact = {i for group in _COMPACT.get(name, ())
-               for start, stop in (group.split(":"),)
-               for i in range(column_number(start), column_number(stop) + 1)}
     cols = root.find(_tag("cols"))
     rows = root.find(_tag("sheetData"))
     if rows.find(f"{_tag('row')}[@r='4']") is None:
@@ -284,16 +289,17 @@ def _device_sheet(root, sheet, styles):
         role = roles[letter]
         first_cell = first_data.get(letter)
         base = first_cell.get("s", "0") if first_cell is not None else col.get("style", "0")
-        column_styles[letter] = styles.style(base, role, locked=role not in _EDITABLE)
+        number_format = "49" if field.get("identity_metadata") else None
+        column_styles[letter] = styles.style(base, role, locked=role not in _EDITABLE, number_format=number_format)
         col.set("style", column_styles[letter])
-        if index in compact or role == "旧表保留":
+        if role == "旧表保留":
             col.set("hidden", "1")
-        elif field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]:
+        elif "profiles" in sheet:
             col.attrib.pop("hidden", None)
-            col.set("width", "18")
-        elif field.get("new_input"):
-            col.set("width", "28")
-            col.set("customWidth", "1")
+        if field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]:
+            col.attrib.update(width="18", customWidth="1")
+        elif field.get("new_input") or field.get("identity_metadata"):
+            col.attrib.update(width="20" if field.get("identity_metadata") else "28", customWidth="1")
         if "profiles" in sheet and field.get("field_id") == "category_id":
             col.set("width", "30")
 
@@ -333,13 +339,20 @@ def _device_sheet(root, sheet, styles):
     protection.set("selectUnlockedCells", "0")
     protection.set("selectLockedCells", "0")
     protection.set("autoFilter", "0")
-    if compact:
-        protection.set("formatColumns", "0")
-
+    if name in _EXTENDED_GUIDANCE:
+        merges = ET.Element(_tag("mergeCells"), count="2")
+        successors = {_tag(key) for key in ("conditionalFormatting", "dataValidations", "tableParts")}
+        root.insert(next(i for i, node in enumerate(root) if node.tag in successors), merges)
+        for number in (1, 2):
+            ET.SubElement(merges, _tag("mergeCell"), ref=f"A{number}:F{number}")
+            row = rows.find(f"{_tag('row')}[@r='{number}']")
+            row.attrib.update(ht="30", customHeight="1")
+            cell = _cells(row)["A"]
+            cell.set("s", styles.style(cell.get("s", "0"), locked=True, header=True))
     return _sheet_validations(root, sheet, roles), roles
 
 
-def _guidance(notes, notices, config, device_sheets):
+def _guidance(notes, notices, config, device_sheets, download_label):
     base = "第4行起填，数量为正整数。填至预设表格尾行后直接在下一行继续，输入列的校验和可编辑性已覆盖整列。"
     boiler_fuel = "G列仅层状燃煤或流化床燃煤需要选择具体煤种，其余类别可留空。"
     boiler = (f"F选类别，{boiler_fuel}L填额定工况热效率。普通锅炉填1～100，冷凝锅炉可超过100，"
@@ -361,19 +374,15 @@ def _guidance(notes, notices, config, device_sheets):
     }
     config_guides = {f"D{i}": device_guides[row[0]] for i, row in enumerate(config, 1)
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
+    quick_guides = {name: {"A1": f"{name}｜{entry}", "A2": source}
+                    for name, (entry, source) in _EXTENDED_GUIDANCE.items()}
     return {
+        "变压器": {"F2": "按类别从铭牌及随附资料取额定电压、容量、损耗或效率。"},
         "电动机": {"F2": "高压电机适用于连续工作制（S1）。M列填写铭牌额定效率时，软件忽略U列。适用类别缺少效率时，J列填轴输出功率，U列填同点电机端额定有功输入功率的固定数值。"},
         "空压机": {"F2": "H容积流量选填。K从性能表或检测报告取有效机组比功率；变转速机取有效综合比功率。"},
         "离心泵": {"F2": "流量、扬程和泵效率请取选型资料中的同一最高效率点"},
-        "工业锅炉": {"F2": boiler_fuel},
-        "鼓风机": {"A2": pressure_note + "罗茨、螺杆机按所属类别填写。"},
-        **{name: {"A2": "C列可留空。" + point_note} for name in climate_notes},
-        "离心通风机": {"A2": "先选类别，按同一最高效率点填写设备性能资料。基础参数和填写指引见「模板说明」。"},
-        "轴流通风机": {"A2": "C列可留空。轮毂比可直接填；按尺寸计算时，叶轮与轮毂直径须取对应断面。"},
-        "潜水电泵": {"A2": "先填B:F，G:S按已有资料和类别选填。扩展字段及适用条件见「模板说明」潜水电泵项。"},
-        "热处理设备": {"A2": "先在C列选评价项目。所需字段和展开方式见「模板说明」热处理设备项。"},
-        "热泵和冷水机组": {"A2": "C列可留空。在D列选型式，H、J、L列填对应能效指标。" +
-                       (point_note if "热泵和冷水机组" in additions else "")},
+        "工业锅炉": {"F2": "从锅炉铭牌、设计资料或报告取额定工况热效率。" + boiler_fuel},
+        **quick_guides,
         "注意事项": {
             "B3": base, "B4": "普通效率填1～100的百分数点值，例如94.5。性能系数、比功率和比能按表头单位填写。",
             "B5": boiler, "G3": "各设备表颜色图例", "G4": "每个数据行必填", "H4": "绿色", "I4": "数量与需选择的设备类别",
@@ -385,13 +394,14 @@ def _guidance(notes, notices, config, device_sheets):
             "H24": "按机组型式、工况及对应能效指标评价。",
         },
         "模板说明": {
+            "A1": f"设备能效分析空白模板｜{download_label}",
             "B5": "按适用设备类别从设备资料取值。表头列明指标、单位及必要工况。",
             "B7": base, "B9": "绿色为每行必填，浅绿按类别或项目填写，浅黄为选填（含人工备注等）。",
             "B10": "灰色、浅蓝和浅红分别为软件结果、评价结论与评价说明。工业锅炉O列按类别区分输入与输出。",
             "B12": "保留表头、单位及列顺序。粘贴时仅选择填写列并粘贴值。软件另存结果与批次说明。",
             "B17": "普通效率填写1～100的百分数点值，例如95%填95。性能系数等按原单位填写。锅炉按下方专项说明填写。",
             "B21": _motor_guidance(notes[20][1]), "B22": boiler,
-            "B23": "软件按相应标准评价，并回填评价结论及说明。按各评价项目填写设备资料已有指标。",
+            "B23": "设备表顶部提示取数来源。扩展表右侧的型号与安装位置可留空，潜水电泵沿用产品型号列。软件回填评价结论及说明。",
             "B37": _CENTRIFUGAL_FAN_GUIDE, "B38": _AXIAL_FAN_GUIDE,
             "B39": device_guides["鼓风机"],
             **{f"B{number}": climate_notes[row[0]] for number, row in enumerate(notes[41:45], 42)
@@ -604,7 +614,8 @@ def filling_replacements(book, entry):
         if sheet.get("profiles"):
             _profile_prompts(sheet, profiles, metadata[sheet["sheet_name"]][0])
     config = book.rows("配置")
-    guide = _guidance(book.rows("模板说明"), book.rows("注意事项"), config, device_sheets)
+    guide = _guidance(book.rows("模板说明"), book.rows("注意事项"), config, device_sheets,
+                      entry["download_label"])
     for name, changes in guide.items():
         root = parts.get(name)
         if root is None:

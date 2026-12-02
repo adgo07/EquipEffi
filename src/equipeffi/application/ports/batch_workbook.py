@@ -15,6 +15,18 @@ from pathlib import Path
 from typing import Any, Protocol
 
 
+class BatchWorkbookUserError(ValueError):
+    """An actionable batch error whose message is suitable for the user."""
+
+
+class UnsupportedBatchWorkbookError(ValueError):
+    """The workbook cannot be read using a supported template contract."""
+
+
+class CorruptBatchWorkbookError(ValueError):
+    """The file does not contain a readable Excel workbook."""
+
+
 @dataclass(frozen=True)
 class BatchSourceRow:
     """工作簿里的一行输入（只含正式输入字段）。"""
@@ -36,6 +48,7 @@ class BatchSourceWorkbook:
     # Adapter-reported source identity is provenance, not a business input.
     # The Application persists it with the batch and does not interpret Excel.
     template_identity: dict[str, str] = field(default_factory=dict)
+    field_labels: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

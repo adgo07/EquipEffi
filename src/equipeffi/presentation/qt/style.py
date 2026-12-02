@@ -126,13 +126,11 @@ QPushButton#sidebarSettings { min-height:42px; max-height:42px; text-align:left;
 QPushButton#taskCard { text-align:left; background:white; border-radius:14px; padding:0; min-height:150px; max-height:100000px; }
 QPushButton#taskCard:hover { background:#EDF6FD; }
 QPushButton#taskCard:pressed { background:#D6EBF9; }
-QPushButton#taskCard[primary="true"] { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #174E7C,stop:1 #116FAE); color:white; }
-QPushButton#taskCard[primary="true"]:hover { background:#0D6097; }
-QPushButton#taskCard[primary="true"]:pressed { background:#094E7C; }
+QPushButton#taskCard[recommendedAction="true"] { border-color:#116FAE; }
 QPushButton#taskCard:focus { border:2px solid #298CCB; }
-QPushButton#taskCard:disabled, QPushButton#taskCard[primary="true"]:disabled { background:#F0F4F8; border-color:#DAE7F1; }
+QPushButton#taskCard:disabled, QPushButton#taskCard[recommendedAction="true"]:disabled { background:#F0F4F8; border-color:#DAE7F1; }
 QLabel#taskTitle { font-size:20px; font-weight:600; color:#18364F; }
-QLabel#taskTitle[onPrimary="true"] { color:white; }
+QLabel#taskTitle[recommendedAction="true"] { color:#116FAE; }
 QLabel#taskTitle:disabled { color:#698198; }
 QLineEdit, QComboBox { background:white; border:2px solid #DAE7F1; border-radius:6px; min-height:36px; max-height:36px; padding:0 10px; selection-background-color:#D6EBF9; }
 QLineEdit:read-only { background:#F7FAFD; color:#526A7D; }

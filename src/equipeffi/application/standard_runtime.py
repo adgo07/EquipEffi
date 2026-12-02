@@ -60,6 +60,13 @@ class StandardCapability:
     def version(self) -> str:
         return self.display_code.rsplit("-", 1)[1]
 
+    @property
+    def profile_count(self) -> int:
+        """Count available product profiles; a shared standard can provide multiple scopes."""
+        if not self.available:
+            return 0
+        return len(self.overview.get("scopes", ())) or 1
+
 
 @dataclass(frozen=True)
 class StandardRuntime:
