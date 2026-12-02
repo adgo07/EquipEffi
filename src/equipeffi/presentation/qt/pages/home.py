@@ -28,7 +28,7 @@ class TaskCard(QPushButton):
         symbol_label = QLabel()
         symbol_label.setObjectName("taskIcon")
         symbol_label.setProperty("onPrimary", primary)
-        symbol_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        symbol_label.setContentsMargins(9, 0, 0, 0)
         symbol_label.setFixedSize(46, 46)
         symbol_label.setPixmap(icon(symbol, "#FFFFFF" if primary else "#197CC2").pixmap(28, 28))
         layout.addWidget(symbol_label, alignment=Qt.AlignmentFlag.AlignLeft)
