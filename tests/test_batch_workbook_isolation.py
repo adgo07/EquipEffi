@@ -271,16 +271,23 @@ class BatchWorkbookIsolationTests(TestCase):
                 })
                 before = self.source.read_bytes()
                 evaluate = service.analysis.evaluate
+                parked = self.folder / f"original{index}.xlsx"
 
                 def replace_source(request):
                     replacement = self.folder / "replacement.xlsx"
                     replacement.write_bytes(b"new file contents")
-                    replacement.replace(self.source)
+                    # Windows can reject an overwrite rename even when both files are closed.
+                    # Moving the live input out still detects an open handle during evaluation.
+                    self.source.rename(parked)
+                    replacement.rename(self.source)
                     return evaluate(request)
 
                 output_path = self.folder / f"out{index}.xlsx"
-                with patch.object(service.analysis, "evaluate", side_effect=replace_source):
+                with patch.object(service.analysis, "evaluate", side_effect=replace_source) as callback:
                     result = service.evaluate_workbook(self.source, destination=output_path, persist=False)
+                callback.assert_called_once()
+                self.assertEqual(result.summary.execution_error_rows, 0, [issue.reason for issue in result.summary.issues])
+                self.assertEqual(parked.read_bytes(), before)
                 self.assertEqual(result.source_workbook, str(self.source))
                 self.assertEqual(result.source_workbook_sha256, sha256(before).hexdigest().upper())
                 self.assertEqual(result.result_workbook_sha256, sha256(output_path.read_bytes()).hexdigest().upper())
