@@ -5,8 +5,8 @@ from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
                                QLabel, QPushButton, QScrollArea)
 from ....application.services.extended_analysis import ExtendedRequest
-from ..widgets.form_fields import searchable_categories, selected_category, short_choice_control
 from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
+from ..widgets.form_fields import searchable_categories, selected_category, short_choice_control
 
 
 class ExtendedAnalysisPage(QWidget):
