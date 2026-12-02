@@ -213,10 +213,10 @@ class UiFamily20261028Tests(unittest.TestCase):
             self.assertEqual(card.text(), card.accessibleName())
             self.assertEqual([label.text() for label in card.findChildren(QLabel) if label.text()],
                              [card.text()])
-        primary = [card for card in home.task_buttons if card.property("primary")]
-        self.assertEqual([card.text() for card in primary], ["新建分析"])
-        title = primary[0].findChild(QLabel, "taskTitle")
-        self.assertEqual(title.palette().color(QPalette.ColorRole.WindowText).name(), "#ffffff")
+        recommended = [card for card in home.task_buttons if card.property("recommendedAction")]
+        self.assertEqual([card.text() for card in recommended], ["新建分析"])
+        title = recommended[0].findChild(QLabel, "taskTitle")
+        self.assertEqual(title.palette().color(QPalette.ColorRole.WindowText).name(), "#116fae")
         self.window.open_batch()
         button = self.window.batch_page.run_button
         button.setEnabled(True)
