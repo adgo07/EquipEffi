@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import os
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -164,6 +165,41 @@ class M2TestCase(unittest.TestCase):
 # ===========================================================================
 
 class HistorySearchTests(M2TestCase):
+    def test_limit_only_conclusion_round_trips_from_boiler_to_home_list_and_detail(self):
+        from equipeffi.application.services.boiler_analysis_service import BoilerAnalysisRequest
+        from equipeffi.composition import create_boiler_analysis_service
+        from equipeffi.presentation.qt.pages.home import HomePage
+
+        boiler = create_boiler_analysis_service(paths=self.paths)
+        for efficiency in ("96", "97"):
+            boiler.analyze_and_record(BoilerAnalysisRequest({
+                "category_id": "steam_electric", "fuel": "电", "rated_pressure_mpa": "0.1",
+                "efficiency_pct": efficiency,
+            }))
+        home = HomePage(self.service)
+        self.addCleanup(self.cleanup_widget, home)
+        page = self.records_page()
+        page.conclusion_filter.setCurrentIndex(page.conclusion_filter.findText("已得出结论"))
+        expected = {"达到限定值", "未达到限定值"}
+        self.assertEqual({home.records.item(i, 2).text() for i in range(home.records.rowCount())}, expected)
+        self.assertEqual({page.list.item(i, 3).text() for i in range(page.list.rowCount())}, expected)
+        for summary in page._visible:
+            self.assertIn("评价结论：" + summary.ui_conclusion, page.show_record(summary.record_id))
+
+    def test_search_matches_literal_device_name_and_date_prefix(self):
+        self.seed_history(2)
+        with sqlite3.connect(self.paths.records_db) as db:
+            db.execute("UPDATE record SET input_snapshot_json = ? WHERE record_id = 'R0000'",
+                       (json.dumps({"device_name": r"Unit_A\30%"}),))
+        for text in ("_", "%", r"_a\30%", "unit_a"):
+            with self.subTest(keyword=text):
+                page = self.service.search_records(RecordQuery(keyword=text))
+                self.assertEqual([record.record_id for record in page.records], ["R0000"])
+                self.assertEqual(page.total, 1)
+        self.assertEqual(self.service.search_records(RecordQuery(keyword="R_001")).total, 0)
+        self.assertEqual(self.service.search_records(RecordQuery(as_of_prefix="2026-0_")).total, 0)
+        self.assertEqual(self.service.search_records(RecordQuery(as_of_prefix="2026-01")).total, 2)
+
     def test_first_page_is_bounded_but_total_is_everything(self):
         self.seed_history(260)
         page = self.records_page()
@@ -228,7 +264,7 @@ class HistorySearchTests(M2TestCase):
         self.seed_history(260)
         page = self.records_page()
         page.conclusion_filter.setCurrentIndex(
-            page.conclusion_filter.findText("已判定等级"))
+            page.conclusion_filter.findText("已得出结论"))
         self.app.processEvents()
         self.assertEqual(page._total, 260)
 

@@ -23,6 +23,15 @@ def _tag(namespace: str, name: str) -> str:
     return f"{{{namespace}}}{name}"
 
 
+def worksheet_part_path(target: str) -> str:
+    """Resolve a workbook relationship target to its ZIP member name."""
+    if target.startswith("/"):
+        return posixpath.normpath(target.lstrip("/"))
+    if not target.startswith("xl/"):
+        target = f"xl/{target}"
+    return posixpath.normpath(target)
+
+
 def _column_index(reference: str) -> int:
     letters = re.match(r"([A-Z]+)", reference.upper())
     if not letters:
@@ -178,12 +187,7 @@ class OOXMLWorkbook:
             target = relationships.get(rel_id, "")
             if not name or not target:
                 continue
-            if target.startswith("/"):
-                target = target[1:]
-            elif not target.startswith("xl/"):
-                target = f"xl/{target}"
-            target = posixpath.normpath(target)
-            sheets[name] = target
+            sheets[name] = worksheet_part_path(target)
         return sheets
 
     @property
@@ -278,11 +282,21 @@ class OOXMLWorkbook:
         if cell_type == "inlineStr":
             inline = cell.find(_tag(_MAIN_NS, "is"))
             return _inline_text(inline) if inline is not None else ""
+        if cell_type == "b":
+            # Preserve Excel's boolean literals as displayed, including in text
+            # fields. Numeric validators must never receive the encoded 1 or 0.
+            if raw in {"1", "true"}:
+                return "TRUE"
+            if raw in {"0", "false"}:
+                return "FALSE"
+            raise OOXMLReadError(f"单元格{cell.get('r', '')}的布尔值无效：{raw}")
         if cell_type == "s":
             try:
+                if not re.fullmatch(r"\+?[0-9]+", raw.strip()):
+                    raise ValueError
                 return self._shared_strings[int(raw)]
-            except (ValueError, IndexError):
-                return raw
+            except (ValueError, IndexError) as exc:
+                raise OOXMLReadError(f"单元格{cell.get('r', '')}的共享字符串索引无效：{raw}") from exc
         if cell_type in {"str", "e"}:
             return raw
         return _parse_number(raw)

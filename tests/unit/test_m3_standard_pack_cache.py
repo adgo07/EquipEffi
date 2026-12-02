@@ -41,31 +41,31 @@ def count_pack_load_work():
 
     import equipeffi.infrastructure.standards.json_repository as module
 
-    counts = {"read_text": 0, "json_loads": 0, "sha256": 0, "validate": 0}
-    real_read_text = Path.read_text
+    counts = {"read_bytes": 0, "json_loads": 0, "sha256": 0, "validate": 0}
+    real_read_bytes = Path.read_bytes
     real_loads = module.json.loads
-    real_sha = module.canonical_source_sha256
+    real_sha = module.repository_text_sha256
     real_validate = StandardPackValidator.validate
 
-    def counting_read_text(self, *args, **kwargs):
-        counts["read_text"] += 1
-        return real_read_text(self, *args, **kwargs)
+    def counting_read_bytes(self, *args, **kwargs):
+        counts["read_bytes"] += 1
+        return real_read_bytes(self, *args, **kwargs)
 
     def counting_loads(*args, **kwargs):
         counts["json_loads"] += 1
         return real_loads(*args, **kwargs)
 
-    def counting_sha(path):
+    def counting_sha(data):
         counts["sha256"] += 1
-        return real_sha(path)
+        return real_sha(data)
 
     def counting_validate(self, pack):
         counts["validate"] += 1
         return real_validate(self, pack)
 
-    with mock.patch.object(Path, "read_text", counting_read_text), \
+    with mock.patch.object(Path, "read_bytes", counting_read_bytes), \
             mock.patch.object(module.json, "loads", counting_loads), \
-            mock.patch.object(module, "canonical_source_sha256", counting_sha), \
+            mock.patch.object(module, "repository_text_sha256", counting_sha), \
             mock.patch.object(StandardPackValidator, "validate", counting_validate):
         yield counts
 
@@ -88,7 +88,7 @@ class StandardPackFirstAccessTests(unittest.TestCase):
         with count_pack_load_work() as counts:
             pack = repository.get_pack("pump_water")
 
-        self.assertEqual(counts["read_text"], 1, "首次访问必须真实读取标准包文件")
+        self.assertEqual(counts["read_bytes"], 1, "首次访问必须真实读取标准包文件")
         self.assertEqual(counts["json_loads"], 1, "首次访问必须真实解析 JSON")
         self.assertEqual(counts["sha256"], 1, "首次访问必须真实计算 source hash")
         self.assertEqual(counts["validate"], 1, "首次访问必须真实执行结构校验")
@@ -102,7 +102,7 @@ class StandardPackFirstAccessTests(unittest.TestCase):
             repeats = [repository.get_pack("pump_water") for _ in range(5)]
 
         self.assertEqual(
-            counts, {"read_text": 0, "json_loads": 0, "sha256": 0, "validate": 0},
+            counts, {"read_bytes": 0, "json_loads": 0, "sha256": 0, "validate": 0},
             "同实例后续访问不得重复磁盘读取 / parse / hash / 结构校验")
         for repeat in repeats:
             self.assertEqual(repeat, first)
@@ -118,8 +118,8 @@ class StandardPackFirstAccessTests(unittest.TestCase):
         with count_pack_load_work() as third:
             repository.get_pack("pump_chemical")
 
-        first_work = {"read_text": 1, "json_loads": 1, "sha256": 1, "validate": 1}
-        no_work = {"read_text": 0, "json_loads": 0, "sha256": 0, "validate": 0}
+        first_work = {"read_bytes": 1, "json_loads": 1, "sha256": 1, "validate": 1}
+        no_work = {"read_bytes": 0, "json_loads": 0, "sha256": 0, "validate": 0}
         self.assertEqual(first, first_work, "pump_water 首次访问必须完整读取、解析、哈希和校验")
         self.assertEqual(
             second, first_work,
@@ -164,8 +164,8 @@ class StandardPackCacheIsolationTests(unittest.TestCase):
         with count_pack_load_work() as second:
             second_repo.get_pack("pump_water")
 
-        self.assertEqual(first["read_text"], 1)
-        self.assertEqual(second["read_text"], 1,
+        self.assertEqual(first["read_bytes"], 1)
+        self.assertEqual(second["read_bytes"], 1,
                          "另一个 repository 实例仍必须自己读一次（不是进程级缓存）")
 
         pack_a = first_repo.get_pack("pump_water")

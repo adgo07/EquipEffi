@@ -89,9 +89,18 @@ class PortableBundleTests(unittest.TestCase):
             with zipfile.ZipFile(output.path) as archive:
                 self.assertIn("equipeffi.pyz", archive.namelist())
                 notes = archive.read("运行说明.txt").decode("utf-8")
-                self.assertIn("python equipeffi.pyz --status", notes)
+                self.assertIn("python equipeffi.pyz --status --core-only", notes)
                 self.assertNotIn("--jsonl", notes)
                 self.assertNotIn("--web", notes)
+
+    def test_output_must_preserve_the_input_zipapp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            wheel = _write_current_runtime_wheel(Path(tmp) / "equipeffi-0.2.2-py3-none-any.whl")
+            zipapp = Path(tmp) / "equipeffi.pyz"
+            zipapp.write_bytes(b"original")
+            with self.assertRaisesRegex(ValueError, "zipapp"):
+                build_bundle(wheel, zipapp, root=ROOT, zipapp=zipapp)
+            self.assertEqual(zipapp.read_bytes(), b"original")
 
 
 if __name__ == "__main__":

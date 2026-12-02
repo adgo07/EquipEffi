@@ -5,7 +5,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFrame,
                               QLabel, QPushButton, QTableWidgetItem, QScrollArea, QAbstractItemView,
                               QStyleOptionButton, QStyle, QStylePainter, QSizePolicy)
-from ....application.services.centrifugal_pump_analysis_service import user_conclusion_from_snapshot
+from ..labels import saved_record_conclusion
 from ..style import brand, icon
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
@@ -185,8 +185,7 @@ class HomePage(QWidget):
             values = getattr(record, "input_snapshot", None) or {}
             name = (values.get("project_name") or values.get("equipment_no")
                     or values.get("device_name") or record.product_category)
-            conclusion = user_conclusion_from_snapshot(
-                {"grade": record.grade, "evaluation_status": record.evaluation_status}, record.ui_conclusion)
+            conclusion = saved_record_conclusion(record)
             self._record_ids.append(record.record_id)
             for column, value in enumerate((name, record.standard_code, conclusion, record.as_of)):
                 item = QTableWidgetItem(str(value))

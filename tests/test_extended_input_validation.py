@@ -3,7 +3,7 @@
 from datetime import date
 import unittest
 
-from equipeffi.application.services.extended_analysis import ExtendedRequest
+from equipeffi.application.services.extended_analysis import ExtendedRecordSaveError, ExtendedRequest
 from equipeffi.composition import create_extended_analysis_service
 
 
@@ -13,6 +13,12 @@ class ExtendedInputValidationTests(unittest.TestCase):
 
     def evaluate(self, category_id, **facts):
         return self.service.evaluate(ExtendedRequest({"category_id": category_id, **facts}, date(2026, 11, 25)))
+
+    def test_no_record_repository_preserves_the_computed_result(self):
+        request = ExtendedRequest({"category_id": "centrifugal_fan"}, date(2026, 11, 25))
+        with self.assertRaises(ExtendedRecordSaveError) as failure:
+            self.service.analyze_and_record(request)
+        self.assertEqual(failure.exception.result, self.service.evaluate(request))
 
     def test_malformed_or_out_of_range_values_take_priority_over_missing_fields(self):
         for category, facts, label in (

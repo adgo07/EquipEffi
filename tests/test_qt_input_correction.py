@@ -153,6 +153,26 @@ class QtInputCorrectionTests(unittest.TestCase):
         self.assertIsNone(record.grade)
         self.assertIn("达到1级效率限值", page.result.text())
 
+    def test_extended_result_survives_save_failure_and_can_be_retried(self):
+        self.window.open_analysis(standard_code="GB 19761-2020")
+        page = self.window.extended_page
+        self.choose(page.category, "centrifugal_fan")
+        with patch.object(self.extended.records, "append_record", side_effect=sqlite3.OperationalError("read-only")):
+            page.button.click()
+        self.assertIn("无法判定", page.result.text())
+        self.assertIn("历史记录保存失败", page.result.text())
+        self.assertIsNone(page.record_id)
+        self.assertTrue(page.record.isHidden())
+        self.assertEqual(self.extended.records.list_records(), [])
+        page.button.click()
+        self.assertTrue(page.record_id)
+        self.assertIsNotNone(self.extended.records.load_record(page.record_id))
+        with patch.object(self.extended, "evaluate", side_effect=RuntimeError("calculation failed")):
+            page.button.click()
+        self.assertIn("评价失败", page.result.text())
+        self.assertNotIn("无法判定", page.result.text())
+        self.assertIsNone(page.record_id)
+
     def test_mouse_selection_and_context_menu_paste_replace_rejected_input(self):
         self.window.open_analysis(standard_code="GB 18613-2020")
         page = self.window.motor_analysis_page

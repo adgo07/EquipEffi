@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -34,10 +35,6 @@ FORBIDDEN_MEMBERS = {
 FORBIDDEN_PREFIXES = ("android/",)
 
 
-def _sha256(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
-
-
 def validate(bundle: Path) -> dict[str, Any]:
     bundle = Path(bundle).resolve()
     errors: list[str] = []
@@ -49,7 +46,7 @@ def validate(bundle: Path) -> dict[str, Any]:
             names = archive.namelist()
             unique_names = set(names)
             checks["member_count"] = len(names)
-            checks["duplicate_members"] = sorted({name for name in names if names.count(name) > 1})
+            checks["duplicate_members"] = sorted(name for name, count in Counter(names).items() if count > 1)
             if checks["duplicate_members"]:
                 errors.append("便携ZIP包含重复成员名")
             unsafe = [
@@ -84,14 +81,21 @@ def validate(bundle: Path) -> dict[str, Any]:
                 if len(parts) != 2:
                     errors.append(f"SHA256SUMS.txt行格式无效: {line}")
                     continue
-                checksum_entries[parts[1].strip()] = parts[0].lower()
+                name = parts[1].strip()
+                if name in checksum_entries:
+                    errors.append(f"清单包含重复成员: {name}")
+                checksum_entries[name] = parts[0].lower()
             checks["checksum_entry_count"] = len(checksum_entries)
-            checksum_errors: list[str] = []
+            checksum_errors = [
+                f"清单缺少成员: {item.filename}" for item in archive.infolist()
+                if not item.is_dir() and item.filename != "SHA256SUMS.txt" and item.filename not in checksum_entries
+            ]
             for name, expected in checksum_entries.items():
                 if name not in unique_names:
                     checksum_errors.append(f"清单指向不存在成员: {name}")
                     continue
-                actual = _sha256(archive.read(name))
+                with archive.open(name) as stream:
+                    actual = hashlib.file_digest(stream, "sha256").hexdigest()
                 if actual != expected:
                     checksum_errors.append(f"成员SHA-256不匹配: {name}")
             checks["checksum_errors"] = checksum_errors
@@ -101,9 +105,10 @@ def validate(bundle: Path) -> dict[str, Any]:
             checks["optional_zipapp_members"] = sorted(name for name in names if name.endswith(".pyz"))
             if not checks["wheel_members"]:
                 errors.append("便携ZIP未包含wheel")
+        with bundle.open("rb") as stream:
+            checks["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
     except (OSError, BadZipFile, UnicodeDecodeError) as exc:
         errors.append(f"便携ZIP读取失败: {exc}")
-    checks["sha256"] = _sha256(bundle.read_bytes()) if bundle.is_file() else ""
     return {"is_valid": not errors, "errors": errors, "checks": checks}
 
 

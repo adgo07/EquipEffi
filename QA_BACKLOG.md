@@ -1,5 +1,27 @@
 # EquipEffi QA_BACKLOG
 
+## QA-HISTORY-DISPLAY-001 多设备历史结论
+
+状态 `CLOSED`。基线 `510153fa` 的电加热锅炉在 97% 保存“达到限定值”，首页和历史列表误显示“无法判定”。列表、首页与详情现按设备显示已保存结论，旧泵记录沿用原文案转换。真实 96% 和 97% 样例核对了“已得出结论”筛选、首页、列表和详情，见 `HistorySearchTests.test_limit_only_conclusion_round_trips_from_boiler_to_home_list_and_detail`。
+
+## QA-AUD-DECIMAL-FINITE 非有限数值校验
+
+基线 `510153fa`。同一三级比较用字符串 `"Infinity"` 会报输入错误，用 `Decimal("Infinity")` 却返回一级；`Decimal("NaN")` 触发比较异常。现有十进制入口和插值回归约定输入必须有限。修复范围为统一执行该校验；有限输入、标准限值和等级边界沿用原有定义。本项不涉及新的标准解释。
+
+状态 `CLOSED`。查表与三级比较对字符串和 Decimal 实例均拒绝无穷值及 NaN，泵计算器来源与扩展规则指纹已按源文件更新。回归见 `test_decimal_interpolation_forbids_extrapolation_and_non_finite_values`。
+
+## QA-AUD-EXT-RECORD 扩展设备记录写入失败
+
+基线 `510153fa`。通风机在缺少参数时可以形成“无法判定”结论，但在未装配记录仓储或写入失败时，桌面只显示通用错误。验收覆盖合法结论与记录写入故障分别展示、输入错误和计算异常、正常保存及重试。
+
+状态 `CLOSED`。服务区分计算与持久化错误，记录写入失败时携带已计算结果供桌面显示。真实 Qt 页面注入写入故障后无记录、无跳转，重试后可打开新记录；计算故障只显示失败状态。回归见 `test_extended_result_survives_save_failure_and_can_be_retried`。
+
+## QA-AUD-PACK-HASH 标准包内容与来源哈希
+
+基线 `510153fa`。首次加载同一文件时，仓储先读数据、再重读文件计算来源哈希。在两次读取之间替换文件，可复现返回的行值为 1、保存的来源哈希却对应行值 2。修复目标为从一次读取的相同字节解析数据并计算来源哈希，沿用现有 CRLF→LF 归一规则。
+
+状态 `CLOSED`。每次首载仅一次字节读取，解析、校验与哈希使用同一快照。回归 `test_pack_hash_describes_the_bytes_parsed_even_after_replacement` 在读出后替换 CRLF 源文件，核对旧值与旧内容哈希一致；各 Profile 独立校验且调用方始终收到缓存的独立副本。
+
 ## QA-EXT-SMALL-PUMP-005 小型泵表内资料基值与原表追溯
 
 基线 `c67a58f`。QY20-40/4-4 命中 GB/T 25409—2025 表4序39，表值49.3%，按第4.3.4条带推力盘滑动轴承时为47.3%。轴承未填时，输入规定机组效率1%、被评效率51%及1B报告，旧程序仍给出一级，一级限值仅4%。两种轴承条件均无法支持此基值。另在表外 QY20-39/4-4 采用四极充油电机资料保证值78%时，原表资源指纹被空字符串覆盖。范围为表内冲突校验和资料来源记录，沿用原标准解释。
@@ -134,7 +156,7 @@ PR31 最终验收发现，artifact-tool 导出的合法 XLSX 可被 `UnifiedWork
 | QA-RET-003 | CLOSED | Windows 桌面打包 | Owner 确认正常解压后功能正常，但运行时出现控制台黑框；改为 Windows windowed 打包，并将构建资源诊断写入显式状态文件以兼容无 stdout 的环境。ee64e131 新包 PE Subsystem=2（Windows GUI），实际启动并由窗口工具读取首页；19/19 定向测试及无 stdout/stderr 的 Qt 启停检查通过，原生 status/资源审计通过。主会话以 GUI 子系统和实际启动证据完成此项验收；Owner 授权最终核查后合并。无业务规则或数据库变更。 |
 | QA-RET-004 | CLOSED | Qt 批量线程收尾 | 最终复核复现既有时序缺陷（332d79c 已存在）：结果回调恢复按钮后、旧线程退出前重跑，旧收尾回调会清掉新线程引用。修复限定为旧线程引用存在时拒绝重入，结果提示立即更新，线程退出清理后才恢复按钮；真实 HeldThread 回归及主会话批量后台/反馈/历史/外部打开/入口/打包共37项检查通过；不改变评价、结果文件或数据库语义。 |
 | QA-P1-006 | OPEN | V1_RUNTIME / Future | 资源包标为 `active` 只代表可加载，不等于其来源、范围、Golden 和支持状态均已验收；具体支持范围仍以 `V1_SCOPE.md` 为准。 |
-| QA-AUD-001 | OPEN | NOT_SHIPPED / Future | `domain/devices/` 中的候选壳与 `domain/evaluation` 并存；保留供后续边界/调用证据判断，本轮不据此删除专业候选。 |
+| QA-AUD-001 | CLOSED | 历史候选壳 | 原台账指向的空注册表和变压器占位文件已在 `a90248ad` 清退，旧 evaluator 在 `6d23024b` 退役。保留的 `transformer/model.py` 提供现用计算器返回类型 `TransformerEvaluation`；各设备当前用途见 [设备模块](src/equipeffi/domain/devices/README.md)。 |
 | QA-AUD-002 | OPEN | V1_RUNTIME / Future | `device_evaluators.py` 兼容门面与延迟反向导入仍增加维护和调用理解成本；保留其现有运行依赖。 |
 | QA-AUD-003 | OPEN | V1_RUNTIME / Future | 电机 evaluator 使用字符串 `getattr` 调用 helper；重命名可能静默失效，需静态契约前继续保留回归。 |
 | QA-AUD-005 | OPEN | V1_RUNTIME / Future | 公共设备类型、内部 Profile 与旧风机入口的路由可读性仍有结构债务；当前无错误结论证据，不合并映射。 |
@@ -147,7 +169,7 @@ PR31 最终验收发现，artifact-tool 导出的合法 XLSX 可被 `UnifiedWork
 | QA-AUD-025 | CLOSED | DEV_ONLY | 已移除仅架构测试导入的配置占位。版本一致性测试改查桌面实际使用的 software_build_identity。 |
 | QA-AUD-032 | OPEN | DEV_ONLY / Future | `src/equipeffi/__init__.py`、`pyproject.toml` 与构建入口仍有版本声明分散，可能造成追溯漂移。 |
 | QA-AUD-038 | OPEN | V1_RUNTIME / Future | Writer / JSON repository 的异常路径可能丢失底层根因；诊断质量风险，不把执行错误转成业务不可判定。 |
-| QA-AUD-041 | OPEN | V1_RUNTIME / VERIFY_BEFORE_PHASE9 | `json_repository.py` 缺键可能抛裸 `KeyError`，缺文件语义与线性查找仍需发布前给出结论；现有发布审计检查只构成部分缓解。 |
+| QA-AUD-041 | OPEN | V1_RUNTIME / VERIFY_BEFORE_PHASE9 | 基线 `510153fa` 曾将缺失的显式清单替换为包内 17 项标准。清单选择与错误语义已修复：缺失文件、坏 JSON、缺键、重复设备均返回 StandardPackError。默认包资源与 zipapp 启动、合法历史清单及全部 17 包已验证。线性查找的性能评估仍待完成。 |
 | QA-AUD-042 | OPEN | V1_RUNTIME / VERIFY_BEFORE_PHASE9 | V6 批量 Workbook 的高峰内存历史测量需要在最终发布候选复测。基线记录的 10,000 行结果曾达 952.0 MB、266.357 / 287.861 s；固定参考为 [332d79c](https://github.com/adgo07/EquipEffi/commit/332d79c7d999feb4047c920ecb4359655bf9440e)。旧测量不代替当前候选测量。2026-11-03源码候选复测10000行275.609秒、tracemalloc峰值1000.7 MB且无丢行/输入错误/执行错误；不等同打包EXE整机峰值，条目保持OPEN，详见本轮候选收口记录。 |
 | QA-AUD-047 | OPEN | DEV_ONLY / Future | 仓库发布文档仍缺正式 LICENSE / CHANGELOG 或存在交接式说明，作为发布与维护资料风险跟踪。 |
 | QA-AUD-049 | CLOSED | DEV_ONLY | 已移除固定读取本机旧分析表的三份 extract 脚本。保留的淘汰目录提取工具从命令行取得输入。 |
@@ -296,3 +318,9 @@ GB 19761 空缺 kp 时增加 GB/T 1236 §14.8.2.1 同点计算。GB 28381—2026
 状态 `CLOSED`。GB/T 24674—2021 §4.3.1、§4.3.3、§4.3.7（PDF5）分别规定表列基本参数、表外附录 A 计算及改变同步转速时沿用原表效率。基线 `eeec4ff` 对表1序3（PDF6，旋流式、7 m³/h、7 m、0.75 kW、380 V）的表列值 24.4%，按 GB 32030—2022 表3 应得一级限值 26.40%、三级限值 23.302%。选择附录 A 的资料电机路径，输入泵效率10%、电机保证效率77.4%，会绕过表内校验，使一级限值误降至8.24%，把15%机组效率误判为1级。最小修复适用于同一单级规定点的两条附录 A 路径，提示查原表或按合同资料核实变速；表外点和现有资料基值路径继续按原适用条件评价。关联 EQP-STD-GB32030-010，保留已登记的曲线单位处理。
 
 工程验证：相关 20 项测试全部通过。另经独立 V6.10 导出与批次回读，附录 A 误选行显示「无法判定」并保留原表提示；同批按产品表计算的对照行显示「未达3级」，历史快照三级限值为23.302%。
+
+### QA-EXCEL-AUDIT-20261202 数量、指标类型与结果工作簿完整性
+
+基线 `510153fa`。空压机工作簿的布尔值 TRUE 被读取为数值 1，导致无效数量计入台数、无效比功率得到一级。非法共享字符串索引会被解析成另一条文本或数值。工作表关系中的等价相对路径可通过预检，却在结果写入时被误报为缺表。结果发布前的非目标 ZIP 部件字节比对从未触发，故障注入改写图片后仍可提交。依据为正式输入契约的正整数数量与数值指标，以及保留输入和附件的既有要求。
+
+状态 `CLOSED`。布尔型数量和指标现在显示输入错误，合法数值对照行仍为一级。无效共享字符串引用报出来源坐标。预检和保存共用工作表路径解析，结果提交时逐部件对照源数据或待写内容。故障注入改变样式文件后拒绝覆盖目标。用例见 `tests/test_excel_workbook_integrity.py`，并已通过全部 16 项标准的工作簿一致性矩阵。单次写入复用已解析工作表，模板指纹采用流式计算；一行离心泵 V6.10 样例的源 ZIP 打开次数从 108 降至 93。

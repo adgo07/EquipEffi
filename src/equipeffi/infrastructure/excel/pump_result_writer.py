@@ -45,6 +45,7 @@ from xml.etree import ElementTree as ET
 
 from ...application.ports.batch_workbook import BatchRowOutcome
 from ...application.result_projection import PUMP_METRIC_IDS
+from .ooxml_reader import worksheet_part_path
 from .result_invariants import (
     InvariantViolation,
     assert_input_preserved,
@@ -636,8 +637,7 @@ def _sheet_target(archive: ZipFile, sheet_name: str) -> str | None:
         target = relation_map.get(rid)
         if not target:
             return None
-        target = target.lstrip("/")
-        return target if target.startswith("xl/") else f"xl/{target}"
+        return worksheet_part_path(target)
     return None
 
 

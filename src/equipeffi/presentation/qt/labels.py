@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...application.services.centrifugal_pump_analysis_service import (
+    GB19762_STANDARD_CODE,
     ISSUE_CODE_LABELS,
     SUPPORT_STATUS_LABELS,
     USER_CONCLUSION_FALLBACK,
@@ -27,11 +28,21 @@ from ...application.services.centrifugal_pump_analysis_service import (
     format_metric,
     issue_code_texts,
     support_status_text,
+    user_conclusion_from_snapshot,
     user_conclusion_text,
     user_grade_text,
     user_facing_issue_kind,
     user_facing_status,
 )
+
+
+def saved_record_conclusion(record, result=None) -> str:
+    """显示保存时的结论，保留旧泵记录的历史文案转换。"""
+    stored = record.ui_conclusion
+    if stored and record.standard_code.replace("—", "-") != GB19762_STANDARD_CODE:
+        return stored
+    snapshot = result or {"evaluation_status": record.evaluation_status, "grade": record.grade}
+    return user_conclusion_from_snapshot(snapshot, stored)
 
 __all__ = [
     "ISSUE_CODE_LABELS",

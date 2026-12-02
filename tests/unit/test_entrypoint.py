@@ -218,6 +218,24 @@ class EntrypointTests(unittest.TestCase):
                 json.loads(status_file.read_text(encoding="utf-8")), payload
             )
 
+    def test_unwritable_status_destination_stops_before_runtime_check(self):
+        directory = self.paths.root.parent
+        with patch("equipeffi.entrypoint._runtime_status") as check, redirect_stderr(StringIO()) as error:
+            self.assertEqual(main(["--status", "--status-file", str(directory)]), 1)
+        check.assert_not_called()
+        self.assertIn("无法写入诊断报告", error.getvalue())
+
+    def test_status_final_write_failure_exits_without_console(self):
+        destination = self.paths.root.parent / "status.json"
+        def status():
+            destination.unlink()
+            destination.mkdir()
+            return {"ready": True}
+
+        with patch("equipeffi.entrypoint._runtime_status", side_effect=status), \
+                patch("sys.stderr", None), patch("sys.stdout", None):
+            self.assertEqual(main(["--status", "--status-file", str(destination)]), 1)
+
     def test_status_file_requires_status_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):

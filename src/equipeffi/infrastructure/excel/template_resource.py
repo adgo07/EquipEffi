@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from hashlib import sha256
+from hashlib import file_digest
 import importlib.resources as resources
 import json
 from pathlib import Path
@@ -747,11 +747,8 @@ class V6TemplateResource:
     def fingerprint(self) -> str:
         if not self.template_path.is_file():
             raise TemplateResourceError(f"内置V6模板不存在：{self.template_path}")
-        digest = sha256()
         with self.template_path.open("rb") as source:
-            for chunk in iter(lambda: source.read(1024 * 1024), b""):
-                digest.update(chunk)
-        return digest.hexdigest()
+            return file_digest(source, "sha256").hexdigest()
 
     @property
     def identity(self) -> dict[str, str]:
@@ -793,7 +790,8 @@ class V6TemplateResource:
             except (OOXMLReadError, KeyError, TypeError, ValueError) as exc:
                 issues.append(f"无法验证离心泵 Sheet 契约：{exc}")
 
-        digest = sha256(candidate.read_bytes()).hexdigest()
+        with candidate.open("rb") as source:
+            digest = file_digest(source, "sha256").hexdigest()
         valid = entry is not None and not missing and not issues
         if valid:
             message = "V6模板结构检查通过"

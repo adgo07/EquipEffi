@@ -43,18 +43,23 @@ try {
     # 只更新目标目录中的程序文件，不删除目标目录中用户保留的其他文件。
     # 逐项使用LiteralPath，避免通配符在LiteralPath下被当成普通字符。
     Get-ChildItem -LiteralPath $root -Force | ForEach-Object {
-        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $target $_.Name) -Recurse -Force
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+    }
+    $installed = Join-Path $target "equipeffi.exe"
+    $statusFile = Join-Path $staging "installed-status.json"
+    $probe = Start-Process -FilePath $installed -ArgumentList "--status --status-file `"$statusFile`"" -WindowStyle Hidden -Wait -PassThru
+    if ($probe.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $statusFile -PathType Leaf)) {
+        throw "安装后状态检查失败，退出码：$($probe.ExitCode)"
+    }
+    $statusText = Get-Content -LiteralPath $statusFile -Raw -Encoding UTF8
+    if (($statusText | ConvertFrom-Json).ready -ne $true) {
+        throw "安装后程序未就绪，请检查桌面依赖和数据目录。"
     }
 }
 finally {
     if (Test-Path -LiteralPath $staging) {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
-}
-
-$installed = Join-Path $target "equipeffi.exe"
-if (-not (Test-Path -LiteralPath $installed -PathType Leaf)) {
-    throw "安装后未找到启动文件：$installed"
 }
 
 if ($CreateShortcut) {
@@ -69,10 +74,6 @@ if ($CreateShortcut) {
     $shortcut.Save()
 }
 
-$statusText = & $installed --status | Out-String
-if ($LASTEXITCODE -ne 0) {
-    throw "安装后状态检查失败，退出码：$LASTEXITCODE"
-}
 Write-Output "EquipEffi Windows原生包已安装到：$target"
 Write-Output "启动：$installed --qt"
 Write-Output $statusText.Trim()
