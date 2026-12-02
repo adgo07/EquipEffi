@@ -95,6 +95,7 @@ STYLE = """
 QWidget { font-family:'Microsoft YaHei UI','Microsoft YaHei'; font-size:14px; color:#213A4F; }
 QMainWindow, QStackedWidget, QScrollArea, QScrollArea > QWidget > QWidget { background:#F3F6F8; }
 QLabel { background:transparent; }
+QWidget#recordPaper { background:white; }
 QLabel#pageHeading { font-size:24px; font-weight:600; color:#18364F; }
 QLabel#homeHeading { font-size:30px; font-weight:600; color:#173349; }
 QLabel#coreResult, QLabel[coreResult="true"] { font-size:26px; font-weight:600; color:#153D54; background:#EEF5F8; border-left:3px solid #39728C; border-radius:4px; padding:5px 12px; }

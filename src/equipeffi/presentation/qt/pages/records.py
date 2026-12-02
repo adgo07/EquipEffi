@@ -290,8 +290,11 @@ class RecordsPage(QWidget):
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
             body = QWidget()
+            body.setObjectName("recordPaper")
             content = QVBoxLayout(body)
+            content.setContentsMargins(16, 16, 16, 20)
             label = ReadableDetail("请选择一条记录。")
+            label.setAccessibleName(title)
             label.setWordWrap(True)
             label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             content.addWidget(label)
@@ -388,7 +391,10 @@ class RecordsPage(QWidget):
                       f"已评价 {record.evaluated_count} 行；未形成结论 {record.unevaluated_count} 行",
                       format_saved_time(record.created_at_utc))
             for column, value in enumerate(values):
-                self.batch_list.setItem(row, column, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                if column in (2, 3):
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.batch_list.setItem(row, column, item)
             button = QPushButton("查看")
             button.setAccessibleName(f"查看{values[0]}的批量评价记录")
             button.clicked.connect(lambda checked=False, rid=record.batch_record_id: self.show_batch_record(rid))
@@ -432,11 +438,6 @@ class RecordsPage(QWidget):
         source_name = snapshot.source_file_name or "该记录未保存此信息"
         result_name = snapshot.output_file_name or "该记录未保存此信息"
         lines = [
-            f"采用标准：{_batch_standard_label(snapshot.standard_code, summary)}",
-            f"工作表：{_batch_sheet_label(snapshot.sheet_name, summary.get('sheets', ())) }",
-            f"评价日期：{snapshot.evaluation_date or '未记录'}",
-            f"输入工作簿：{source_name}",
-            f"结果工作簿：{result_name}",
             f"设备数量总计：{snapshot.total_quantity} 台",
             f"完成正式评价数量：{snapshot.evaluated_quantity} 台",
             f"数据行数：{snapshot.data_row_count}",
@@ -461,6 +462,13 @@ class RecordsPage(QWidget):
                 f"{name} {quantity} 台"
                 for name, quantity in conclusion_quantities.items())
             lines.append(f"正式结论分布：{distribution}")
+        lines.extend(("工作簿与评价信息",
+            f"采用标准：{_batch_standard_label(snapshot.standard_code, summary)}",
+            f"工作表：{_batch_sheet_label(snapshot.sheet_name, summary.get('sheets', ())) }",
+            f"评价日期：{snapshot.evaluation_date or '未记录'}",
+            f"输入工作簿：{source_name}",
+            f"结果工作簿：{result_name}",
+        ))
         if snapshot.created_at_utc:
             lines.append(f"保存时间：{format_saved_time(snapshot.created_at_utc)}")
         text = "\n".join(lines)
@@ -557,7 +565,12 @@ class RecordsPage(QWidget):
             category = self._category_label(record.product_category)
             values = (getattr(record, "display_name", "") or category, category, record.standard_code, conclusion, record.as_of)
             for column, value in enumerate(values):
-                self.list.setItem(row, column, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                if column == 3:
+                    font = item.font()
+                    font.setBold(True)
+                    item.setFont(font)
+                self.list.setItem(row, column, item)
             button = QPushButton("查看")
             button.setAccessibleName(f"查看{values[0]}的分析记录")
             button.clicked.connect(lambda checked=False, rid=record.record_id: self.show_record(rid))

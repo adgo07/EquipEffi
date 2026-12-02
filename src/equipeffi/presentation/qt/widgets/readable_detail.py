@@ -19,13 +19,18 @@ class ReadableDetail(QLabel):
         for line in text.splitlines():
             if not line:
                 paragraphs.append('<p style="margin:14px 0 0 0;"></p>')
-            elif line in ("保存时输入数据", "计算依据"):
+            elif line in ("保存时输入数据", "计算依据", "工作簿与评价信息"):
                 paragraphs.append(f'<h3 style="font-size:16px; color:#18364F; margin:18px 0 12px;">{escape(line)}</h3>')
             else:
                 name, sep, value = line.partition("：")
-                content = (f'<b>{escape(name)}：</b>{escape(value)}' if sep else escape(line))
-                color = '#116FAE' if name == '评价结论' else '#213A4F'
-                paragraphs.append(f'<p style="line-height:150%; margin:0 0 10px; color:{color};">{content}</p>')
+                if name in ("评价结论", "设备数量总计") and sep:
+                    paragraphs.append(
+                        f'<p style="margin:6px 0 12px; color:#193F54;">'
+                        f'{escape(name)}： <b style="font-size:22px;">{escape(value)}</b></p>')
+                else:
+                    content = (f'<span style="color:#506575;">{escape(name)}：</span>{escape(value)}'
+                               if sep else escape(line))
+                    paragraphs.append(f'<p style="line-height:145%; margin:0 0 8px; color:#213A4F;">{content}</p>')
         super().setText(''.join(paragraphs))
         self.setAccessibleDescription(text)
 
