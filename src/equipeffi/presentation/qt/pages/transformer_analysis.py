@@ -431,13 +431,21 @@ class DeviceAnalysisPage(QWidget):
             if self.pages.indexOf(page) == -1:
                 self.pages.addWidget(page)
         layout.addWidget(self.pages, 1)
+        if self.device_selector.count() >= 7:
+            searchable_categories(self.device_selector)
+            self.device_selector.setToolTip("输入设备名称中的关键词，再选择匹配项。")
+            self.device_selector.currentTextChanged.connect(self._check_device_choice)
         self.device_selector.currentIndexChanged.connect(self._select_device_page)
         self.device_selector.setCurrentIndex(0)
         self._select_device_page()
 
+    def _check_device_choice(self, *_):
+        self.pages.setEnabled(selected_category(self.device_selector) in self._device_pages)
+
     def _select_device_page(self, *_):
         selector_id = self.device_selector.currentData()
         widget = self._device_pages.get(selector_id)
+        self._check_device_choice()
         if widget is not None:
             if widget is self._extended_page:
                 widget.select_standard(selector_id)

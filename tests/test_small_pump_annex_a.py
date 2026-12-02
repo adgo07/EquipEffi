@@ -268,7 +268,7 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
 
     def test_qt_annex_fields_and_history_for_original_example(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PySide6.QtWidgets import QApplication, QComboBox
+        from PySide6.QtWidgets import QApplication, QComboBox, QPushButton
         from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
 
         app = QApplication.instance() or QApplication([])
@@ -280,9 +280,9 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
             app.processEvents()
             page.select_standard("GB 32030-2022")
             page.category.setCurrentIndex(page.category.findData(ANNEX_EXAMPLE["category_id"]))
-            ns = page.widgets["pump_large_specific_speed"]
-            half_open = page.widgets["small_pump_semi_open_impeller"]
-            suction = page.widgets["small_pump_impeller_suction"]
+            ns = page.field_rows["pump_large_specific_speed"]
+            half_open = page.field_rows["small_pump_semi_open_impeller"]
+            suction = page.field_rows["small_pump_impeller_suction"]
             self.assertFalse(page.form.isRowVisible(ns))
             self.assertFalse(page.form.isRowVisible(suction))
             for key, value in ANNEX_EXAMPLE.items():
@@ -291,16 +291,18 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
                 widget = page.widgets[key]
                 if key in ("hydraulic_acceptance_grade1", "hydraulic_acceptance_grade23",
                            "pump_large_specific_speed"):
-                    self.assertFalse(widget.isVisibleTo(page))
+                    self.assertFalse(page.field_rows[key].isVisibleTo(page))
                     continue
-                self.assertTrue(widget.isVisibleTo(page), key)
+                self.assertTrue(page.field_rows[key].isVisibleTo(page), key)
                 if isinstance(widget, QComboBox):
                     widget.setCurrentIndex(widget.findData(value))
                 else:
                     widget.setText(value)
             self.assertFalse(page.form.isRowVisible(half_open))
             self.assertTrue(page.form.isRowVisible(suction))
-            suction.setCurrentIndex(suction.findData("单吸"))
+            single, = [b for b in suction.findChildren(QPushButton) if b.text() == "单吸"]
+            single.click()
+            self.assertEqual(page.widgets["small_pump_impeller_suction"].currentData(), "单吸")
             page.button.click()
             self.assertEqual("无法判定", page.result.text().splitlines()[0])
             self.assertIn("达到1级效率限值", page.result.text())

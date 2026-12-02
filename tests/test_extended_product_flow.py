@@ -133,7 +133,7 @@ class ExtendedProductFlowTests(unittest.TestCase):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtTest import QTest
         from PySide6.QtCore import Qt
-        from PySide6.QtWidgets import QApplication, QComboBox
+        from PySide6.QtWidgets import QApplication, QComboBox, QPushButton
         from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
 
         app = QApplication.instance() or QApplication([])
@@ -160,8 +160,13 @@ class ExtendedProductFlowTests(unittest.TestCase):
                     values = values | {"cop": "82"}
                 for field, value in values.items():
                     widget = page.widgets[field]
-                    self.assertTrue(widget.isVisibleTo(page), field)
-                    if isinstance(widget, QComboBox):
+                    control = page.field_rows[field]
+                    self.assertTrue(control.isVisibleTo(page), field)
+                    if isinstance(widget, QComboBox) and widget.isHidden():
+                        button, = [b for b in control.findChildren(QPushButton) if b.text() == value]
+                        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+                        self.assertEqual(widget.currentData(), value)
+                    elif isinstance(widget, QComboBox):
                         option_index = widget.findData(value)
                         self.assertGreaterEqual(option_index, 0, (field, value))
                         widget.setCurrentIndex(option_index)

@@ -101,6 +101,12 @@ class CompressorAnalysisPage(QWidget):
             else:
                 widget = QLineEdit()
                 widget.setText(retained.get(f.field_id, ""))
+                if f.field_id == "specific_power_kw_per_m3_min":
+                    hint = f"查性能表或检测报告中的「{f.label}」"
+                    widget.setPlaceholderText(hint)
+                    widget.setToolTip(hint + "。铭牌电机功率除以排气量不能代替此项。")
+                elif f.field_id == "volume_flow_m3_min":
+                    widget.setPlaceholderText("选填，按铭牌或性能表登记")
                 if f.unit:
                     numeric_field(widget, f.label, "positive")
                 widget.textChanged.connect(self._mark_stale)

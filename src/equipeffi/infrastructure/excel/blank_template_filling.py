@@ -174,6 +174,12 @@ def _sheet_validations(root, sheet, roles):
         rule.set("showErrorMessage", "1")
         rule.set("errorStyle", "stop")
         rules[column] = rule
+    for field in sheet["fields"]:
+        if field.get("field_id") == "quantity":
+            rules[field["column"]].attrib.update(
+                showInputMessage="1", promptTitle="设备数量", prompt="填实际台数，例如 3。",
+                errorTitle="请核对数量", error="设备数量必须是大于零的整数，例如 3。",
+            )
     if sheet["sheet_id"] == "industrial_boiler":
         formulas = boiler_download_rules()
         for column, formula in formulas.items():
@@ -241,6 +247,19 @@ def _extended_validation(field):
 
 def _device_sheet(root, sheet, styles):
     name = sheet["sheet_name"]
+    views = root.find(_tag("sheetViews"))
+    if views is None:
+        views = ET.Element(_tag("sheetViews"))
+        before_views = {_tag("sheetPr"), _tag("dimension")}
+        root.insert(next(i for i, node in enumerate(root) if node.tag not in before_views), views)
+    view = views.find(_tag("sheetView"))
+    if view is None:
+        view = ET.SubElement(views, _tag("sheetView"), workbookViewId="0")
+    if view.find(_tag("pane")) is None:
+        view.insert(0, ET.Element(_tag("pane"), ySplit="3", topLeftCell="A4",
+                                  activePane="bottomLeft", state="frozen"))
+        for selection in view.findall(_tag("selection")):
+            selection.attrib.update(pane="bottomLeft", activeCell="A4", sqref="A4")
     fields = sheet["fields"]
     roles = {field["column"]: _role(sheet, field) for field in fields}
     compact = {i for group in _COMPACT.get(name, ())
@@ -344,6 +363,7 @@ def _guidance(notes, notices, config, device_sheets):
                      if i > 395 and len(row) >= 4 and row[1] and row[0] in device_guides}
     return {
         "电动机": {"F2": "高压电机适用于连续工作制（S1）。M列填写铭牌额定效率时，软件忽略U列。适用类别缺少效率时，J列填轴输出功率，U列填同点电机端额定有功输入功率的固定数值。"},
+        "空压机": {"F2": "H容积流量选填。K从性能表或检测报告取有效机组比功率；变转速机取有效综合比功率。"},
         "离心泵": {"F2": "流量、扬程和泵效率请取选型资料中的同一最高效率点"},
         "工业锅炉": {"F2": boiler_fuel},
         "鼓风机": {"A2": pressure_note + "罗茨、螺杆机按所属类别填写。"},
@@ -395,6 +415,24 @@ def _update_text(root, changes):
         row = rows[number]
         _put_text(_cell(row, _cells(row), column), value)
         _sort_cells(row)
+
+
+def _profile_prompts(sheet, profiles, validations):
+    """Show which device categories use each branch-specific input at the point of entry."""
+    if any(key not in profiles for key in sheet["profiles"]):
+        return
+    categories = [profiles[key] for key in sheet["profiles"]]
+    for field in sheet["fields"]:
+        rule = validations.get(field["column"])
+        if field["role"] != "input" or rule is None or is_retained_field(sheet, field):
+            continue
+        identity = (field["field_id"], field["label"], field["unit"])
+        labels = [category["label"] for category in categories
+                  if any(spec[:3] == identity for spec in category["fields"])]
+        if labels and len(labels) < len(categories):
+            prompt = "适用于" + "、".join(labels) + "。其他类别可跳过此列。"
+            if len(prompt) <= 255:
+                rule.attrib.update(showInputMessage="1", promptTitle="按类别填报", prompt=prompt)
 
 
 def _config_dictionary(root, config, sheets, metadata, profiles):
@@ -562,6 +600,9 @@ def filling_replacements(book, entry):
     parts = {sheet["sheet_name"]: read(book._sheets[sheet["sheet_name"]]) for sheet in device_sheets}
     metadata = {sheet["sheet_name"]: _device_sheet(parts[sheet["sheet_name"]], sheet, style_writer)
                 for sheet in device_sheets}
+    for sheet in device_sheets:
+        if sheet.get("profiles"):
+            _profile_prompts(sheet, profiles, metadata[sheet["sheet_name"]][0])
     config = book.rows("配置")
     guide = _guidance(book.rows("模板说明"), book.rows("注意事项"), config, device_sheets)
     for name, changes in guide.items():

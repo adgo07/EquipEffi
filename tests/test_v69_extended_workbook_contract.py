@@ -321,6 +321,21 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                         else:
                             self.assertFalse(validations)
                 self.assertEqual(len(seen), 15)
+                for spec in self.resource.entry["sheets"]:
+                    if spec["sheet_name"] not in seen:
+                        continue
+                    sheet = workbook[spec["sheet_name"]]
+                    self.assertIn(sheet.freeze_panes, ("A4", "D4"))
+                    quantity, = [f["column"] for f in spec["fields"] if f.get("field_id") == "quantity"]
+                    rule, = [v for v in sheet.data_validations.dataValidation
+                             if quantity + "10003" in v]
+                    self.assertEqual((rule.type, rule.operator, rule.formula1), ("whole", "greaterThan", "0"))
+                    self.assertTrue(rule.showErrorMessage and rule.showInputMessage)
+                    self.assertIn("整数", rule.error)
+                self.assertIn("有效综合比功率", workbook["空压机"]["F2"].value)
+                fan_rule, = [r for r in workbook["鼓风机"].data_validations.dataValidation if "E10003" in r]
+                self.assertIn("轴流鼓风机", fan_rule.prompt)
+                self.assertNotIn("罗茨", fan_rule.prompt)
                 for name, hidden in (("热处理设备", ("H", "N", "Z")),
                                      ("潜水电泵", ("Q", "U"))):
                     self.assertFalse(workbook[name].protection.formatColumns)
