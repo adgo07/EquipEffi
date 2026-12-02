@@ -63,7 +63,7 @@ def _read_required(root: Path, relative: str) -> bytes:
 
 
 def _runtime_notes(wheel_name: str, wheel_hash: str, zipapp_name: str = "") -> bytes:
-    zipapp_note = f"可直接运行的zipapp：{zipapp_name}\n  python {zipapp_name} --status\n\n" if zipapp_name else ""
+    zipapp_note = f"可直接运行的zipapp：{zipapp_name}\n  python {zipapp_name} --status --core-only\n\n" if zipapp_name else ""
     text = f"""EquipEffi 便携运行包
 
 本包包含 headless wheel 与安装/核验脚本，不是Windows原生安装程序。
@@ -79,7 +79,7 @@ wheel SHA-256：{wheel_hash}
 Linux（在本目录执行）：
   sh scripts/install_linux.sh ./{wheel_name}
 
-安装后可运行 `python -m equipeffi --status` 检查正式泵标准包和V6模板资源。
+安装后在对应虚拟环境执行 `python -m equipeffi --status --core-only` 检查计算核心及启用的设备标准。
 """
     return text.encode("utf-8")
 
@@ -113,6 +113,8 @@ def _build_bundle_unlocked(
     }
     if zipapp is not None:
         zipapp = Path(zipapp).resolve()
+        if output == zipapp:
+            raise ValueError("输出ZIP不能覆盖输入zipapp")
         if not zipapp.is_file() or zipapp.suffix.lower() != ".pyz":
             raise ValueError(f"zipapp路径必须指向存在的.pyz文件：{zipapp}")
         files[zipapp.name] = zipapp.read_bytes()

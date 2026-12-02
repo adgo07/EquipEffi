@@ -19,6 +19,7 @@ from tools.audit_release import (
     _audit_extended_standards,
     _audit_native_report,
     _audit_pmsm_confirmed_no_data,
+    _audit_standard_provenance,
     _audit_transformer_pack,
     _audit_workbooks,
 )
@@ -46,6 +47,18 @@ BUILD_IDENTITY = {
 
 
 class ReleaseAuditTests(unittest.TestCase):
+    def test_provenance_warning_uses_the_record_source_location(self):
+        packs = [
+            dict(device_type="workbook", record_count=1, records_with_id_and_page=0,
+                 records_with_id_and_location=1),
+            dict(device_type="missing", record_count=1, records_with_id_and_page=0,
+                 records_with_id_and_location=0),
+        ]
+        warnings = []
+        with patch("tools.audit_standard_provenance.audit", return_value={"packs": packs}):
+            _audit_standard_provenance(Path("src"), warnings, {})
+        self.assertEqual(warnings, ["标准来源追溯尚未覆盖全部记录（非阻断）：missing"])
+
     @classmethod
     def setUpClass(cls):
         cls._wheel_fixture = tempfile.TemporaryDirectory()

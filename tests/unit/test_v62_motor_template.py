@@ -56,15 +56,6 @@ def _column_index(column: str) -> int:
     return result - 1
 
 
-def _column_name(index: int) -> str:
-    result = ""
-    number = index + 1
-    while number:
-        number, remainder = divmod(number - 1, 26)
-        result = chr(65 + remainder) + result
-    return result
-
-
 def _sheet_table_target(archive: ZipFile, sheet_name: str) -> str:
     sheet = _sheet_target(archive, sheet_name)
     relation_path = posixpath.join(

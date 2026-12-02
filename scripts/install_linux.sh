@@ -25,5 +25,5 @@ fi
 "$VENV/bin/python" -m pip install --no-deps --no-index --upgrade "$WHEEL_PATH"
 
 echo "EquipEffi headless核心已安装到：$INSTALL_DIR"
-echo "环境诊断：$VENV/bin/python -m equipeffi --status"
+echo "核心诊断：$VENV/bin/python -m equipeffi --status --core-only"
 echo "正式Qt桌面需安装desktop extra：$VENV/bin/python -m pip install 'equipeffi[desktop]'"

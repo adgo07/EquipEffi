@@ -632,8 +632,8 @@ class RecordsPageTests(ProductShellTestCase):
         page = self.window().records_page
         # `findText` 找不到会静默返回 -1，因此这里显式断言选项真实存在
         # （结论筛选项使用面向用户的中文文案）。
-        graded = page.conclusion_filter.findText("已判定等级")
-        self.assertGreaterEqual(graded, 0, "必须存在「已判定等级」筛选项")
+        graded = page.conclusion_filter.findText("已得出结论")
+        self.assertGreaterEqual(graded, 0, "必须存在「已得出结论」筛选项")
         page.conclusion_filter.setCurrentIndex(graded)
         self.assertEqual(len(page.filtered_records()), 1)
 

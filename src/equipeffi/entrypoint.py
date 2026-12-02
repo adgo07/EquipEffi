@@ -131,6 +131,16 @@ def _status_file_conflicts_with_database(destination: Path) -> bool:
     return False
 
 
+def _report_status_file_error(path: Path, error: OSError) -> int:
+    if sys.stderr is not None:
+        message = f"无法写入诊断报告 {path}：{error}"
+        encoding = getattr(sys.stderr, "encoding", None)
+        if encoding:
+            message = message.encode(encoding, errors="backslashreplace").decode(encoding)
+        print(message, file=sys.stderr)
+    return 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argv = list(sys.argv[1:]) if argv is None else list(argv)
     parser = argparse.ArgumentParser(
@@ -168,8 +178,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.status_file is not None and not args.status:
         parser.error("--status-file 只能与 --status 同时使用")
     status_file = args.status_file.expanduser() if args.status_file is not None else None
-    if status_file is not None and _status_file_conflicts_with_database(status_file):
-        parser.error("诊断报告不能写入应用数据库文件，请选择其他文件名")
+    if status_file is not None:
+        try:
+            if _status_file_conflicts_with_database(status_file):
+                parser.error("诊断报告不能写入应用数据库文件，请选择其他文件名")
+        except OSError as exc:
+            return _report_status_file_error(status_file, exc)
 
     if args.qt or args.gui:
         if args.status or args.status_file is not None:
@@ -181,8 +195,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.core_only:
             selection["core_only"] = True
         if status_file is not None:
-            status_file.parent.mkdir(parents=True, exist_ok=True)
-            status_file.write_text('{"ready": false, "stage": "running"}\n', encoding="utf-8")
+            try:
+                status_file.parent.mkdir(parents=True, exist_ok=True)
+                status_file.write_text('{"ready": false, "stage": "running"}\n', encoding="utf-8")
+            except OSError as exc:
+                return _report_status_file_error(status_file, exc)
         try:
             status = _runtime_status(**selection)
         except Exception as exc:
@@ -194,7 +211,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
         payload = json.dumps(status, ensure_ascii=False, indent=2)
         if status_file is not None:
-            status_file.write_text(payload + "\n", encoding="utf-8")
+            try:
+                status_file.write_text(payload + "\n", encoding="utf-8")
+            except OSError as exc:
+                return _report_status_file_error(status_file, exc)
         if sys.stdout is not None:
             # Frozen Windows apps can inherit a redirected stream using the
             # system ANSI code page. JSON escapes preserve every unencodable

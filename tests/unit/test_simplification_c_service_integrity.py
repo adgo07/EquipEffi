@@ -169,6 +169,58 @@ class StandardIdentityTests(unittest.TestCase):
 
 
 class StandardPackFailureBoundaryTests(unittest.TestCase):
+    def test_explicit_missing_manifest_never_uses_the_installed_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with self.assertRaisesRegex(StandardPackError, "missing-manifest.json"):
+                JsonStandardRepository(root, root / "missing-manifest.json")
+            # Without an explicit override the installed package is the default.
+            self.assertTrue(JsonStandardRepository(root).get_pack("pump_water")["pack_id"])
+
+    def test_explicit_manifest_rejects_malformed_or_ambiguous_entries(self):
+        entry = {"device_type": "pump_water", "pack_id": "pump", "source": "pump.json"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "selected.json"
+            cases = [
+                (b"{", "selected.json"), (b"\xff", "selected.json"),
+                (b"{}", "packs"), (b"[]", "packs"), (b'{"packs":{}}', "packs"),
+                (b'{"packs":[null]}', "packs"),
+                (json.dumps({"packs": [entry, entry]}).encode(), "重复登记设备 pump_water"),
+            ]
+            for key in entry:
+                incomplete = entry.copy()
+                del incomplete[key]
+                cases.append((json.dumps({"packs": [incomplete]}).encode(), key))
+            for contents, message in cases:
+                with self.subTest(contents=contents):
+                    manifest.write_bytes(contents)
+                    with self.assertRaisesRegex(StandardPackError, message):
+                        JsonStandardRepository(root, manifest)
+            manifest.write_text(json.dumps({"packs": [entry]}), encoding="utf-8")
+            self.assertEqual(JsonStandardRepository(root, manifest).list_packs(), (entry,))
+
+    def test_pack_hash_describes_the_bytes_parsed_even_after_replacement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "manifest.json"
+            entry = {"device_type": "test", "pack_id": "test", "source": "pack.json", "status": "extracted"}
+            manifest.write_text(json.dumps({"packs": [entry]}), encoding="utf-8")
+            repository = JsonStandardRepository(root, manifest)
+            source = root / "pack.json"
+            original = b'{\r\n"records":[{"value":1}]\r\n}'
+            source.write_bytes(original)
+            loads = json.loads
+
+            def replace_after_reading(text, **kwargs):
+                source.write_text('{"records":[{"value":2}]}', encoding="utf-8")
+                return loads(text, **kwargs)
+
+            with patch("equipeffi.infrastructure.standards.json_repository.json.loads", replace_after_reading):
+                pack = repository.get_pack("test")
+            self.assertEqual(pack["records"], [{"value": 1}])
+            self.assertEqual(pack["pack_hash"], hashlib.sha256(original.replace(b"\r\n", b"\n")).hexdigest().upper())
+
     def _repository(self, root: Path, *, status: str = "active") -> JsonStandardRepository:
         manifest = root / "manifest.json"
         manifest.write_text(json.dumps({
@@ -203,7 +255,7 @@ class StandardPackFailureBoundaryTests(unittest.TestCase):
             source = root / "pump.json"
             source.write_text("{}", encoding="utf-8")
             repository = JsonStandardRepository(root, root / "manifest.json")
-            real_read_text = Path.read_text
+            real_read_bytes = Path.read_bytes
             read_failure_injected = False
             resolved_source = source.resolve()
 
@@ -212,9 +264,9 @@ class StandardPackFailureBoundaryTests(unittest.TestCase):
                 if path.resolve() == resolved_source:
                     read_failure_injected = True
                     raise PermissionError("test resource access failure")
-                return real_read_text(path, *args, **kwargs)
+                return real_read_bytes(path, *args, **kwargs)
 
-            with patch.object(Path, "read_text", fail_pack_read):
+            with patch.object(Path, "read_bytes", fail_pack_read):
                 with self.assertRaisesRegex(StandardPackError, "无法读取或解析标准包"):
                     repository.get_pack("pump_water")
             self.assertTrue(read_failure_injected, "测试必须实际注入标准包读取失败")

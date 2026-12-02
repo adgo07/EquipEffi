@@ -241,15 +241,16 @@ class SqliteRecordRepository:
         keyword = (query.keyword or "").strip().lower()
         if keyword:
             # list/count共用条件，同时匹配列表实际展示的名称投影。
-            pattern = f"%{keyword}%"
-            clauses.append(
-                "(LOWER(record_id) LIKE ? OR LOWER(product_category) LIKE ?"
-                " OR LOWER(standard_code) LIKE ? OR LOWER(ui_conclusion) LIKE ?"
-                " OR LOWER(json_extract(input_snapshot_json, '$.project_name')) LIKE ?"
-                " OR LOWER(json_extract(input_snapshot_json, '$.device_name')) LIKE ?"
-                " OR LOWER(json_extract(input_snapshot_json, '$.equipment_no')) LIKE ?)"
+            searchable = (
+                "record_id", "product_category", "standard_code", "ui_conclusion",
+                "json_extract(input_snapshot_json, '$.project_name')",
+                "json_extract(input_snapshot_json, '$.device_name')",
+                "json_extract(input_snapshot_json, '$.equipment_no')",
             )
-            params.extend([pattern] * 7)
+            clauses.append("(" + " OR ".join(
+                f"instr(LOWER({field}), ?) > 0" for field in searchable
+            ) + ")")
+            params.extend([keyword] * len(searchable))
 
         category = (query.product_category or "").strip()
         if category:
@@ -264,8 +265,8 @@ class SqliteRecordRepository:
 
         as_of_prefix = (query.as_of_prefix or "").strip()
         if as_of_prefix:
-            clauses.append("as_of LIKE ?")
-            params.append(f"{as_of_prefix}%")
+            clauses.append("instr(as_of, ?) = 1")
+            params.append(as_of_prefix)
 
         where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         with _persistence("查询正式记录", self.database), \

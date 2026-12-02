@@ -6,7 +6,7 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 
-from equipeffi.domain.common.enums import Conclusion, EliminationScope
+from equipeffi.domain.common.enums import ComparisonDirection, Conclusion, EliminationScope
 from equipeffi.domain.common.models import DeviceDraft
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest, MotorAnalysisService
 from equipeffi.domain.devices.motor.calculator import Gb18613MotorCalculator
@@ -14,6 +14,7 @@ from equipeffi.infrastructure.standards.motor_repository import load_motor_pack
 from equipeffi.domain.evaluation.decimal_math import bracket, linear_interpolate
 from equipeffi.domain.evaluation.device_evaluators import PmsmEvaluator
 from equipeffi.domain.evaluation.elimination import EliminationMatcher
+from equipeffi.domain.evaluation.grading import grade_three
 from equipeffi.domain.evaluation.evaluator_registry import EVALUATOR_FACTORIES
 from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository, StandardPackError
 
@@ -35,9 +36,11 @@ class DomainEvaluationCandidateTests(unittest.TestCase):
         self.assertEqual((value, str(factor)), (50, "0.5"))
         with self.assertRaises(ValueError):
             bracket([{"x": 0}, {"x": 10}], "x", 11)
-        for value in ("NaN", "Infinity"):
+        for value in ("NaN", "Infinity", Decimal("NaN"), Decimal("sNaN"), Decimal("Infinity"), Decimal("-Infinity")):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 linear_interpolate(value, 0, 0, 1, 1)
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                grade_three(value, (90, 80, 70), ComparisonDirection.GREATER_OR_EQUAL)
 
     def test_motor_percentage_candidate_results(self):
         pack, digest = load_motor_pack()

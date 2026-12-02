@@ -35,6 +35,16 @@ class PortableBundleValidatorTests(unittest.TestCase):
             self.assertEqual(result["checks"]["checksum_errors"], [])
             self.assertEqual(result["checks"]["optional_zipapp_members"], [])
 
+    def test_file_missing_from_checksum_manifest_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "portable.zip"
+            self._make_bundle(path)
+            with zipfile.ZipFile(path, "a") as archive:
+                archive.writestr("extra.txt", b"unlisted")
+            result = validate(path)
+            self.assertFalse(result["is_valid"])
+            self.assertIn("清单缺少成员: extra.txt", result["checks"]["checksum_errors"])
+
     def test_optional_zipapp_is_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "portable.zip"

@@ -39,36 +39,39 @@ class JsonStandardRepository:
 
     def __init__(self, root: str | Path, manifest: str | Path | None = None):
         self.root = Path(root).resolve()
-        manifest_path = Path(manifest) if manifest else self.root / "src/equipeffi/standard_manifest.json"
+        manifest_path = Path(manifest) if manifest is not None else self.root / "src/equipeffi/standard_manifest.json"
         self.manifest_path = manifest_path.resolve()
         self._package_resource_root = None
-        if self.manifest_path.is_file():
-            payload = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-        else:
-            # Support a wheel imported from a zip path.  The manifest remains
-            # explicit and is read only from the installed equipeffi package;
-            # no directory scan or untrusted path fallback is introduced.
+        try:
             try:
+                text = self.manifest_path.read_text(encoding="utf-8")
+            except (FileNotFoundError, NotADirectoryError):
+                if manifest is not None:
+                    raise
+                # A wheel or zipapp may only expose the default manifest as a package resource.
                 self._package_resource_root = resources.files("equipeffi")
                 manifest_resource = self._package_resource_root.joinpath("standard_manifest.json")
-                payload = json.loads(manifest_resource.read_text(encoding="utf-8"))
-            except (FileNotFoundError, ModuleNotFoundError, OSError, json.JSONDecodeError) as exc:
-                raise StandardPackError(f"无法读取标准清单: {self.manifest_path}") from exc
-        self._entries = {entry["device_type"]: entry for entry in payload["packs"]}
+                text = manifest_resource.read_text(encoding="utf-8")
+            payload = json.loads(text)
+        except (OSError, UnicodeError, ModuleNotFoundError, json.JSONDecodeError) as exc:
+            raise StandardPackError(f"无法读取标准清单 {self.manifest_path}: {exc}") from exc
+        if not isinstance(payload, dict) or not isinstance(payload.get("packs"), list):
+            raise StandardPackError(f"标准清单 {self.manifest_path} 的 packs 必须为列表")
+        self._entries = {}
+        for index, entry in enumerate(payload["packs"]):
+            location = f"{self.manifest_path} packs[{index}]"
+            if not isinstance(entry, dict):
+                raise StandardPackError(f"标准清单 {location} 必须是对象")
+            for key in ("device_type", "pack_id", "source"):
+                if not isinstance(entry.get(key), str) or not entry[key].strip():
+                    raise StandardPackError(f"标准清单 {location} 的 {key} 必须是非空文本")
+            device_type = entry["device_type"]
+            if device_type in self._entries:
+                raise StandardPackError(f"标准清单 {location} 重复登记设备 {device_type}")
+            self._entries[device_type] = entry
         self._validator = StandardPackValidator()
-        # A batch may request the same standard pack thousands of times.  The
-        # resource is immutable for the lifetime of this repository, so cache
-        # successful validation by source and profile.  The active water and
-        # chemical pump entries share one JSON file but have distinct required
-        # structures, so a source-only key would let the first profile bypass
-        # validation of the second.
-        self._validated_sources: set[tuple[str, str]] = set()
-        # M3-G1：同一个 repository 实例里，同一个标准包只做一次
-        # read → parse → validate → SHA-256，并缓存组装完成的快照。
-        # 缓存范围**严格限定在本实例**：不是进程级缓存、不是磁盘缓存、
-        # 不跨启动存活；软件重启后重新读取即可（标准包对实例生命周期不可变）。
-        # 每次返回前仍然 deepcopy，调用方拿到的对象互相隔离；并发首次访问最多
-        # 重复一次读取，dict 整体赋值是原子的，不会返回半成品或错误数据。
+        # Cache only fully validated packs, separately for each device profile.
+        # Water and chemical pumps share a source file but validate different sections.
         self._pack_cache: dict[str, dict[str, Any]] = {}
 
     def get_pack(self, device_type: str, pack_id: str | None = None) -> dict[str, Any]:
@@ -127,10 +130,9 @@ class JsonStandardRepository:
         # literals.  Keep their JSON lexemes exact instead of first parsing
         # them as binary floats; other packages retain their historical loader.
         try:
-            if device_type in {"pump_water", "pump_chemical"}:
-                data = json.loads(source.read_text(encoding="utf-8"), parse_float=Decimal)
-            else:
-                data = json.loads(source.read_text(encoding="utf-8"))
+            raw = source.read_bytes()
+            parse_float = Decimal if device_type in {"pump_water", "pump_chemical"} else float
+            data = json.loads(raw.decode("utf-8"), parse_float=parse_float)
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise StandardPackError(f"无法读取或解析标准包文件 {source}: {exc}") from exc
         if not isinstance(data, dict):
@@ -142,37 +144,11 @@ class JsonStandardRepository:
         data["source_file"] = entry.get("source_file", str(source))
         # 注入实际 Canonical 源的 SHA-256（UTF-8、CRLF→LF）。这是业务真值来源
         # 的客观指纹，供 Record 固化与审计；不得用 commit SHA 或空值冒充。
-        data["pack_hash"] = self._source_sha256(source)
-        validation_key = (str(source), device_type)
-        if validation_key not in self._validated_sources:
-            issues = self._validator.validate(data)
-            if issues:
-                raise StandardPackError(f"标准包{device_type}结构校验失败：{'；'.join(issues)}")
-            self._validated_sources.add(validation_key)
+        data["pack_hash"] = repository_text_sha256(raw)
+        issues = self._validator.validate(data)
+        if issues:
+            raise StandardPackError(f"标准包{device_type}结构校验失败：{'；'.join(issues)}")
         return data
-
-    def _source_sha256(self, source: Path) -> str:
-        """Canonical 源文件的 SHA-256（UTF-8、CRLF→LF）。
-
-        包以 zip 资源形式导入时无法按路径读取，此时从包资源读取字节，
-        仍使用同一哈希规则；任何读取失败都明确报错，不返回空值冒充。
-        """
-
-        if self._package_resource_root is None:
-            try:
-                return canonical_source_sha256(source)
-            except OSError as exc:
-                raise StandardPackError(f"无法读取 Canonical 源以计算哈希: {source}") from exc
-        relative = str(source).replace("\\", "/")
-        marker = "/equipeffi/"
-        index = relative.find(marker)
-        resource_name = relative[index + len(marker):] if index >= 0 else source.name
-        try:
-            resource = self._package_resource_root.joinpath(*resource_name.split("/"))
-            raw = resource.read_bytes()
-        except (FileNotFoundError, ModuleNotFoundError, OSError) as exc:
-            raise StandardPackError(f"无法读取 Canonical 包资源以计算哈希: {resource_name}") from exc
-        return repository_text_sha256(raw)
 
     def find(self, device_type: str, criteria: dict[str, Any]) -> list[dict[str, Any]]:
         pack = self.get_pack(device_type)

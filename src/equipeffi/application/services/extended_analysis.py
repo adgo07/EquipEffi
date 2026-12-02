@@ -101,6 +101,14 @@ class ExtendedResult:
         return tuple(self.details.get("warnings", ()))
 
 
+class ExtendedRecordSaveError(RuntimeError):
+    """评价已完成，记录未保存。调用方仍可展示本次计算结果。"""
+
+    def __init__(self, result: ExtendedResult, reason: str):
+        super().__init__(reason)
+        self.result = result
+
+
 class ExtendedAnalysisService:
     def __init__(self, profiles, records=None, packs=None):
         self.packs = packs or {}
@@ -181,6 +189,8 @@ class ExtendedAnalysisService:
         result = self.evaluate(request)
         if result.evaluation_status not in {"SUCCESS", "OUT_OF_STANDARD_SCOPE", "INSUFFICIENT_DATA"}:
             return result, None
+        if self.records is None:
+            raise ExtendedRecordSaveError(result, "未装配历史记录存储")
         now = datetime.now(timezone.utc).isoformat()
         key = request.values["category_id"]
         profile = self.profiles[key]
@@ -197,7 +207,10 @@ class ExtendedAnalysisService:
             calculator_version=ref.get("calculator_version","candidate.v1"), numeric_profile_id=ref.get("numeric_profile_id",""),
             canonical_version=ref.get("canonical_version",""), canonical_package_hash=ref.get("pack_sha256",""),
             result_contract_version="extended-result.v1", schema_version=1, created_at_utc=now, finalized_at_utc=now)
-        self.records.append_record(record)
+        try:
+            self.records.append_record(record)
+        except Exception as exc:
+            raise ExtendedRecordSaveError(result, "历史记录写入失败") from exc
         return result, record.record_id
 
 

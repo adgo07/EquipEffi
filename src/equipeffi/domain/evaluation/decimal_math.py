@@ -10,12 +10,10 @@ from typing import Any, Iterable
 
 
 def decimal(value: Any) -> Decimal:
-    if isinstance(value, Decimal):
-        return value
     if value is None or value == "":
         raise ValueError("缺少数值")
     try:
-        result = Decimal(str(value).strip())
+        result = value if isinstance(value, Decimal) else Decimal(str(value).strip())
         if not result.is_finite():
             raise ValueError(f"数值必须为有限数: {value!r}")
         return result

@@ -108,7 +108,7 @@ def _input_column_indexes(contract: dict) -> tuple[int, ...]:
     return tuple(column_number(field["column"]) - 1 for field in input_fields(contract))
 
 
-def _blank_input_rows(source: Path, sheet_name: str, contract: dict,
+def _blank_input_rows(grid: list, contract: dict,
                       *, excluded_rows: set[int]) -> set[int]:
     """Find rows the Reader skips using only declared input values.
 
@@ -119,8 +119,6 @@ def _blank_input_rows(source: Path, sheet_name: str, contract: dict,
 
     header_row = int(contract["header_row"])
     input_indexes = _input_column_indexes(contract)
-    with OOXMLWorkbook(source) as workbook:
-        grid = workbook.rows(sheet_name)
     result: set[int] = set()
     for row_number, values in enumerate(grid[header_row:], start=header_row + 1):
         if row_number in excluded_rows:
@@ -846,14 +844,6 @@ class UnifiedResultWorkbookWriter:
 
         selected: dict[str, dict[int, BatchRowOutcome]] = {}
         version = str(identity.get("template_version", ""))
-        with OOXMLWorkbook(source) as book:
-            for name in outcomes_by_sheet:
-                contract = sheet_contracts[name]
-                if contract.get("contract_revision") == "extended-input.v1":
-                    try:
-                        sheet_contracts[name] = resolve_extended_contract(book.rows(name), contract, identity)
-                    except OOXMLReadError as exc:
-                        raise ResultWorkbookWriteError(str(exc)) from exc
         for name, outcomes in outcomes_by_sheet.items():
             contract = sheet_contracts[name]
             if contract.get("status") != "CONNECTED":
@@ -878,10 +868,23 @@ class UnifiedResultWorkbookWriter:
             # Empty outcome maps are meaningful: the application passes each
             # connected sheet, including an entirely blank one, so stale output
             # values can be removed from the new workbook.
-            selected[name] = {
-                row: _located_input_error(outcome, name, contract)
-                for row, outcome in outcomes.items()
-            }
+            selected[name] = outcomes
+
+        unprocessed_rows = (batch_summary or {}).get("unprocessed_rows", {})
+        blank_by_sheet = {}
+        with OOXMLWorkbook(source) as book:
+            for name, outcomes in selected.items():
+                contract = sheet_contracts[name]
+                grid = book.rows(name)
+                if contract.get("contract_revision") == "extended-input.v1":
+                    try:
+                        contract = resolve_extended_contract(grid, contract, identity)
+                    except OOXMLReadError as exc:
+                        raise ResultWorkbookWriteError(str(exc)) from exc
+                    sheet_contracts[name] = contract
+                blank_by_sheet[name] = _blank_input_rows(
+                    grid, contract, excluded_rows={int(n) for n in outcomes} | set(unprocessed_rows.get(name, ())))
+                del grid
 
         with ZipFile(source) as archive:
             entries = [(info, archive.read(info.filename))
@@ -904,18 +907,17 @@ class UnifiedResultWorkbookWriter:
             if not target or target not in names:
                 raise ResultWorkbookWriteError(f"工作簿中找不到结果目标Sheet：{name}")
 
-        by_part = {info.filename: data for info, data in entries}
+        original_parts = {info.filename: data for info, data in entries}
+        replacements: dict[str, bytes] = {}
         expected_by_part: dict[str, dict[str, str | None]] = {}
         expected_cleared_by_part: dict[str, tuple[str, ...]] = {}
-        unprocessed_rows = (batch_summary or {}).get("unprocessed_rows", {})
         for name, outcomes in selected.items():
             part = targets[name]
-            source_xml = by_part[part].decode("utf-8")
+            source_xml = original_parts[part].decode("utf-8")
             contract = sheet_contracts[name]
-            outcome_rows = {int(number) for number in outcomes}
-            blank_rows = _blank_input_rows(
-                source, name, contract,
-                excluded_rows=outcome_rows | set(unprocessed_rows.get(name, ())))
+            outcomes = {row: _located_input_error(outcome, name, contract)
+                        for row, outcome in outcomes.items()}
+            blank_rows = blank_by_sheet[name]
             if contract.get("contract_revision") == "extended-input.v1":
                 result_columns = _result_columns(contract)
                 patch = WorksheetPatch(source_xml)
@@ -944,7 +946,7 @@ class UnifiedResultWorkbookWriter:
                     for column, payload in _transformer_cell_payloads(outcome).items()
                 }
             elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-                threshold_style_map = (_motor_threshold_style_map(by_part["xl/styles.xml"], by_part[part])
+                threshold_style_map = (_motor_threshold_style_map(original_parts["xl/styles.xml"], original_parts[part])
                                        if outcomes else None)
                 result_xml = patch_motor_sheet_xml(
                     source_xml, outcomes,
@@ -967,8 +969,8 @@ class UnifiedResultWorkbookWriter:
                 if outcomes or previous.get(1) == CONFIG_MARKER:
                     sources = {number: _boiler_source_facts(outcome) for number, outcome in outcomes.items()}
                     config_xml, config_payloads = _patch_boiler_source_config_xml(
-                        by_part[config_part].decode("utf-8"), sources, previous)
-                    by_part[config_part] = config_xml.encode("utf-8")
+                        original_parts[config_part].decode("utf-8"), sources, previous)
+                    replacements[config_part] = config_xml.encode("utf-8")
                     expected_by_part[config_part] = config_payloads
             elif name == "空压机" and version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
                 result_xml = patch_compressor_sheet_xml(source_xml, outcomes)
@@ -983,19 +985,19 @@ class UnifiedResultWorkbookWriter:
                 assert_input_preserved(
                     source_xml, result_xml,
                     result_columns=("M", "N", "O", "P", "S") if name == "工业锅炉" else result_columns,
-                    row_numbers=outcome_rows | blank_rows)
+                    row_numbers={int(n) for n in outcomes} | blank_rows)
                 assert_result_payloads(result_xml, expected)
                 _assert_result_cells_cleared(result_xml, cleared_references)
             except InvariantViolation as error:
                 raise ResultWorkbookWriteError(
                     f"「{name}」结果写回独立校验失败：{error}") from error
-            by_part[part] = result_xml.encode("utf-8")
+            replacements[part] = result_xml.encode("utf-8")
             expected_by_part[part] = expected
             expected_cleared_by_part[part] = cleared_references
 
         if batch_summary is not None:
             notes_part = targets.get("__batch_summary__")
-            if not notes_part or notes_part not in by_part:
+            if not notes_part or notes_part not in original_parts:
                 raise ResultWorkbookWriteError("工作簿中找不到固定批次说明区域")
             with OOXMLWorkbook(source) as workbook:
                 notes_grid = workbook.rows(str(notes_sheet))
@@ -1008,34 +1010,33 @@ class UnifiedResultWorkbookWriter:
                 ) for number in range(27, 35)
             }
             summary_values = _batch_summary_values(batch_summary, version)
-            notes_xml = by_part[notes_part].decode("utf-8")
-            by_part[notes_part] = _patch_batch_summary_xml(
+            notes_xml = original_parts[notes_part].decode("utf-8")
+            replacements[notes_part] = _patch_batch_summary_xml(
                 notes_xml, summary_values, region_values=region_values).encode("utf-8")
 
         destination.parent.mkdir(parents=True, exist_ok=True)
-        self._commit(destination, entries, by_part, expected_by_part,
+        self._commit(destination, entries, replacements, expected_by_part,
                      expected_cleared_by_part, overwrite=overwrite)
         return destination
 
-    def _commit(self, destination: Path, entries, by_part: dict[str, bytes],
+    def _commit(self, destination: Path, entries, replacements: dict[str, bytes],
                 expected_by_part: dict[str, dict[str, str | None]],
                 expected_cleared_by_part: dict[str, tuple[str, ...]], *, overwrite: bool) -> None:
         temporary = destination.with_name(
             f".{destination.name}.{uuid.uuid4().hex}{_TEMP_SUFFIX}")
-        original_by_name = {info.filename: data for info, data in entries}
         try:
             with ZipFile(temporary, "w", ZIP_DEFLATED) as target:
                 for info, data in entries:
-                    target.writestr(info, by_part.get(info.filename, data))
+                    target.writestr(info, replacements.get(info.filename, data))
             with ZipFile(temporary) as archive:
                 if archive.namelist() != [info.filename for info, _ in entries]:
                     raise ResultWorkbookWriteError(
                         "结果工作簿部件列表与输入不一致，拒绝提交")
-                for name in archive.namelist():
-                    data = archive.read(name)
-                    if name not in by_part and data != original_by_name[name]:
-                        raise ResultWorkbookWriteError(
-                            f"非目标ZIP部件被改写：{name}")
+                for info, original in entries:
+                    name = info.filename
+                    if archive.read(name) != replacements.get(name, original):
+                        message = "结果ZIP部件写入不完整" if name in replacements else "非目标ZIP部件被改写"
+                        raise ResultWorkbookWriteError(f"{message}：{name}")
                 for part, expected in expected_by_part.items():
                     xml = archive.read(part).decode("utf-8")
                     assert_unique_references(xml)

@@ -21,6 +21,7 @@ from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
 from ..style import heading, icon
 from ..widgets.readable_detail import ReadableDetail
+from ..labels import saved_record_conclusion
 
 
 from ....application.services.centrifugal_pump_analysis_service import (
@@ -29,7 +30,6 @@ from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_METRIC_IDS,
     PUMP_PUBLIC_DEVICE_TYPE,
     THRESHOLD_DISPLAY_NAMES,
-    user_conclusion_from_snapshot,
 )
 from ....application.lifecycle import RecordQuery
 from ....application.services.transformer_analysis_service import (
@@ -44,7 +44,7 @@ from ..labels import format_metric, support_status_text, user_grade_text
 #: 界面只出现**中文业务说法**；机器状态只在内部用于构造 SQL 条件（M2 第五条）。
 CONCLUSION_FILTERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("全部结论", ()),
-    ("已判定等级", ("SUCCESS",)),
+    ("已得出结论", ("SUCCESS",)),
     ("不在范围", ("OUT_OF_STANDARD_SCOPE",)),
     ("资料不足 / 输入有误", ("INSUFFICIENT_DATA", "INVALID_INPUT")),
 )
@@ -553,8 +553,7 @@ class RecordsPage(QWidget):
         scroll = self.list.verticalScrollBar().value()
         self.list.setRowCount(len(self._visible))
         for row, record in enumerate(self._visible):
-            conclusion = user_conclusion_from_snapshot(
-                {"grade": record.grade, "evaluation_status": record.evaluation_status}, record.ui_conclusion)
+            conclusion = saved_record_conclusion(record)
             category = self._category_label(record.product_category)
             values = (getattr(record, "display_name", "") or category, category, record.standard_code, conclusion, record.as_of)
             for column, value in enumerate(values):
@@ -704,7 +703,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{user_conclusion_from_snapshot(result, snapshot.ui_conclusion)}",
+            f"评价结论：{saved_record_conclusion(snapshot, result)}",
         ]
         grade_text = user_grade_text(snapshot.grade)
         if grade_text:
@@ -791,7 +790,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code or absent}",
                  f"设备类别：{label or absent}",
                  f"评价日期：{snapshot.as_of or absent}",
-                 f"评价结论：{user_conclusion_from_snapshot(result, snapshot.ui_conclusion)}"]
+                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
         if result.get("explanation"):
             basic.append(f"判定说明：{result['explanation']}")
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
@@ -925,7 +924,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{category_label}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{user_conclusion_from_snapshot(result, snapshot.ui_conclusion)}",
+            f"评价结论：{saved_record_conclusion(snapshot, result)}",
         ]
         grade = user_grade_text(snapshot.grade)
         if grade:
@@ -1002,7 +1001,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code or absent}",
                  f"设备类别：{category_label or self._category_label(category)}",
                  f"评价日期：{snapshot.as_of or absent}",
-                 f"评价结论：{user_conclusion_from_snapshot(result, snapshot.ui_conclusion)}"]
+                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
         if show_project:
             for label, key in (("企业/项目名称", "project_name"), ("设备编号", "equipment_no")):
                 basic.append(f"{label}：{inputs.get(key) or absent}")

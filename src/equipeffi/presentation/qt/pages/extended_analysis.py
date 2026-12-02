@@ -5,7 +5,7 @@ from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QFormLayout, QComboBox, QLineEdit,
                                QLabel, QPushButton, QScrollArea)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
-from ....application.services.extended_analysis import ExtendedRequest
+from ....application.services.extended_analysis import ExtendedRecordSaveError, ExtendedRequest
 from ..widgets.form_fields import RECORD_NOTICE
 from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
 from ..widgets.form_fields import searchable_categories, selected_category, short_choice_control
@@ -159,9 +159,14 @@ class ExtendedAnalysisPage(QWidget):
         inputs["category_id"] = self.category.currentData()
         try:
             result, self.record_id = self.service.analyze_and_record(ExtendedRequest(inputs, date.today()))
+        except ExtendedRecordSaveError as error:
+            logging.getLogger(__name__).exception("历史记录保存失败")
+            result = error.result
+            self.result.setText(f"{result.ui_conclusion}\n{result.explanation}\n计算已完成，但历史记录保存失败，请重试。")
+            return
         except Exception:
-            logging.getLogger(__name__).exception("评价或记录保存失败")
-            self.result.setText("评价或记录保存失败，请重试或查看日志。")
+            logging.getLogger(__name__).exception("评价失败")
+            self.result.setText("评价失败，请重试或查看日志。")
             return
         self.result.setText(result.ui_conclusion + "\n" + result.explanation)
         self.record.setVisible(bool(self.record_id))

@@ -3,9 +3,7 @@
 无参数启动**正式 Windows 产品 Shell**：PySide6 Qt 桌面窗口。
 ``--gui`` 与 ``--qt`` 是等价的显式别名。
 
-``--web`` / ``--json`` / ``--jsonl`` 仍可用，但属**非正式 adapter**
-（compatibility / development surface），不属于 Windows V1 正式用户表面。
-legacy Tk 不再是任何用户产品入口。
+无界面诊断使用 ``--status``；只检查计算核心时加 ``--core-only``。
 """
 
 import sys

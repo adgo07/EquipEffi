@@ -284,11 +284,6 @@ def _validation_by_column(root: ET.Element) -> dict[str, ET.Element]:
     return result
 
 
-def _formula(node: ET.Element, child: str) -> str:
-    item = node.find(_tag(child))
-    return (item.text or "") if item is not None else ""
-
-
 def _patch_motor_sheet(xml: bytes, locked_style: str) -> bytes:
     root = _parse_xml(xml)
     dimension = root.find(_tag("dimension"))
