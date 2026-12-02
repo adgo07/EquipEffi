@@ -921,6 +921,11 @@ class UnifiedResultWorkbookWriter:
             if contract.get("contract_revision") == "extended-input.v1":
                 result_columns = _result_columns(contract)
                 patch = WorksheetPatch(source_xml)
+                duplicates = patch.duplicate_references()
+                if duplicates:
+                    raise ResultWorkbookWriteError(
+                        f"「{name}」输入工作表存在重复单元格坐标："
+                        f"{sorted(duplicates)[:10]}；拒绝写回")
                 plan = plan_namespace(source_xml)
                 edits, expected = [], {}
                 for number, outcome in outcomes.items():

@@ -16,7 +16,7 @@
 - 不同业务输入不得碰撞；
 - 业务键集合随快照持久化，而非进程内注册；
 - 生命周期层不存在任何全局可变注册点；
-- 未携带元数据的旧快照仍由**快照自身**确定性推出指纹（含跨进程一致）。
+- 未携带元数据的旧快照须使用显式业务键，历史草稿仍可固化。
 """
 from __future__ import annotations
 
@@ -146,7 +146,10 @@ class FingerprintImportDecouplingTests(unittest.TestCase):
         """
 
         request = self._request(WATER)
-        payload = request.raw_values()
+        payload = request.raw_values() | {
+            "project_name": request.project_name,
+            "equipment_no": request.equipment_no,
+        }
         self.assertNotIn(BUSINESS_KEYS_METADATA_KEY, payload)
         legacy = WorkspaceSnapshot(
             workspace_id="W-legacy", standard_code="GB 19762-2025",

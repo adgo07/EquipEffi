@@ -163,7 +163,7 @@ def _clear_business_formulas(workbook) -> tuple[str, ...]:
     return BUSINESS_FORMULA_COLUMNS
 
 
-def _patch_validations(workbook, categories: tuple[str, ...]) -> None:
+def _patch_validations(workbook) -> None:
     """重设吸入方式 / 级数验证：与 Application 契约一致，去掉类别推导公式。"""
     sheet = workbook[PUMP_SHEET]
     kept = []
@@ -267,7 +267,7 @@ def build(source: Path = DEFAULT_SOURCE, output: Path = DEFAULT_OUTPUT,
     categories = _patch_categories(workbook)
     _validate_suction_reference(categories)
     cleared = _clear_business_formulas(workbook)
-    _patch_validations(workbook, categories)
+    _patch_validations(workbook)
     _patch_field_dictionary(workbook)
     if embed_identity_markers:
         if output.resolve() == DEFAULT_OUTPUT.resolve():

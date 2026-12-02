@@ -149,7 +149,6 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result.ui_conclusion, "1级")
         self.assertEqual(self.page.conclusion.text(), "1级")
-        self.assertIn("评价结论", "评价结论")  # 结构断言见下
         self.assertIn("设备类别：单级单吸清水离心泵", self.page.summary.text())
         # Owner Phase 8 R1 / UI02：普通结果区不再展示「标准依据」，
         # 只保留关键计算参数。
@@ -446,18 +445,28 @@ class RecordsPageTests(unittest.TestCase):
         self.assertNotIn("pump_water", text)
 
     def test_ordinary_record_detail_hides_internal_rule_ids(self):
-        """普通记录详情不得出现内部 rule / data id；它们归技术详情。"""
+        """记录页显示标准依据，内部标识随快照保存。"""
 
         record = self._finalize("单级单吸清水离心泵", QBEP="100", HBEP="50",
                                 speed="2900", efficiency="90", suction="单吸", stages="1")
-        text = self.page.show_record(record.record_id)
-        self.assertNotIn("GB19762-T3-01", text)
-        self.assertNotIn("pump_water", text)
-        self.assertNotIn("EQUIPEFFI_PUMP_DECIMAL50_V2", text)
-        # 审计能力保留在技术详情
-        self.assertIn("GB19762-T3-01", self.page.technical.text())
-        self.assertIn("命中规则", self.page.technical.text())
-        self.assertIn("数值配置", self.page.technical.text())
+        self.page.show_record(record.record_id)
+        details = self.page.inputs_detail.text()
+        self.assertIn("标准表：", details)
+        self.assertIn("标准条款：", details)
+
+        snapshot = self.service.open_record(record.record_id)
+        result = snapshot.result_snapshot
+        data_ids = [data_id for step in result["calculation_trace"]["steps"]
+                    if step["step_type"] == "标准查询结果" for data_id in step["data_ids"]]
+        self.assertIn("GB19762-T3-01", data_ids)
+        rule_id = result["matched_rule_id"]
+        self.assertTrue(rule_id)
+        self.assertEqual(rule_id, record.result_snapshot["matched_rule_id"])
+        self.assertEqual(snapshot.numeric_profile_id, "EQUIPEFFI_PUMP_DECIMAL50_V2")
+        text = self.page.detail.text() + "\n" + details
+        for token in ("GB19762-T3-01", "pump_water", snapshot.numeric_profile_id, rule_id):
+            with self.subTest(token=token):
+                self.assertNotIn(token, text)
 
     def test_reopen_does_not_recalculate_when_evaluator_is_broken(self):
         record = self._finalize("单级石油化工离心泵", QBEP="100", HBEP="14",

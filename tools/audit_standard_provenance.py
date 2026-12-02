@@ -120,10 +120,6 @@ def _iter_records(value: Any, inherited_page: str = "") -> Iterable[tuple[dict[s
             yield from _iter_records(child, inherited_page)
 
 
-def _has_page(value: dict[str, Any]) -> bool:
-    return any(value.get(key) not in (None, "", [], {}) for key in PAGE_KEYS)
-
-
 def _has_id(value: dict[str, Any]) -> bool:
     return any(value.get(key) not in (None, "") for key in (*ID_KEYS, SOURCE_ROW_ID_KEY))
 
@@ -157,14 +153,14 @@ def _has_sheet_cell(value: dict[str, Any]) -> bool:
     return all(value.get(key) not in (None, "") for key in ("source_sheet", "source_cell"))
 
 
-def _has_location(value: dict[str, Any], inherited_page: str, *,
+def _has_location(value: dict[str, Any], page: str, *,
                    source_location_kind: str,
                    source_file_identity_complete: bool) -> bool:
     if source_location_kind == "workbook_sheet_cell":
         return source_file_identity_complete and _has_sheet_cell(value)
     # For PDF and legacy page-based packages, only an explicit/inherited page
     # counts. A worksheet cell is never interpreted as a PDF page.
-    return _has_page(value) or bool(inherited_page)
+    return bool(page)
 
 
 def _is_record(value: dict[str, Any]) -> bool:
@@ -234,26 +230,24 @@ def audit(manifest_path: Path = MANIFEST, source_dir: Path | None = None) -> dic
         record_pairs = list(_iter_records(scoped_payload))
         records = [item for item, _ in record_pairs]
         with_ids = sum(1 for item in records if _has_id(item))
-        with_pages = sum(1 for item, inherited_page in record_pairs if _has_page(item) or inherited_page)
-        package_pages = next((str(payload.get(key)) for key in PAGE_KEYS if payload.get(key) not in (None, "", [], {})), "")
+        with_pages = sum(1 for _, page in record_pairs if page)
+        package_pages = _page_value(payload)
         with_id_and_page = sum(
-            1 for (item, inherited_page) in record_pairs
-            if _has_id(item)
-            and (_has_page(item) or inherited_page)
+            1 for item, page in record_pairs if _has_id(item) and page
         )
         with_sheet_cell = sum(1 for item in records if _has_sheet_cell(item))
         with_location = sum(
-            1 for item, inherited_page in record_pairs
+            1 for item, page in record_pairs
             if _has_location(
-                item, inherited_page,
+                item, page,
                 source_location_kind=location_kind,
                 source_file_identity_complete=source_identity_complete,
             )
         )
         with_id_and_location = sum(
-            1 for item, inherited_page in record_pairs
+            1 for item, page in record_pairs
             if _has_id(item) and _has_location(
-                item, inherited_page,
+                item, page,
                 source_location_kind=location_kind,
                 source_file_identity_complete=source_identity_complete,
             )

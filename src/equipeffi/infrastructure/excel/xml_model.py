@@ -340,10 +340,9 @@ def _parse_tag_attributes(xml: str, kind: str, start: int,
 def parse_elements(xml: str) -> list[Element]:
     """解析出全部元素（含 namespace 作用域与完整身份）。
 
-    返回按出现顺序排列的 `Element` 列表；END 标记也会返回（便于定位闭合位置）。
+    返回按出现顺序排列的 `Element` 列表，包含各元素的闭合位置。
     """
 
-    root: Element | None = None
     stack: list[Element] = []
     elements: list[Element] = []
     for kind, start, tag_end in scan_tags(xml):
@@ -390,8 +389,6 @@ def parse_elements(xml: str) -> list[Element]:
         elements.append(element)
         if parent is not None:
             parent.children.append(element)
-        if root is None:
-            root = element
         if kind == START:
             stack.append(element)
     # 未闭合的 START：把 end 收到文档末尾（保持确定性）

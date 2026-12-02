@@ -427,8 +427,11 @@ class QtChemicalStageDTests(unittest.TestCase):
                             separators=(",", ":")), record.record_id))
 
         self.records.show_record(record.record_id)
-        text = self.records.technical.text()
-        self.assertIn("支持状态：当前版本未支持", text)
+        saved = self.service.open_record(record.record_id)
+        self.assertEqual(saved.result_snapshot["support_status"], "NOT_IN_RELEASE_SCOPE")
+        self.assertEqual(self.service.evaluate(request).support_status, "SUPPORTED")
+        text = self.records.detail.text()
+        self.assertIn("保存时软件状态：当前版本未支持", text)
         self.assertNotIn("正式支持", text)
 
     def test_new_record_shows_supported(self):
@@ -437,8 +440,10 @@ class QtChemicalStageDTests(unittest.TestCase):
         record = self.service.finalize(record_id="R-qt-new", workspace_id=None,
                                        request=request, result=result)
         self.records.show_record(record.record_id)
-        text = self.records.technical.text()
-        self.assertIn("支持状态：正式支持", text)
+        saved = self.service.open_record(record.record_id)
+        self.assertEqual(saved.result_snapshot["support_status"], "SUPPORTED")
+        text = self.records.detail.text()
+        self.assertIn("保存时软件状态：正式支持", text)
         self.assertNotIn("未支持", text)
 
     def test_ordinary_page_text_does_not_expose_internal_enums(self):

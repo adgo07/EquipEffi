@@ -18,6 +18,7 @@ D04/P2  磁盘写失败留下最终文件名的残缺 Workbook
 """
 from __future__ import annotations
 
+import errno
 import os
 import re
 import shutil
@@ -42,7 +43,9 @@ from equipeffi.infrastructure.excel.pump_workbook_reader import (
     V6PumpWorkbookReader,
 )
 from equipeffi.infrastructure.excel.result_invariants import (
+    CellFact,
     InvariantViolation,
+    assert_main_namespace_paths,
     assert_unique_references,
     parse_cells_with_expat,
 )
@@ -139,10 +142,10 @@ class R4TestCase(unittest.TestCase):
                 archive.writestr(info, data)
         return destination
 
-    def cells_of(self, workbook: Path) -> dict[str, str]:
+    def cells_of(self, workbook: Path) -> list[CellFact]:
         with zipfile.ZipFile(workbook) as archive:
             xml = archive.read(sheet_target(archive)).decode("utf-8")
-        return {fact.reference: fact.text for fact in parse_cells_with_expat(xml)}
+        return parse_cells_with_expat(xml)
 
     @staticmethod
     def sheet_cell_values(sheet) -> dict[str, object]:
@@ -174,19 +177,35 @@ class R4TestCase(unittest.TestCase):
 
         result = self.result_of(source, "d01_out.xlsx")
         cells = self.cells_of(result.result_workbook)
-        self.assertEqual(list(cells).count("U4"), 1,
+        self.assertEqual([fact.reference for fact in cells].count("U4"), 1,
                          "U4 必须恰好一次（不得因单引号而重复）")
-        self.assertTrue(cells["U4"].strip(), "U4 限值必须写出")
-        self.assertEqual(cells["X4"], "2级")
+        values = {fact.reference: fact.text for fact in cells}
+        self.assertTrue(values["U4"].strip(), "U4 限值必须写出")
+        self.assertEqual(values["X4"], "2级")
 
     def test_D01_single_quote_with_reordered_attributes(self):
         """属性顺序 + 单引号同时出现也必须正确。"""
 
-        source = self.mutate("d01b.xlsx", lambda xml: re.sub(
-            r'<c r="U4"([^>]*?)/>', r'<c\1 s="9" r=\'U4\'/>', xml, count=1))
+        def reorder_attributes(xml: str) -> str:
+            reordered, changes = re.subn(
+                r'<c r="U4"(?P<attributes> [^>]+?)(?P<end>/?>)',
+                lambda match: (f"<c{match['attributes']} r='U4'{match['end']}"),
+                xml, count=1)
+            self.assertEqual(changes, 1)
+            xpath = f".//{{{MAIN_NS}}}c[@r='U4']"
+            original = ElementTree.fromstring(xml).find(xpath).attrib
+            changed = ElementTree.fromstring(reordered).find(xpath).attrib
+            self.assertEqual(original, changed, "属性重排应保留全部属性值")
+            self.assertEqual(list(original)[0], "r")
+            self.assertEqual(list(changed)[-1], "r")
+            return reordered
+
+        source = self.mutate("d01b.xlsx", reorder_attributes)
         result = self.result_of(source, "d01b_out.xlsx")
-        cells = self.cells_of(result.result_workbook)
-        self.assertEqual(list(cells).count("U4"), 1)
+        values = [fact.text for fact in self.cells_of(result.result_workbook)
+                  if fact.reference == "U4"]
+        self.assertEqual(len(values), 1)
+        self.assertTrue(values[0].strip(), "U4 限值必须写出")
 
     # ==================================================================
     # D02 — 属性命名空间身份
@@ -209,9 +228,10 @@ class R4TestCase(unittest.TestCase):
         source = self.mutate("d02.xlsx", add_extension_attribute)
         result = self.result_of(source, "d02_out.xlsx")
 
-        cells = self.cells_of(result.result_workbook)
-        self.assertEqual(list(cells).count("U4"), 1, "不得出现重复坐标")
-        self.assertTrue(cells["U4"].strip(), "正式 U4 限值不得丢失")
+        values = [fact.text for fact in self.cells_of(result.result_workbook)
+                  if fact.reference == "U4"]
+        self.assertEqual(len(values), 1, "不得出现重复坐标")
+        self.assertTrue(values[0].strip(), "正式 U4 限值不得丢失")
         # 正式 OOXML Reader reopen 后 U4 必须有值
         reopened = V6PumpWorkbookReader().read(result.result_workbook)
         self.assertEqual(len(reopened.rows), 1)
@@ -224,7 +244,7 @@ class R4TestCase(unittest.TestCase):
         def add_declared_extension_attribute(xml: str) -> str:
             xml = re.sub(r"<worksheet\b",
                          f'<worksheet xmlns:e="{OTHER_NS}"', xml, count=1)
-            return re.sub(r'<c r="U4"', '<c r="U4" e:r="ZZ999">', xml, count=1)
+            return re.sub(r'<c r="U4"', '<c r="U4" e:r="ZZ999"', xml, count=1)
 
         source = self.mutate("d02b.xlsx", add_declared_extension_attribute)
         result = self.result_of(source, "d02b_out.xlsx")
@@ -240,8 +260,16 @@ class R4TestCase(unittest.TestCase):
         """`extLst` 内独立命名空间的同名元素不构成命名空间错误。"""
 
         def add_extension(xml: str) -> str:
+            xml = re.sub(
+                r"<worksheet\b",
+                f'<worksheet xmlns:e="{OTHER_NS}" xmlns:mc="{MC_NS}"'
+                ' mc:Ignorable="e"', xml, count=1)
+            xml, changes = re.subn(
+                r'(<row r="4"[^>]*>.*?)(</row>)',
+                r'\1<e:c r="U4">row extension</e:c>\2', xml, count=1)
+            self.assertEqual(changes, 1)
             extension = (
-                f'<extLst><ext uri="{{EQUIPEFFI-EXT}}" xmlns:e="{OTHER_NS}">'
+                '<extLst><ext uri="{EQUIPEFFI-EXT}">'
                 "<e:t>sentinel</e:t><e:c>not-a-cell</e:c></ext></extLst>")
             return xml.replace("</worksheet>", extension + "</worksheet>")
 
@@ -260,6 +288,10 @@ class R4TestCase(unittest.TestCase):
         self.assertEqual(len(payloads), 1,
                          "扩展内的 e:t 必须留在它自己的命名空间")
         self.assertEqual(payloads[0].text, "sentinel")
+        namespaced_row_cell = root.find(
+            f"{{{MAIN_NS}}}sheetData/{{{MAIN_NS}}}row[@r='4']/{{{OTHER_NS}}}c")
+        self.assertIsNotNone(namespaced_row_cell)
+        self.assertEqual(namespaced_row_cell.text, "row extension")
         # 扩展容器**内部**不得把 payload 搬进 MAIN_NS
         # （工作表别处的 `{MAIN_NS}t` 是结果文本的合法 inline string，不在此列）
         for element in containers[0].iter():
@@ -366,8 +398,9 @@ class R4TestCase(unittest.TestCase):
 
     def test_user_input_cells_are_never_rewritten(self):
         result = self.result_of(self.source, "preserve_out.xlsx")
-        before = self.cells_of(self.source)
-        after = self.cells_of(result.result_workbook)
+        before = {fact.reference: fact.text for fact in self.cells_of(self.source)}
+        after = {fact.reference: fact.text
+                 for fact in self.cells_of(result.result_workbook)}
         for reference, value in before.items():
             column = "".join(ch for ch in reference if ch.isalpha())
             if column in ("N", "O", "P", "Q", "R", "S", "T", "U", "V", "W",
@@ -446,30 +479,29 @@ class R4TestCase(unittest.TestCase):
 
         destination = self.root / "d04_out.xlsx"
         original_writestr = writer_module.ZipFile.writestr
-        writes_to_temporary = 0
+        result_writes = 0
+        disk_full = OSError(errno.ENOSPC, "No space left on device")
 
         def fail_while_writing_result(archive, item, data, compress_type=None,
                                       compresslevel=None):
-            nonlocal writes_to_temporary
+            nonlocal result_writes
             archive_path = Path(archive.filename)
-            if (archive.mode == "w"
-                    and archive_path.parent == destination.parent
-                    and archive_path.name.startswith(f".{destination.name}.")
-                    and archive_path.name.endswith(writer_module._TEMP_SUFFIX)):
-                writes_to_temporary += 1
-                if writes_to_temporary == 2:
-                    raise OSError(28, "No space left on device")
+            if archive.mode == "w" and archive_path.parent == destination.parent:
+                result_writes += 1
+                if result_writes == 2:
+                    raise disk_full
             return original_writestr(archive, item, data, compress_type,
                                      compresslevel)
 
         with patch.object(writer_module.ZipFile, "writestr",
                           new=fail_while_writing_result):
-            with self.assertRaises(OSError):
+            with self.assertRaises(OSError) as failure:
                 self.batch.evaluate_workbook(
                     self.source, destination=destination, as_of=AS_OF,
                     persist=True)
 
-        self.assertEqual(writes_to_temporary, 2, "应在实际结果 ZIP 写入时触发故障")
+        self.assertEqual(result_writes, 2, "应在实际结果 ZIP 写入时触发故障")
+        self.assertIs(failure.exception, disk_full)
         self.assertFalse(destination.exists(), "不得留下残缺结果文件")
         leftovers = [p.name for p in self.root.iterdir()
                      if p.name.startswith(".")]
@@ -499,6 +531,42 @@ class R4TestCase(unittest.TestCase):
                "</row></sheetData></worksheet>")
         with self.assertRaises(InvariantViolation):
             assert_unique_references(xml)
+
+    def test_independent_namespace_gate_accepts_prefixed_paths_and_extensions(self):
+        xml = (f'<x:worksheet xmlns:x="{MAIN_NS}" xmlns="{OTHER_NS}"'
+               f' xmlns:mc="{MC_NS}" xmlns:e="urn:outer-extension" mc:Ignorable="e">'
+               '<x:sheetData><x:row r="4"><x:c r="U4"><x:v>1</x:v></x:c>'
+               '<e:c r="U4"/>'
+               '<e:c xmlns:e="urn:inner-extension" mc:Ignorable="e" r="U4"/>'
+               '<e:c r="X4"/>'
+               '</x:row></x:sheetData>'
+               '<x:extLst><x:ext uri="urn:test">'
+               '<sheetData><row><c><v>extension</v></c></row></sheetData>'
+               '</x:ext></x:extLst></x:worksheet>')
+        assert_main_namespace_paths(xml)
+        self.assertEqual([(fact.reference, fact.text)
+                          for fact in parse_cells_with_expat(xml)], [("U4", "1")])
+
+    def test_independent_namespace_gate_rejects_wrong_namespace_in_core_path(self):
+        xml = (f'<x:worksheet xmlns:x="{MAIN_NS}" xmlns="{OTHER_NS}">'
+               '<x:sheetData><x:row r="4">'
+               '<x:c r="U4"><x:v>1</x:v></x:c>'
+               '<x:c r="X4" t="inlineStr"><x:is><x:t>2级</x:t></x:is></x:c>'
+               '</x:row></x:sheetData></x:worksheet>')
+        for tag in ("sheetData", "row", "c", "v", "is", "t"):
+            with self.subTest(tag=tag):
+                wrong_namespace = re.sub(rf"(</?)x:{tag}\b", rf"\1{tag}", xml)
+                with self.assertRaisesRegex(InvariantViolation, f"/{tag} "):
+                    assert_main_namespace_paths(wrong_namespace)
+
+    def test_independent_namespace_gate_resolves_ignorable_prefixes_by_scope(self):
+        xml = (f'<x:worksheet xmlns:x="{MAIN_NS}" xmlns:mc="{MC_NS}"'
+               ' xmlns:e="urn:outer-extension" mc:Ignorable="e">'
+               '<x:sheetData><x:row xmlns:e="urn:inner-extension" r="4">'
+               '<x:c r="U4"><x:v>1</x:v></x:c><e:c r="U4"/>'
+               '</x:row></x:sheetData></x:worksheet>')
+        with self.assertRaisesRegex(InvariantViolation, "/c .*urn:inner-extension"):
+            assert_main_namespace_paths(xml)
 
     def test_identity_model_separates_namespaced_attributes(self):
         xml = (f'<worksheet xmlns="{MAIN_NS}" xmlns:e="{OTHER_NS}">'

@@ -303,17 +303,13 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
     if quantity_error:
         # 输入问题：不属于正式评价结论；按**行**单独统计。
         summary.input_error_rows += 1
-        if quantity is not None:
-            summary.input_error_quantity += int(quantity)
         summary.issues.append(BatchRowIssue(
-            row.row_number, "INPUT_ERROR", quantity_error,
-            int(quantity) if quantity is not None else None))
+            row.row_number, "INPUT_ERROR", quantity_error))
         return BatchRowOutcome(
             row_number=row.row_number, evaluated=False,
             conclusion=INVALID_CONCLUSION, evaluation_status=None, grade=None,
             messages=(quantity_error,), derived={},
-            quantity=int(quantity) if quantity is not None else 0,
-            is_input_error=True)
+            quantity=0, is_input_error=True)
 
     summary.total_quantity += int(quantity)
 

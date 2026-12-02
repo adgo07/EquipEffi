@@ -97,9 +97,6 @@ BUSINESS_ALGORITHM_MARKERS: tuple[str, ...] = (
     "TEXTJOIN",                  # 旧"自动备注"结论拼装
 )
 
-#: 允许保留的非业务便利公式（不形成评价真值）。
-ALLOWED_FORMULA_SHEETS: tuple[str, ...] = ()
-
 
 @dataclass
 class CheckResult:
@@ -137,19 +134,13 @@ class Report:
 def _application_contract():
     from equipeffi.application.services.centrifugal_pump_analysis_service import (
         CATEGORY_FIELD_CONSTRAINTS,
-        LOCKABLE_FIELDS,
         PUMP_CATEGORIES,
         category_field_constraints,
     )
 
     return {
         "categories": tuple(item.visible_name for item in PUMP_CATEGORIES),
-        "formal_categories": tuple(item.visible_name for item in PUMP_CATEGORIES
-                                   if item.special is None),
-        "special_categories": tuple(item.visible_name for item in PUMP_CATEGORIES
-                                    if item.special is not None),
         "constraints": CATEGORY_FIELD_CONSTRAINTS,
-        "lockable": LOCKABLE_FIELDS,
         "resolver": category_field_constraints,
     }
 

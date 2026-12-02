@@ -26,6 +26,7 @@ xml.etree.ElementTree   结构 + namespace 语义
 from __future__ import annotations
 
 from dataclasses import dataclass
+from io import StringIO
 from typing import Any
 from xml.etree import ElementTree
 from xml.parsers import expat
@@ -37,6 +38,7 @@ MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 _EXPAT_MAIN = MAIN_NS + "}"
 #: ElementTree 的 Clark 记法（用于结构校验）。
 _CLARK = "{" + MAIN_NS + "}"
+_MC_IGNORABLE = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Ignorable"
 
 #: 结果列（软件写入区）。
 RESULT_COLUMNS: tuple[str, ...] = (
@@ -159,51 +161,64 @@ def assert_unique_references(xml: str) -> dict[str, CellFact]:
 def assert_main_namespace_paths(xml: str) -> None:
     """用 namespace-aware 解析器校验**正式路径**上的核心元素属于 MAIN_NS。
 
-    正式路径是 `worksheet / sheetData / row / c / v`（含根元素）。只在 MAIN_NS
-    子树内下探，因此扩展容器（`extLst/ext`）里**同名但不同 namespace** 的元素
-    不会被误判（D03）。
+    只沿正式父子路径检查。扩展容器中的同名元素和当前作用域内声明为
+    mc:Ignorable 的扩展元素仍可保留。
     """
 
+    expected_children = {
+        "worksheet": {"sheetData"},
+        "sheetData": {"row"},
+        "row": {"c"},
+        "c": {"v", "is"},
+        "is": {"t"},
+    }
+
+    # 保存正式路径位置及当前作用域。继承的是可忽略 URI，局部前缀重绑定
+    # 不会让新的 URI 自动继承 mc:Ignorable。
+    scopes: list[tuple[str | None, dict[str, str], frozenset[str]]] = []
+    declarations: dict[str, str] = {}
+    has_sheet_data = False
     try:
-        root = ElementTree.fromstring(xml)
+        for event, item in ElementTree.iterparse(
+                StringIO(xml), events=("start-ns", "start", "end")):
+            if event == "start-ns":
+                prefix, uri = item
+                declarations[prefix] = uri
+                continue
+            if event == "end":
+                scopes.pop()
+                continue
+
+            parent, bindings, ignorable = scopes[-1] if scopes else (None, {}, frozenset())
+            if declarations:
+                bindings = bindings | declarations
+                declarations.clear()
+            ignored_prefixes = item.get(_MC_IGNORABLE)
+            if ignored_prefixes:
+                ignorable = ignorable.union(
+                    bindings[prefix] for prefix in ignored_prefixes.split()
+                    if prefix in bindings)
+
+            local = item.tag.rsplit("}", 1)[-1]
+            position = None
+            if not scopes:
+                if item.tag != _CLARK + "worksheet":
+                    raise InvariantViolation(
+                        f"根元素不属于 SpreadsheetML 主命名空间：{item.tag!r}")
+                position = "worksheet"
+            elif local in expected_children.get(parent, ()):
+                if item.tag == _CLARK + local:
+                    position = local
+                    has_sheet_data = has_sheet_data or local == "sheetData"
+                elif _namespace_uri(item.tag) not in ignorable:
+                    raise InvariantViolation(
+                        f"结果 worksheet 的 {parent}/{local} 不属于 SpreadsheetML"
+                        f" 主命名空间：{item.tag!r}")
+            scopes.append((position, bindings, ignorable))
     except ElementTree.ParseError as error:
         raise InvariantViolation(f"结果 worksheet 不是良构 XML：{error}") from error
-    if root.tag != _CLARK + "worksheet":
-        raise InvariantViolation(
-            f"根元素不属于 SpreadsheetML 主命名空间：{root.tag!r}")
-
-    def main_children(element, local: str):
-        target = _CLARK + local
-        return [child for child in element if child.tag == target]
-
-    # 正式的 spreadsheetml worksheet 根必须是 MAIN_NS（已在上方断言）。
-    # 若**默认命名空间**存在且不是 MAIN_NS，则该默认命名空间里的元素属于别的
-    # 方言；此时它不得使用 SpreadsheetML 保留结构名——那意味着归一化把 MAIN_NS
-    # 元素写进了错误命名空间（fail closed，宁可拒绝也不产出语义错误的文件）。
-    default_uri = None
-    for key, value in (root.attrib or {}).items():
-        if key == "xmlns":
-            default_uri = value
-    if default_uri is not None and default_uri != MAIN_NS:
-        reserved = _CLARK + "sheetData"
-        for child in root:
-            if child.tag == reserved:
-                raise InvariantViolation(
-                    "结果 worksheet 的 sheetData 落入了非 SpreadsheetML 的默认"
-                    f"命名空间 {default_uri!r}；拒绝产出命名空间语义错误的结果")
-
-    for sheet_data in main_children(root, "sheetData"):
-        for row in main_children(sheet_data, "row"):
-            for cell in main_children(row, "c"):
-                for value in main_children(cell, "v"):
-                    if not value.tag.startswith(_CLARK):
-                        raise InvariantViolation(
-                            f"单元格值不在主命名空间：{value.tag!r}")
-                for inline in main_children(cell, "is"):
-                    for text in main_children(inline, "t"):
-                        if not text.tag.startswith(_CLARK):
-                            raise InvariantViolation(
-                                f"内联文本不在主命名空间：{text.tag!r}")
+    if not has_sheet_data:
+        raise InvariantViolation("结果 worksheet 缺少 SpreadsheetML 的 sheetData")
 
 
 def _namespace_uri(expanded_name: str) -> str | None:

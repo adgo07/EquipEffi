@@ -411,17 +411,16 @@ class CollapsibleTechnicalDetailTests(_DbCase):
     def test_default_visible_page_has_no_internal_identifiers(self):
         """B4 追加要求：普通默认页面不得显示内部标识。"""
 
+        from PySide6.QtWidgets import QLabel
         from equipeffi.presentation.qt.pages.analysis import AnalysisPage
 
         svc = self._migrated_service()
         page = AnalysisPage(svc, as_of=AS_OF)
         page.show()
         self.app.processEvents()
-        visible_text = "\n".join([
-            page.conclusion.text(), page.summary.text(), page.basis.text(),
-            page.values_label.text(), page.reason_label.text(),
-            page.category_help.text(), page.locked_hint.text(),
-        ])
+        visible_text = "\n".join(label.text() for label in page.findChildren(QLabel)
+                                 if label.isVisible())
+        self.assertIn("GB 19762", visible_text)
         for forbidden in ("pump_water", "pump_chemical", "profile_id", "rule_id",
                           "GB19762-T3-01", "EQUIPEFFI_PUMP_DECIMAL50_V2"):
             with self.subTest(forbidden=forbidden):

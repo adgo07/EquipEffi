@@ -52,7 +52,7 @@ from .result_invariants import (
     assert_main_namespace_paths,
     assert_non_main_elements_preserved,
     assert_result_payloads,
-    assert_unique_references,
+    assert_unique_references as _assert_unique_references,
 )
 from .worksheet_patch import (
     SheetStructureError,
@@ -407,12 +407,10 @@ def assert_main_namespace_semantics(xml: str) -> None:
         ) from error
 
 
-def assert_unique_references(xml: str):  # noqa: F811 - 公开别名
+def assert_unique_references(xml: str):
     """整表坐标唯一性（独立 expat 解析）。"""
 
-    from .result_invariants import assert_unique_references as _check
-
-    return _check(xml)
+    return _assert_unique_references(xml)
 
 
 def cell_references(xml: str) -> list[str]:
@@ -469,26 +467,12 @@ def _row_prefix(patch: WorksheetPatch, plan: NamespacePlan,
     return _patch_prefix(plan, row.element.prefix, row.element.ns_uri)
 
 
-def _row_reference_counts(row) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for cell in row.cells:
-        if cell.reference:
-            counts[cell.reference] = counts.get(cell.reference, 0) + 1
-    return counts
-
-
 def _row_edits(patch: WorksheetPatch, row_number: int,
                payloads: dict[str, tuple[str, str] | None],
                plan: NamespacePlan) -> list[tuple[int, int, str]]:
-    """算出该行的全部替换/插入编辑（**不修改** XML，便于一次解析、单遍应用）。"""
+    """在整表坐标检查后，计算该行的替换与插入区间。"""
 
     row = patch.rows[row_number]
-    duplicated = sorted(ref for ref, count in _row_reference_counts(row).items()
-                        if count > 1)
-    if duplicated:
-        raise ResultWorkbookWriteError(
-            f"输入工作表第 {row_number} 行存在重复单元格坐标"
-            f"（{'、'.join(duplicated[:10])}），无法确定应更新哪一个；拒绝写回")
 
     prefix = _row_prefix(patch, plan, row_number)
     by_reference = {cell.reference: cell for cell in row.cells if cell.reference}
@@ -513,7 +497,7 @@ def _row_edits(patch: WorksheetPatch, row_number: int,
             missing.append(column)
 
     body_end = row.body_end
-    for column in sorted(missing, key=column_number):
+    for column in missing:
         reference = f"{column}{row_number}"
         target = column_number(column)
         insertion = body_end

@@ -11,27 +11,18 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
 try:
-    from .extract_elimination_catalogs import extract_raw_entries
+    from .extract_elimination_catalogs import extract_raw_entries, sha256
 except ImportError:  # direct execution: ``python tools/verify_elimination_sources.py``
-    from extract_elimination_catalogs import extract_raw_entries
+    from extract_elimination_catalogs import extract_raw_entries, sha256
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "src" / "equipeffi" / "resources" / "elimination_catalog_batches_1_4.json"
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def verify(source_dir: Path, catalog_path: Path = DEFAULT_CATALOG) -> dict[str, Any]:
@@ -85,7 +76,7 @@ def verify(source_dir: Path, catalog_path: Path = DEFAULT_CATALOG) -> dict[str, 
             row["extracted_entry_count"] = None
             errors.append(f"第{batch}批来源文件不存在: {path}")
         else:
-            actual_hash = _sha256(path)
+            actual_hash = sha256(path)
             row["actual_sha256"] = actual_hash
             row["hash_match"] = actual_hash == row["expected_sha256"]
             if not row["hash_match"]:

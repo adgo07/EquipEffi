@@ -655,8 +655,7 @@ class UIAnalysisTerminologyTests(R1TestCase):
     def test_result_area_drops_explanations_and_basis(self):
         page = self.page()
         self._evaluate(page)
-        blob = "\n".join([page.summary.text(), page.reason_label.text(),
-                          page.basis.text()])
+        blob = self.visible_text(page.result_group)
         for forbidden in ("判定说明", "为什么", "所选标准", "标准依据", "所选"):
             with self.subTest(word=forbidden):
                 self.assertNotIn(forbidden, blob)

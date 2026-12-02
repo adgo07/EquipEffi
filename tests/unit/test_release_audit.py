@@ -143,7 +143,6 @@ class ReleaseAuditTests(unittest.TestCase):
         self.assertEqual(result.checks["elimination_catalog"]["industry_source_item_count"], 11)
         self.assertEqual(result.checks["elimination_catalog"]["industry_resource_rule_count"], 13)
         self.assertFalse(result.checks["elimination_catalog"]["industry_catalog_complete"])
-        self.assertEqual(result.checks["elimination_catalog"]["industry_resource_rule_count"], 13)
         self.assertEqual(result.checks["elimination_catalog"]["industry_missing_rule_ids"], [])
         self.assertEqual(result.checks["elimination_catalog"]["industry_extra_rule_ids"], [])
         self.assertEqual(result.checks["elimination_catalog"]["industry_duplicate_rule_ids"], [])

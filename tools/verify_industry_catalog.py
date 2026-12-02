@@ -44,7 +44,7 @@ EXPECTED = (
 
 
 def _compact(value: str) -> str:
-    return re.sub(r"\s+", "", value).replace("．", "．")
+    return re.sub(r"\s+", "", value)
 
 
 def verify(pdf: Path = DEFAULT_PDF, resource: Path | None = None) -> dict[str, object]:

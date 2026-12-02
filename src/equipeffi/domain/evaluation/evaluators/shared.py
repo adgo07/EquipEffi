@@ -194,6 +194,30 @@ def _range_or_unable(
     return None
 
 
+def _lookup_data_ids(lookups: list[dict[str, Any]]) -> list[str]:
+    """按首次出现顺序收集查表及嵌套查表的稳定数据 ID。"""
+    data_ids: list[str] = []
+
+    def collect(value: Any) -> None:
+        if isinstance(value, dict):
+            candidate = value.get("data_id")
+            if candidate not in (None, "") and str(candidate) not in data_ids:
+                data_ids.append(str(candidate))
+            nested_ids = value.get("data_ids")
+            if isinstance(nested_ids, list):
+                for nested_id in nested_ids:
+                    if nested_id not in (None, "") and str(nested_id) not in data_ids:
+                        data_ids.append(str(nested_id))
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+
+    collect(lookups)
+    return data_ids
+
+
 def _result(
     values: dict[str, Any],
     pack: dict[str, Any],
@@ -214,28 +238,7 @@ def _result(
     # 也必须生成公共“标准查询结果”步骤，供窗口、JSONL和移动端追溯表号及
     # data_id；不能因limits为空而丢失标准来源。
     if limits or trace_steps:
-        # 将本次查表/计算链中出现的稳定数据ID汇总到“标准查询结果”步骤，
-        # 便于Excel、JSONL和移动端在不解析各设备专属字段的情况下回溯
-        # 实际使用的标准记录。嵌套查表（如潜水泵表4）也一并收集。
-        data_ids: list[str] = []
-
-        def collect_ids(value: Any) -> None:
-            if isinstance(value, dict):
-                candidate = value.get("data_id")
-                if candidate not in (None, "") and str(candidate) not in data_ids:
-                    data_ids.append(str(candidate))
-                nested_ids = value.get("data_ids")
-                if isinstance(nested_ids, list):
-                    for nested_id in nested_ids:
-                        if nested_id not in (None, "") and str(nested_id) not in data_ids:
-                            data_ids.append(str(nested_id))
-                for child in value.values():
-                    collect_ids(child)
-            elif isinstance(value, list):
-                for child in value:
-                    collect_ids(child)
-
-        collect_ids(trace_steps)
+        data_ids = _lookup_data_ids(trace_steps)
         standard_result = {
             "step_type": "标准查询结果",
             "table": table,
@@ -275,25 +278,7 @@ def _attach_lookup_trace(
     设备专属的``lookups``字段才能取得数据ID。
     """
     normalized = list(lookups)
-    data_ids: list[str] = []
-
-    def collect(value: Any) -> None:
-        if isinstance(value, dict):
-            candidate = value.get("data_id")
-            if candidate not in (None, "") and str(candidate) not in data_ids:
-                data_ids.append(str(candidate))
-            nested_ids = value.get("data_ids")
-            if isinstance(nested_ids, list):
-                for nested_id in nested_ids:
-                    if nested_id not in (None, "") and str(nested_id) not in data_ids:
-                        data_ids.append(str(nested_id))
-            for child in value.values():
-                collect(child)
-        elif isinstance(value, list):
-            for child in value:
-                collect(child)
-
-    collect(normalized)
+    data_ids = _lookup_data_ids(normalized)
     clause = ""
     if result.standard_reference:
         clause = str(result.standard_reference.get("clause", "") or "")

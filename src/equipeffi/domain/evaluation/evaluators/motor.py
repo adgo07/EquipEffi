@@ -1080,7 +1080,6 @@ class PmsmEvaluator(MotorEvaluator):
                 if dim_index is None:
                     return with_actual(out_of_scope(str(values.get("record_id", "")), pack, "额定转速超出电梯电机表范围"))
                 lookup_context["rated_speed_rpm"] = str(speed_value)
-            matched_row = next((row for row in table["rows"] if self._row_contains(row, power)), None)
             thresholds = []
             no_data_levels: list[str] = []
             suspicious_levels: list[str] = []

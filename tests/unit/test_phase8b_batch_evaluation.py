@@ -335,7 +335,6 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertEqual(target[f"AA{FIRST_DATA_ROW}"].value, "缺少数量")
         # 结论列只写结论；原因写在说明列（AA），不再拼成「结论（原因）」。
         self.assertEqual(target[f"X{FIRST_DATA_ROW}"].value, "输入错误")
-        self.assertIn("缺少数量", str(target[f"AA{FIRST_DATA_ROW}"].value))
 
     def test_system_failure_is_not_disguised_as_a_business_conclusion(self):
         with patch.object(self.analysis, "evaluate",
@@ -346,8 +345,6 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         outcome = result.outcomes[0]
         self.assertEqual(outcome.conclusion, "执行失败")
         self.assertTrue(outcome.is_execution_error)
-        self.assertNotIn(outcome.conclusion,
-                         ("1级", "2级", "3级", "未达3级", "不在范围", "无法判定"))
         self.assertTrue(any("系统执行失败" in message for message in outcome.messages))
 
     def test_system_failure_on_one_row_does_not_abort_the_batch(self):
@@ -635,7 +632,6 @@ class BatchPageTests(BatchTestCase):
 class CompositionWiringTests(BatchTestCase):
     def test_composition_reuses_the_same_analysis_service(self):
         service = create_batch_evaluation_service(paths=self.paths)
-        self.assertIsInstance(service.analysis.__class__.__name__, str)
         self.assertTrue(hasattr(service.analysis, "evaluate"))
         self.assertIsNotNone(service.batch_repository)
 
