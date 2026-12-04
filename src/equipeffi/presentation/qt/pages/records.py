@@ -841,8 +841,25 @@ class RecordsPage(QWidget):
         explanation = str(result.get("explanation") or "").strip()
         if explanation:
             lines.append(f"判定说明：{explanation}")
-        metrics, input_lines, basis = self._pump_record_details(snapshot, result, input_snapshot)
-        lines.extend(input_lines)
+        metrics, basis = self._pump_record_details(snapshot, result)
+        input_lines = []
+        for key, full_label, tab_label in (
+            ("QBEP", "规定点流量 Q_BEP（m³/h）", "流量 Q（m³/h）"),
+            ("HBEP", "规定点扬程 H_BEP（m）", "扬程 H（m）"),
+            ("speed", "规定点转速 n（r/min）", "转速 n（r/min）"),
+            ("efficiency", "规定点泵效率 η（%）", "泵效率 η（%）"),
+            ("suction", "吸入方式", "吸入方式"), ("stages", "级数", "级数"),
+        ):
+            value = input_snapshot.get(key)
+            if value not in (None, ""):
+                lines.append(f"{full_label}：{value}")
+            else:
+                value = _MISSING_SNAPSHOT_VALUE
+            input_lines.append(f"{tab_label}：{value}")
+        if result.get("missing_fields"):
+            missing = "缺失信息：" + "、".join(map(str, result["missing_fields"]))
+            lines.append(missing)
+            input_lines.append(missing)
         lines.extend(_identity_lines(input_snapshot))
         lines.extend(metrics)
         lines.extend(basis)
@@ -1138,14 +1155,7 @@ class RecordsPage(QWidget):
             metrics.append(f"实测效率：{inputs['measured_efficiency_pct']}%")
         return metrics, input_lines, format_motor_basis_lines(result.get("trace", ()))
 
-    def _pump_record_details(self, snapshot, result, inputs):
-        input_lines = [
-            f"{label}：{inputs.get(key) if inputs.get(key) not in (None, '') else _MISSING_SNAPSHOT_VALUE}"
-            for key, label in (
-                ("QBEP", "规定点流量 Q_BEP（m³/h）"), ("HBEP", "规定点扬程 H_BEP（m）"), ("speed", "规定点转速 n（r/min）"),
-                ("efficiency", "规定点泵效率 η（%）"), ("suction", "吸入方式"), ("stages", "级数"),
-            )
-        ]
+    def _pump_record_details(self, snapshot, result):
         stored = result.get("metrics_by_id") or {}
         actual = stored.get(PUMP_METRIC_IDS["actual_efficiency"]) or {}
         value = actual.get("value", (result.get("extra_metrics") or {}).get("泵效率_%"))
@@ -1166,9 +1176,7 @@ class RecordsPage(QWidget):
             if entries:
                 target.append(title + "：" + "；".join(
                     f"{name} {format_metric(number, name=str(name))}" for name, number in entries))
-        if result.get("missing_fields"):
-            input_lines.append("缺失信息：" + "、".join(map(str, result["missing_fields"])))
-        return metrics, input_lines, basis
+        return metrics, basis
 
     @staticmethod
     def _snapshot_field_line(field, value):
