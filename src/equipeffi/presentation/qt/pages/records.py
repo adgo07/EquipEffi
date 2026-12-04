@@ -32,6 +32,7 @@ from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_PUBLIC_DEVICE_TYPE,
     THRESHOLD_DISPLAY_NAMES,
 )
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.lifecycle import RecordQuery
 from ....application.services.transformer_analysis_service import (
     format_transformer_basis_lines,
@@ -803,8 +804,8 @@ class RecordsPage(QWidget):
             f"评价结论：{snapshot.ui_conclusion}",
         ]
         basic.extend(_identity_lines(input_snapshot))
-        if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：测试支持")
+        if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
+            basic.append(f"保存时软件状态：{label_status}")
         explanation = result.get("explanation")
         if explanation:
             basic.append(explanation)
@@ -902,8 +903,8 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         basic.extend(_identity_lines(inputs))
-        if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：测试支持")
+        if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
+            basic.append(f"保存时软件状态：{label_status}")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
@@ -933,8 +934,8 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
         basic.extend(_identity_lines(inputs))
-        if result.get("support_status") == "IMPLEMENTED":
-            basic.append("保存时软件状态：测试支持")
+        if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
+            basic.append(f"保存时软件状态：{label_status}")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
