@@ -979,7 +979,7 @@ class RecordsPage(QWidget):
         lines.extend(format_motor_basis_lines(result.get("trace", ())))
         lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
-        self._display_record(snapshot, result, self._motor_record_details(result, inputs, category),
+        self._display_record(snapshot, result, self._motor_record_details(result, inputs, category, contract),
                              category_label=label, show_project=False)
         return text
 
@@ -1113,15 +1113,15 @@ class RecordsPage(QWidget):
                 metrics.append(f"{label}：{inputs[key]} W")
         return metrics, input_lines, format_transformer_basis_lines(result.get("trace", ()))
 
-    def _motor_record_details(self, result, inputs, category):
+    def _motor_record_details(self, result, inputs, category, contract):
         from ....application.services.motor_basis_formatter import format_motor_basis_lines
 
         input_lines = []
-        if any(item.category_id == category for item in self.motor_contract.categories):
-            for field in self.motor_contract.snapshot_fields(category, inputs):
+        if any(item.category_id == category for item in contract.categories):
+            for field in contract.snapshot_fields(category, inputs):
                 value = inputs.get(field.field_id)
                 if value not in (None, ""):
-                    choices = dict(self.motor_contract.options(category, field.field_id))
+                    choices = dict(contract.options(category, field.field_id))
                     if field.field_id == "efficiency_basis_status":
                         choices["AS_DECLARED_BY_FIELD"] = "按字段要求填报"
                     value = choices.get(value, value)
@@ -1142,8 +1142,8 @@ class RecordsPage(QWidget):
         input_lines = [
             f"{label}：{inputs.get(key) if inputs.get(key) not in (None, '') else _MISSING_SNAPSHOT_VALUE}"
             for key, label in (
-                ("QBEP", "规定点流量 Q（m³/h）"), ("HBEP", "规定点扬程 H（m）"), ("speed", "转速 n（r/min）"),
-                ("efficiency", "泵效率 η（%）"), ("suction", "吸入方式"), ("stages", "级数"),
+                ("QBEP", "规定点流量 Q_BEP（m³/h）"), ("HBEP", "规定点扬程 H_BEP（m）"), ("speed", "规定点转速 n（r/min）"),
+                ("efficiency", "规定点泵效率 η（%）"), ("suction", "吸入方式"), ("stages", "级数"),
             )
         ]
         stored = result.get("metrics_by_id") or {}

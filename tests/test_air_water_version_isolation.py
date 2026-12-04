@@ -59,9 +59,16 @@ class AirWaterVersionIsolationTests(TestCase):
                 "product_standard_calculation": appendices | {"standard_code": "GB/T 25409-2025"},
             })
 
-        modern = self.evaluate("submersible_small", **facts)
-        self.assertEqual((modern.evaluation_status, modern.grade), ("INSUFFICIENT_DATA", None))
-        self.assertNotIn("25409-2010", str(modern.references))
+        current_facts = dict(pump_variant="QY", pump_model="QY20-40/4-4", rated_power="4",
+                             specified_flow="20", specified_head="40", pump_unit_efficiency="51",
+                             thrust_disc_sliding_bearing="否")
+        current = self.evaluate("submersible_small", **current_facts, basis_standard_version="GB/T 25409-2025")
+        self.assertIn("机组效率达到2级效率限值", current.explanation)
+        self.assertIn("gbt25409_2025_small_pump_points.json", current.references["source_sha256"])
+
+        modern = self.evaluate("submersible_small", **current_facts, basis_standard_version="GB/T 25409-2010")
+        self.assertEqual((modern.evaluation_status, modern.grade, modern.thresholds), ("INSUFFICIENT_DATA", None, {}))
+        self.assertIn("引用版次", modern.explanation)
 
     def test_fan_rejects_a_different_standard_and_keeps_product_lookup(self):
         legacy = self.compatibility_packs.get_pack("fan")

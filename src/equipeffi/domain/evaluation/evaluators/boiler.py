@@ -7,7 +7,7 @@ from typing import Any
 from ...common.enums import Conclusion
 from ...common.models import EvaluationResult
 from ...devices.boiler.calculator import PROFILE_ID, Gb24500BoilerCalculator, capacity_bucket, exact_decimal
-from ...devices.boiler.input_contract import BY_ID, CATEGORIES, COAL_QUALITY_HEATS
+from ...devices.boiler.input_contract import BY_ID, CATEGORIES, COAL_QUALITY_HEATS, CONDENSING_HEATS
 from ..decimal_math import decimal
 from .shared import _active_or_unable, _attach_lookup_trace, _result, _value, out_of_scope, unable
 
@@ -18,6 +18,7 @@ _COMBUSTION = {
     "电加热锅炉": "electric", "电锅炉": "electric",
     "混烧": "mixed", "混烧锅炉": "mixed", "混烧／燃料不能唯一归类": "mixed",
 }
+_CHAMBER_HEATS = CONDENSING_HEATS | {"gas", "oil", "chamber_coal"}
 _NUMERIC_FIELDS = {
     "rated_pressure_mpa": ("rated_pressure_mpa", "额定压力", "额定蒸汽压力", "额定出水压力"),
     "qnet_kj_kg": ("qnet_kj_kg", "lower_heating_value_kjkg", "收到基低位发热量"),
@@ -56,6 +57,10 @@ def _legacy_numeric(value: Any) -> Any:
     # Older API clients can send JSON numbers. Preserve the available decimal
     # lexeme before entering the exact-profile calculator.
     return str(value) if isinstance(value, float) else value
+
+
+def _exact_legacy_number(value: Any):
+    return exact_decimal(_legacy_numeric(value), numeric_profile_id=PROFILE_ID)
 
 
 def _trace_text(value: Any) -> str:
@@ -113,14 +118,18 @@ class BoilerEvaluator:
             condition_values["volatile_matter_percent"] = str(normalized["vdaf_pct"])
         if normalized["rated_pressure_mpa"] is not None:
             condition_values["rated_pressure_mpa"] = str(normalized["rated_pressure_mpa"])
+        for key in ("category_id", "rated_capacity"):
+            if values.get(key) not in (None, ""):
+                condition_values[key] = str(values[key])
         try:
             actual = {"设计热效率_%": decimal(normalized["efficiency_pct"])}
         except ValueError:
             actual = {}
 
         legacy_table = next((table for table in pack.get("tables", ()) if table["type"] == combustion), None)
-        category_condensing = _CONDENSING_LABELS.get(category_text)
-        if category and category.heat in {"gas", "gas_condensing_lower", "gas_condensing_higher"}:
+        legacy_condensing = _CONDENSING_LABELS.get(category_text)
+        category_condensing = legacy_condensing
+        if category and category.heat in CONDENSING_HEATS | {"gas"}:
             category_condensing = "非冷凝" if category.heat == "gas" else "冷凝"
 
         def unresolved(reason, missing=None, match_status="标准行未命中", *, candidates=None, scope=False, **details):
@@ -128,6 +137,7 @@ class BoilerEvaluator:
             result.actual_metrics.update(actual)
             result.evaluation_status = "OUT_OF_STANDARD_SCOPE" if scope else "INVALID_INPUT"
             result.support_status = "IMPLEMENTED"
+            result.trace[0].update(query_conditions=dict(condition_values), **details)
             if candidates is not None:
                 table_name = legacy_table["name"] if legacy_table else "表1～表4"
                 lookup = {
@@ -149,6 +159,38 @@ class BoilerEvaluator:
                     ]
                 _attach_lookup_trace(result, pack, table_name, [lookup])
             return result
+
+        legacy_category_id = _CATEGORY_LABELS.get(category_text)
+        if legacy_category_id and category_id != legacy_category_id:
+            return unresolved("新旧设备类别不一致", ["设备类别"])
+        if category and category.heat:
+            combustion_heats = (_CHAMBER_HEATS if combustion == "室燃锅炉" else {_COMBUSTION.get(combustion)})
+            if combustion and category.heat not in combustion_heats:
+                return unresolved("设备类别与燃烧方式冲突", ["设备类别", "燃烧方式"])
+            if legacy_condensing and (category.heat not in CONDENSING_HEATS | {"gas"}
+                                      or legacy_condensing != category_condensing):
+                return unresolved("新旧设备类别的冷凝条件冲突", ["设备类别", "是否冷凝"])
+
+        for field, aliases in _NUMERIC_FIELDS.items():
+            supplied = [values[key] for key in aliases if values.get(key) not in (None, "")]
+            if len(supplied) > 1:
+                label = _FIELD_LABELS[field]
+                try:
+                    conflict = len({_exact_legacy_number(value) for value in supplied}) > 1
+                except ValueError:
+                    return unresolved(f"{label}含无效数值", [label])
+                if conflict:
+                    return unresolved(f"新旧{label}不一致", [label], supplied_values={
+                        key: str(values[key]) for key in aliases if values.get(key) not in (None, "")
+                    })
+
+        try:
+            d = _exact_legacy_number(evaporation) if evaporation is not None else None
+            q = _exact_legacy_number(thermal_power) if thermal_power is not None else None
+        except ValueError:
+            return unresolved("蒸发量或热功率不是有效数值", ["蒸发量或热功率"])
+        if any(value <= 0 for value in (d, q) if value is not None):
+            return unresolved("蒸发量和热功率必须为正数", ["蒸发量或热功率"])
 
         conflicting_rows = [row for row in (legacy_table or {}).get("rows", ())
                             if row["fuel"] == fuel and row["class"] in {"冷凝", "非冷凝"}]
@@ -193,8 +235,18 @@ class BoilerEvaluator:
             historical_capacity = evaporation if category.form == "steam" else thermal_power
             if capacity is None:
                 capacity = historical_capacity
-            if category.heat in COAL_QUALITY_HEATS and fuel in {"烟煤", "无烟煤"} and fuel_class:
-                fuel = fuel + str(fuel_class)
+            elif historical_capacity is not None:
+                try:
+                    conflict = _exact_legacy_number(capacity) != (d if category.form == "steam" else q)
+                except ValueError:
+                    return unresolved("额定容量不是有效数值", ["蒸发量或热功率"])
+                if conflict:
+                    return unresolved("新旧额定容量不一致", ["蒸发量或热功率"])
+            if category.heat in COAL_QUALITY_HEATS and fuel_class and fuel.startswith(("烟煤", "无烟煤")):
+                if fuel in {"烟煤", "无烟煤"}:
+                    fuel += fuel_class
+                elif not fuel.endswith(fuel_class):
+                    return unresolved("燃料品种与燃料类别冲突", ["燃料品种", "燃料类别"])
             if category.heat == "electric" and fuel == "电力":
                 fuel = "电"
             # Historical boiler forms could capture fuel properties even for
@@ -209,14 +261,7 @@ class BoilerEvaluator:
         normalized.update(category_id=category_id, rated_capacity=_legacy_numeric(capacity), fuel=fuel)
         if "input_contract_revision" in values:
             normalized["input_contract_revision"] = values["input_contract_revision"]
-        if category and category.heat in {"layer_coal", "biomass"} and evaporation is not None and thermal_power is not None:
-            try:
-                d = exact_decimal(_legacy_numeric(evaporation), numeric_profile_id=PROFILE_ID)
-                q = exact_decimal(_legacy_numeric(thermal_power), numeric_profile_id=PROFILE_ID)
-            except ValueError:
-                return unresolved("蒸发量或热功率不是有效数值", ["蒸发量或热功率"])
-            if d <= 0 or q <= 0:
-                return unresolved("蒸发量和热功率必须为正数", ["蒸发量或热功率"])
+        if category and category.heat in {"layer_coal", "biomass"} and d is not None and q is not None:
             if capacity_bucket(category.heat, "steam", d) != capacity_bucket(category.heat, "hot_water", q):
                 capacity_candidates = [row for row in (legacy_table or {}).get("rows", ())
                                        if row["fuel"] == condition_values["fuel"] and row["class"] == (fuel_class or "")]

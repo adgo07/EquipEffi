@@ -1470,6 +1470,34 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         self.assertEqual(failing.conclusion, Conclusion.BELOW_LIMIT)
         self.assertIsNone(failing.grade)
 
+    def test_boiler_rejects_conflicting_capacity_or_new_and_old_fields(self):
+        common = {"rated_pressure_mpa": "0.1", "design_efficiency": "97"}
+        cases = (
+            ({"combustion_method": "电锅炉", "fuel": "电力", "evaporation_tph": "1",
+              "thermal_power_mw": "-1"}, "必须为正数"),
+            ({"category_id": "steam_electric", "combustion_method": "生物质锅炉"}, "燃烧方式冲突"),
+            ({"category_id": "steam_electric", "combustion_method": "电锅炉",
+              "rated_capacity": "2", "evaporation_tph": "1"}, "额定容量不一致"),
+            ({"category_id": "steam_electric", "efficiency_pct": "98"}, "设计热效率不一致"),
+        )
+        for changes, expected_reason in cases:
+            with self.subTest(changes=changes):
+                result = self.evaluate("boiler", common | changes)
+                self.assertEqual(result.evaluation_status, "INVALID_INPUT")
+                self.assertIsNone(result.grade)
+                self.assertFalse(result.limits)
+                self.assertIn(expected_reason, result.explanation)
+                for key in changes.keys() & {"combustion_method", "category_id", "evaporation_tph", "thermal_power_mw", "rated_capacity"}:
+                    self.assertEqual(result.trace[0]["query_conditions"][key], changes[key])
+                if "efficiency_pct" in changes:
+                    self.assertEqual(result.trace[0]["supplied_values"], {"efficiency_pct": "98", "design_efficiency": "97"})
+
+        agreeing = self.evaluate("boiler", common | {
+            "category_id": "steam_electric", "combustion_method": "电锅炉", "fuel": "电力",
+            "rated_capacity": "1.0", "evaporation_tph": "1", "thermal_power_mw": "1", "efficiency_pct": "97.0",
+        })
+        self.assertEqual(agreeing.conclusion, Conclusion.REACHES_LIMIT)
+
     def test_boiler_unknown_fuel_containing_electric_does_not_default_to_electric_limit(self):
         """非法燃料文本含“电”时不能绕过燃料表直接套用5.2条。"""
         result = self.evaluate("boiler", {
@@ -4895,7 +4923,9 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         self.assertTrue(any(item.get("step_type") == "标准查询结果" for item in missing.trace))
 
         corrected = self.evaluate("multi_split_ac", {**base, "static_pressure_correction_factor": 0.95})
-        self.assertEqual(corrected.conclusion, Conclusion.LEVEL_2)
+        self.assertEqual(corrected.conclusion, Conclusion.UNABLE_TO_JUDGE)
+        self.assertEqual(corrected.evaluation_status, "INSUFFICIENT_DATA")
+        self.assertIn("请提供按标准处理至2位小数的SEER", corrected.explanation)
         self.assertIn("静压修正后指标", corrected.calculated_metrics)
         self.assertTrue(any(item.get("step_type") == "静压修正" for item in corrected.lookups))
         correction = corrected.lookups[0]
@@ -4903,6 +4933,8 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         self.assertTrue(correction["requires_upstream_evidence"])
         self.assertIn("具体条款由上游提供", correction["source_clause"])
         self.assertEqual(corrected.lookups[-1]["step_type"], "精确查表")
+        reported = self.evaluate("multi_split_ac", {**base, "static_pressure_corrected_metric": "5.20"})
+        self.assertEqual(reported.conclusion, Conclusion.LEVEL_2)
 
         both = self.evaluate("multi_split_ac", {
             **base, "static_pressure_correction_factor": 0.95,
