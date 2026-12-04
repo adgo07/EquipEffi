@@ -32,6 +32,8 @@ class StandardRuntimeTests(unittest.TestCase):
                 runtime = create_standard_runtime(standards=code, with_persistence=False)
                 self.assertTrue(runtime.ready, runtime.capability_for(code).reason)
                 self.assertEqual({item.display_code for item in runtime.capabilities if item.available}, {code})
+                self.assertEqual(runtime.capability_for(code).support_status,
+                                 "IMPLEMENTED" if code == "GB 24500-2020" else "SUPPORTED")
                 runtime.service_for(code)
                 if runtime.extended:
                     self.assertEqual({profile["standard"] for profile in runtime.extended.profiles.values()}, {code})

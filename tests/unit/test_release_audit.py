@@ -154,7 +154,7 @@ class ReleaseAuditTests(unittest.TestCase):
         )
         self.assertEqual(result.checks["wheel_missing_members"], [])
         self.assertEqual(result.checks["extended_missing_resources"], [])
-        self.assertEqual(sum(s == "SUPPORTED" for s in result.checks["extended_standards"].values()), 6)
+        self.assertEqual(set(result.checks["extended_standards"].values()), {"SUPPORTED"})
         self.assertEqual(set(result.checks["wheel_status"]["extended"]["standards"]), {
             "GB 19761-2020", "GB 28381-2026", "GB 32030-2022",
             "GB 19576-2019", "GB 37479-2019", "GB 21454-2021",

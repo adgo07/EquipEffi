@@ -37,6 +37,7 @@ class PmsmApplicationTests(unittest.TestCase):
             self.assertEqual(outcome.record_status, "SAVED")
             record = outcome.record
             self.assertEqual((record.standard_code, record.device_type, record.grade), (STANDARD_CODE, "motor_pmsm", "1"))
+            self.assertEqual(record.result_snapshot["support_status"], "SUPPORTED")
             self.assertEqual(record.input_snapshot["raw_input"]["rated_voltage_v"], " 3.8e2 ")
             self.assertEqual(record.input_snapshot["input_units"]["rated_speed_rpm"], "r/min")
             self.assertNotIn("poles", record.input_snapshot["raw_input"])
@@ -87,7 +88,8 @@ class PmsmQtTests(unittest.TestCase):
             history = RecordsPage(pump)
             try:
                 row = next(item for item in catalog._catalog if item["standard_code"] == STANDARD_CODE)
-                self.assertEqual(row["support"], "测试支持")
+                self.assertEqual(row["support"], "正式支持")
+                self.assertIn("500＜n≤600 r/min", motor.permanent_magnet.standard_overview()["notes"])
                 self.assertTrue(selector.select_standard(STANDARD_CODE))
                 self.assertIn(STANDARD_CODE, page.standard_title.text())
                 self.assertIsNone(page.category.currentData())

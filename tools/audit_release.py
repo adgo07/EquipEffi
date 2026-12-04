@@ -81,10 +81,6 @@ _EXTENDED_STANDARDS = frozenset({
     "GB 19576-2019", "GB 37479-2019", "GB 21454-2021",
     "GB 29541-2013", "GB 19577-2024", "GB/T 36561-2018",
 })
-_SUPPORTED_EXTENDED = {
-    "GB 19761-2020", "GB 28381-2026", "GB 32030-2022",
-    "GB 21454-2021", "GB 19577-2024", "GB/T 36561-2018",
-}
 _EXTENDED_RESOURCES = frozenset({
     "resources/standards/air_water_candidate.json",
     "resources/standards/extended_rule_fingerprints.json",
@@ -480,8 +476,7 @@ def _audit_extended_standards(src: Path, errors: list[str], checks: dict[str, An
         if (
             len(overviews) != len(_EXTENDED_STANDARDS)
             or set(standards) != _EXTENDED_STANDARDS
-            or any(status != ("SUPPORTED" if code in _SUPPORTED_EXTENDED else "IMPLEMENTED")
-                   for code, status in standards.items())
+            or any(status != "SUPPORTED" for status in standards.values())
             or not all(item.get("supported_categories") for item in overviews)
         ):
             errors.append("扩展设备的九项标准、类别或独立验收状态不符")
@@ -764,7 +759,6 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
     env["PYTHONIOENCODING"] = "utf-8"
     expectations = (
         f"expected_extended = set({sorted(_EXTENDED_STANDARDS)!r})\n"
-        f"expected_supported_extended = set({sorted(_SUPPORTED_EXTENDED)!r})\n"
         f"expected_sheets = set({sorted(_V610_SHEETS)!r})\n"
         f"previous_sheets = set({sorted(_V67_SHEETS)!r})\n"
         f"expected_output = {_WHEEL_SMOKE!r}\n"
@@ -791,7 +785,7 @@ extended = create_extended_analysis_service(with_persistence=False)
 overviews = extended.standard_overviews()
 assert len(overviews) == len(expected_extended)
 assert {item['standard_code'] for item in overviews} == expected_extended
-assert all(item['support_status'] == ('SUPPORTED' if item['standard_code'] in expected_supported_extended else 'IMPLEMENTED')
+assert all(item['support_status'] == 'SUPPORTED'
            and item['supported_categories'] for item in overviews)
 extended_result = extended.evaluate(ExtendedRequest(dict(category_id='centrifugal_fan',
     fan_use='一般用途', double_suction='否', inlet_box='否', size_number='2.5',
@@ -831,7 +825,7 @@ assert high.evaluation_status == 'SUCCESS' and high.ui_conclusion == '1级'
 assert high.thresholds_display == {'grade_1': '94.0', 'grade_2': '93.1', 'grade_3': '92.3'}
 pmsm = motor.evaluate(MotorAnalysisRequest(dict(category_id='gb30253_lv_vfd', rated_voltage_v='380',
     rated_output_power_kw='0.65', rated_speed_rpm='550', rated_efficiency_pct='82.125')))
-assert pmsm.standard_code == 'GB 30253-2024' and pmsm.support_status == 'IMPLEMENTED'
+assert pmsm.standard_code == 'GB 30253-2024' and pmsm.support_status == 'SUPPORTED'
 assert pmsm.evaluation_status == 'SUCCESS' and pmsm.ui_conclusion == '1级'
 assert pmsm.thresholds['grade_1']['exact'] == {'numerator': '657', 'denominator': '8', 'unit': 'percent_point'}
 assert pmsm.references['standard_issues']['EQP-STD-GB30253-003'] == 'PROVISIONAL'
@@ -841,7 +835,7 @@ compressor = create_compressor_analysis_service(with_persistence=False)
 result = compressor.evaluate(CompressorAnalysisRequest(dict(category_id='oil_injected_rotary',
     rated_motor_output_power_kw='1.5', rated_discharge_pressure_mpa='0.3',
     cooling_method='AIR', specific_power_kw_per_m3_min='6.2')))
-assert result.standard_code == 'GB 19153-2019' and result.support_status == 'IMPLEMENTED'
+assert result.standard_code == 'GB 19153-2019' and result.support_status == 'SUPPORTED'
 assert result.ui_conclusion == '2级' and result.explanation == ''
 assert result.references['assessment_scope'] == 'SPECIFIC_POWER_GRADE_ONLY'
 from equipeffi.composition import create_boiler_analysis_service
@@ -911,9 +905,9 @@ print(expected_output)
             and status_payload.get("motor", {}).get("support_status") == "SUPPORTED"
             and {item.get("standard_code"): item.get("support_status")
                  for item in status_payload.get("motor", {}).get("standards", ())} ==
-                {"GB 18613-2020": "SUPPORTED", "GB 30254-2024": "SUPPORTED", "GB 30253-2024": "IMPLEMENTED"}
+                {"GB 18613-2020": "SUPPORTED", "GB 30254-2024": "SUPPORTED", "GB 30253-2024": "SUPPORTED"}
             and status_payload.get("compressor", {}).get("available") is True
-            and status_payload.get("compressor", {}).get("support_status") == "IMPLEMENTED"
+            and status_payload.get("compressor", {}).get("support_status") == "SUPPORTED"
             and status_payload.get("compressor", {}).get("standard_code") == "GB 19153-2019"
             and status_payload.get("boiler", {}).get("available") is True
             and status_payload.get("boiler", {}).get("support_status") == "IMPLEMENTED"

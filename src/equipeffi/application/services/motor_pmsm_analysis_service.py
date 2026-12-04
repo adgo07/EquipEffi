@@ -38,6 +38,7 @@ def pmsm_input_units(category_id):
 class MotorPmsmAnalysisService(MotorAnalysisService):
     standard_code = STANDARD_CODE
     standard_version = "2024"
+    support_status = "SUPPORTED"
     rule_profile = "motor_pmsm"
     ruleset_version = f"GB30253-A.2/{RULE_VERSION}"
     input_contract = MOTOR_PRODUCT_INPUT_CONTRACT
@@ -116,11 +117,11 @@ class MotorPmsmAnalysisService(MotorAnalysisService):
             input_warnings=warnings, missing_fields=evaluated.missing_fields,
             invalid_fields=evaluated.invalid_fields, reason_codes=evaluated.reason_codes,
             trace=trace, raw_values=snapshot_value(normalized), references=refs,
-            standard_code=STANDARD_CODE, support_status="IMPLEMENTED",
+            standard_code=STANDARD_CODE, support_status=self.support_status,
         )
 
     def standard_overview(self):
         return {"standard_code": STANDARD_CODE, "name": "永磁同步电动机能效限定值及能效等级",
-                "edition": self.standard_version, "effective_date": "2025-10-01", "support_status": "IMPLEMENTED",
+                "edition": self.standard_version, "effective_date": "2025-10-01", "support_status": self.support_status,
                 "scope_text": "一般用途或防爆用途、连续工作制的永磁同步电动机，含低压/高压异步起动、低压/高压变频调速和电梯用。",
-                "notes": "候选已实现，待独立验收。"}
+                "notes": "按额定效率评价。低压变频电机在 500＜n≤600 r/min 时，按已登记的临时口径插值。"}

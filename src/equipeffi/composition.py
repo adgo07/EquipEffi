@@ -232,8 +232,8 @@ _STANDARD_FACTORIES = {
     _TRANSFORMER: ("transformer", "SUPPORTED", _build_transformer),
     _MOTOR_LV: ("motor", "SUPPORTED", _build_motor_lv),
     _MOTOR_HV: ("motor", "SUPPORTED", _build_motor_hv),
-    _MOTOR_PMSM: ("motor", "IMPLEMENTED", _build_motor_pmsm),
-    _COMPRESSOR: ("compressor", "IMPLEMENTED", _build_compressor),
+    _MOTOR_PMSM: ("motor", "SUPPORTED", _build_motor_pmsm),
+    _COMPRESSOR: ("compressor", "SUPPORTED", _build_compressor),
     _BOILER: ("boiler", "IMPLEMENTED", _build_boiler),
     **{code: ("extended", extended_support_status(code), partial(_build_extended, code))
        for code in _EXTENDED_FAMILIES},

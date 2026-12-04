@@ -592,6 +592,10 @@ def _evaluate(profile, values):
         "references": _references(profile, row, issues),
         "warnings": _metric_warnings((row,), reported),
     }
+    if profile in _ROUNDING_ISSUES:
+        comparison_values = {metric: str(value) for metric, value in actual.items() if values.get(_METRIC_KEYS[metric])}
+        if comparison_values:
+            result["comparison_values"] = comparison_values
     _attach_point_evidence(result, derivations)
     return result
 

@@ -40,6 +40,7 @@ class ClimateSurfaceCase:
     thresholds: dict[str, list[str]]
     source: str = ""
     note: str = ""
+    comparison_value: str | None = None
 
 
 UNITARY = {"category": "恒温恒湿", "aeer": "4.00"}
@@ -55,13 +56,13 @@ CLIMATE_SURFACE_CASES = (
     ClimateSurfaceCase("GB 19576-2019", "unitary_ac", UNITARY | {"static_pressure_pa": "50"},
                        "INSUFFICIENT_DATA", "资料不足", {}, note="静压非零"),
     ClimateSurfaceCase("GB 37479-2019", "duct_ac", DUCT | {"eer": "2.995"},
-                       "SUCCESS", "3级", DUCT_LIMITS, "表2 第1源行"),
+                       "SUCCESS", "3级", DUCT_LIMITS, "表2 第1源行", comparison_value="3.00"),
     ClimateSurfaceCase("GB 37479-2019", "duct_ac", DUCT | {"eer": "2.9949"},
-                       "SUCCESS", "未达3级", DUCT_LIMITS, "表2 第1源行"),
+                       "SUCCESS", "未达3级", DUCT_LIMITS, "表2 第1源行", comparison_value="2.99"),
     ClimateSurfaceCase("GB 29541-2013", "heat_pump_water_heater", HOT_WATER | {"cop": "82"},
-                       "SUCCESS", "1级", HOT_WATER_LIMITS, "表1 第2源行", "1.7～8.4"),
+                       "SUCCESS", "1级", HOT_WATER_LIMITS, "表1 第2源行", "1.7～8.4", comparison_value="82.00"),
     ClimateSurfaceCase("GB 29541-2013", "heat_pump_water_heater", HOT_WATER | {"cop": "3.39"},
-                       "SUCCESS", "低于能效限定值", HOT_WATER_LIMITS, "表1 第2源行"),
+                       "SUCCESS", "低于能效限定值", HOT_WATER_LIMITS, "表1 第2源行", comparison_value="3.39"),
 )
 
 
@@ -123,7 +124,10 @@ class ClimateSurfaceTests(unittest.TestCase):
                                          (case.standard, case.status, case.conclusion))
                         self.assertEqual(record.grade, case.conclusion if case.conclusion in {"1级", "3级"} else None)
                         self.assertEqual(record.result_snapshot["thresholds"], case.thresholds)
-                        self.assertEqual(record.result_snapshot["support_status"], "IMPLEMENTED")
+                        comparison_values = {metric: case.comparison_value for metric in case.thresholds
+                                             if case.comparison_value is not None}
+                        self.assertEqual(record.result_snapshot["details"].get("comparison_values", {}), comparison_values)
+                        self.assertEqual(record.result_snapshot["support_status"], "SUPPORTED")
                         self.assertEqual({key: record.input_snapshot[key] for key in case.values}, case.values)
                         if case.source:
                             self.assertIn(f"{case.standard} {case.source}", record.reference_snapshot["sources"])
@@ -157,6 +161,9 @@ class ClimateSurfaceTests(unittest.TestCase):
             self.assertEqual(sha256(source.read_bytes()).hexdigest(), before)
             self.assertEqual(runtime.extended.records.list_records(), [])
             self.assertEqual(len(batch.list_batch_records()), 1)
+            saved = batch.open_batch_record(report.batch_record_id)
+            saved_rows = {(sheet, row["row"]): row for sheet, rows in saved.summary["extended_row_evidence"].items()
+                          for row in rows}
             with closing(load_workbook(report.result_workbook, read_only=True, data_only=True)) as book:
                 for case, sheet, number, _, conclusion, reason in rows:
                     with self.subTest(sheet=sheet, number=number):
@@ -164,6 +171,9 @@ class ClimateSurfaceTests(unittest.TestCase):
                         self.assertEqual((outcome.evaluation_status, book[sheet][conclusion].value),
                                          (case.status, case.conclusion))
                         self.assertEqual(outcome.thresholds, case.thresholds)
+                        comparison_values = {metric: case.comparison_value for metric in case.thresholds
+                                             if case.comparison_value is not None}
+                        self.assertEqual(saved_rows[sheet, number].get("comparison_values", {}), comparison_values)
                         if case.source:
                             self.assertIn(f"{case.standard} {case.source}",
                                           outcome.derived["evaluation_provenance"]["sources"])
@@ -230,6 +240,13 @@ class ClimateSourceWorkbookTests(unittest.TestCase):
                 facts = dict(heat_source="空气源", unit_type=r[2], heating_method=method,
                              heating_capacity_kw=9.999 if r[1] == "H<10" else 10, with_pump=r[4])
                 self.check_levels(p, 1, index, facts, {"cop": r[5:10]})
+
+    def test_reported_hot_water_cop_retains_its_comparison_value(self):
+        for raw, compared, conclusion in (("3.395", "3.40", "5级"), ("3.3949", "3.39", "低于能效限定值")):
+            with self.subTest(cop=raw):
+                result = self.assess("heat_pump_water_heater", HOT_WATER | {"cop": raw})
+                self.assertEqual(result.ui_conclusion, conclusion)
+                self.assertEqual(result.details["comparison_values"], {"COP": compared})
 
     def test_all_multi_split_rows_and_dash_paths(self):
         p = "multi_split_ac"

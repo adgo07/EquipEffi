@@ -577,6 +577,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     evidence["thresholds"] = result.thresholds
                 if "parameter_derivation" in result.details:
                     evidence["parameter_derivation"] = result.details["parameter_derivation"]
+                if "comparison_values" in result.details:
+                    evidence["comparison_values"] = result.details["comparison_values"]
         support = extended_support_status(result.standard_code) if extended else result.support_status
         if support == "IMPLEMENTED":
             summary.testing_standards.add(result.standard_code)
