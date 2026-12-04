@@ -12,12 +12,20 @@ from openpyxl.workbook.defined_name import DefinedName
 from equipeffi.application.services.pump_batch_evaluation_service import PumpBatchEvaluationService
 from equipeffi.composition import create_batch_evaluation_service, create_pump_analysis_service
 from equipeffi.domain.devices.motor_hv.input_contract import HV_CATEGORY
+from equipeffi.infrastructure.excel import template_resource
+from equipeffi.infrastructure.excel.boiler_workbook_reader import BoilerWorkbookReader
 from equipeffi.infrastructure.excel.extended_sheets import current_download_contract
-from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
-from equipeffi.infrastructure.excel.pump_result_writer import PumpResultWorkbookWriter, publish_result_workbook
+from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from equipeffi.infrastructure.excel.pump_result_writer import (
+    PumpResultWorkbookWriter, ResultWorkbookWriteError, publish_result_workbook,
+)
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
 from equipeffi.infrastructure.excel.template_resource import (
     TEMPLATE_MANIFEST, TemplateResourceError, V61TransformerTemplateResource,
+    V6TemplateResource,
+)
+from equipeffi.infrastructure.excel.unified_workbook_reader import (
+    CompressorWorkbookReader, MotorWorkbookReader, TransformerWorkbookReader,
 )
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN
@@ -46,6 +54,58 @@ class BatchWorkbookIsolationTests(TestCase):
             workbook.save(self.source)
         finally:
             workbook.close()
+
+    def test_batch_validates_once_per_snapshot_and_rechecks_replaced_input(self):
+        service = create_batch_evaluation_service(paths=self.paths)
+        self._prepare(service.template_resource, {"离心泵": {"D4": 2, "F4": "其他类别"}})
+        with (
+            patch.object(template_resource, "validate_v6_template",
+                         wraps=template_resource.validate_v6_template) as validation,
+            patch.object(V6TemplateResource, "validate", autospec=True,
+                         side_effect=V6TemplateResource.validate) as base_validation,
+        ):
+            current = service.evaluate_workbook(self.source, destination=self.output, persist=False)
+            validation.assert_called_once()
+            base_validation.assert_called_once()
+            checked = validation.call_args.args[0]
+            self.assertNotEqual(checked, self.source)
+            self.assertFalse(checked.exists())
+            self.assertEqual(current.summary.total_quantity, 2)
+
+            self._prepare(V61TransformerTemplateResource(), {"离心泵": {"D4": 3, "F4": "其他类别"}})
+            historical = service.preflight_workbook(self.source)
+            self.assertEqual(validation.call_count, 2)
+            self.assertEqual(historical.template_identity["template_version"], "V6.1")
+            self.assertEqual(historical.sheets["离心泵"].rows[0].values["quantity"], 3)
+
+            workbook = load_workbook(self.source)
+            try:
+                workbook["变压器"]["F3"] = "错误表头"
+                workbook.save(self.source)
+            finally:
+                workbook.close()
+            with self.assertRaisesRegex(OOXMLReadError, "变压器 F 列"):
+                service.preflight_workbook(self.source)
+            self.assertEqual(validation.call_count, 3)
+
+    def test_independent_sheet_readers_check_workbook_after_batch(self):
+        service = create_batch_evaluation_service(paths=self.paths)
+        self._prepare(service.template_resource, {"离心泵": {"D4": 1, "F4": "其他类别"}})
+        service.preflight_workbook(self.source)
+        workbook = load_workbook(self.source)
+        try:
+            workbook["离心泵"]["F3"] = "错误表头"
+            workbook["电动机"]["F3"] = "错误表头"
+            workbook.save(self.source)
+        finally:
+            workbook.close()
+        for reader in (V6PumpWorkbookReader(), TransformerWorkbookReader(), MotorWorkbookReader(),
+                       BoilerWorkbookReader(), CompressorWorkbookReader()):
+            with self.subTest(reader=type(reader).__name__):
+                with self.assertRaisesRegex(OOXMLReadError, "F ?列"):
+                    reader.read(self.source)
+        with self.assertRaisesRegex(ResultWorkbookWriteError, "电动机F列表头"):
+            service.writer.write(self.source, {}, self.output)
 
     def test_template_export_guards_history_resources_and_existing_workbooks(self):
         service = self._batch("GB 19762-2025")

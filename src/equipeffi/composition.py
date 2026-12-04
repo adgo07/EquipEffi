@@ -382,7 +382,9 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
     """装配 Excel 批量入口，复用当前运行时的单台评价服务。"""
     from . import __version__
     from .application.services.workbook_evaluation_service import WorkbookEvaluationService
-    from .infrastructure.excel.template_resource import V610_TEMPLATE_ENTRY
+    from .infrastructure.excel.template_resource import (
+        V610_TEMPLATE_ENTRY, snapshot_template_validation,
+    )
     from .infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
     from .infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
     from .infrastructure.persistence.app_data_paths import AppDataPaths
@@ -407,6 +409,7 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         boiler=runtime.boiler, extended=extended, extended_sheets=extended_sheets,
         reader=UnifiedWorkbookReader(extended_profiles=extended.profiles if extended else None),
         writer=UnifiedResultWorkbookWriter(),
+        workbook_scope=snapshot_template_validation,
         batch_repository=SqliteBatchRecordRepository(paths.records_db),
         template_identity=template_identity, template_resource=template_resource,
         selected_standard_codes=selected,

@@ -36,6 +36,10 @@ def standard_pack(profile):
     return load_standard_section(RESOURCE, profile)[1]
 
 
+def multi_split_rows():
+    return _tables("multi_split_ac").items()
+
+
 STANDARDS = {
     "unitary_ac": ("GB 19576-2019", "单元式空气调节机"),
     "duct_ac": ("GB 37479-2019", "风管送风式空调机组"),
@@ -592,6 +596,10 @@ def _evaluate(profile, values):
     return result
 
 
+def evaluate_multi_split(values):
+    return _evaluate("multi_split_ac", values)
+
+
 def _capacity_field(key):
     return (key, *_CAPACITY_FIELDS[key], ())
 
@@ -776,7 +784,8 @@ def profile_for(profile):
     standard, label = STANDARDS[profile]
     additions = WORKBOOK_ADDITIONS[profile]
     definition = {
-        "standard": standard, "label": label, "evaluate": partial(_evaluate, profile),
+        "standard": standard, "label": label,
+        "evaluate": evaluate_multi_split if profile == "multi_split_ac" else partial(_evaluate, profile),
         "visible_fields": partial(_visible_fields, profile),
         "validation_fields": partial(_validation_fields, profile),
         "validate_number": _validate_number,

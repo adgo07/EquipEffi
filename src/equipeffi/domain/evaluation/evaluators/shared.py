@@ -85,10 +85,14 @@ def out_of_scope(record_id: str, pack: dict[str, Any], reason: str) -> Evaluatio
     )
 
 
-def _active_or_unable(values: dict[str, Any], pack: dict[str, Any]) -> EvaluationResult | None:
+def _active_or_unable(
+    values: dict[str, Any], pack: dict[str, Any], *, expected_standard: str | None = None,
+) -> EvaluationResult | None:
     if pack.get("status") != "active":
         reason = pack.get("unavailable_reason") or f"标准数据状态为{pack.get('status', 'unknown')}，尚未激活"
         return unable(str(values.get("record_id", "")), pack, reason)
+    if expected_standard is not None and pack.get("standard_code") != expected_standard:
+        raise ValueError(f"标准包版次不匹配：需要 {expected_standard}，实际为 {pack.get('standard_code') or '未声明'}。")
     return None
 
 

@@ -838,74 +838,34 @@ class RecordsPage(QWidget):
         grade_text = user_grade_text(snapshot.grade)
         if grade_text:
             lines.append(f"能效等级：{grade_text}")
-        # 冻结的判定解释与缺失信息：这是"为什么是这个结论"的唯一依据，
-        # 资料不足（INSUFFICIENT_DATA）的 Record 尤其必须能看到缺了什么。
-        missing = result.get("missing_fields") or []
-        if missing:
-            lines.append("缺失信息：" + "、".join(str(item) for item in missing))
         explanation = str(result.get("explanation") or "").strip()
         if explanation:
             lines.append(f"判定说明：{explanation}")
-        for label, key in (("规定点流量 Q_BEP（m³/h）", "QBEP"),
-                           ("规定点扬程 H_BEP（m）", "HBEP"),
-                           ("规定点转速 n（r/min）", "speed"),
-                           ("规定点泵效率 η（%）", "efficiency"),
-                           ("吸入方式", "suction"), ("级数", "stages")):
+        metrics, basis = self._pump_record_details(snapshot, result)
+        input_lines = []
+        for key, full_label, tab_label in (
+            ("QBEP", "规定点流量 Q_BEP（m³/h）", "流量 Q（m³/h）"),
+            ("HBEP", "规定点扬程 H_BEP（m）", "扬程 H（m）"),
+            ("speed", "规定点转速 n（r/min）", "转速 n（r/min）"),
+            ("efficiency", "规定点泵效率 η（%）", "泵效率 η（%）"),
+            ("suction", "吸入方式", "吸入方式"), ("stages", "级数", "级数"),
+        ):
             value = input_snapshot.get(key)
             if value not in (None, ""):
-                lines.append(f"{label}：{value}")
+                lines.append(f"{full_label}：{value}")
+            else:
+                value = _MISSING_SNAPSHOT_VALUE
+            input_lines.append(f"{tab_label}：{value}")
+        if result.get("missing_fields"):
+            missing = "缺失信息：" + "、".join(map(str, result["missing_fields"]))
+            lines.append(missing)
+            input_lines.append(missing)
         lines.extend(_identity_lines(input_snapshot))
-        metric_snapshot = result.get("metrics_by_id")
-        actual_metric = (metric_snapshot.get(PUMP_METRIC_IDS["actual_efficiency"])
-                         if isinstance(metric_snapshot, dict) else None)
-        if not isinstance(actual_metric, dict):
-            actual_value = (result.get("extra_metrics") or {}).get("泵效率_%")
-        else:
-            actual_value = actual_metric.get("value")
-        if actual_value is not None:
-            lines.append(f"实际泵效率：{format_metric(actual_value, name='泵效率_%')}%")
-        stable_thresholds = []
-        if isinstance(metric_snapshot, dict):
-            stable_thresholds = [metric_snapshot[metric_id]
-                                 for metric_id in PUMP_LEVEL_LIMIT_METRIC_IDS
-                                 if isinstance(metric_snapshot.get(metric_id), dict)]
-        if stable_thresholds:
-            lines.append("原等级阈值：" + "；".join(
-                f"{metric.get('display_name') or metric.get('metric_id')} "
-                f"{format_metric(metric.get('value'), name=str(metric.get('display_name') or ''))}"
-                for metric in stable_thresholds))
-        else:
-            thresholds = result.get("thresholds") or {}
-            if thresholds:
-                # 只格式化**显示**；快照里的原值保持完整精度，不写回。
-                lines.append("原等级阈值：" + "；".join(
-                    f"{THRESHOLD_DISPLAY_NAMES.get(name, name)} "
-                    f"{format_metric(value, name=str(name))}"
-                    for name, value in thresholds.items()))
-        stable_details = []
-        if isinstance(metric_snapshot, dict):
-            stable_details = [metric_snapshot[metric_id]
-                              for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS
-                              if isinstance(metric_snapshot.get(metric_id), dict)]
-        if stable_details:
-            lines.append("原关键计算参数：" + "；".join(
-                f"{metric.get('display_name') or metric.get('metric_id')} "
-                f"{format_metric(metric.get('value'), name=str(metric.get('display_name') or ''))}"
-                for metric in stable_details))
-        else:
-            derived = (result.get("calculation_trace") or {}).get("derived") or {}
-            if derived:
-                # 必须保留**名称**：只显示数值串会让用户无法理解该参数是什么。
-                lines.append("原关键计算参数：" + "；".join(
-                    f"{name} {format_metric(value, name=str(name))}"
-                    for name, value in derived.items()))
-
-        # 标准依据：只展示快照里**真实存在**的依据，不伪造。
-        # Phase 3～6 的旧 Record 可能未冻结这些字段，此时降级说明而不是编造。
-        lines.extend(self._basis_lines(snapshot, result))
+        lines.extend(metrics)
+        lines.extend(basis)
         lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
-        self._display_record(snapshot, result, self._pump_record_details(snapshot, result, input_snapshot))
+        self._display_record(snapshot, result, (metrics, input_lines, basis))
         return text
 
     def _show_generic_record(self, snapshot, result, inputs):
@@ -941,6 +901,7 @@ class RecordsPage(QWidget):
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+        basic.extend(_identity_lines(inputs))
         if result.get("support_status") == "IMPLEMENTED":
             basic.append("保存时软件状态：测试支持")
         if result.get("explanation"):
@@ -971,6 +932,7 @@ class RecordsPage(QWidget):
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
                  f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+        basic.extend(_identity_lines(inputs))
         if result.get("support_status") == "IMPLEMENTED":
             basic.append("保存时软件状态：测试支持")
         if result.get("explanation"):
@@ -1034,7 +996,7 @@ class RecordsPage(QWidget):
         lines.extend(format_motor_basis_lines(result.get("trace", ())))
         lines.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         text = "\n".join(lines)
-        self._display_record(snapshot, result, self._motor_record_details(result, inputs, category),
+        self._display_record(snapshot, result, self._motor_record_details(result, inputs, category, contract),
                              category_label=label, show_project=False)
         return text
 
@@ -1168,15 +1130,15 @@ class RecordsPage(QWidget):
                 metrics.append(f"{label}：{inputs[key]} W")
         return metrics, input_lines, format_transformer_basis_lines(result.get("trace", ()))
 
-    def _motor_record_details(self, result, inputs, category):
+    def _motor_record_details(self, result, inputs, category, contract):
         from ....application.services.motor_basis_formatter import format_motor_basis_lines
 
         input_lines = []
-        if any(item.category_id == category for item in self.motor_contract.categories):
-            for field in self.motor_contract.snapshot_fields(category, inputs):
+        if any(item.category_id == category for item in contract.categories):
+            for field in contract.snapshot_fields(category, inputs):
                 value = inputs.get(field.field_id)
                 if value not in (None, ""):
-                    choices = dict(self.motor_contract.options(category, field.field_id))
+                    choices = dict(contract.options(category, field.field_id))
                     if field.field_id == "efficiency_basis_status":
                         choices["AS_DECLARED_BY_FIELD"] = "按字段要求填报"
                     value = choices.get(value, value)
@@ -1193,34 +1155,28 @@ class RecordsPage(QWidget):
             metrics.append(f"实测效率：{inputs['measured_efficiency_pct']}%")
         return metrics, input_lines, format_motor_basis_lines(result.get("trace", ()))
 
-    def _pump_record_details(self, snapshot, result, inputs):
-        input_lines = [
-            f"{label}：{inputs.get(key) if inputs.get(key) not in (None, '') else _MISSING_SNAPSHOT_VALUE}"
-            for key, label in (
-                ("QBEP", "流量 Q（m³/h）"), ("HBEP", "扬程 H（m）"), ("speed", "转速 n（r/min）"),
-                ("efficiency", "泵效率 η（%）"), ("suction", "吸入方式"), ("stages", "级数"),
-            )
-        ]
+    def _pump_record_details(self, snapshot, result):
+        stored = result.get("metrics_by_id") or {}
+        actual = stored.get(PUMP_METRIC_IDS["actual_efficiency"]) or {}
+        value = actual.get("value", (result.get("extra_metrics") or {}).get("泵效率_%"))
         metrics = []
-        stored_metrics = result.get("metrics_by_id") or {}
-        for metric_id in (PUMP_METRIC_IDS["actual_efficiency"], *PUMP_LEVEL_LIMIT_METRIC_IDS):
-            metric = stored_metrics.get(metric_id)
-            if isinstance(metric, dict):
-                name = str(metric.get("display_name") or "效率")
-                metrics.append(f"{name}：{format_metric(metric.get('value'), name=name)}")
-        if not stored_metrics:
-            for key, value in (result.get("thresholds") or {}).items():
-                metrics.append(f"{THRESHOLD_DISPLAY_NAMES.get(key, key)}：{format_metric(value, name=key)}")
+        if value is not None:
+            metrics.append(f"实际泵效率：{format_metric(value, name='泵效率_%')}%")
         basis = self._basis_lines(snapshot, result)
-        for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS:
-            metric = stored_metrics.get(metric_id)
-            if isinstance(metric, dict):
-                name = str(metric.get("display_name") or "")
-                basis.append(f"{name}：{format_metric(metric.get('value'), name=name)}")
-        if not any(metric_id in stored_metrics for metric_id in PUMP_ANALYSIS_DETAIL_METRIC_IDS):
-            for key, value in ((result.get("calculation_trace") or {}).get("derived") or {}).items():
-                basis.append(f"{key}：{format_metric(value, name=str(key))}")
-        return metrics, input_lines, basis
+        for title, ids, fallback, target in (
+            ("原等级阈值", PUMP_LEVEL_LIMIT_METRIC_IDS, result.get("thresholds"), metrics),
+            ("原关键计算参数", PUMP_ANALYSIS_DETAIL_METRIC_IDS,
+             (result.get("calculation_trace") or {}).get("derived"), basis),
+        ):
+            entries = [(metric.get("display_name") or metric_id, metric.get("value"))
+                       for metric_id in ids if isinstance(metric := stored.get(metric_id), dict)]
+            if not entries:
+                entries = [(THRESHOLD_DISPLAY_NAMES.get(name, name), number)
+                           for name, number in (fallback or {}).items()]
+            if entries:
+                target.append(title + "：" + "；".join(
+                    f"{name} {format_metric(number, name=str(name))}" for name, number in entries))
+        return metrics, basis
 
     @staticmethod
     def _snapshot_field_line(field, value):

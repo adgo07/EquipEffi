@@ -1,5 +1,4 @@
 """V6.7锅炉输入；保留XML十进制原词法和O输入来源。"""
-from pathlib import Path
 from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkbook
 from ...domain.devices.boiler.input_contract import CATEGORIES, REVISION, is_low_biomass
 from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
@@ -12,9 +11,9 @@ COLUMNS = {col: field_id for col, _label, _unit, field_id, role in SHEET_COLUMNS
 
 class BoilerWorkbookReader:
     def read(self, source, *, template_identity=None):
-        from .template_resource import validate_v6_template
+        from .template_resource import validate_template_for_io
         from .unified_workbook_reader import _cell
-        validation = validate_v6_template(Path(source), check_pump_sheet=False)
+        validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         if validation.identity.get("template_version") not in {"V6.7", "V6.8", "V6.9", "V6.10"}:

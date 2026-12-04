@@ -11,8 +11,11 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
+from equipeffi.domain.common.enums import Conclusion
+from equipeffi.domain.evaluation.evaluators.hvac import HvacEvaluator
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 
 
 AS_OF = date(2026, 11, 25)
@@ -62,6 +65,59 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
         self.assertIn("D06", result.explanation)
         self.assertIn("EQP-STD-GB21454-001", str(result.references))
 
+    def test_compatibility_evaluator_uses_current_precision_and_full_table(self):
+        packs = JsonStandardRepository(Path(__file__).resolve().parents[1])
+        evaluator = HvacEvaluator(PROFILE)
+        pack = packs.get_pack(PROFILE)
+        # Removing the old thresholds does not affect the current source.
+        pack.pop("devices")
+        for fields, expected in (
+            ({"seer": "5.495", "eer_min": "3.60"}, Conclusion.UNABLE_TO_JUDGE),
+            ({"seer": "5.500", "eer": "3.600"}, Conclusion.LEVEL_1),
+            ({"seer": "5.50", "eer_min": "3.60", "eer": "2.09"}, Conclusion.LEVEL_1),
+            ({"category": "风冷热泵", "cooling_capacity_w": "50000", "apf": "4.50"}, Conclusion.LEVEL_1),
+            ({"category": "水冷 / 地埋管式", "water_cooling_mode": "单冷型",
+              "cooling_capacity_w": "46000", "cooling_input_w": "10000"}, Conclusion.LEVEL_1),
+        ):
+            with self.subTest(fields=fields):
+                current_fields = dict(fields)
+                if fields.get("category", "风冷单冷") == "风冷单冷" and "eer" in fields:
+                    current_fields.setdefault("eer_min", fields["eer"])
+                current = self.evaluate(**current_fields)
+                legacy = evaluator.evaluate(CASE | fields, pack)
+                self.assertEqual(legacy.conclusion, expected)
+                self.assertEqual(legacy.evaluation_status, current.evaluation_status)
+                self.assertEqual(legacy.grade, current.grade)
+                self.assertEqual(legacy.standard_reference["pack_sha256"], current.references["pack_sha256"])
+                if expected == Conclusion.UNABLE_TO_JUDGE:
+                    self.assertFalse(legacy.comparisons)
+
+    def test_compatibility_early_exits_share_the_current_decision_and_keep_evidence(self):
+        evaluator = HvacEvaluator(PROFILE)
+        pack = JsonStandardRepository(Path(__file__).resolve().parents[1]).get_pack(PROFILE)
+        for fields, expected, matched_id in (
+            ({"category": "其他类别"}, "OUT_OF_STANDARD_SCOPE", None),
+            ({"category": "不存在"}, "INVALID_INPUT", None),
+            ({"cooling_capacity_w": ""}, "INSUFFICIENT_DATA", None),
+            ({"cooling_capacity_w": "错误"}, "INVALID_INPUT", None),
+            ({"seer": "", "eer_min": "3.60"}, "INSUFFICIENT_DATA", "GB21454-T1-01"),
+            ({"seer": "0", "eer_min": "3.60"}, "INVALID_INPUT", "GB21454-T1-01"),
+            ({"seer": "5.50", "eer_min": "错误"}, "INVALID_INPUT", "GB21454-T1-01"),
+            ({"category": "水冷 / 地埋管式", "eer": "4.60"}, "INSUFFICIENT_DATA", "GB21454-T3-03"),
+        ):
+            with self.subTest(fields=fields):
+                current = self.evaluate(**fields)
+                legacy = evaluator.evaluate(CASE | fields, pack)
+                self.assertEqual(current.evaluation_status, expected)
+                self.assertEqual((legacy.evaluation_status, legacy.grade), (expected, None))
+                self.assertEqual(legacy.standard_reference["sources"], current.references["sources"])
+                if matched_id:
+                    self.assertEqual(legacy.lookups[0]["data_id"], matched_id)
+                else:
+                    self.assertTrue(legacy.lookups[0]["candidate_data_ids"])
+                if expected == "OUT_OF_STANDARD_SCOPE":
+                    self.assertEqual(legacy.conclusion, Conclusion.OUT_OF_SCOPE)
+
     def test_qt_shows_and_uses_only_the_applicable_metrics(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtCore import Qt
@@ -87,6 +143,11 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
                 page.widgets["eer_min"].setText("2.90")
                 QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
                 self.assertEqual("2级", page.result.text().splitlines()[0])
+                page.widgets["seer"].setText("5.495")
+                page.widgets["eer_min"].setText("3.60")
+                QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
+                self.assertEqual("资料不足", page.result.text().splitlines()[0])
+                self.assertIn("请提供按标准处理至2位小数的SEER", page.result.text())
                 page.widgets["cooling_capacity_w"].setText("14001")
                 app.processEvents()
                 self.assertTrue(page.form.isRowVisible(page.widgets["seer"]))
@@ -95,33 +156,53 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
                 page.close()
 
     def test_v69_workbook_passes_both_metrics_to_the_same_rule(self):
-        template = V69ExtendedTemplateResource()
+        self.check_workbook(V69ExtendedTemplateResource())
+
+    def test_current_download_passes_both_metrics_to_the_same_rule(self):
+        self.check_workbook(V610ExtendedTemplateResource())
+
+    def check_workbook(self, template):
         entry = next(sheet for sheet in template.entry["sheets"] if PROFILE in sheet.get("profiles", ()))
         columns = {f["field_id"]: f["column"] for f in entry["fields"]}
         with TemporaryDirectory() as directory:
             workspace = Path(directory)
             paths = AppDataPaths(workspace / "data")
             source, output = workspace / "input.xlsx", workspace / "output.xlsx"
-            with closing(load_workbook(template.template_path)) as workbook:
+            template.download_to(source)
+            with closing(load_workbook(source)) as workbook:
                 sheet = workbook[entry["sheet_name"]]
-                for number, capacity, eer_min in ((4, 14000, "2.90"), (5, 14000, None), (6, 14001, None)):
+                for number, capacity, seer, eer_min in (
+                    (4, 14000, "5.50", "2.90"), (5, 14000, "5.50", None),
+                    (6, 14001, "5.50", None), (7, 14000, 5.495, 3.60),
+                    (8, 14000, "5.495", "3.60"), (9, 14000, "5.500", "3.600"),
+                ):
                     for key, value in {
                         "quantity": 1,
                         "device_name": f"表1样例{number}",
                         "category_id": self.service.profiles[PROFILE]["label"],
                         "category": "风冷单冷",
                         "cooling_capacity_w": capacity,
-                        "seer": "5.50",
+                        "seer": seer,
                         "eer_min": eer_min,
                     }.items():
                         sheet[f"{columns[key]}{number}"] = value
                 workbook.save(source)
             service = create_batch_evaluation_service(paths=paths, motor_candidate=True,
                                                       extended=create_extended_analysis_service(paths=paths))
-            service.evaluate_workbook(source, destination=output, as_of=AS_OF)
+            report = service.evaluate_workbook(source, destination=output, as_of=AS_OF)
+            outcomes = {item["outcome"].row_number: item["outcome"] for item in report.outcomes}
+            individual = self.evaluate(seer="5.495", eer_min="3.60")
+            self.assertEqual(individual.evaluation_status, "INSUFFICIENT_DATA")
+            for row in (7, 8):
+                outcome = outcomes[row]
+                self.assertEqual(outcome.evaluation_status, individual.evaluation_status)
+                self.assertEqual(outcome.grade, individual.grade)
+                self.assertEqual(outcome.thresholds, individual.thresholds)
+                self.assertEqual(outcome.derived["evaluation_provenance"], individual.references)
             with closing(load_workbook(output, read_only=True)) as workbook:
                 sheet = workbook[entry["sheet_name"]]
-                for number, expected in ((4, "2级"), (5, "无法判定"), (6, "1级")):
+                for number, expected in ((4, "2级"), (5, "无法判定"), (6, "1级"),
+                                         (7, "资料不足"), (8, "资料不足"), (9, "1级")):
                     self.assertEqual(expected, sheet[f"{columns['conclusion']}{number}"].value)
 
 

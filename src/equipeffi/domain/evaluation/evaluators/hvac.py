@@ -3,10 +3,86 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
 from ...common.enums import ComparisonDirection, Conclusion
 from ...common.models import EvaluationResult
+from ...devices.extended import climate
+
+
+_MULTI_SPLIT_PROFILE = "multi_split_ac"
+_MULTI_SPLIT_FIELDS = {
+    "SEER": "seer", "APF": "apf", "EERmin": "eer", "IPLV(C)": "iplv_c", "EER": "eer",
+    "HSPF": "hspf", "COP(-12℃)": "cop_minus_12", "COP(-20℃)": "cop_minus_20",
+}
+_MULTI_SPLIT_METRICS = {"-12℃ COP": "COP(-12℃)", "-20℃ COP": "COP(-20℃)"}
+_MULTI_SPLIT_CURRENT_GATES = {"EERmin": "eer_min", "COP(-12℃)": "cop_minus12", "COP(-20℃)": "cop_minus20"}
+_MULTI_SPLIT_CATEGORY = {"低温机组": "低环境温度空气源"}
+
+
+def _multi_split_compatibility_rows():
+    """Project the current source rows into the historical trace shape."""
+    for category, rows in climate.multi_split_rows():
+        conditions = {"category": category}
+        if category.startswith("水冷 / "):
+            conditions = {"category": "水冷", "cooling_source": category.removeprefix("水冷 / ")}
+        elif category == _MULTI_SPLIT_CATEGORY["低温机组"]:
+            conditions = {"category": "低温机组"}
+        for row in rows:
+            table, number = row["table"], row["row"]
+            minimum, maximum = row["limits"]
+            metrics = [(_MULTI_SPLIT_METRICS.get(metric, metric), limits)
+                       for metric, limits in row["metrics"].items()]
+            primary, primary_limits = metrics[0]
+            fixed_gates = []
+            for metric, limits in metrics[1:]:
+                gate = {"field": _MULTI_SPLIT_FIELDS[metric], "name": metric}
+                if len(set(limits)) == 1:
+                    gate["threshold"] = float(limits[0])
+                else:
+                    gate["thresholds"] = list(map(float, limits))
+                fixed_gates.append(gate)
+            yield {
+                "data_id": f"GB21454-T{table[1:]}-{number:02d}", "table": table, "conditions": conditions,
+                "current_category": category, "range_metric": row["capacity"],
+                "min": int(minimum) if minimum is not None else None,
+                "max": int(maximum) if maximum is not None else None,
+                "min_inclusive": minimum is None, "max_inclusive": True,
+                "source_page": "PDF第4页" if table in {"表1", "表2"} else "PDF第5页",
+                "metric_field": _MULTI_SPLIT_FIELDS[primary], "metric_name": primary,
+                "thresholds": list(map(float, primary_limits)), "fixed_gates": fixed_gates,
+            }
+
+
+def _multi_split_context(values, category):
+    result = {"category": category}
+    for key in ("cooling_capacity_w", "heating_capacity_w", "cooling_input_w", "water_cooling_mode"):
+        if values.get(key) not in (None, ""):
+            result[key] = str(values[key]).strip()
+    return result
+
+
+def _multi_split_inputs(values, record, actual, gate_actual_metrics):
+    result = _multi_split_context(values, record["current_category"])
+    if actual is not None:
+        result[record["metric_field"]] = str(actual).strip()
+    for metric, value in gate_actual_metrics.items():
+        result[_MULTI_SPLIT_CURRENT_GATES[metric]] = str(value).strip()
+    return result
+
+
+def _apply_multi_split_outcome(result, outcome, pack):
+    result.evaluation_status = outcome.get("status", "SUCCESS")
+    label = outcome["conclusion"]
+    result.grade = label if result.evaluation_status == "SUCCESS" and label.endswith("级") else None
+    result.standard_reference.update(outcome["references"], pack_sha256=pack["pack_hash"])
+    if outcome.get("parameter_derivation"):
+        result.calculated_metrics["同工况取值"] = outcome["parameter_derivation"]
+    if result.evaluation_status != "SUCCESS" and not result.missing_fields:
+        result.explanation = outcome["reason"]
+        result.notes = [outcome["reason"]]
+    return result
 
 
 def _metric_name_key(value: Any) -> str:
@@ -51,6 +127,24 @@ class HvacEvaluator:
         effective_pack = {**pack, "standard_code": standard_info[0], "standard_name": standard_info[1]}
         if result := _active_or_unable(values, effective_pack):
             return result
+        multi_split = self.device_type == _MULTI_SPLIT_PROFILE
+        if multi_split:
+            category = str(_value(values, "category") or "").strip()
+            if category.startswith("水冷 / "):
+                values = {**values, "category": "水冷", "cooling_source": category.removeprefix("水冷 / ")}
+            elif category == _MULTI_SPLIT_CATEGORY["低温机组"]:
+                values = {**values, "category": "低温机组"}
+            elif category == "水冷":
+                # Legacy requests identified the water category by its cooling source.
+                source = str(_value(values, "cooling_source") or "").strip()
+                category = f"水冷 / {source}" if source else ""
+                if not _value(values, "water_cooling_mode"):
+                    values = {**values, "water_cooling_mode": "热泵型"}
+            else:
+                category = _MULTI_SPLIT_CATEGORY.get(category, category)
+            pack_hash = climate.standard_pack(_MULTI_SPLIT_PROFILE)
+            effective_pack.update(pack_id="climate_candidate.json#multi_split_ac", pack_hash=pack_hash,
+                                  data_version=climate.RESOURCE)
         if self.device_type == "heat_pump_chiller":
             cooling_capacity = _value(values, "cooling_capacity_kw", "cooling_capacity")
             heating_capacity = _value(values, "heating_capacity_kw", "heating_capacity")
@@ -62,7 +156,8 @@ class HvacEvaluator:
                     ["名义制冷量或名义制热量"],
                 )
         section = pack.get("devices", {}).get(self.device_type, {})
-        all_records = list(section.get("records", []) or [])
+        all_records = (list(_multi_split_compatibility_rows()) if multi_split
+                       else list(section.get("records", []) or []))
         records = [record for record in all_records if _record_matches(record, values)]
 
         def condition_only_match(record: dict[str, Any]) -> bool:
@@ -211,6 +306,14 @@ class HvacEvaluator:
                 return _attach_lookup_trace(result, effective_pack, lookup["table"], [lookup])
 
         if len(records) != 1:
+            if multi_split:
+                outcome = climate.evaluate_multi_split(_multi_split_context(values, category))
+                status = outcome.get("status")
+                stop = out_of_scope if status == "OUT_OF_STANDARD_SCOPE" else unable
+                result = stop(str(values.get("record_id", "")), effective_pack, outcome["reason"])
+                lookup = unmatched_lookup()
+                _attach_lookup_trace(result, effective_pack, lookup["table"], [lookup])
+                return _apply_multi_split_outcome(result, outcome, effective_pack)
             # 产品条件已经唯一/明确命中，但容量没有落入任何标准档位时，
             # 这是标准适用范围外，而不是“无法唯一匹配”。只有在容量为
             # 有效数值且所有候选共享同一容量轴时才走该早退，避免把缺失、
@@ -391,7 +494,27 @@ class HvacEvaluator:
                 }
                 _attach_metrics(result, actual_metrics)
                 return _attach_lookup_trace(result, effective_pack, record["table"], [record_lookup])
+
+        def finish_primary_failure(result, actual, outcome=None):
+            _attach_lookup_trace(result, effective_pack, record["table"], [record_lookup])
+            if not multi_split:
+                return result
+            if outcome is None:
+                outcome = climate.evaluate_multi_split(_multi_split_inputs(values, record, actual, {}))
+            return _apply_multi_split_outcome(result, outcome, effective_pack)
+
         actual = _value(values, record["metric_field"], record.get("metric_name", ""), "primary_metric_value")
+        if multi_split and actual is None:
+            actual = next((item["value"] for item in provided_metrics if item["position"] == 0), None)
+        derived_result = None
+        if multi_split and record["metric_name"] == "EER" and actual is None and values.get("cooling_input_w"):
+            derived_result = climate.evaluate_multi_split(_multi_split_inputs(values, record, None, {}))
+            point = derived_result.get("parameter_derivation", {}).get("EER")
+            if point is None:
+                result = unable(str(values.get("record_id", "")), effective_pack, derived_result["reason"], ["EER"])
+                return finish_primary_failure(result, actual, derived_result)
+            ratio = Fraction(point["comparison_value"])
+            actual = Decimal(ratio.numerator) / Decimal(ratio.denominator)
         if actual is None:
             # 与非法/非正设计值分支保持同一证据契约：即使主指标
             # 完全缺失，也明确记录标准要求的指标名称和缺失状态，
@@ -402,7 +525,7 @@ class HvacEvaluator:
                 "match_status": "设计指标缺失",
             })
             result = unable(str(values.get("record_id", "")), effective_pack, f"缺少{record['metric_name']}设计值", [record["metric_name"]])
-            return _attach_lookup_trace(result, effective_pack, record["table"], [record_lookup])
+            return finish_primary_failure(result, actual)
         try:
             if decimal(actual) <= 0:
                 # 非正设计值不能作为数值指标参与比较，但仍要把原始
@@ -413,7 +536,7 @@ class HvacEvaluator:
                     "match_status": "设计指标数值非正",
                 })
                 result = unable(str(values.get("record_id", "")), effective_pack, f"{record['metric_name']}设计值必须大于0", [record["metric_name"]])
-                return _attach_lookup_trace(result, effective_pack, record["table"], [record_lookup])
+                return finish_primary_failure(result, actual)
         except ValueError:
             # 非法设计值不能写入actual_metrics作为数值，但原始文本
             # 必须留在查表证据中，便于跨端报告指出具体输入问题。
@@ -423,7 +546,7 @@ class HvacEvaluator:
                 "match_status": "设计指标数值无效",
             })
             result = unable(str(values.get("record_id", "")), effective_pack, f"{record['metric_name']}设计值不是有效数值", [record["metric_name"]])
-            return _attach_lookup_trace(result, effective_pack, record["table"], [record_lookup])
+            return finish_primary_failure(result, actual)
         actual = decimal(actual)
         calculated_metrics: dict[str, Any] = {}
         correction_lookup: dict[str, Any] | None = None
@@ -516,6 +639,7 @@ class HvacEvaluator:
             return with_context(unable(str(values.get("record_id", "")), effective_pack, "标准分级阈值数量不正确"))
         direction = ComparisonDirection(record.get("direction", ">="))
         gate_actual_metrics: dict[str, Any] = {}
+        supplied_gates: dict[str, Any] = {}
         gate_missing: dict[str, str] = {}
         gate_invalid: dict[str, str] = {}
         gate_results: list[dict[str, Any]] = []
@@ -538,16 +662,21 @@ class HvacEvaluator:
                     "accop",
                 ),
             }
-            gate_actual = _value(values, gate["field"], *gate_aliases.get(gate["field"], ()))
+            legacy_fields = (gate["field"], *gate_aliases.get(gate["field"], ()))
+            gate_fields = (_MULTI_SPLIT_CURRENT_GATES[gate["name"]], *legacy_fields) if multi_split else legacy_fields
+            gate_actual = _value(values, *gate_fields)
             # GB 19577-2024的V4表单把标准固定门槛统一暴露为
             # “辅助约束指标1/2设计值”；按标准记录中的门槛顺序映射，
             # 不猜测指标含义，也不设置默认值。
             if gate_actual is None:
                 gate_actual = _value(values, f"aux_metric{gate_index}_value")
+            if multi_split and gate_actual is None:
+                gate_actual = next((item["value"] for item in provided_metrics if item["position"] == gate_index), None)
             gate_actual_number: Decimal | None = None
             if gate_actual is None:
                 gate_missing[gate["name"]] = f"缺少固定门槛指标{gate['name']}"
             else:
+                supplied_gates[gate["name"]] = gate_actual
                 try:
                     gate_actual_number = decimal(gate_actual)
                 except ValueError:
@@ -635,6 +764,10 @@ class HvacEvaluator:
                 "passed": passed,
                 "applicable": True,
             })
+        current = derived_result if correction_lookup is None else None
+        if multi_split and current is None:
+            source_values = values if correction_lookup is None else {**values, "cooling_input_w": None}
+            current = climate.evaluate_multi_split(_multi_split_inputs(source_values, record, actual, supplied_gates))
         # 对于有固定门槛的标准，必须在同一等级同时满足主指标和所有门槛。
         # 标量门槛会复制到各等级；标准中的“—”不创建比较条件。
         # 门槛只约束其声明的等级：如果主指标已经明确达到更高等级，
@@ -643,7 +776,7 @@ class HvacEvaluator:
         eligible: list[bool] = []
         unknown_by_level: list[list[str]] = [[] for _ in range(level_count)]
         unresolved_gate_fields: list[str] = []
-        for index, metric_passed in enumerate(metric_passes):
+        for index, metric_passed in enumerate(metric_passes if current is None else ()):
             if metric_passed is not True:
                 eligible.append(False)
                 continue
@@ -669,7 +802,17 @@ class HvacEvaluator:
             name: direction.value
             for name, direction in gate_directions.items()
         }
-        if not any(threshold is not None for threshold in thresholds):
+        if current is not None:
+            status = current.get("status", "SUCCESS")
+            label = current["conclusion"]
+            if status == "SUCCESS":
+                conclusion = Conclusion[f"LEVEL_{label[0]}"] if label.endswith("级") else Conclusion.NOT_COMPLIANT
+            else:
+                conclusion = (Conclusion.OUT_OF_SCOPE if status == "OUT_OF_STANDARD_SCOPE" else Conclusion.UNABLE_TO_JUDGE)
+                if "D09" in current.get("decision_ids", ()):
+                    comparisons.clear()
+                unresolved_gate_fields = list(dict.fromkeys((*gate_missing, *gate_invalid)))
+        elif not any(threshold is not None for threshold in thresholds):
             conclusion = Conclusion.UNABLE_TO_JUDGE
         else:
             selected_index = next((index for index, passed in enumerate(eligible) if passed), None)
@@ -715,4 +858,6 @@ class HvacEvaluator:
             result.missing_fields = unresolved_gate_fields
             result.explanation = reason
             result.notes = [reason]
+        if current is not None:
+            return _apply_multi_split_outcome(result, current, effective_pack)
         return result

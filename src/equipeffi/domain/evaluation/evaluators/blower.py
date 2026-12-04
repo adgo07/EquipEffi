@@ -1,4 +1,4 @@
-"""GB 28381-2012鼓风机评价器。"""
+"""GB 28381-2012 兼容评价器，仅用于原限定值和节能评价值。"""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class BlowerEvaluator:
         )
         from ..decimal_math import decimal
 
-        if result := _active_or_unable(values, pack):
+        if result := _active_or_unable(values, pack, expected_standard="GB 28381-2012"):
             return result
         missing = _missing(values, [
             ("设备类别", ("category", "设备类别")),

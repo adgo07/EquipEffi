@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from hashlib import file_digest
 import importlib.resources as resources
@@ -1395,8 +1397,8 @@ class V63MotorTemplateResource(V6TemplateResource):
 def validate_v6_template(path: Path, *, check_pump_sheet: bool = True
                          ) -> TemplateValidationResult:
     """Validate any accepted unified V6 generation with its own Sheet contracts."""
-    base = V6TemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
-    version = (base.identity or {}).get("template_version")
+    entry, _, _ = _resolve_v6_identity(path)
+    version = entry.get("template_version") if entry else None
     if version == "V6.1":
         return V61TransformerTemplateResource().validate(
             path, check_pump_sheet=check_pump_sheet)
@@ -1420,7 +1422,47 @@ def validate_v6_template(path: Path, *, check_pump_sheet: bool = True
         return V66CompressorTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
     if version == "V6.5":
         return V65MotorTemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
-    return base
+    return V6TemplateResource().validate(path, check_pump_sheet=check_pump_sheet)
+
+
+@dataclass
+class _SnapshotValidation:
+    path: Path
+    result: TemplateValidationResult | None = None
+
+
+_snapshot_validation: ContextVar[_SnapshotValidation | None] = ContextVar(
+    "workbook_snapshot_validation", default=None)
+
+
+@contextmanager
+def snapshot_template_validation(path: Path):
+    """Scope validation reuse to the private input copy for one operation."""
+    state = _SnapshotValidation(path)
+    token = _snapshot_validation.set(state)
+    try:
+        yield
+    finally:
+        state.result = None
+        _snapshot_validation.reset(token)
+
+
+def snapshot_template_result(path: Path) -> TemplateValidationResult | None:
+    state = _snapshot_validation.get()
+    return state.result if state is not None and state.path == path else None
+
+
+def validate_template_for_io(path: Path) -> TemplateValidationResult:
+    """Reuse the batch's structure check; independent callers validate afresh."""
+    path = Path(path)
+    result = snapshot_template_result(path)
+    if result is not None:
+        return result
+    result = validate_v6_template(path, check_pump_sheet=False)
+    state = _snapshot_validation.get()
+    if result.is_valid and state is not None and state.path == path:
+        state.result = result
+    return result
 
 
 class V64MotorTemplateResource(V6TemplateResource):

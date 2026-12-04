@@ -148,6 +148,12 @@ class JsonStandardRepository:
         issues = self._validator.validate(data)
         if issues:
             raise StandardPackError(f"标准包{device_type}结构校验失败：{'；'.join(issues)}")
+        if device_type == "boiler":
+            # Keep legacy table identities available for historical trace consumers.
+            # All new decisions use the same source as the product service.
+            from .boiler_repository import load_boiler_pack
+
+            data["calculator_pack"], data["calculator_pack_hash"] = load_boiler_pack()
         return data
 
     def find(self, device_type: str, criteria: dict[str, Any]) -> list[dict[str, Any]]:
