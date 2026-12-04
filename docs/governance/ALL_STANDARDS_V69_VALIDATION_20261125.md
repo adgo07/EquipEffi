@@ -4,7 +4,9 @@
 
 ## 统一审看
 
-本机产物：[Windows 离线程序](../../outputs/v610-c127ea0/EquipEffi-Windows-V6.10.zip) · [70行人工复验包](../../outputs/v610-c127ea0/16项标准70行人工复验.zip) · [构建审计 JSON](../../outputs/v610-c127ea0/audit.json)。人工包涵盖27个扩展设备细类，另有既有设备和标准边界样例。生成工具固定于 `0f06cf8`。
+以下为当时验收机上的归档文件名。仓库中可复验的入口见[样例生成工具](../../tools/build_standard_review_cases.py)和[全量回归入口](../../tools/run_ci_test_suite.py)。
+
+本机产物：Windows 离线程序 `outputs/v610-c127ea0/EquipEffi-Windows-V6.10.zip` · 70行人工复验包 `outputs/v610-c127ea0/16项标准70行人工复验.zip` · 构建审计 JSON `outputs/v610-c127ea0/audit.json`。人工包涵盖27个扩展设备细类，另有既有设备和标准边界样例。生成工具固定于 `0f06cf8`。
 
 1. 将 Windows 候选 ZIP 完整解压，再双击其中的 `EquipEffi.exe`。在“表格导入”选择人工复验包中的“全设备标准复验输入.xlsx”。程序另存结果工作簿。
 2. 用“逐行预期.csv”的工作表名和地址比对。70个案例均给出独立预期；最后两项 Owner 决定有跨级、等号和未达底线的反例。
@@ -62,14 +64,14 @@ V6.9 中间候选另以实际Windows程序导入51行，16个标准、130台、0
 
 ### 实际离线wheel
 
-从已构建wheel解包，在隔离Python进程从该包载入与Qt桌面相同的全设备服务。70行、16标准、15个实际填报工作表全部与预期相同，记录库保存独立批次，输入哈希一致。[实际结果](../../outputs/v610-c127ea0/wheel-70.json)
+从已构建wheel解包，在隔离Python进程从该包载入与Qt桌面相同的全设备服务。70行、16标准、15个实际填报工作表全部与预期相同，记录库保存独立批次，输入哈希一致。实际结果 `outputs/v610-c127ea0/wheel-70.json`
 
 ### 最终Windows程序及WPS
 
-从固定ZIP实际解压启动，在桌面“表格导入”原生文件选择框打开70行样例副本，预览15张有数据的设备表。点击“批量评价”后，149台设备对应70行，输入错误0个，执行失败0个。原生批次详情可打开，编号 `BATCH-3bc847e400fb`；隔离数据库中有1条批次记录、0条单台记录。记录内保存的模板、输入和输出哈希与实物相符。WPS 12.1.0.29670 重开和另存这份EXE输出，EXE原结果和WPS结果各核对70格，均符合独立预期，包括热处理分项结论及两项新空调规则。[原生验收证据](../../outputs/v610-c127ea0/native-review/exe-wps-70-row-evidence.json) · [EXE输出](../../outputs/v610-c127ea0/native-review/packaged-exe-result.xlsx) · [WPS另存结果](../../outputs/v610-c127ea0/native-review/wps-resaved-exe-result.xlsx)
+从固定ZIP实际解压启动，在桌面“表格导入”原生文件选择框打开70行样例副本，预览15张有数据的设备表。点击“批量评价”后，149台设备对应70行，输入错误0个，执行失败0个。原生批次详情可打开，编号 `BATCH-3bc847e400fb`；隔离数据库中有1条批次记录、0条单台记录。记录内保存的模板、输入和输出哈希与实物相符。WPS 12.1.0.29670 重开和另存这份EXE输出，EXE原结果和WPS结果各核对70格，均符合独立预期，包括热处理分项结论及两项新空调规则。原生验收证据 `outputs/v610-c127ea0/native-review/exe-wps-70-row-evidence.json` · EXE输出 `outputs/v610-c127ea0/native-review/packaged-exe-result.xlsx` · WPS另存结果 `outputs/v610-c127ea0/native-review/wps-resaved-exe-result.xlsx`
 
 ## 全量回归结论
 
-固定产品提交 `c127ea0` 在独立工作树、Python 3.12.14 下以项目正式测试入口 `python tools/run_ci_test_suite.py` 完整运行一次。**1536 项通过，失败0、执行错误0、跳过0**，用时 4626.371 秒，Qt 生命周期结束检查通过。随后加入的两项测试分别覆盖低压电机1290格的原页映射及人工样例缺类拒绝，两项单独通过；同组另4项已有测试也复跑通过。后续仅更新测试、案例生成工具与文档，`src/` 和打包配置与固定候选相同。[完整回归日志](../../outputs/v610-c127ea0/full-suite.log) · [原页补测](../../outputs/v610-c127ea0/motor-source-supplement.log) · [人工包覆盖补测](../../outputs/v610-c127ea0/manual-coverage-guard.log)
+固定产品提交 `c127ea0` 在独立工作树、Python 3.12.14 下以项目正式测试入口 `python tools/run_ci_test_suite.py` 完整运行一次。**1536 项通过，失败0、执行错误0、跳过0**，用时 4626.371 秒，Qt 生命周期结束检查通过。随后加入的两项测试分别覆盖低压电机1290格的原页映射及人工样例缺类拒绝，两项单独通过；同组另4项已有测试也复跑通过。后续仅更新测试、案例生成工具与文档，`src/` 和打包配置与固定候选相同。完整回归日志 `outputs/v610-c127ea0/full-suite.log` · 原页补测 `outputs/v610-c127ea0/motor-source-supplement.log` · 人工包覆盖补测 `outputs/v610-c127ea0/manual-coverage-guard.log`
 
 早期开发树全量执行期间曾出现模板、资源指纹变更引起的失败；V6.9中间快照还暴露了便携包测试夹具缺少新模板，及并行负载下个别截图子进程超过45秒。夹具现随正式资源声明构造样本。最终固定版本的整套回归包含原来的包审计及Qt截图用例，沿用原有超时和断言。

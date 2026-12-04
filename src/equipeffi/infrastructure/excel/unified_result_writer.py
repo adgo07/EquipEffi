@@ -41,7 +41,7 @@ from .template_resource import (
     MOTOR_SHEET_CONTRACT,
     TEMPLATE_MANIFEST,
     TRANSFORMER_SHEET_CONTRACT,
-    validate_v6_template,
+    validate_template_for_io,
 )
 from .worksheet_patch import (
     SheetStructureError,
@@ -820,7 +820,7 @@ class UnifiedResultWorkbookWriter:
             raise ResultWorkbookExistsError(
                 f"结果工作簿已存在，不得静默覆盖：{destination}")
 
-        validation = validate_v6_template(source, check_pump_sheet=False)
+        validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise ResultWorkbookWriteError(validation.message)
         identity = validation.identity or {}

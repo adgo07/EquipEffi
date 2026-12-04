@@ -1,4 +1,4 @@
-"""GB 32030-2022潜水电泵评价器。"""
+"""GB 32030-2022 潜水电泵兼容评价器，附录自动取值限 GB/T 25409-2010。"""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -15,6 +15,8 @@ class SubmersibleEvaluator:
         calc = pack.get("product_standard_calculation") or {}
         if not calc or str(_value(values, "category", "设备类别") or "") != "小型潜水电泵":
             return None, {}, {"reason": "仅小型潜水电泵配置了GB/T25409附录A自动计算"}
+        if calc.get("standard_code") != "GB/T 25409-2010":
+            raise ValueError("潜水电泵兼容标准包的附录数据必须来自 GB/T 25409-2010。")
         required = {
             "流量": ("flow_m3h", "流量"),
             "泵型": ("pump_form", "泵型", "安装型式"),
@@ -216,7 +218,7 @@ class SubmersibleEvaluator:
         from ..grading import grade_three_optional
         from ...common.enums import ComparisonDirection
 
-        if result := _active_or_unable(values, pack):
+        if result := _active_or_unable(values, pack, expected_standard="GB 32030-2022"):
             return result
         missing = _missing(values, [("设备类别", ("category", "设备类别")), ("标准型式", ("subtype", "标准型式")), ("额定功率", ("rated_power_kw", "额定功率")), ("电泵效率", ("pump_efficiency", "电泵效率")), ("效率容差Δη", ("efficiency_tolerance", "效率容差"))])
         if missing:

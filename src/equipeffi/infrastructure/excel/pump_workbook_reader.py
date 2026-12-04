@@ -30,6 +30,7 @@ from .template_resource import (
     input_field_columns,
     pump_data_layout_issues,
     pump_header_issues,
+    snapshot_template_result,
 )
 
 #: 用户可编辑的输入列（Excel 列字母 → 正式字段 ID）。
@@ -130,7 +131,9 @@ class V6PumpWorkbookReader:
         # Header units and merge layout are checked against the same manifest
         # contract from one worksheet parse. Avoid materializing the 10k-row
         # sheet twice on the batch input path.
-        validation = V6TemplateResource().validate(source, check_pump_sheet=False)
+        validation = snapshot_template_result(source)
+        if validation is None:
+            validation = V6TemplateResource().validate(source, check_pump_sheet=False)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         return validation

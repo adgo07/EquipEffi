@@ -104,6 +104,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "lower_heating_value_kjkg": "19000",
             "volatile_matter_percent": "25",
             "condensing": "",
+            "rated_pressure_mpa": "0.1",
         })
 
     def test_boiler_normal_lookup_marks_standard_row_as_matched(self):
@@ -1049,6 +1050,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "combustion_method": "室燃锅炉",
             "fuel": "天然气",
             "thermal_power_mw": 1,
+            "rated_pressure_mpa": "0.1",
             "design_efficiency": 103,
         }
         condensing = self.evaluate("boiler", {**common, "condensing": "冷凝"})
@@ -1063,6 +1065,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "fuel": "天然气",
             "category": "室燃冷凝锅炉",
             "thermal_power_mw": 1,
+            "rated_pressure_mpa": "0.1",
             "design_efficiency": 103,
         })
         self.assertEqual(result.conclusion, Conclusion.LEVEL_1)
@@ -1177,7 +1180,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
 
         boiler_values = dict(self.specs["boiler"]["example"], volatile_matter_percent=101)
         boiler_result = self.evaluate("boiler", boiler_values)
-        self.assertEqual(boiler_result.conclusion, Conclusion.OUT_OF_SCOPE)
+        self.assertEqual(boiler_result.evaluation_status, "INVALID_INPUT")
         self.assertIn("挥发分", boiler_result.explanation)
 
         pump_values = dict(self.specs["submersible"]["example"], working_temperature_c=101)
@@ -1194,7 +1197,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         high_thermal_power = self.evaluate("boiler", {
             "combustion_method": "层状燃烧燃煤", "fuel": "烟煤", "fuel_class": "Ⅱ类",
             "thermal_power_mw": 15, "lower_heating_value_kjkg": 19000,
-            "volatile_matter_percent": 25, "design_efficiency": 86,
+            "volatile_matter_percent": 25, "rated_pressure_mpa": "0.1", "design_efficiency": 86,
         })
         self.assertEqual(high_thermal_power.conclusion, Conclusion.LEVEL_1)
         self.assertEqual(high_thermal_power.calculated_metrics["容量判定基准"], "Q(MW)")
@@ -1222,6 +1225,18 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         self.assertEqual(result.lookups, [])
         self.assertEqual(result.trace[-1]["step_type"], "终止")
 
+    def test_boiler_legacy_input_uses_current_pressure_scope(self):
+        values = dict(self.specs["boiler"]["example"])
+        values.pop("rated_pressure_mpa")
+        missing = self.evaluate("boiler", values)
+        self.assertEqual(missing.evaluation_status, "INVALID_INPUT")
+        self.assertEqual(missing.missing_fields, ["额定压力"])
+        self.assertFalse(missing.limits)
+        excluded = self.evaluate("boiler", values | {"rated_pressure_mpa": "3.8"})
+        self.assertEqual(excluded.evaluation_status, "OUT_OF_STANDARD_SCOPE")
+        self.assertEqual(excluded.conclusion, Conclusion.OUT_OF_SCOPE)
+        self.assertFalse(excluded.limits)
+
     def test_boiler_capacity_thresholds_are_closed_at_standard_boundary(self):
         """GB 24500表1的≤20 t/h（≤14 MW）档在边界处不得提前切换。"""
 
@@ -1234,6 +1249,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             # 85.5高于低容量档1级85，但低于高容量档1级86，
             # 可用结论区分是否正确选择容量列。
             "design_efficiency": 85.5,
+            "rated_pressure_mpa": "0.1",
         }
         at_boundary = self.evaluate("boiler", {**common, "evaporation_tph": 20})
         above_boundary = self.evaluate("boiler", {**common, "evaporation_tph": 20.01})
@@ -1258,6 +1274,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             # 89.5高于Ⅰ类首档1级89，但低于Ⅱ类档1级90，
             # 用结论区分Q=17700处的开闭端点。
             "design_efficiency": Decimal("89.5"),
+            "rated_pressure_mpa": "0.1",
         }
         below_boundary = self.evaluate("boiler", {
             **common,
@@ -1281,7 +1298,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         self.assertEqual(at_boundary.standard_reference["clause"], "表1～表4")
 
     def test_fluidized_bed_boiler_lhv_14400_is_closed_lower_boundary(self):
-        """GB 24500表2的14400≤Q<17700档在14400处闭合，低于14400应为范围外。"""
+        """GB 24500表2的14400≤Q<17700档在14400处闭合，低于14400不匹配该煤种。"""
         common = {
             "combustion_method": "流化床燃烧燃煤",
             "fuel": "烟煤",
@@ -1289,6 +1306,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "volatile_matter_percent": 25,
             "evaporation_tph": 10,
             "design_efficiency": Decimal("89"),
+            "rated_pressure_mpa": "0.1",
         }
         at_boundary = self.evaluate("boiler", {
             **common,
@@ -1302,7 +1320,8 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
         self.assertEqual(at_boundary.lookups[0]["data_id"], "GB24500-R000007")
         self.assertEqual(at_boundary.lookups[0]["q_condition"], "14400≤Q<17700")
         self.assertEqual(at_boundary.limits["1级热效率_%"], 89)
-        self.assertEqual(below_boundary.conclusion, Conclusion.OUT_OF_SCOPE)
+        self.assertEqual(below_boundary.conclusion, Conclusion.UNABLE_TO_JUDGE)
+        self.assertEqual(below_boundary.evaluation_status, "INSUFFICIENT_DATA")
         self.assertEqual(below_boundary.lookups[0]["match_status"], "标准行未命中")
         self.assertEqual(below_boundary.lookups[0]["data_ids"], ["GB24500-R000007"])
 
@@ -1315,6 +1334,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             # 90.5达到Ⅱ类档1级90，但低于Ⅲ类档1级91。
             "design_efficiency": Decimal("90.5"),
             "evaporation_tph": 10,
+            "rated_pressure_mpa": "0.1",
         }
         at_boundary = self.evaluate("boiler", {
             **common,
@@ -1345,6 +1365,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             # 89.5达到Ⅱ类1级89，但低于Ⅲ类1级90，
             # 用结论区分V=6.5的闭下限归属。
             "design_efficiency": Decimal("89.5"),
+            "rated_pressure_mpa": "0.1",
         }
         below_boundary = self.evaluate("boiler", {
             **common,
@@ -1373,6 +1394,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "evaporation_tph": 10,
             "lower_heating_value_kjkg": 17700,
             "design_efficiency": Decimal("85.5"),
+            "rated_pressure_mpa": "0.1",
         }
         at_boundary = self.evaluate("boiler", {**common, "volatile_matter_percent": Decimal("20")})
         above_boundary = self.evaluate("boiler", {**common, "volatile_matter_percent": Decimal("20.0001")})
@@ -1394,6 +1416,7 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "volatile_matter_percent": 25,
             # 85.5高于低容量档1级85，但低于高容量档1级86。
             "design_efficiency": Decimal("85.5"),
+            "rated_pressure_mpa": "0.1",
         }
         at_boundary = self.evaluate("boiler", {**common, "thermal_power_mw": Decimal("14")})
         above_boundary = self.evaluate("boiler", {**common, "thermal_power_mw": Decimal("14.0001")})
@@ -1414,6 +1437,8 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
             "combustion_method": "生物质锅炉",
             "fuel": "生物质",
             "design_efficiency": Decimal("89.5"),
+            "rated_pressure_mpa": "0.1",
+            "lower_heating_value_kjkg": "8374",
         }
         at_boundary = self.evaluate("boiler", {**common, "evaporation_tph": Decimal("10")})
         above_boundary = self.evaluate("boiler", {**common, "evaporation_tph": Decimal("10.0001")})
@@ -1431,17 +1456,19 @@ class DeviceEvaluatorMatrixTests(unittest.TestCase):
     def test_electric_boiler_uses_clause_5_2_fixed_limit(self):
         passing = self.evaluate("boiler", {
             "combustion_method": "电加热锅炉", "fuel": "电力",
-            "thermal_power_mw": 1, "design_efficiency": 97,
+            "thermal_power_mw": 1, "rated_pressure_mpa": "0.1", "design_efficiency": 97,
         })
-        self.assertEqual(passing.conclusion, Conclusion.LEVEL_3)
+        self.assertEqual(passing.conclusion, Conclusion.REACHES_LIMIT)
+        self.assertIsNone(passing.grade)
         self.assertEqual(passing.standard_reference["clause"], "5.2")
-        self.assertEqual(str(passing.limits["能效限定值_%"]), "97")
+        self.assertEqual(passing.limits, {"能效限定值_%": Decimal("97")})
         self.assertEqual(passing.lookups[0]["source_page"], 6)
         failing = self.evaluate("boiler", {
             "combustion_method": "电加热锅炉", "fuel": "电力",
-            "thermal_power_mw": 1, "design_efficiency": 96.9,
+            "thermal_power_mw": 1, "rated_pressure_mpa": "0.1", "design_efficiency": "96.999999999999999",
         })
-        self.assertEqual(failing.conclusion, Conclusion.NOT_COMPLIANT)
+        self.assertEqual(failing.conclusion, Conclusion.BELOW_LIMIT)
+        self.assertIsNone(failing.grade)
 
     def test_boiler_unknown_fuel_containing_electric_does_not_default_to_electric_limit(self):
         """非法燃料文本含“电”时不能绕过燃料表直接套用5.2条。"""

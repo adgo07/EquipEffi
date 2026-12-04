@@ -33,7 +33,7 @@ from .template_resource import (
     has_motor_power_column,
     TEMPLATE_MANIFEST,
     TRANSFORMER_SHEET_CONTRACT,
-    validate_v6_template,
+    validate_template_for_io,
 )
 
 TRANSFORMER_SHEET = str(TRANSFORMER_SHEET_CONTRACT["sheet_name"])
@@ -368,7 +368,7 @@ class TransformerWorkbookReader:
     def read(self, source: Path, *, template_identity: dict[str, str] | None = None
              ) -> BatchSourceWorkbook:
         source = Path(source)
-        validation = validate_v6_template(source, check_pump_sheet=False)
+        validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         if validation.identity.get("template_version") not in {"V6.1", "V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
@@ -422,7 +422,7 @@ class MotorWorkbookReader:
     def read(self, source: Path, *, template_identity: dict[str, str] | None = None
              ) -> BatchSourceWorkbook:
         source = Path(source)
-        validation = validate_v6_template(source, check_pump_sheet=False)
+        validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         version = (validation.identity or {}).get("template_version")
@@ -600,7 +600,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
 
     def _read(self, source: Path, selected: frozenset[str] | None) -> UnifiedSourceWorkbook:
         source = Path(source)
-        validation = validate_v6_template(source, check_pump_sheet=False)
+        validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         identity = dict(validation.identity or {})
@@ -668,7 +668,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
 class CompressorWorkbookReader:
     def read(self, source, *, template_identity=None):
         from ...domain.devices.compressor.input_contract import CATEGORIES, CONTRACT, REVISION
-        validation = validate_v6_template(source, check_pump_sheet=False)
+        validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         if validation.identity.get("template_version") not in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:

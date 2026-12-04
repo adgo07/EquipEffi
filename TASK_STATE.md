@@ -8,9 +8,9 @@ Windows 候选纳入已登记的全部设备。10 项当前标准正式支持，
 
 六项标准在已接入的资料评价范围完成原表、边界、反例及同包 Windows 独立验收。候选状态共 10 项 SUPPORTED、6 项 IMPLEMENTED。[六项 Stage D 总验收](docs/governance/stage_d_final_six/README.md)。未正式发布。
 
-## PR #52 后判级规则与六项独立验收
+## 历史快照（PR #52 后）
 
-D01～D19 已按三个优先级冻结。当前 4 项正式支持，12 项已实现。六项标准本轮完成已列范围的独立复核，详见[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)及[逐标准记录](docs/governance/stage_d_after_pr52/CURRENT_SOURCE.md)。
+D01～D19 已按三个优先级冻结。当时 4 项正式支持，12 项已实现。六项标准本轮完成已列范围的独立复核，详见[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)及[逐标准记录](docs/governance/stage_d_after_pr52/CURRENT_SOURCE.md)。
 
 ## 2026-11-29 高压电机验收与冷水机组取值
 

@@ -43,6 +43,12 @@ def _condition_matches(source, variable, value, parse):
     return True
 
 
+def capacity_bucket(heat, form, capacity):
+    boundary = {"layer_coal": {"steam": 20, "hot_water": 14},
+                "biomass": {"steam": 10, "hot_water": 7}}[heat][form]
+    return "SMALL" if capacity <= boundary else "LARGE"
+
+
 @dataclass(frozen=True)
 class BoilerEvaluation:
     evaluation_status: str | None
@@ -54,6 +60,7 @@ class BoilerEvaluation:
     thresholds: dict = field(default_factory=dict)
     references: dict = field(default_factory=dict)
     minimum_limit: dict = field(default_factory=dict)
+    grade_comparisons: dict[str, bool] = field(default_factory=dict)
 
 
 class Gb24500BoilerCalculator:
@@ -153,8 +160,7 @@ class Gb24500BoilerCalculator:
         table = 1 if category.heat == "layer_coal" else 2 if category.heat == "fluid_coal" else 3 if category.heat == "biomass" else 4
         rows = [r for r in pack["cells"] if r["table_number"] == table]
         if table in {1, 3}:
-            boundary = (20 if category.form == "steam" else 14) if table == 1 else (10 if category.form == "steam" else 7)
-            bucket = "SMALL" if capacity <= boundary else "LARGE"
+            bucket = capacity_bucket(category.heat, category.form, capacity)
             refs["capacity_bucket"] = bucket
             rows = [r for r in rows if r["capacity_bucket"] == bucket]
         if table in {1, 2}:
@@ -177,7 +183,9 @@ class Gb24500BoilerCalculator:
             thresholds["grade_3"] = dict(value=str(values["design_limit_pct"]).strip(), display_text=str(values["design_limit_pct"]).strip(),
                 source_kind="OWNER_DESIGN_LIMIT", source_reference="input.design_limit_pct / EQP-STD-GB24500-001",
                 original_table_value=rows[2]["value"], original_source_cell=rows[2]["source_cell"])
-        third = thresholds["grade_3"]
-        minimum = dict(third, source_kind="OWNER_DESIGN_LIMIT" if special else "TABLE_GRADE_3", met=efficiency >= parse(third["value"]))
-        grade = next((str(n) for n in (1, 2, 3) if efficiency >= parse(thresholds[f"grade_{n}"]["value"])), None)
-        return BoilerEvaluation("SUCCESS", grade, f"{grade}级" if grade else "未达3级", thresholds=thresholds, references=refs, minimum_limit=minimum)
+        comparisons = {key: efficiency >= parse(item["value"]) for key, item in thresholds.items()}
+        minimum = dict(thresholds["grade_3"], source_kind="OWNER_DESIGN_LIMIT" if special else "TABLE_GRADE_3",
+                       met=comparisons["grade_3"])
+        grade = next((key.removeprefix("grade_") for key, passed in comparisons.items() if passed), None)
+        return BoilerEvaluation("SUCCESS", grade, f"{grade}级" if grade else "未达3级", thresholds=thresholds,
+                                references=refs, minimum_limit=minimum, grade_comparisons=comparisons)

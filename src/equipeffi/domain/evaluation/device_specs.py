@@ -137,9 +137,9 @@ DEVICE_SPECS: dict[str, dict[str, Any]] = {
         "status_note": "ηDB和Δη可由引用产品标准或设计资料提供；小型潜水电泵在条件完整时按GB/T25409附录A计算ηDB，不插值或外推。",
     },
     "boiler": {
-        "name": "工业锅炉", "standard": "GB 24500-2020", "status_note": "燃料锅炉按表1～表4分级；电锅炉按第5.2条能效限定值≥97%判定，达到限定值映射为3级。",
-        "fields": [f("model", "型号", required=False), f("combustion_method", "燃烧方式"), f("fuel", "燃料品种"), f("fuel_class", "燃料类别", required=False), f("condensing", "是否冷凝", required=False), f("evaporation_tph", "蒸发量", "t/h", required=False, note="与热功率至少填一项"), f("thermal_power_mw", "热功率", "MW", required=False), f("lower_heating_value_kjkg", "收到基低位发热量", "kJ/kg", required=False), f("volatile_matter_percent", "干燥无灰基挥发分", "%", required=False), f("design_efficiency", "设计热效率", "%")],
-        "example": {"combustion_method": "层状燃烧燃煤", "fuel": "烟煤", "fuel_class": "Ⅱ类", "evaporation_tph": 10, "lower_heating_value_kjkg": 19000, "volatile_matter_percent": 25, "design_efficiency": 90},
+        "name": "工业锅炉", "standard": "GB 24500-2020", "status_note": "燃料锅炉按表1～表4分级。电加热锅炉按第5.2条判定是否达到97%的能效限定值。",
+        "fields": [f("model", "型号", required=False), f("combustion_method", "燃烧方式"), f("fuel", "燃料品种"), f("fuel_class", "燃料类别", required=False), f("condensing", "是否冷凝", required=False), f("evaporation_tph", "蒸发量", "t/h", required=False, note="与热功率至少填一项"), f("thermal_power_mw", "热功率", "MW", required=False), f("rated_pressure_mpa", "额定压力", "MPa"), f("lower_heating_value_kjkg", "收到基低位发热量", "kJ/kg", required=False), f("volatile_matter_percent", "干燥无灰基挥发分", "%", required=False), f("design_efficiency", "设计热效率", "%"), f("design_limit_pct", "设计限定值", "%", required=False, note="低位发热量低于8374 kJ/kg的生物质锅炉必填")],
+        "example": {"combustion_method": "层状燃烧燃煤", "fuel": "烟煤", "fuel_class": "Ⅱ类", "evaporation_tph": 10, "rated_pressure_mpa": "0.1", "lower_heating_value_kjkg": 19000, "volatile_matter_percent": 25, "design_efficiency": 90},
     },
     "heat_treatment": {
         "name": "热处理设备", "standard": "GB/T 36561-2018",

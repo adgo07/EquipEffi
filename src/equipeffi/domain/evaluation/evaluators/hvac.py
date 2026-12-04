@@ -7,6 +7,68 @@ from typing import Any
 
 from ...common.enums import ComparisonDirection, Conclusion
 from ...common.models import EvaluationResult
+from ...devices.extended import climate
+
+
+_MULTI_SPLIT_PROFILE = "multi_split_ac"
+_MULTI_SPLIT_FIELDS = {
+    "SEER": "seer", "APF": "apf", "EERmin": "eer", "IPLV(C)": "iplv_c", "EER": "eer",
+    "HSPF": "hspf", "COP(-12℃)": "cop_minus_12", "COP(-20℃)": "cop_minus_20",
+}
+_MULTI_SPLIT_METRICS = {"-12℃ COP": "COP(-12℃)", "-20℃ COP": "COP(-20℃)"}
+_MULTI_SPLIT_CATEGORY = {"低温机组": "低环境温度空气源"}
+
+
+def _multi_split_compatibility_rows():
+    """Project the current source rows into the historical trace shape."""
+    for category, rows in climate.multi_split_rows():
+        conditions = {"category": category}
+        if category.startswith("水冷 / "):
+            conditions = {"category": "水冷", "cooling_source": category.removeprefix("水冷 / ")}
+        elif category == _MULTI_SPLIT_CATEGORY["低温机组"]:
+            conditions = {"category": "低温机组"}
+        for row in rows:
+            table, number = row["table"], row["row"]
+            minimum, maximum = row["limits"]
+            metrics = [(_MULTI_SPLIT_METRICS.get(metric, metric), limits)
+                       for metric, limits in row["metrics"].items()]
+            primary, primary_limits = metrics[0]
+            fixed_gates = []
+            for metric, limits in metrics[1:]:
+                gate = {"field": _MULTI_SPLIT_FIELDS[metric], "name": metric}
+                if len(set(limits)) == 1:
+                    gate["threshold"] = float(limits[0])
+                else:
+                    gate["thresholds"] = list(map(float, limits))
+                fixed_gates.append(gate)
+            yield {
+                "data_id": f"GB21454-T{table[1:]}-{number:02d}", "table": table, "conditions": conditions,
+                "current_category": category, "range_metric": row["capacity"],
+                "min": int(minimum) if minimum is not None else None,
+                "max": int(maximum) if maximum is not None else None,
+                "min_inclusive": minimum is None, "max_inclusive": True,
+                "source_page": "PDF第4页" if table in {"表1", "表2"} else "PDF第5页",
+                "metric_field": _MULTI_SPLIT_FIELDS[primary], "metric_name": primary,
+                "thresholds": list(map(float, primary_limits)), "fixed_gates": fixed_gates,
+            }
+
+
+def _multi_split_inputs(values, record, actual, gate_actual_metrics):
+    from .shared import _value
+
+    category = record["current_category"]
+    result = {"category": category, record["metric_field"]: str(actual)}
+    if record["range_metric"]:
+        key = record["range_metric"]
+        result[key] = str(values[key])
+    if record["table"] == "表3":
+        # The historical 水冷 category provided the same table 3 indicator for
+        # both functions. Pass a declared function through whenever available.
+        result["water_cooling_mode"] = str(_value(values, "water_cooling_mode") or "热泵型")
+    for metric, value in gate_actual_metrics.items():
+        field = {"EERmin": "eer_min", "COP(-12℃)": "cop_minus12", "COP(-20℃)": "cop_minus20"}[metric]
+        result[field] = str(value)
+    return result
 
 
 def _metric_name_key(value: Any) -> str:
@@ -51,6 +113,16 @@ class HvacEvaluator:
         effective_pack = {**pack, "standard_code": standard_info[0], "standard_name": standard_info[1]}
         if result := _active_or_unable(values, effective_pack):
             return result
+        multi_split = self.device_type == _MULTI_SPLIT_PROFILE
+        if multi_split:
+            category = str(_value(values, "category") or "").strip()
+            if category.startswith("水冷 / "):
+                values = {**values, "category": "水冷", "cooling_source": category.removeprefix("水冷 / ")}
+            elif category == _MULTI_SPLIT_CATEGORY["低温机组"]:
+                values = {**values, "category": "低温机组"}
+            _, pack_hash, _ = climate.standard_pack(_MULTI_SPLIT_PROFILE)
+            effective_pack.update(pack_id="climate_candidate.json#multi_split_ac", pack_hash=pack_hash,
+                                  data_version=climate.RESOURCE)
         if self.device_type == "heat_pump_chiller":
             cooling_capacity = _value(values, "cooling_capacity_kw", "cooling_capacity")
             heating_capacity = _value(values, "heating_capacity_kw", "heating_capacity")
@@ -62,7 +134,8 @@ class HvacEvaluator:
                     ["名义制冷量或名义制热量"],
                 )
         section = pack.get("devices", {}).get(self.device_type, {})
-        all_records = list(section.get("records", []) or [])
+        all_records = (list(_multi_split_compatibility_rows()) if multi_split
+                       else list(section.get("records", []) or []))
         records = [record for record in all_records if _record_matches(record, values)]
 
         def condition_only_match(record: dict[str, Any]) -> bool:
@@ -523,7 +596,7 @@ class HvacEvaluator:
         gate_directions: dict[str, ComparisonDirection] = {}
         for gate_index, gate in enumerate(record.get("fixed_gates", []), start=1):
             gate_aliases = {
-                "eer": ("eer_min_value",),
+                "eer": ("eer_min", "eer_min_value"),
                 "cop_minus_12": ("cop_minus12", "cop_minus12_value"),
                 "cop_minus_20": ("cop_minus20", "cop_minus20_value"),
                 # 表2的双通道评价把另一套综合指标作为3级固定门槛。
@@ -635,6 +708,7 @@ class HvacEvaluator:
                 "passed": passed,
                 "applicable": True,
             })
+        current = climate.evaluate_multi_split(_multi_split_inputs(values, record, actual, gate_actual_metrics)) if multi_split else None
         # 对于有固定门槛的标准，必须在同一等级同时满足主指标和所有门槛。
         # 标量门槛会复制到各等级；标准中的“—”不创建比较条件。
         # 门槛只约束其声明的等级：如果主指标已经明确达到更高等级，
@@ -643,7 +717,7 @@ class HvacEvaluator:
         eligible: list[bool] = []
         unknown_by_level: list[list[str]] = [[] for _ in range(level_count)]
         unresolved_gate_fields: list[str] = []
-        for index, metric_passed in enumerate(metric_passes):
+        for index, metric_passed in enumerate(metric_passes if current is None else ()):
             if metric_passed is not True:
                 eligible.append(False)
                 continue
@@ -669,7 +743,17 @@ class HvacEvaluator:
             name: direction.value
             for name, direction in gate_directions.items()
         }
-        if not any(threshold is not None for threshold in thresholds):
+        if current is not None:
+            status = current.get("status", "SUCCESS")
+            label = current["conclusion"]
+            if status == "SUCCESS":
+                conclusion = Conclusion[f"LEVEL_{label[0]}"] if label.endswith("级") else Conclusion.NOT_COMPLIANT
+            else:
+                conclusion = (Conclusion.OUT_OF_SCOPE if status == "OUT_OF_STANDARD_SCOPE" else Conclusion.UNABLE_TO_JUDGE)
+                if "D09" in current.get("decision_ids", ()):
+                    comparisons.clear()
+                unresolved_gate_fields = list(dict.fromkeys((*gate_missing, *gate_invalid)))
+        elif not any(threshold is not None for threshold in thresholds):
             conclusion = Conclusion.UNABLE_TO_JUDGE
         else:
             selected_index = next((index for index, passed in enumerate(eligible) if passed), None)
@@ -715,4 +799,11 @@ class HvacEvaluator:
             result.missing_fields = unresolved_gate_fields
             result.explanation = reason
             result.notes = [reason]
+        if current is not None:
+            result.standard_reference.update(current["references"], pack_sha256=effective_pack["pack_hash"])
+            result.evaluation_status = status
+            result.grade = label if status == "SUCCESS" and label.endswith("级") else None
+            if status != "SUCCESS" and not unresolved_gate_fields:
+                result.explanation = current["reason"]
+                result.notes = [current["reason"]]
         return result

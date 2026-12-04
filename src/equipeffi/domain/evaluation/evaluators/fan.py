@@ -1,4 +1,4 @@
-"""GB/T 19761-2020通风机评价器。"""
+"""GB 19761-2020 通风机兼容评价器。"""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class FanEvaluator:
         from ..grading import grade_three_optional
         from ...common.enums import ComparisonDirection
 
-        if result := _active_or_unable(values, pack):
+        if result := _active_or_unable(values, pack, expected_standard="GB 19761-2020"):
             return result
         # 最高通风机效率可按GB 19761-2020式(1)由设计物理量计算，
         # 因此效率填报值不是绝对必需项；物理量不完整时仍保守返回无法判定。

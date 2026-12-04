@@ -1,6 +1,7 @@
 """统一工作簿编排：各专业服务评价，一次写出，一次追加批次记录。"""
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from functools import partial
@@ -101,8 +102,9 @@ class WorkbookEvaluationService(BatchWorkbookService):
     def __init__(self, analysis=None, transformer=None, *, motor=None, compressor=None,
                  boiler=None, extended=None, extended_sheets=None,
                  selected_standard_codes=None, available_standard_codes=None,
-                 reject_disabled_motor: bool = False, **kwargs):
+                 reject_disabled_motor: bool = False, workbook_scope=nullcontext, **kwargs):
         super().__init__(**kwargs)
+        self._workbook_scope = workbook_scope
         self.analysis = analysis
         self.transformer = transformer
         self.motor = motor
@@ -137,7 +139,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
 
     def preflight_workbook(self, source: Path) -> UnifiedSourceWorkbook:
         source = Path(source)
-        with source_snapshot(source) as (snapshot, _):
+        with source_snapshot(source) as (snapshot, _), self._workbook_scope(snapshot):
             workbook = self._read_workbook(snapshot)
         return replace(workbook, path=str(source), sheets={
             name: replace(sheet, path=str(source)) for name, sheet in workbook.sheets.items()
@@ -225,7 +227,10 @@ class WorkbookEvaluationService(BatchWorkbookService):
         extended_evidence = {}
         if progress is not None:
             progress.check_cancelled()
-        with source_snapshot(source, progress=progress) as (snapshot, source_sha):
+        with (
+            source_snapshot(source, progress=progress) as (snapshot, source_sha),
+            self._workbook_scope(snapshot),
+        ):
             workbook = self._read_workbook(snapshot)
             if progress is not None:
                 progress.start_rows(sum(len(sheet.rows) for sheet in workbook.sheets.values()))

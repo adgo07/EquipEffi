@@ -14,11 +14,13 @@ import unittest
 from openpyxl import load_workbook
 from equipeffi.application.services.boiler_analysis_service import BoilerAnalysisRequest
 from equipeffi.composition import create_boiler_analysis_service, create_batch_evaluation_service, create_pump_analysis_service
+from equipeffi.domain.evaluation.evaluator_registry import EVALUATOR_FACTORIES
 from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V66CompressorTemplateResource, validate_v6_template
 from equipeffi.infrastructure.excel.boiler_workbook_reader import BoilerWorkbookReader
 from equipeffi.infrastructure.excel.boiler_row_source import CONFIG_COLUMN, MARKER, ConfigSources, encode_source
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 from tests.unit.test_boiler_core import BASE
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -37,6 +39,36 @@ def save_input(path, rows=None, template=None):
 
 
 class BoilerProductTests(unittest.TestCase):
+    def test_compatibility_entry_uses_current_boiler_calculation(self):
+        pack = JsonStandardRepository(Path(__file__).resolve().parents[1]).get_pack("boiler")
+        pack["electric_boiler_limit"]["efficiency"] = 100
+        next(table for table in pack["tables"] if table["name"] == "表3")["rows"][0]["eff"] = [[100, 100, 100]]
+        evaluator = EVALUATOR_FACTORIES["boiler"]()
+        service = create_boiler_analysis_service(with_persistence=False)
+        cases = (
+            (dict(combustion_method="电锅炉", fuel="电力", evaporation_tph=1, design_efficiency="97"),
+             dict(category_id="steam_electric", rated_capacity=1, efficiency_pct="97")),
+            (dict(combustion_method="生物质锅炉", fuel="生物质", evaporation_tph=10,
+                  lower_heating_value_kjkg="8373.99", design_efficiency="88", design_limit_pct="90"),
+             BASE | dict(qnet_kj_kg="8373.99", design_limit_pct="90")),
+            (dict(combustion_method="混烧锅炉", fuel="混烧", evaporation_tph=1),
+             dict(category_id="steam_mixed", rated_capacity=1)),
+            (dict(category_id="steam_layer_coal", fuel="烟煤Ⅱ类", rated_capacity=10,
+                  qnet_kj_kg="19000", vdaf_pct="25", efficiency_pct="79.99"),
+             dict(category_id="steam_layer_coal", fuel="烟煤Ⅱ类", rated_capacity=10,
+                  qnet_kj_kg="19000", vdaf_pct="25", efficiency_pct="79.99")),
+        )
+        for legacy, current in cases:
+            with self.subTest(category=current["category_id"]):
+                pressure = {"rated_pressure_mpa": "0.1"}
+                previous = evaluator.evaluate(legacy | pressure, pack)
+                product = service.evaluate(BoilerAnalysisRequest(current | pressure))
+                self.assertEqual(previous.conclusion.value, product.ui_conclusion)
+                self.assertEqual(previous.grade, product.grade)
+                self.assertEqual(previous.evaluation_status, product.evaluation_status)
+                self.assertEqual(previous.standard_reference["minimum_limit"], product.minimum_limit)
+                self.assertEqual(previous.standard_reference["canonical_package_hash"], product.references["canonical_package_hash"])
+
     def test_condensing_heat_efficiency_warning_boundary_and_export(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
@@ -259,6 +291,7 @@ class BoilerProductTests(unittest.TestCase):
             page.field_inputs["qnet_kj_kg"].setText("8000")
             self.assertTrue(page.field_inputs["design_limit_pct"].isEnabled())
             page.field_inputs["design_limit_pct"].setText("90")
+            page.field_inputs["location"].setText("北侧锅炉房")
             result=page.evaluate();self.assertEqual(result.grade,"1");self.assertFalse(result.minimum_limit["met"])
             self.assertFalse(page.result_group.isHidden())
             first=page.last_saved_record_id;page.evaluate();self.assertNotEqual(first,page.last_saved_record_id)
@@ -283,6 +316,7 @@ class BoilerProductTests(unittest.TestCase):
             self.assertEqual(page.evaluate().evaluation_status,"INVALID_INPUT")
             records=RecordsPage(create_pump_analysis_service(paths=paths))
             self.assertIn("1级",records.show_record(first))
+            self.assertIn("安装位置：北侧锅炉房", records.detail.text())
             self.assertIn("设计限定值",records.inputs_detail.text())
             from tests.unit.test_motor_qt import _dispose_widget
             _dispose_widget(records);_dispose_widget(page)

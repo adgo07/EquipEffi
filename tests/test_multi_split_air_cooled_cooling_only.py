@@ -11,7 +11,7 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
@@ -87,6 +87,11 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
                 page.widgets["eer_min"].setText("2.90")
                 QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
                 self.assertEqual("2级", page.result.text().splitlines()[0])
+                page.widgets["seer"].setText("5.495")
+                page.widgets["eer_min"].setText("3.60")
+                QTest.mouseClick(page.button, Qt.MouseButton.LeftButton)
+                self.assertEqual("资料不足", page.result.text().splitlines()[0])
+                self.assertIn("请提供按标准处理至2位小数的SEER", page.result.text())
                 page.widgets["cooling_capacity_w"].setText("14001")
                 app.processEvents()
                 self.assertTrue(page.form.isRowVisible(page.widgets["seer"]))
@@ -95,33 +100,53 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
                 page.close()
 
     def test_v69_workbook_passes_both_metrics_to_the_same_rule(self):
-        template = V69ExtendedTemplateResource()
+        self.check_workbook(V69ExtendedTemplateResource())
+
+    def test_current_download_passes_both_metrics_to_the_same_rule(self):
+        self.check_workbook(V610ExtendedTemplateResource())
+
+    def check_workbook(self, template):
         entry = next(sheet for sheet in template.entry["sheets"] if PROFILE in sheet.get("profiles", ()))
         columns = {f["field_id"]: f["column"] for f in entry["fields"]}
         with TemporaryDirectory() as directory:
             workspace = Path(directory)
             paths = AppDataPaths(workspace / "data")
             source, output = workspace / "input.xlsx", workspace / "output.xlsx"
-            with closing(load_workbook(template.template_path)) as workbook:
+            template.download_to(source)
+            with closing(load_workbook(source)) as workbook:
                 sheet = workbook[entry["sheet_name"]]
-                for number, capacity, eer_min in ((4, 14000, "2.90"), (5, 14000, None), (6, 14001, None)):
+                for number, capacity, seer, eer_min in (
+                    (4, 14000, "5.50", "2.90"), (5, 14000, "5.50", None),
+                    (6, 14001, "5.50", None), (7, 14000, 5.495, 3.60),
+                    (8, 14000, "5.495", "3.60"), (9, 14000, "5.500", "3.600"),
+                ):
                     for key, value in {
                         "quantity": 1,
                         "device_name": f"表1样例{number}",
                         "category_id": self.service.profiles[PROFILE]["label"],
                         "category": "风冷单冷",
                         "cooling_capacity_w": capacity,
-                        "seer": "5.50",
+                        "seer": seer,
                         "eer_min": eer_min,
                     }.items():
                         sheet[f"{columns[key]}{number}"] = value
                 workbook.save(source)
             service = create_batch_evaluation_service(paths=paths, motor_candidate=True,
                                                       extended=create_extended_analysis_service(paths=paths))
-            service.evaluate_workbook(source, destination=output, as_of=AS_OF)
+            report = service.evaluate_workbook(source, destination=output, as_of=AS_OF)
+            outcomes = {item["outcome"].row_number: item["outcome"] for item in report.outcomes}
+            individual = self.evaluate(seer="5.495", eer_min="3.60")
+            self.assertEqual(individual.evaluation_status, "INSUFFICIENT_DATA")
+            for row in (7, 8):
+                outcome = outcomes[row]
+                self.assertEqual(outcome.evaluation_status, individual.evaluation_status)
+                self.assertEqual(outcome.grade, individual.grade)
+                self.assertEqual(outcome.thresholds, individual.thresholds)
+                self.assertEqual(outcome.derived["evaluation_provenance"], individual.references)
             with closing(load_workbook(output, read_only=True)) as workbook:
                 sheet = workbook[entry["sheet_name"]]
-                for number, expected in ((4, "2级"), (5, "无法判定"), (6, "1级")):
+                for number, expected in ((4, "2级"), (5, "无法判定"), (6, "1级"),
+                                         (7, "资料不足"), (8, "资料不足"), (9, "1级")):
                     self.assertEqual(expected, sheet[f"{columns['conclusion']}{number}"].value)
 
 
