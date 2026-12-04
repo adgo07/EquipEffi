@@ -48,21 +48,20 @@ class QtStandardSelectionTests(unittest.TestCase):
     def test_full_catalog_opens_test_standards_and_preserves_historical_blower_scope(self):
         window = self.window(None, batch=composition.create_batch_evaluation_service(paths=self.paths))
         catalog = window.standards_page
-        trial_codes = {"GB 30253-2024", "GB 19153-2019", "GB 24500-2020", "GB 19576-2019",
-                       "GB 37479-2019", "GB 29541-2013"}
+        trial_codes = {"GB 24500-2020"}
         info = window.batch_page.testing_info.toggle_button
         self.assertEqual(info.accessibleName(), "查看测试支持的标准")
         self.assertEqual(len(info.toolTip().splitlines()), len(trial_codes))
         self.assertTrue(all(code in info.accessibleDescription() for code in trial_codes))
         self.assertEqual(len(catalog._catalog), 16)
         self.assertIn("已接入 16 项标准 / 17 类设备", window.settings_page.about.text())
-        self.assertIn("正式支持 10 项，测试支持 6 项", window.settings_page.about.text())
+        self.assertIn("正式支持 15 项，测试支持 1 项", window.settings_page.about.text())
         titles = {row["standard_code"]: row["name"] for row in catalog._catalog}
         self.assertEqual(titles["GB 19761-2020"], "通风机能效限定值及能效等级")
         self.assertEqual(titles["GB/T 36561-2018"], "清洁节能热处理装备技术要求及评价体系")
         self.assertEqual({item["standard_code"] for item in catalog._catalog if item["support"] == "测试支持"},
                          trial_codes)
-        self.assertEqual(sum(item["support"] == "正式支持" for item in catalog._catalog), 10)
+        self.assertEqual(sum(item["support"] == "正式支持" for item in catalog._catalog), 15)
         for index, item in enumerate(catalog._catalog):
             with self.subTest(code=item["standard_code"]):
                 catalog.open_detail(index)
