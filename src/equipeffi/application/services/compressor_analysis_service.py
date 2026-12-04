@@ -10,6 +10,7 @@ from ..lifecycle import RecordSnapshot, stable_fingerprint
 from ...domain.devices.compressor.input_contract import CONTRACT, REVISION, STANDARD_CODE
 from ...domain.devices.compressor.calculator import exact_decimal, PROFILE_ID
 RESULT_CONTRACT_VERSION = "compressor-result.v1"
+SUPPORT_STATUS = "SUPPORTED"
 
 
 def snapshot_value(value):
@@ -51,7 +52,7 @@ class CompressorAnalysisResult:
     raw_values: dict[str, Any]
     references: dict[str, Any]
     standard_code: str = STANDARD_CODE
-    support_status: str = "IMPLEMENTED"
+    support_status: str = SUPPORT_STATUS
     reason_codes: tuple[str, ...] = ()
     invalid_fields: tuple[str, ...] = ()
     input_warnings: tuple[str, ...] = ()
@@ -177,12 +178,12 @@ class CompressorAnalysisService:
         return CompressorAnalysisResult(category, request.as_of, evaluated.evaluation_status, evaluated.grade, evaluated.ui_conclusion,
                                         snapshot_value(
                                             evaluated.thresholds), explanation, evaluated.missing_fields, refs, normalized, refs,
-                                        standard_code=STANDARD_CODE, support_status="IMPLEMENTED", reason_codes=evaluated.reason_codes, invalid_fields=evaluated.invalid_fields,
+                                        standard_code=STANDARD_CODE, support_status=SUPPORT_STATUS, reason_codes=evaluated.reason_codes, invalid_fields=evaluated.invalid_fields,
             input_warnings=(warning,) if warning else ())
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="容积式空气压缩机能效限定值及能效等级", edition="2019", effective_date="2020-07-01",
-                    support_status="IMPLEMENTED", scope_text="六类容积式空气压缩机，表1至表6。", notes="已实现，待独立验收")
+                    support_status=SUPPORT_STATUS, scope_text="六类容积式空气压缩机，表1至表6。", notes="按所选机型的有效比功率判级。")
 
     def _record_ruleset_version(self) -> str:
         return str(self._pack.get("mapping_revision", self.ruleset_version))

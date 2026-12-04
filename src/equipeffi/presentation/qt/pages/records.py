@@ -529,6 +529,9 @@ class RecordsPage(QWidget):
         sheets = summary.get("sheets", ())
         totals = combine_standard_summaries(sheets)
         if totals:
+            testing = dict.fromkeys(code for sheet in sheets for code in sheet.get("testing_standards", ()))
+            if testing:
+                lines.append("保存时为测试支持：" + "、".join(testing))
             for code, counts in totals.items():
                 grades = "；".join(f"{name} {n} 台" for name, n in counts["conclusion_quantities"].items())
                 lines.append(f"{code or '标准未确定'}：共 {counts['total_quantity']} 台" + (f"（{grades}）" if grades else ""))

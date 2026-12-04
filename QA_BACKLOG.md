@@ -368,3 +368,15 @@ GB 19761 空缺 kp 时增加 GB/T 1236 §14.8.2.1 同点计算。GB 28381—2026
 基线 a0c5dd8e。电加热锅炉热效率 97% 在旧入口显示三级，产品入口按限定值评价。多联机 14 kW、SEER 5.495、EERmin 3.60 在旧入口显示二级，产品按既有 D09 返回资料不足。Owner 已同意兼容入口采用当前标准的同一计算路径。不同年份的历史标准仍按各自版本处理，已保存记录继续读取原快照。回归须覆盖限定值两侧、缺少选表资料、多联机精度边界及旧标准版本识别。
 
 工程复核：电加热 97% 返回达到限定值，低于 97% 返回未达到限定值，均无等级。多联机 SEER 5.50、5.495、5.49 分别为一级、资料不足、二级。缺指标、零值和类别超出范围保留产品状态。复核还发现锅炉新旧类别混填及负容量被忽略，已在兼容适配器拒绝矛盾输入。覆盖见 [锅炉产品](tests/test_boiler_product.py)、[兼容矩阵](tests/unit/test_device_evaluator_matrix.py)、[多联机](tests/test_multi_split_air_cooled_cooling_only.py) 和[历史标准版次](tests/test_air_water_version_isolation.py)。
+
+### QA-EXT-GB29541-COMPARISON-001 热泵热水机直填 COP 缺少比较值
+
+基线 `b022d361`。GB 29541—2013 第7章原页要求实测 COP 保留两位小数，项目口径 [EQP-STD-GB29541-003](docs/standards/gb29541_2013/STANDARD_MAPPING.md#eqp-std-gb29541-003回复c级) 规定按十进制四舍五入比较，并保留原输入与比较值。普通型、静态加热、额定制热量 10 kW 草验，直填 3.395 给出5级、3.3949 低于限定值，输入快照保留原值但结果缺少实际比较值 3.40、3.39。补充比较值追溯，沿用现有判级、展示和历史读取。
+
+状态 `CLOSED`。新单台结果与批次逐行证据保存实际比较值，原输入仍按输入快照保存。修复后两个近界例继续分别为5级和低于限定值，并可回读 3.40、3.39。[专项断言](tests/test_climate_source_workbooks.py) · [三项暖通独立复验](docs/governance/stage_d_remaining_six/hvac/README.md)
+
+### QA-EXT-GB37479-COMPARISON-001 风管机组直填指标缺少比较值
+
+独立复核 GB 37479—2019 表2第1源行时发现，全新风风冷小焓差在 4500 W、25 Pa 下直填 EER 2.995、2.9949，按 [EQP-STD-GB37479-003](docs/standards/gb37479_2019/STANDARD_MAPPING.md#eqp-std-gb37479-003回复c级) 分别判为3级、未达3级，快照保存原输入但缺少实际比较值 3.00、2.99。同工况功率计算路径已保存比较值。补修同时覆盖本标准表1直填 SEER、APF、IPLV 与表2直填 EER。
+
+状态 `CLOSED`。新单台结果及批次逐行证据可回读 EER 3.00、2.99，并逐案验证表1的 SEER、APF、IPLV 和表2的 EER。原始填报值和现存快照均按保存时内容回读。[暖通独立复验](docs/governance/stage_d_remaining_six/hvac/README.md)

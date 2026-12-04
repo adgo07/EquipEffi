@@ -1,0 +1,8472 @@
+{
+  "qt_platform": "windows",
+  "source_pdf_sha256": "6e6878b22b125c86efb31e6e198b941b15bb25ae8e79a63993a9361c914f3053",
+  "source_workbook_sha256": "34cafd69c14bc5b15d4e674ab7a18b49ec8cc55fe34175a698b827074d2004a1",
+  "historical_pdf_cells_rechecked": 11510,
+  "source_tables": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "input_sha256": "331042ad6bb463a151f72d703ce6d447bf00d0fbeaf373cbe4432c2bd417e3b1",
+  "output_sha256": "1a2df005fbbc00db03cbd40dfeba4e8f751f4e00e7b3a03e756ae3af034498ec",
+  "template_version": "V6.10",
+  "support_status": "SUPPORTED",
+  "testing_standards": [],
+  "batch_record_id": "BATCH-980436173b4c",
+  "conclusions": {
+    "1级": 41,
+    "2级": 60,
+    "3级": 59,
+    "不在范围": 11,
+    "无法判定": 3,
+    "未达3级": 20
+  },
+  "cases": [
+    {
+      "id": "A-85.900001",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "85.900001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 4,
+      "single_record_id": "MO-58afadb7431f42f799f06031363c0964",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-85.9",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "85.9"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 5,
+      "single_record_id": "MO-866618aab91048ff80f139b758709a34",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-85.899999",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "85.899999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 6,
+      "single_record_id": "MO-c9377fe23d4248e493c1779756f360ff",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-84.600001",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "84.600001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 7,
+      "single_record_id": "MO-ceebaa34e52d440b9874a1a9682acaac",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-84.6",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "84.6"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 8,
+      "single_record_id": "MO-6cdd63220aee4f01a15085bb511f8331",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-84.599999",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "84.599999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 9,
+      "single_record_id": "MO-9c7526bc48ab46038e3033307ebfaebf",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-81.500001",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "81.500001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 10,
+      "single_record_id": "MO-e9f4e06e6aa84c77962c36a0024a9320",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-81.5",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "81.5"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 11,
+      "single_record_id": "MO-5c5fbb36f9a34817a2ad4987325b73f2",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-81.499999",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "81.499999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "859/10",
+        "423/5",
+        "163/2"
+      ],
+      "cells": [
+        [
+          1,
+          "B7"
+        ],
+        [
+          1,
+          "I7"
+        ],
+        [
+          1,
+          "P7"
+        ]
+      ],
+      "issue": null,
+      "row": 12,
+      "single_record_id": "MO-1f2109fceca94a5380037ea3a0b88791",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        85.9,
+        84.6,
+        81.5
+      ],
+      "batch_note": "查表依据：表1；2极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-81.900001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "81.900001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 13,
+      "single_record_id": "MO-49116caceb294913bcb129a00b08c519",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-81.9",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "81.9"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 14,
+      "single_record_id": "MO-6fb04e4e0dcc4af3a6582be0b1804fae",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-81.899999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "81.899999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 15,
+      "single_record_id": "MO-e2652b3cc4764c318965bc949e20d3b7",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-78.300001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "78.300001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 16,
+      "single_record_id": "MO-d7d0d246cdf74b00a0695ae534374da8",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-78.3",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "78.3"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 17,
+      "single_record_id": "MO-1b265b4d6b8440c4a40b11ee90400919",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-78.299999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "78.299999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 18,
+      "single_record_id": "MO-3cbcefb7df824a598f141053ae178183",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-74.400001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "74.400001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 19,
+      "single_record_id": "MO-33fc519ab9a24d3d93bbe4337e9b61c9",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-74.4",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "74.4"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 20,
+      "single_record_id": "MO-9ac9933b537d43389dbb8db6b2d9f786",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-74.399999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "74.399999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "819/10",
+        "783/10",
+        "372/5"
+      ],
+      "cells": [
+        [
+          8,
+          "E7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          10,
+          "E7"
+        ]
+      ],
+      "issue": null,
+      "row": 21,
+      "single_record_id": "MO-d008b13d7d39441db28018bbee7ac985",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        81.9,
+        78.3,
+        74.4
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-74.600001",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "74.600001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 22,
+      "single_record_id": "MO-5d8211a049cd467f89639850c74b5de8",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-74.6",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "74.6"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 23,
+      "single_record_id": "MO-0777f800d3184a2aa828c1a85d80b8d4",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-74.599999",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "74.599999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 24,
+      "single_record_id": "MO-d73f957e552d4761ac53563998c3c5b9",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-71.400001",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "71.400001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 25,
+      "single_record_id": "MO-e070a318dcc34641a32112714243f73b",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-71.4",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "71.4"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 26,
+      "single_record_id": "MO-6a0ca26e4d3c40d38c334586980d26f6",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-71.399999",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "71.399999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 27,
+      "single_record_id": "MO-89796804c0ad45daa3fb0db4f8272eee",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-68.000001",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "68.000001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 28,
+      "single_record_id": "MO-16e41a2975cf4c0dacb96c0ca845007d",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-68.0",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "68.0"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 29,
+      "single_record_id": "MO-dd0d5136a2194fa9bd3dfabf1bf68eb6",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-67.999999",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "67.999999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "373/5",
+        "357/5",
+        "68"
+      ],
+      "cells": [
+        [
+          29,
+          "H7"
+        ],
+        [
+          29,
+          "O7"
+        ],
+        [
+          29,
+          "V7"
+        ]
+      ],
+      "issue": null,
+      "row": 30,
+      "single_record_id": "MO-cb8be105333442afb5126edb04c11f99",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        74.6,
+        71.4,
+        68.0
+      ],
+      "batch_note": "查表依据：表29；额定转速100 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-75.400001",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "75.400001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 31,
+      "single_record_id": "MO-fd172ff56e9a4b6fb9920c573a1c72f3",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-75.4",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "75.4"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 32,
+      "single_record_id": "MO-63437df189434c3a8f014c790f448718",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-75.399999",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "75.399999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 33,
+      "single_record_id": "MO-39783e3407134bd8a93861f0e938ae27",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-72.300001",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "72.300001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 34,
+      "single_record_id": "MO-1350b2f523df49b6b83a095b431fc633",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-72.3",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "72.3"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 35,
+      "single_record_id": "MO-8631b623975c46d086df956a72153ffd",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-72.299999",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "72.299999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 36,
+      "single_record_id": "MO-0933a3a29f474437a057b8de5329bbbe",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-68.900001",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "68.900001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 37,
+      "single_record_id": "MO-7dfaaf36876144769a4a6f1488ce3eeb",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-68.9",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "68.9"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 38,
+      "single_record_id": "MO-ed4a20df85bf4d6e8612df90c47bd924",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-above-100-68.899999",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "100.000001",
+        "rated_efficiency_pct": "68.899999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "377/5",
+        "723/10",
+        "689/10"
+      ],
+      "cells": [
+        [
+          29,
+          "G7"
+        ],
+        [
+          29,
+          "N7"
+        ],
+        [
+          29,
+          "U7"
+        ]
+      ],
+      "issue": null,
+      "row": 39,
+      "single_record_id": "MO-24b469054bf446a39de08400082df184",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        75.4,
+        72.3,
+        68.9
+      ],
+      "batch_note": "查表依据：表29；额定转速100.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-84.500001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "84.500001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 40,
+      "single_record_id": "MO-19a8d71cd22340c6bdd5715d9dcbd92f",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-84.5",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "84.5"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 41,
+      "single_record_id": "MO-02f60bfeaf81454a8c9e9abbacf08e87",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-84.499999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "84.499999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 42,
+      "single_record_id": "MO-c5a42d8b0b53464ca1656bb39a18a608",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-82.300001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "82.300001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 43,
+      "single_record_id": "MO-e57599b3addd4302aca57fb163bdd351",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-82.3",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "82.3"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 44,
+      "single_record_id": "MO-7868887e0e164dc1a5c8a949c0f15dcb",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-82.299999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "82.299999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 45,
+      "single_record_id": "MO-280b634a3a49408190c8b170de386b7b",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-78.600001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "78.600001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 46,
+      "single_record_id": "MO-3822eac343794e489655b01f5d5677b7",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-78.6",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "78.6"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 47,
+      "single_record_id": "MO-4a31abc4abf54d4c9a24850cbfce8784",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-above-900-78.599999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "900.000001",
+        "rated_efficiency_pct": "78.599999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "169/2",
+        "823/10",
+        "393/5"
+      ],
+      "cells": [
+        [
+          8,
+          "D7"
+        ],
+        [
+          9,
+          "D7"
+        ],
+        [
+          10,
+          "D7"
+        ]
+      ],
+      "issue": null,
+      "row": 48,
+      "single_record_id": "MO-63ccbbf5c49e46a591491f2b7d690cfd",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        84.5,
+        82.3,
+        78.6
+      ],
+      "batch_note": "查表依据：表8、表9、表10；额定转速900.000001 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-94.600001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.600001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 49,
+      "single_record_id": "MO-39a9eb4ea8c34990bbe42cdbb2682036",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-94.6",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.6"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 50,
+      "single_record_id": "MO-809990a9d8e2457fabe7ae1b6ea87cc7",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-94.599999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.599999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 51,
+      "single_record_id": "MO-f11d34e2bc974dae9326f016e1c132dc",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-94.100001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.100001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 52,
+      "single_record_id": "MO-e327c73b0fec4b1ca007e04642bd0529",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-94.1",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.1"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 53,
+      "single_record_id": "MO-9700758101da4eec84f888a892665702",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-94.099999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.099999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 54,
+      "single_record_id": "MO-0d948b6ee4104c0aaf73e6c42ddacb0d",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-93.300001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.300001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 55,
+      "single_record_id": "MO-b830ce7714f84edc9087bc98d2c5e9ea",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-93.3",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.3"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 56,
+      "single_record_id": "MO-12d658995050454492f921f4aa22e1cd",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-2-93.299999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC86W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.299999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 57,
+      "single_record_id": "MO-dc1efd1de7334f5e87f5dfceebe9115d",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-93.500001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "93.500001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 58,
+      "single_record_id": "MO-ae61d08af13d474aa0cf2274f115facf",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-93.5",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "93.5"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 59,
+      "single_record_id": "MO-6635fc75bac04b15969c9195235bd447",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-93.499999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "93.499999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 60,
+      "single_record_id": "MO-e3490314744d4bcd99f550be2cfba4e0",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-93.000001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "93.000001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 61,
+      "single_record_id": "MO-b221830822344049931c63e622b7f732",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-93.0",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "93.0"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 62,
+      "single_record_id": "MO-64b88d5c606b4433a9ce5a1a330e104b",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-92.999999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "92.999999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 63,
+      "single_record_id": "MO-11c4f883f8f34d0198b992d9b2d0fa87",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-92.000001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "92.000001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 64,
+      "single_record_id": "MO-01927948e32749cd8ab9ff72e2921e99",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-92.0",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "92.0"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 65,
+      "single_record_id": "MO-929d3b1f6e6247618858f16717454ac7",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-11-13-91.999999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC86W",
+        "rated_efficiency_pct": "91.999999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "187/2",
+        "93",
+        "92"
+      ],
+      "cells": [
+        [
+          11,
+          "B7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          13,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 66,
+      "single_record_id": "MO-ba74fad95c3941f49a21f6c1e35eb622",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        93.5,
+        93.0,
+        92.0
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-95.000001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "95.000001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 67,
+      "single_record_id": "MO-8978f96fb1054d98a7f4eac8dd78d983",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-95.0",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "95.0"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 68,
+      "single_record_id": "MO-1c30e96ca6414fa7b96825f4ef8ba5eb",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-94.999999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.999999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 69,
+      "single_record_id": "MO-d341f699740d413c8b7ad61a1ea9ccbb",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-94.500001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.500001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 70,
+      "single_record_id": "MO-161d8ec30b5e46a7b582ac106962e338",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-94.5",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.5"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 71,
+      "single_record_id": "MO-bec16f03c6224b63949c98645d5cdc3c",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-94.499999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.499999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 72,
+      "single_record_id": "MO-b766c99f16f14392a6f436bd695f4956",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-93.600001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.600001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 73,
+      "single_record_id": "MO-0acfcc09731e4b3e95caa25345bd77cf",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-93.6",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.6"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 74,
+      "single_record_id": "MO-f40c95e76cb14227a4736da66c9345a7",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-3-93.599999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC411",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.599999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "95",
+        "189/2",
+        "468/5"
+      ],
+      "cells": [
+        [
+          3,
+          "B7"
+        ],
+        [
+          3,
+          "G7"
+        ],
+        [
+          3,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 75,
+      "single_record_id": "MO-30d86a11f81840909cae3c48feea07e3",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        95.0,
+        94.5,
+        93.6
+      ],
+      "batch_note": "查表依据：表3；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-93.900001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "93.900001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 76,
+      "single_record_id": "MO-609e4f15aee74b69b5ebf567e71f9b7b",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-93.9",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "93.9"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 77,
+      "single_record_id": "MO-f1981ee7ba254782abc293ee9b1ca080",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-93.899999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "93.899999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 78,
+      "single_record_id": "MO-7d2f6c2b86f34c23ad10bd3f56c300c8",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-93.300001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "93.300001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 79,
+      "single_record_id": "MO-60e42942fa9b4d16b72d4c895b004d3a",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-93.3",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "93.3"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 80,
+      "single_record_id": "MO-989d4dd128c046efa766930e67ae7be4",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-93.299999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "93.299999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 81,
+      "single_record_id": "MO-b56340f37a75463fa9d0bb72bbe2278f",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-92.300001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "92.300001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 82,
+      "single_record_id": "MO-6e09257cb57e4b7c9b4a12fc28486095",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-92.3",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "92.3"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 83,
+      "single_record_id": "MO-f2f40221d916459d98b60b72f79d7d2a",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-14-16-92.299999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC411",
+        "rated_efficiency_pct": "92.299999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "939/10",
+        "933/10",
+        "923/10"
+      ],
+      "cells": [
+        [
+          14,
+          "B7"
+        ],
+        [
+          15,
+          "B7"
+        ],
+        [
+          16,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 84,
+      "single_record_id": "MO-25475a7687734b8284484177c8f20e41",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        93.9,
+        93.3,
+        92.3
+      ],
+      "batch_note": "查表依据：表14、表15、表16；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-94.000001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.000001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 85,
+      "single_record_id": "MO-128e8aba2e9f44aea37668c25d25a549",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-94.0",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.0"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 86,
+      "single_record_id": "MO-ba99b1f64eca4b9d807d2135baa77c0d",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-93.999999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.999999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 87,
+      "single_record_id": "MO-42509aa58a274585ba80b3936515b475",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-93.500001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.500001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 88,
+      "single_record_id": "MO-30bc2af211ae41279ce0199b9d9a451a",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-93.5",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.5"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 89,
+      "single_record_id": "MO-f3b0d2a3134045b18e49902695da5aa6",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-93.499999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.499999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 90,
+      "single_record_id": "MO-32b9317f1c5e47a29332242ca9d034c5",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-92.700001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.700001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 91,
+      "single_record_id": "MO-45449cb46e8645e7a4d3e4d7b5ecdfbd",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-92.7",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.7"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 92,
+      "single_record_id": "MO-05ea2cf62f9d43aa8fb6d1759eb825b6",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-4-92.699999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC511",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.699999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "94",
+        "187/2",
+        "927/10"
+      ],
+      "cells": [
+        [
+          4,
+          "B7"
+        ],
+        [
+          4,
+          "G7"
+        ],
+        [
+          4,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 93,
+      "single_record_id": "MO-afbf00c8d1a84005a441d9d04ea16c5c",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        94.0,
+        93.5,
+        92.7
+      ],
+      "batch_note": "查表依据：表4；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-93.000001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "93.000001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 94,
+      "single_record_id": "MO-b11e3d72b30b4f1f8372cb5817bc786d",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-93.0",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "93.0"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 95,
+      "single_record_id": "MO-f04a5449fa8c4f21aa30532583ad198a",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-92.999999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "92.999999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 96,
+      "single_record_id": "MO-096e2d7b22544c0082db5aa2102fe507",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-92.400001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "92.400001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 97,
+      "single_record_id": "MO-de306232dd2c4aea8a5b915150ceb473",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-92.4",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "92.4"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 98,
+      "single_record_id": "MO-6e2402ca2658435d92f921d31e577076",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-92.399999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "92.399999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 99,
+      "single_record_id": "MO-423bd15fe7d5446daba5d93a4beb291e",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-91.400001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "91.400001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 100,
+      "single_record_id": "MO-2262fc36f4204deb8ad7ecbf3a0e9724",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-91.4",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "91.4"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 101,
+      "single_record_id": "MO-1192f8b1bc0941f2a5ba91baeaeda951",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-17-19-91.399999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "6000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC511",
+        "rated_efficiency_pct": "91.399999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "93",
+        "462/5",
+        "457/5"
+      ],
+      "cells": [
+        [
+          17,
+          "B7"
+        ],
+        [
+          18,
+          "B7"
+        ],
+        [
+          19,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 102,
+      "single_record_id": "MO-836fa0b8ab414795a1e6597e9c20b860",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        93.0,
+        92.4,
+        91.4
+      ],
+      "batch_note": "查表依据：表17、表18、表19；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-94.300001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.300001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 103,
+      "single_record_id": "MO-2e7beb1239214d369242b214aa6f93c7",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-94.3",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.3"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 104,
+      "single_record_id": "MO-69069bbcd61d427e85c9c5aa3000068d",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-94.299999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.299999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 105,
+      "single_record_id": "MO-59a7cacde31c45398ec2af2177e4051a",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-93.800001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.800001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 106,
+      "single_record_id": "MO-26d9bdeab01a43e9a35ff429c270f6d8",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-93.8",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.8"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 107,
+      "single_record_id": "MO-e48ef8de659e4d789d67c19032925983",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-93.799999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.799999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 108,
+      "single_record_id": "MO-30b6f160f5a84b5cab02ce7443018e82",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-93.000001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.000001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 109,
+      "single_record_id": "MO-137c8f0d8de3490fb1ede02f65b49364",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-93.0",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.0"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 110,
+      "single_record_id": "MO-dbcec2adefb8472f893a2baf8f62cfcd",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-5-92.999999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.999999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "943/10",
+        "469/5",
+        "93"
+      ],
+      "cells": [
+        [
+          5,
+          "B7"
+        ],
+        [
+          5,
+          "G7"
+        ],
+        [
+          5,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 111,
+      "single_record_id": "MO-23f114f49982443c909d6e383e4d09e4",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        94.3,
+        93.8,
+        93.0
+      ],
+      "batch_note": "查表依据：表5；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-93.300001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "93.300001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 112,
+      "single_record_id": "MO-599cf3898f1443f4b44f4f86a65fe3ce",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-93.3",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "93.3"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 113,
+      "single_record_id": "MO-6f4727eadb2f436092e03d7aee252541",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-93.299999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "93.299999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 114,
+      "single_record_id": "MO-924174ea1a1a4e61954d3dbf26f55fac",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-92.700001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "92.700001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 115,
+      "single_record_id": "MO-7c3b5fa27f0642ec92e2b8eed2b9ad05",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-92.7",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "92.7"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 116,
+      "single_record_id": "MO-19a13062e2064e38abc852b338fbe602",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-92.699999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "92.699999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 117,
+      "single_record_id": "MO-e63d06d73d3e49058e320aa73d385758",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-91.700001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "91.700001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 118,
+      "single_record_id": "MO-f59f93baa26a4870ba01560ded854ff5",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-91.7",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "91.7"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 119,
+      "single_record_id": "MO-7bcec6332c754468bc6c7696a12a8abf",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-20-22-91.699999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC71W(IC3W7)",
+        "rated_efficiency_pct": "91.699999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "933/10",
+        "927/10",
+        "917/10"
+      ],
+      "cells": [
+        [
+          20,
+          "B7"
+        ],
+        [
+          21,
+          "B7"
+        ],
+        [
+          22,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 120,
+      "single_record_id": "MO-5399e07da9f94a3da2e915e6f519e113",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        93.3,
+        92.7,
+        91.7
+      ],
+      "batch_note": "查表依据：表20、表21、表22；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-94.700001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.700001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 121,
+      "single_record_id": "MO-417146495d114d939416ed475bbc8fa3",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-94.7",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.7"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 122,
+      "single_record_id": "MO-293bc0dceb8c460aae56bdbecc782c94",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-94.699999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.699999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 123,
+      "single_record_id": "MO-8d50a2eb8e2149b599040d0b7e67bd13",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-94.200001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.200001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 124,
+      "single_record_id": "MO-498a6ee820c748858da9a0fb55cda6b0",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-94.2",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.2"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 125,
+      "single_record_id": "MO-566ed118f10c47dbba50496417f59009",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-94.199999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.199999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 126,
+      "single_record_id": "MO-8f564ada014b452c81b45808a8efc9bd",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-93.400001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.400001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 127,
+      "single_record_id": "MO-95274fa9202547359f74e2c1615a953a",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-93.4",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.4"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 128,
+      "single_record_id": "MO-6f42bc856bee4cd3899b45990729c1c8",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-6-93.399999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC416",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.399999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "947/10",
+        "471/5",
+        "467/5"
+      ],
+      "cells": [
+        [
+          6,
+          "B7"
+        ],
+        [
+          6,
+          "G7"
+        ],
+        [
+          6,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 129,
+      "single_record_id": "MO-519c29916442456385827f0607ca58c9",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        94.7,
+        94.2,
+        93.4
+      ],
+      "batch_note": "查表依据：表6；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-93.600001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "93.600001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 130,
+      "single_record_id": "MO-c1602ada4f7e4d5299b27446112c1c0a",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-93.6",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "93.6"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 131,
+      "single_record_id": "MO-f4e4e126333e420a984c26a1851994fb",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-93.599999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "93.599999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 132,
+      "single_record_id": "MO-b5b69d6237574353850be2d2865571ac",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-93.100001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "93.100001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 133,
+      "single_record_id": "MO-afcf731023ee4f7bb24fb7648afd22dd",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-93.1",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "93.1"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 134,
+      "single_record_id": "MO-bf6b5168faf347998bddc47304986838",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-93.099999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "93.099999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 135,
+      "single_record_id": "MO-1170b168582848c68e898a24a1e22d26",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-92.000001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "92.000001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 136,
+      "single_record_id": "MO-6484b8fe9f044621862bb8adaf3ad66d",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-92.0",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "92.0"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 137,
+      "single_record_id": "MO-11fbd47fe7a0457e9bc9c91ffc7176c9",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-23-25-91.999999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC416",
+        "rated_efficiency_pct": "91.999999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "468/5",
+        "931/10",
+        "92"
+      ],
+      "cells": [
+        [
+          23,
+          "B7"
+        ],
+        [
+          24,
+          "B7"
+        ],
+        [
+          25,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 138,
+      "single_record_id": "MO-93ba1355b3ac4d1da9e15ed6b01db76f",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        93.6,
+        93.1,
+        92.0
+      ],
+      "batch_note": "查表依据：表23、表24、表25；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-93.700001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.700001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 139,
+      "single_record_id": "MO-90ad5b9cd2f14b71ba39472544b57435",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-93.7",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.7"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 140,
+      "single_record_id": "MO-12a8328597d24681a3dea2187732a4af",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-93.699999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.699999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 141,
+      "single_record_id": "MO-7760cc9b3e3e4bb98e93384dce9c9870",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-93.300001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.300001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 142,
+      "single_record_id": "MO-d53f20998602454586b710a61ef6821f",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-93.3",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.3"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 143,
+      "single_record_id": "MO-ad833107ca75468ba24431b50591c054",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-93.299999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.299999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 144,
+      "single_record_id": "MO-fb66b1b1817140fb8bc6c0210579189e",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-92.400001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.400001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 145,
+      "single_record_id": "MO-6d7ffc1403e84264b7e1c6d4feee5755",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-92.4",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.4"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 146,
+      "single_record_id": "MO-ae1ecec79de14b26bf52d0a9dbb618a3",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-table-7-92.399999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC666",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "92.399999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "937/10",
+        "933/10",
+        "462/5"
+      ],
+      "cells": [
+        [
+          7,
+          "B7"
+        ],
+        [
+          7,
+          "G7"
+        ],
+        [
+          7,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 147,
+      "single_record_id": "MO-bf200d5d8cc14819b198adf885f51413",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        93.7,
+        93.3,
+        92.4
+      ],
+      "batch_note": "查表依据：表7；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-92.700001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "92.700001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 148,
+      "single_record_id": "MO-e4b82b7de25d4c1ead03700ccd5a5cf8",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-92.7",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "92.7"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 149,
+      "single_record_id": "MO-21fc54730b984e1c9a299518ff190da0",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-92.699999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "92.699999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 150,
+      "single_record_id": "MO-702dc52c2fac4096b11b1e71499945a2",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-92.100001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "92.100001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 151,
+      "single_record_id": "MO-3cc917939704492ca3204f058b1ca4c5",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-92.1",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "92.1"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 152,
+      "single_record_id": "MO-1dfdfe96660c4a2fb34b4e84595086e7",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-92.099999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "92.099999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 153,
+      "single_record_id": "MO-6548489e486e4a29a39748abf54fef42",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-91.100001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "91.100001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 154,
+      "single_record_id": "MO-9ae4a0e377f84f909263fb1aea80f406",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-91.1",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "91.1"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 155,
+      "single_record_id": "MO-4d4744f83b3a473ab78abc6895e1c72d",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-tables-26-28-91.099999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "10000",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC666",
+        "rated_efficiency_pct": "91.099999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "927/10",
+        "921/10",
+        "911/10"
+      ],
+      "cells": [
+        [
+          26,
+          "B7"
+        ],
+        [
+          27,
+          "B7"
+        ],
+        [
+          28,
+          "B7"
+        ]
+      ],
+      "issue": null,
+      "row": 156,
+      "single_record_id": "MO-0b8810d93a5446938ffe310db812c8a6",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        92.7,
+        92.1,
+        91.1
+      ],
+      "batch_note": "查表依据：表26、表27、表28；额定转速3000 r/min；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-94.600001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.600001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 157,
+      "single_record_id": "MO-a523272a5985446eb142fad91b58c13f",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-94.6",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.6"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 158,
+      "single_record_id": "MO-1778682e5ef442d5836eb67bdbd8b7ae",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-94.599999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.599999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 159,
+      "single_record_id": "MO-94a5323a08e74fef99eddfc4e22981b2",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-94.100001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.100001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 160,
+      "single_record_id": "MO-dc3fdea8cb054dd08b32188e1c35fdae",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-94.1",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.1"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 161,
+      "single_record_id": "MO-8e928bc74d3541cda087672449273386",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-94.099999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "94.099999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 162,
+      "single_record_id": "MO-80087b81c26046fa8145cdd787c79a97",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-93.300001",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.300001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 163,
+      "single_record_id": "MO-9de3a230f4674e72808042c90c387ad9",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-93.3",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.3"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 164,
+      "single_record_id": "MO-a959599b283f41d68abf0c3ba1ec362e",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-3300-V-93.299999",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "93.299999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "473/5",
+        "941/10",
+        "933/10"
+      ],
+      "cells": [
+        [
+          2,
+          "B7"
+        ],
+        [
+          2,
+          "G7"
+        ],
+        [
+          2,
+          "L7"
+        ]
+      ],
+      "issue": null,
+      "row": 165,
+      "single_record_id": "MO-ae924a19d6fd4cc09420160cca01b486",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        94.6,
+        94.1,
+        93.3
+      ],
+      "batch_note": "查表依据：表2；4极；直接查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-96.700001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "96.700001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 166,
+      "single_record_id": "MO-598e5c3e12c64a21b4c63fa6b56c2246",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-96.7",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "96.7"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 167,
+      "single_record_id": "MO-fe628b0abc504620abd963f2c2a7a1e3",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-96.699999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "96.699999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 168,
+      "single_record_id": "MO-a672297e964240bc95e6437dd028637f",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-96.400001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "96.400001"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 169,
+      "single_record_id": "MO-0c608de4cc2747cd98d2f8aa5709b3a9",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-96.4",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "96.4"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 170,
+      "single_record_id": "MO-6424b05d2b3b417b804619eef5e8d1d3",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-96.399999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "96.399999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 171,
+      "single_record_id": "MO-e839df66394549b29a6cd2d6717f3993",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-95.900001",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "95.900001"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 172,
+      "single_record_id": "MO-f92d4295e22249038794e507415c0650",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-95.9",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "95.9"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 173,
+      "single_record_id": "MO-f58cbb37a3be4766b29d45d57955ec1b",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-4000-kW-95.899999",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "4000",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "95.899999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "967/10",
+        "482/5",
+        "959/10"
+      ],
+      "cells": [
+        [
+          11,
+          "B31"
+        ],
+        [
+          12,
+          "B31"
+        ],
+        [
+          13,
+          "B31"
+        ]
+      ],
+      "issue": null,
+      "row": 174,
+      "single_record_id": "MO-4484b15d0a3f41ad8bcea5423ea92363",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        96.7,
+        96.4,
+        95.9
+      ],
+      "batch_note": "查表依据：表11、表12、表13；额定转速3000 r/min；按原区间查表。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-82.124999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "82.124999"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 175,
+      "single_record_id": "MO-bd01574d824147b89f7c618576bb55a7",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-82.125",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "82.125"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 176,
+      "single_record_id": "MO-aeb3ee207f4b4a2cb1ec6e0f9e7c46a8",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-82.125001",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "82.125001"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 177,
+      "single_record_id": "MO-b67acd5a70784495b811454557d2f24f",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-78.599999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "78.599999"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 178,
+      "single_record_id": "MO-1c485ca7b5b04e80960ad2925ea29e04",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-78.6",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "78.6"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 179,
+      "single_record_id": "MO-48dce468db2448e0a90187af3182c593",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-74.599999",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "74.599999"
+      },
+      "status": "SUCCESS",
+      "label": "未达3级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 180,
+      "single_record_id": "MO-f8fa30f958a04f808c27b1c3d7615bda",
+      "batch_conclusion": "未达3级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "8-bilinear-74.6",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.65",
+        "rated_speed_rpm": "550",
+        "rated_efficiency_pct": "74.6"
+      },
+      "status": "SUCCESS",
+      "label": "3级",
+      "limits": [
+        "657/8",
+        "393/5",
+        "373/5"
+      ],
+      "cells": [
+        [
+          8,
+          "F7"
+        ],
+        [
+          8,
+          "E7"
+        ],
+        [
+          8,
+          "F8"
+        ],
+        [
+          8,
+          "E8"
+        ],
+        [
+          9,
+          "F7"
+        ],
+        [
+          9,
+          "E7"
+        ],
+        [
+          9,
+          "F8"
+        ],
+        [
+          9,
+          "E8"
+        ],
+        [
+          10,
+          "F7"
+        ],
+        [
+          10,
+          "E7"
+        ],
+        [
+          10,
+          "F8"
+        ],
+        [
+          10,
+          "E8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-003",
+      "row": 181,
+      "single_record_id": "MO-6d103b97b2344c85b284ac2f6a84f223",
+      "batch_conclusion": "3级",
+      "batch_thresholds": [
+        82.13,
+        78.6,
+        74.6
+      ],
+      "batch_note": "500至600 r/min衔接采用临时解释。 插值限值显示两位小数，等级按未修约值比较。；查表依据：表8、表9、表10；额定转速550 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "11-bilinear-93.703333333333",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "207",
+        "rated_speed_rpm": "2000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "93.703333333333"
+      },
+      "status": "SUCCESS",
+      "label": "2级",
+      "limits": [
+        "28111/300",
+        "745/8",
+        "27641/300"
+      ],
+      "cells": [
+        [
+          11,
+          "C7"
+        ],
+        [
+          11,
+          "B7"
+        ],
+        [
+          11,
+          "C8"
+        ],
+        [
+          11,
+          "B8"
+        ],
+        [
+          12,
+          "C7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          12,
+          "C8"
+        ],
+        [
+          12,
+          "B8"
+        ],
+        [
+          13,
+          "C7"
+        ],
+        [
+          13,
+          "B7"
+        ],
+        [
+          13,
+          "C8"
+        ],
+        [
+          13,
+          "B8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-004",
+      "row": 182,
+      "single_record_id": "MO-c39d1061d5d142efb34d960629f45b42",
+      "batch_conclusion": "2级",
+      "batch_thresholds": [
+        93.7,
+        93.13,
+        92.14
+      ],
+      "batch_note": "插值限值显示两位小数，等级按未修约值比较。；查表依据：表11、表12、表13；额定转速2000 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "11-bilinear-93.703333333334",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "207",
+        "rated_speed_rpm": "2000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "93.703333333334"
+      },
+      "status": "SUCCESS",
+      "label": "1级",
+      "limits": [
+        "28111/300",
+        "745/8",
+        "27641/300"
+      ],
+      "cells": [
+        [
+          11,
+          "C7"
+        ],
+        [
+          11,
+          "B7"
+        ],
+        [
+          11,
+          "C8"
+        ],
+        [
+          11,
+          "B8"
+        ],
+        [
+          12,
+          "C7"
+        ],
+        [
+          12,
+          "B7"
+        ],
+        [
+          12,
+          "C8"
+        ],
+        [
+          12,
+          "B8"
+        ],
+        [
+          13,
+          "C7"
+        ],
+        [
+          13,
+          "B7"
+        ],
+        [
+          13,
+          "C8"
+        ],
+        [
+          13,
+          "B8"
+        ]
+      ],
+      "issue": "EQP-STD-GB30253-004",
+      "row": 183,
+      "single_record_id": "MO-eb20f4fdf55646008a86af61cff3ef2b",
+      "batch_conclusion": "1级",
+      "batch_thresholds": [
+        93.7,
+        93.13,
+        92.14
+      ],
+      "batch_note": "插值限值显示两位小数，等级按未修约值比较。；查表依据：表11、表12、表13；额定转速2000 r/min；双线性插值。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-1140-V-exceeded",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140.01",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "VOLTAGE_OUT_OF_SCOPE",
+      "row": 184,
+      "single_record_id": "MO-f65b508096dd426abc572b8e07e46d32",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定电压超出所选类别范围，请核对电压及单位。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-60-Hz",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "2",
+        "rated_frequency_hz": "60",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "FREQUENCY_OUT_OF_SCOPE",
+      "row": 185,
+      "single_record_id": "MO-a1c697d9344f43cba14f4a7a75d26f65",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "异步起动类别要求额定频率50 Hz。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-power-too-low",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.549999",
+        "poles": "2",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "POWER_OUT_OF_SCOPE",
+      "row": 186,
+      "single_record_id": "MO-0f8ff547e34546eba192d4f8b6c76633",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定功率超出所选类别范围。；查表依据：表1；2极。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-poles-too-many",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "18",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "POLES_OUT_OF_SCOPE",
+      "row": 187,
+      "single_record_id": "MO-515cf35533e443e9aef9b2dba1f198d6",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "极数超出所选类别范围。；查表依据：表1；18极。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-unsupported-voltage",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "6900",
+        "rated_output_power_kw": "200",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "VOLTAGE_OUT_OF_SCOPE",
+      "row": 188,
+      "single_record_id": "MO-ea96f5489ee54d7899fc5fe544d7fde4",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定电压超出所选类别范围，请核对电压及单位。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "B-over-2000-kW",
+      "facts": {
+        "category_id": "gb30253_hv_async_start",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "2000.01",
+        "poles": "4",
+        "cooling_method": "IC81W",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "POWER_OUT_OF_SCOPE",
+      "row": 189,
+      "single_record_id": "MO-d8cf3d2aea534629ba7d021bd03e28db",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定功率超出所选类别范围。；查表依据：表2；4极。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-over-6000-rpm",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "rated_speed_rpm": "6000.001",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "SPEED_OUT_OF_SCOPE",
+      "row": 190,
+      "single_record_id": "MO-f672436042d4401cb288412281978bfa",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定转速超出所选类别范围。；查表依据：表8、表9、表10；额定转速6000.001 r/min。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "C-just-over-1250-kW",
+      "facts": {
+        "category_id": "gb30253_lv_vfd",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "1250.001",
+        "rated_speed_rpm": "900",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "POWER_OUT_OF_SCOPE",
+      "row": 191,
+      "single_record_id": "MO-bb2859ec3bd0436d9f1608df1cf4e6ac",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定功率超出所选类别范围。；查表依据：表8、表9、表10；额定转速900 r/min。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-just-over-3000-rpm",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "200",
+        "rated_speed_rpm": "3000.001",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "SPEED_OUT_OF_SCOPE",
+      "row": 192,
+      "single_record_id": "MO-33988781773743c984b6384324cc9328",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定转速超出所选类别范围。；查表依据：表11、表12、表13；额定转速3000.001 r/min。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "D-below-200-kW",
+      "facts": {
+        "category_id": "gb30253_hv_vfd",
+        "rated_voltage_v": "3300",
+        "rated_output_power_kw": "199.999",
+        "rated_speed_rpm": "3000",
+        "cooling_method": "IC81W",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "POWER_OUT_OF_SCOPE",
+      "row": 193,
+      "single_record_id": "MO-695c4a1241a84e3fa7ee07f404ef0937",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定功率超出所选类别范围。；查表依据：表11、表12、表13；额定转速3000 r/min。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "E-just-over-110-kW",
+      "facts": {
+        "category_id": "gb30253_elevator",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "110.001",
+        "rated_speed_rpm": "100",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "label": "不在范围",
+      "reason": "POWER_OUT_OF_SCOPE",
+      "row": 194,
+      "single_record_id": "MO-efff2f83ef00490eafe00853ea402ffe",
+      "batch_conclusion": "不在范围",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "额定功率超出所选类别范围。；查表依据：表29；额定转速100 r/min。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "001-55-kW-12-poles",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "55",
+        "poles": "12",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "INSUFFICIENT_DATA",
+      "label": "无法判定",
+      "reason": "NO_THRESHOLD",
+      "row": 195,
+      "single_record_id": "MO-4a7bb47fe1424f859896e12d1057ff70",
+      "batch_conclusion": "无法判定",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "所选参数在标准表中缺少有效效率限值。 表1的12极有效功率上限为45 kW。；查表依据：表1；12极。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "001-46-kW-12-poles",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "46",
+        "poles": "12",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "INSUFFICIENT_DATA",
+      "label": "无法判定",
+      "reason": "NO_THRESHOLD",
+      "row": 196,
+      "single_record_id": "MO-d6f6e098b09643bfb089ab2ab630b294",
+      "batch_conclusion": "无法判定",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "所选参数在标准表中缺少有效效率限值。 表1的12极有效功率上限为45 kW。；查表依据：表1；12极。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    },
+    {
+      "id": "A-unlisted-14-poles",
+      "facts": {
+        "category_id": "gb30253_lv_async_start",
+        "rated_voltage_v": "1140",
+        "rated_output_power_kw": "0.55",
+        "poles": "14",
+        "rated_frequency_hz": "50",
+        "rated_efficiency_pct": "100"
+      },
+      "status": "INSUFFICIENT_DATA",
+      "label": "无法判定",
+      "reason": "NO_POLE_COLUMN",
+      "row": 197,
+      "single_record_id": "MO-dbb5fb180bc64e3b9ad513fb2bd38fa3",
+      "batch_conclusion": "无法判定",
+      "batch_thresholds": [
+        null,
+        null,
+        null
+      ],
+      "batch_note": "所选表未列该极数的效率限值。；查表依据：表1；14极。",
+      "pack_sha256": "b55a45b6de2930708a510b4132ed2a6f18c84f49fbfbdf93388b578ead446da7"
+    }
+  ]
+}

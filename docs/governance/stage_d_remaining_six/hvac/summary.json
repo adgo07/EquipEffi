@@ -1,0 +1,47 @@
+{
+  "source_sha256": {
+    "unitary_ac": "7ee299877c7ed5ab70f2b5c732a20df7056de7e6eec7e75eac9070c9d1df377d",
+    "duct_ac": "e10747bf85ade8f062848c67db7261d0f6c25ec447b963535ff084223ecbfcb4",
+    "heat_pump_water_heater": "a7f92d9ab87aa90d44d80d72754d3ee1ce63266276d5ed06cdded9f4380e4b54"
+  },
+  "case_counts": {
+    "unitary_ac": 227,
+    "duct_ac": 367,
+    "heat_pump_water_heater": 390
+  },
+  "source_row_counts": {
+    "unitary_ac": 13,
+    "duct_ac": 22,
+    "heat_pump_water_heater": 9
+  },
+  "qt": {
+    "platform": "windows",
+    "records": 984,
+    "history_pages": 3,
+    "current_support_status": "SUPPORTED"
+  },
+  "v6_10": {
+    "rows": 984,
+    "input_sha256": "9d384d32d43352f869ff688f4db796fbf56131703aff7f9ac7c6d46e1c27e053",
+    "conclusions": {
+      "1级": 194,
+      "2级": 267,
+      "3级": 268,
+      "4级": 76,
+      "5级": 76,
+      "低于能效限定值": 19,
+      "不在范围": 11,
+      "无法评价": 4,
+      "未达3级": 54,
+      "无法判定": 8,
+      "资料不足": 7
+    }
+  },
+  "v6_8": {
+    "rows": 72,
+    "input_sha256": "276f495eebae727442a8a653081e4ead30ae8a4d31a60a4229f7ff1ee2acd96a",
+    "conclusions": {
+      "1级": 72
+    }
+  }
+}

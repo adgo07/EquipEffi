@@ -1,5 +1,11 @@
 # EquipEffi 交接
 
+## 2026-12-04 六项标准独立验收
+
+永磁电机、容积式空压机和三项暖通资料评价已获独立复核。工业锅炉继续测试支持，待有机热载体限定值及等级组合取得依据。当前范围及逐子类 Qt、Excel、历史回读记录见[验收汇总](docs/governance/stage_d_remaining_six/README.md)。
+
+风管机组、全新风机组及热泵热水机的单台和批量记录保存直填指标的实际比较值，历史详情读取保存时的快照。依据、例值和复现步骤见[三项暖通独立验收](docs/governance/stage_d_remaining_six/hvac/README.md)。
+
 历史分支、旧工作树和 stash 的处置见[本地历史遗留物盘点](docs/governance/LOCAL_EVIDENCE_RECONCILIATION_20261202.md)。[工厂试用记录](docs/trials/factory_trial_20261202/README.md)收录可重放的合成样本，逐项对应 33 条观察。跨午夜测试的原始对照见[跨日回归](docs/governance/CI_FLAKE_AUDIT_20261202.md)。
 
 ## 2026-12-04 设备评价入口、批量性能和记录回读
