@@ -174,10 +174,10 @@ class CompressorProductTests(unittest.TestCase):
             self.assertFalse(result.batch_record_error)
             summary = next(s for s in result.summary.sheets if s["sheet_id"] == "compressor")
             self.assertEqual(summary["data_row_count"], 5)
-            self.assertEqual(summary["testing_standards"], ["GB 19153-2019"])
-            self.assertEqual(result.summary.testing_standards, {"GB 19153-2019"})
+            self.assertFalse(summary.get("testing_standards"))
+            self.assertFalse(result.summary.testing_standards)
             output = load_workbook(out, data_only=False)
-            self.assertIn("本次评价使用测试支持标准：GB 19153-2019", output["模板说明"]["B33"].value)
+            self.assertNotIn("测试支持标准：GB 19153-2019", output["模板说明"]["B33"].value or "")
             rows = output["空压机"]
             self.assertEqual([rows[f"O{n}"].value for n in range(4, 9)], ["1级", "无法判定", "无法判定", "输入错误", "2级"])
             self.assertIn("横杠", rows["R5"].value)
@@ -186,7 +186,7 @@ class CompressorProductTests(unittest.TestCase):
             with closing(sqlite3.connect(paths.records_db)) as c:
                 self.assertEqual(c.execute("select count(*) from record").fetchone()[0], 0)
                 payload = json.loads(c.execute("select summary_json from batch_record").fetchone()[0])
-                self.assertEqual(payload["testing_standards"], ["GB 19153-2019"])
+                self.assertFalse(payload.get("testing_standards"))
                 evidence = payload["compressor_row_evidence"]
                 self.assertEqual(len(evidence), 5)
                 self.assertEqual(evidence[0]["raw_input"]["specific_power_kw_per_m3_min"], "5.8")
@@ -199,7 +199,7 @@ class CompressorProductTests(unittest.TestCase):
                 result.batch_record_id).summary["compressor_row_evidence"]), 5)
             self.assertEqual(original_db, sha256(paths.records_db.read_bytes()).hexdigest())
 
-    def test_shell_capabilities_include_compressor_without_claiming_support(self):
+    def test_shell_shows_accepted_compressor_support(self):
         from equipeffi.composition import create_settings_runtime, create_transformer_analysis_service, create_motor_analysis_service
         from equipeffi.infrastructure.runtime_logging import close_logging
         from equipeffi.presentation.qt.shell import MainWindow
