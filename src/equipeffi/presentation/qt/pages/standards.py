@@ -18,11 +18,12 @@ LIFECYCLE_STATE_LABELS = {
 
 class StandardsPage(QWidget):
     def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
-                 compressor=None, boiler=None, extended=None, capabilities=None):
+                 compressor=None, boiler=None, extended=None, capabilities=None, standard_workbooks=None):
         super().__init__(parent)
         self.service, self.navigator = service, navigator
         self.services = [s for s in (service, transformer, motor, compressor, boiler, extended) if s is not None]
         self.motor_service = motor
+        self.standard_workbooks = standard_workbooks or {}
         self.capabilities = capabilities
         self.standard_code = None
         self._catalog = []
@@ -47,18 +48,24 @@ class StandardsPage(QWidget):
         self.status_filter.addItem("全部标准状态", "")
         for state, label in LIFECYCLE_STATE_LABELS.items():
             self.status_filter.addItem(label, state)
+        self.support_filter = QComboBox()
+        self.support_filter.setAccessibleName("软件支持范围")
+        self.support_filter.addItem("全部支持状态", "")
+        for label in dict.fromkeys((*STANDARD_SUPPORT_LABELS.values(), "未开放")):
+            self.support_filter.addItem(label, label)
+        filters.addWidget(self.support_filter, 0, 2)
         filters.addWidget(self.search, 0, 0)
         filters.addWidget(self.status_filter, 0, 1)
         filters.setColumnStretch(0, 1)
         layout.addLayout(filters)
-        self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持"],
-                                  [160, 300, 115, 120, 220], [122, 200, 78, 92, 148])
+        self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"],
+                                  [155, 300, 105, 110, 100, 132], [110, 122, 66, 88, 78, 78])
         self.table.setAccessibleName("标准列表")
         self._column_timer = QTimer(self)
         self._column_timer.setSingleShot(True)
         self._column_timer.timeout.connect(self._resize_columns)
         self.table.viewport().installEventFilter(self)
-        self.table.setHorizontalHeaderLabels(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持"])
+        self.table.setHorizontalHeaderLabels(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
@@ -129,6 +136,7 @@ class StandardsPage(QWidget):
         self.stack.addWidget(detail)
         self.search.textChanged.connect(self._filter)
         self.status_filter.currentIndexChanged.connect(self._filter)
+        self.support_filter.currentIndexChanged.connect(self._filter)
         self.refresh()
 
     def refresh(self):
@@ -205,16 +213,18 @@ class StandardsPage(QWidget):
         self.clear_filters_button.hide()
         keyword = self.search.text().strip().casefold().replace("—", "-")
         state = self.status_filter.currentData()
+        support = self.support_filter.currentData()
         selected = self.table.currentRow()
         code = self.table.item(selected, 0).text() if selected >= 0 else None
         scroll = self.table.verticalScrollBar().value()
         self._visible = [row for row in self._catalog if
-            (not state or row["lifecycle_state"] == state) and
+            (not state or row["lifecycle_state"] == state) and (not support or row["support"] == support) and
             keyword in " ".join((row["standard_code"], row["name"], row["scope"])).casefold().replace("—", "-")]
         self.table.setRowCount(len(self._visible))
         for index, row in enumerate(self._visible):
             values = (row["standard_code"], row["name"], LIFECYCLE_STATE_LABELS.get(row["lifecycle_state"], "未提供"),
-                      row.get("effective_date") or "未提供", row["support"])
+                      row.get("effective_date") or "未提供", row["support"],
+                      "、".join(self.standard_workbooks.get(row["standard_code"].replace("—", "-"), ())) or "—")
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column in (0, 1):
@@ -235,11 +245,12 @@ class StandardsPage(QWidget):
             status = "没有匹配的标准。"
         self.list_status.setText(status)
 
-        self.clear_filters_button.setVisible(not self._visible and bool(keyword or state))
+        self.clear_filters_button.setVisible(not self._visible and bool(keyword or state or support))
 
     def clear_filters(self):
         self.search.clear()
         self.status_filter.setCurrentIndex(0)
+        self.support_filter.setCurrentIndex(0)
 
     def eventFilter(self, watched, event):
         if watched is self.table.viewport() and event.type() in (QEvent.Type.Resize, QEvent.Type.Show):

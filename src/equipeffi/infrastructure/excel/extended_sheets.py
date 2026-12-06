@@ -198,7 +198,7 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
                     raise OOXMLReadError(f"{name}新增列与声明的旧版模板布局不一致。")
                 current = old_guided_pump
             basic_inputs = current != previous
-            if layout == "v6.10-guided.v4":
+            if layout in {"v6.10-guided.v4", "v6.10-guided.v5"}:
                 current = download
             elif any(value in identity_labels
                      for value in actual[len(current["fields"]):] if isinstance(value, str)):
@@ -363,4 +363,5 @@ def read_extended(book, name, contract, profiles, identity):
         labels.setdefault(field["field_id"], set()).add(field["label"])
     return BatchSourceWorkbook(
         str(book.path), tuple(rows), len(grid[3:]) - len(rows), identity,
+        input_fields=tuple(f for _, f in inputs),
         field_labels={key: next(iter(names)) for key, names in labels.items() if len(names) == 1})

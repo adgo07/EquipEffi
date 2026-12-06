@@ -400,7 +400,8 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         for row_index in (4, 5):
             for column_index in range(11, 17):
                 self.assertEqual(transformer_rows[row_index][column_index], "")
-            self.assertEqual(transformer_rows[row_index][17], "")
+        self.assertEqual(transformer_rows[4][17], "输入错误")
+        self.assertEqual(transformer_rows[5][17], "")
         self.assertIn("输入错误", transformer_rows[4][20])
         self.assertIn("请补充必要字段", transformer_rows[4][20])
         self.assertEqual(transformer_rows[5][20], "执行失败：ValueError")

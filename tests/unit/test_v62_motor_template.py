@@ -444,6 +444,10 @@ class V62MotorTemplateTests(unittest.TestCase):
         with OOXMLWorkbook(first_result) as result:
             rows = result.rows("电动机")
             notes = result.rows("模板说明")
+            summary_rows = result.rows("评价汇总")
+        motor_counts = next(cells for cells in summary_rows if cells[:1] == ["电动机"])
+        self.assertEqual(motor_counts[1:4], [1, "未记录", "未记录"])
+        self.assertNotIn("未产出结论工作表：电动机", notes[32][1])
         self.assertEqual(rows[3][13], 92.5)
         self.assertEqual(rows[3][14], "—")
         self.assertEqual(rows[3][15], "")
@@ -465,7 +469,8 @@ class V62MotorTemplateTests(unittest.TestCase):
             self.assertEqual(before.read(transformer_part), after.read(transformer_part))
             self.assertEqual(before.read(pump_part), after.read(pump_part))
             for name in before.namelist():
-                if name not in {motor_part, notes_part}:
+                if name not in {motor_part, notes_part, "xl/workbook.xml",
+                                "xl/_rels/workbook.xml.rels", "[Content_Types].xml"}:
                     self.assertEqual(before.read(name), after.read(name), name)
 
         # The software marker makes this fixed area safe for another run, and

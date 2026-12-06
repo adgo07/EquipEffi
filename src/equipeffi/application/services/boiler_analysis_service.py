@@ -162,20 +162,21 @@ class BoilerAnalysisService:
             explanation = f"{explanation} {warning}".strip()
         labels = {
             f.field_id: f.label for f in fields} | {
-            "category_id": "设备类别"}
+            "category_id": "设备类别", "design_limit_pct": "设计热效率（三级下限）"}
         if evaluated.missing_fields:
             explanation += " 缺少：" + \
                 "、".join(labels.get(k, k) for k in evaluated.missing_fields)
         if evaluated.invalid_fields:
             active = {f.field_id: f for f in fields}
             corrections = []
+            inactive_labels = []
             for key in evaluated.invalid_fields:
                 field = active.get(key)
                 if key == "fuel":
                     corrections.append("请从该锅炉类别可用的燃料品种中选择" if field else
                                        "燃料品种与所选锅炉类别不一致，请核对类别或清空燃料品种")
-                elif key == "category_id":
-                    corrections.append("请选择有效的锅炉类别")
+                elif key in {"category_id", "input_contract_revision"}:
+                    continue  # 已由类别或模板版本错误给出对应提示。
                 elif field and field.unit:
                     if key == "efficiency_pct":
                         rule = "大于或等于1的百分数点值" if condensing else "1至100之间的百分数点值"
@@ -187,8 +188,14 @@ class BoilerAnalysisService:
                         rule = "非负数值"
                     corrections.append(f"{field.label}（{field.unit}）请填{rule}")
                 else:
-                    corrections.append("请检查类别并清空不适用的字段")
-            explanation += " " + "；".join(corrections) + "。"
+                    label = next((item.label for category in CONTRACT.categories
+                                  for item in CONTRACT.visible_fields(category.category_id)
+                                  if item.field_id == key), labels.get(key, "该字段"))
+                    inactive_labels.append(label)
+            if inactive_labels:
+                corrections.append("本类别不填写" + "、".join(inactive_labels) + "，请清空")
+            if corrections:
+                explanation += " " + "；".join(corrections) + "。"
         category = next(
             (c.label for c in CONTRACT.categories if c.category_id ==
              values.get("category_id")),

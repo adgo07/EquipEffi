@@ -300,7 +300,8 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         result = self.run_batch([self.water_row(F="不确定类别")])
         self.assertEqual(result.summary.data_row_count, 1, "不确定类别行不得被静默跳过")
         self.assertEqual(result.summary.unevaluated_rows, 1)
-        self.assertEqual(result.summary.conclusion_quantities.get("无法判定"), 1)
+        self.assertNotIn("无法判定", result.summary.conclusion_quantities)
+        self.assertEqual(result.summary.unevaluated_quantity, 1)
 
     def test_other_category_is_out_of_scope(self):
         result = self.run_batch([self.water_row(F="其他类别")])
@@ -603,7 +604,7 @@ class BatchPageTests(BatchTestCase):
         page.set_source(self.source)
         result = page.run()
         self.assertIsNotNone(result)
-        self.assertIn("数据行数 1 行", page.summary_label.text())
+        self.assertIn("数据 1 行", page.summary_label.text())
         self.assertIn("批次总结记录均已保存", page.check_label.text())
         self.assertTrue(Path(result.result_workbook).is_file())
 

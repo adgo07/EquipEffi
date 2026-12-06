@@ -37,7 +37,18 @@ class TaskCard(QPushButton):
         title.setProperty("recommendedAction", primary)
         title.setWordWrap(True)
         title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        layout.addWidget(title)
+        heading_row = QHBoxLayout()
+        heading_row.addWidget(title)
+        if primary:
+            badge = QLabel("推荐")
+            badge.setObjectName("taskRecommendation")
+            heading_row.addWidget(badge)
+        heading_row.addStretch()
+        layout.addLayout(heading_row)
+        caption = QLabel(description)
+        caption.setWordWrap(True)
+        caption.setObjectName("taskDescription")
+        layout.addWidget(caption)
         for label in self.findChildren(QLabel):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
@@ -228,7 +239,11 @@ class HomePage(QWidget):
             batch = batches[0]
             self._recent_batch_id = batch.batch_record_id
             title = batch.source_file_name or "批量评价"
-            self.recent_batch_status.setText(f"最近批次：{title} · {batch.evaluation_date} · {batch.total_quantity} 台")
+            status = f"最近批次：{title} · {batch.evaluation_date} · {batch.total_quantity} 台"
+            summary = getattr(batch, "summary", {}) or {}
+            if summary.get("input_error_rows"):
+                status += f" · 待修正 {summary['input_error_rows']} 行"
+            self.recent_batch_status.setText(status)
             self.recent_batch_button.setVisible(self.navigator is not None)
         else:
             self.recent_batch_status.setText("暂无批量评价记录")

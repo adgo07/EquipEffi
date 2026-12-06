@@ -412,6 +412,7 @@ def create_batch_evaluation_service(*, paths=None, motor_candidate: bool | None 
         workbook_scope=snapshot_template_validation,
         batch_repository=SqliteBatchRecordRepository(paths.records_db),
         template_identity=template_identity, template_resource=template_resource,
+        effective_dates={item.display_code: item.overview.get("effective_date") for item in runtime.capabilities},
         selected_standard_codes=selected,
         available_standard_codes=available,
         reject_disabled_motor=runtime.reject_disabled_motor,

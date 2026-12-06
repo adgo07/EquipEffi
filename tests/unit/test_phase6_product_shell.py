@@ -424,7 +424,7 @@ class StandardsPageTests(ProductShellTestCase):
         self.assertNotIn(overview["standard_name"], text)
         for key in ("standard_code", "effective_date"):
             self.assertIn(str(overview[key]), text)
-        self.assertEqual(page.table.columnCount(), 5)
+        self.assertEqual(page.table.columnCount(), 6)
 
     def test_standard_page_shows_supported_categories_and_support_status(self):
         page = self.window().standards_page

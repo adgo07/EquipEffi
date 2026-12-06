@@ -5,6 +5,7 @@ from contextlib import closing
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+import re
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 import unittest
@@ -216,6 +217,8 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 layout_name = names.find("{*}definedName[@name='EQUIPEFFI_DOWNLOAD_LAYOUT_REVISION']")
                 self.assertEqual(layout_name.text, f'"{layout}"')
                 names.remove(layout_name)
+                for derived in [node for node in names if node.get("name", "").startswith("EV_BY_")]:
+                    names.remove(derived)
                 self.assertEqual(ElementTree.tostring(frozen), ElementTree.tostring(current))
             with closing(load_workbook(path)) as workbook:
                 self.assertIn("连续工作制（S1）", workbook["电动机"]["F2"].value)
@@ -227,7 +230,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 self.assertIn("对应能效指标", workbook["注意事项"]["H24"].value)
                 self.assertIn("H、J、L", workbook[CHILLER]["A1"].value)
                 self.assertIn("额定工况", workbook[CHILLER]["A2"].value)
-                self.assertIn("V6.10 填报版 4", workbook["模板说明"]["A1"].value)
+                self.assertIn("V6.10 填报版 5", workbook["模板说明"]["A1"].value)
                 self.assertIn("H、J、L", workbook["模板说明"]["B46"].value)
                 self.assertEqual([workbook[CHILLER][col + "3"].value for col in "HJL"],
                                  ["能效指标", "附加指标1", "附加指标2"])
@@ -237,15 +240,33 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 furnace = workbook["热处理设备"]
                 route = next(rule for rule in furnace.data_validations.dataValidation if "N4" in rule)
                 self.assertEqual(choices_from_workbook(self, workbook, furnace, route.formula1), list(PRODUCT_ENERGY_KINDS))
-                pump = workbook["潜水电泵"]
-                active = [profile for profile in self.profiles.values() if profile["standard"] == "GB 32030-2022"]
-                for cell, field_id in (("K4", "small_pump_motor_basis"), ("T4", "pump_basis_source"),
-                                       ("X4", "pump_large_motor_kind")):
-                    dropdown = next(rule for rule in pump.data_validations.dataValidation if cell in rule)
-                    options = dict.fromkeys(choice for profile in active for key, _, _, choices in profile["fields"]
-                                            if key == field_id for choice in choices)
-                    self.assertEqual(("list", '"' + ",".join(options) + '"'),
-                                     (dropdown.type, dropdown.formula1), cell)
+                for spec in self.resource.entry["sheets"]:
+                    if not spec.get("profiles"):
+                        continue
+                    contract = current_download_contract(spec, self.profiles)
+                    sheet = workbook[spec["sheet_name"]]
+                    by_field = {(f["field_id"], f["label"], f["unit"]): f for f in contract["fields"]
+                                if not is_retained_field(contract, f)}
+                    rules = {str(rule.sqref).split("4:")[0]: rule for rule in sheet.data_validations.dataValidation}
+                    for key in spec["profiles"]:
+                        profile = self.profiles[key]
+                        for field_id, label, unit, options in profile["fields"]:
+                            field = by_field.get((field_id, label, unit))
+                            if not options or field is None:
+                                continue
+                            rule = rules[field["column"]]
+                            formula = rule.formula1
+                            with self.subTest(sheet=sheet.title, category=profile["label"], field=field_id):
+                                self.assertEqual(rule.type, "list")
+                                if formula.startswith("INDIRECT"):
+                                    match = re.fullmatch(r'INDIRECT\("([^"]+)"&IFERROR\(MATCH\(\$C4,(\w+),0\),0\)\)', formula)
+                                    self.assertIsNotNone(match)
+                                    prefix, categories = match.groups()
+                                    ordered = choices_from_workbook(self, workbook, sheet, categories)
+                                    formula = prefix + str(ordered.index(profile["label"]) + 1)
+                                offered = (formula.strip('"').split(",") if formula.startswith('"')
+                                           else choices_from_workbook(self, workbook, sheet, formula))
+                                self.assertEqual(list(options), offered)
 
     def test_downloaded_furnace_profile_reuses_appendix_columns(self):
         with TemporaryDirectory() as directory:
@@ -329,7 +350,11 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     if spec["sheet_name"] not in seen:
                         continue
                     sheet = workbook[spec["sheet_name"]]
-                    self.assertIn(sheet.freeze_panes, ("A4", "D4"))
+                    self.assertIn(sheet.freeze_panes, ("B4", "D4"))
+                    table = next(iter(sheet.tables.values()))
+                    self.assertGreaterEqual(range_boundaries(table.ref)[3], 103)
+                    self.assertEqual(table.ref, table.autoFilter.ref)
+                    self.assertIn("黄色选填", sheet["A1"].value)
                     quantity, = [f["column"] for f in spec["fields"] if f.get("field_id") == "quantity"]
                     rule, = [v for v in sheet.data_validations.dataValidation
                              if quantity + "10003" in v]

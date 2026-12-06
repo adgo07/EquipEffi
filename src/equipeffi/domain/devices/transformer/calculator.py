@@ -119,7 +119,7 @@ class TransformerCalculator:
             return self._result(
                 "INVALID_INPUT", None, "输入无效",
                 "设备类别或标准条件选择无效，请检查所选类别及其可用条件。",
-                reason_codes=("INPUT_INVALID",),
+                reason_codes=("INPUT_INVALID",), invalid_fields=(exc.field,) if exc.field else (),
             )
 
         category_id = normalized.get("category_id")

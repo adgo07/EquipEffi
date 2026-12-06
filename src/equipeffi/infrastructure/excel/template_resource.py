@@ -26,6 +26,13 @@ from ...application.ports.batch_workbook import CorruptBatchWorkbookError
 from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 
 
+LEGACY_SUMMARY_LABELS = (
+    "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
+    "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
+)
+BATCH_SUMMARY_LABELS = (*LEGACY_SUMMARY_LABELS[:3], "已读取工作表", "未接通工作表",
+                         "统计口径", "未产出结论工作表及提示", "软件区域标识")
+
 MANIFEST_FILENAME = "TEMPLATE_MANIFEST.json"
 
 
@@ -774,7 +781,11 @@ class V6TemplateResource:
         ) or REQUIRED_V6_SHEETS
         missing = tuple(sheet for sheet in expected_sheets if sheet not in sheet_names)
         issues = list(identity_issues)
-        if sheet_names != expected_sheets:
+        from .batch_summary_sheet import SUMMARY_MARKER, SUMMARY_TITLE
+        signed_output = sheet_names == (SUMMARY_TITLE, *expected_sheets) and (
+            _workbook_defined_names(candidate).get(SUMMARY_MARKER)
+            in ((f"'{SUMMARY_TITLE}'!$A$1",), (f"{SUMMARY_TITLE}!$A$1",)))
+        if sheet_names != expected_sheets and not signed_output:
             issues.append(
                 "Sheet 集合或顺序与模板契约不符："
                 f"实际 {sheet_names!r}，期望 {expected_sheets!r}")
@@ -1074,10 +1085,7 @@ class V62MotorTemplateResource(V6TemplateResource):
                     if actual != expected:
                         issues.append(f"电动机{column}列数据验证与输入契约不一致")
 
-            fixed_labels = (
-                "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
-                "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
-            )
+            fixed_labels = BATCH_SUMMARY_LABELS if base.sheet_names[:1] == ("评价汇总",) else LEGACY_SUMMARY_LABELS
             for offset, expected_label in enumerate(fixed_labels, start=27):
                 row_index = offset - 1
                 actual = notes[row_index][0] if row_index < len(notes) and notes[row_index] else ""
@@ -1348,10 +1356,7 @@ class V63MotorTemplateResource(V6TemplateResource):
                     if actual != expected:
                         issues.append(f"V6.3电动机{column}列数据验证与输入契约不一致")
 
-            fixed_labels = (
-                "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
-                "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
-            )
+            fixed_labels = BATCH_SUMMARY_LABELS if base.sheet_names[:1] == ("评价汇总",) else LEGACY_SUMMARY_LABELS
             for offset, expected_label in enumerate(fixed_labels, start=27):
                 row_index = offset - 1
                 actual = notes[row_index][0] if row_index < len(notes) and notes[row_index] else ""

@@ -12,6 +12,7 @@ from ...domain.devices.boiler.input_contract import (
     LOW_BIOMASS_QNET_LIMIT,
 )
 from ...domain.devices.extended.furnace import PRODUCT_ENERGY_KINDS
+from .boiler_sheet_contract import column_letter
 from .extended_sheets import (
     AXIAL_FLOW_AT_SPECIFIED_HEAD, basic_input_profiles, current_download_contract, download_header, header, is_retained_field,
 )
@@ -108,6 +109,25 @@ class _FillingStyles:
         self.formats = root.find(_tag("cellXfs"))
         self.fill_ids = {}
         self.styles = {}
+        self.outcome_formats = []
+        differentials = ET.Element(_tag("dxfs"))
+        successors = {_tag(name) for name in ("tableStyles", "colors", "extLst")}
+        position = next((i for i, node in enumerate(root) if node.tag in successors), len(root))
+        root.insert(position, differentials)
+        for labels, color in (
+            (("1级", "一级", "一等"), "C6E0B4"),
+            (("2级", "二级", "二等"), "E2F0D9"),
+            (("3级", "三级", "三等"), "FFF2CC"),
+            (("未达3级", "未达三级", "等外"), "FCE4D6"),
+            (("输入错误",), "F4CCCC"),
+            (("无法判定", "无法评价", "资料不足", "不适用", "不在范围"), "E7E6E6"),
+        ):
+            self.outcome_formats.append((labels, str(len(differentials))))
+            style = ET.SubElement(differentials, _tag("dxf"))
+            fill = ET.SubElement(style, _tag("fill"))
+            pattern = ET.SubElement(fill, _tag("patternFill"), patternType="solid")
+            ET.SubElement(pattern, _tag("bgColor"), rgb=f"FF{color}")
+        differentials.set("count", str(len(differentials)))
 
     def style(self, base, role=None, *, locked, header=False, number_format=None):
         key = (base, role, locked, header, number_format)
@@ -263,11 +283,18 @@ def _device_sheet(root, sheet, styles):
     view = views.find(_tag("sheetView"))
     if view is None:
         view = ET.SubElement(views, _tag("sheetView"), workbookViewId="0")
-    if view.find(_tag("pane")) is None:
-        view.insert(0, ET.Element(_tag("pane"), ySplit="3", topLeftCell="A4",
-                                  activePane="bottomLeft", state="frozen"))
-        for selection in view.findall(_tag("selection")):
-            selection.attrib.update(pane="bottomLeft", activeCell="A4", sqref="A4")
+    pane = view.find(_tag("pane"))
+    if pane is None:
+        pane = ET.Element(_tag("pane"))
+        view.insert(0, pane)
+    frozen_columns = max(1, int(pane.get("xSplit", "0")))
+    first_visible = f"{column_letter(frozen_columns + 1)}4"
+    pane.attrib.update(xSplit=str(frozen_columns), ySplit="3", topLeftCell=first_visible,
+                       activePane="bottomRight", state="frozen")
+    for selection in view.findall(_tag("selection")):
+        view.remove(selection)
+    for area, cell in (("topRight", first_visible[:-1] + "1"), ("bottomLeft", "A4"), ("bottomRight", first_visible)):
+        ET.SubElement(view, _tag("selection"), pane=area, activeCell=cell, sqref=cell)
     fields = sheet["fields"]
     roles = {field["column"]: _role(sheet, field) for field in fields}
     cols = root.find(_tag("cols"))
@@ -279,6 +306,7 @@ def _device_sheet(root, sheet, styles):
     source_columns = {index: col for col in cols
                       for index in range(int(col.get("min")), int(col.get("max")) + 1)}
     cols[:] = []
+    previous_grouped = False
     for field in fields:
         letter = field["column"]
         index = column_number(letter)
@@ -296,6 +324,12 @@ def _device_sheet(root, sheet, styles):
             col.set("hidden", "1")
         elif "profiles" in sheet:
             col.attrib.pop("hidden", None)
+        grouped = role == "软件结果" and field["label"] != "序号"
+        if grouped:
+            col.attrib.update(hidden="1", outlineLevel="1")
+        elif previous_grouped:
+            col.set("collapsed", "1")
+        previous_grouped = grouped
         if field.get("field_id") == AXIAL_FLOW_AT_SPECIFIED_HEAD[0]:
             col.attrib.update(width="18", customWidth="1")
         elif field.get("new_input") or field.get("identity_metadata"):
@@ -349,6 +383,16 @@ def _device_sheet(root, sheet, styles):
             row.attrib.update(ht="30", customHeight="1")
             cell = _cells(row)["A"]
             cell.set("s", styles.style(cell.get("s", "0"), locked=True, header=True))
+    for column, role in roles.items():
+        if role != "评价结论":
+            continue
+        rule_set = ET.Element(_tag("conditionalFormatting"), sqref=f"{column}4:{column}{_LAST_ROW}")
+        root.insert(list(root).index(root.find(_tag("dataValidations"))), rule_set)
+        for priority, (labels, format_id) in enumerate(styles.outcome_formats, 1):
+            rule = ET.SubElement(rule_set, _tag("cfRule"), type="expression", dxfId=format_id,
+                                 priority=str(priority))
+            matches = ",".join(f'{column}4="{label}"' for label in labels)
+            ET.SubElement(rule, _tag("formula")).text = f"OR({matches})"
     return _sheet_validations(root, sheet, roles), roles
 
 
@@ -385,6 +429,7 @@ def _guidance(notes, notices, config, device_sheets, download_label):
         **quick_guides,
         "注意事项": {
             "B3": base, "B4": "普通效率填1～100的百分数点值，例如94.5。性能系数、比功率和比能按表头单位填写。",
+            "B6": "铭牌照片为选填。可在备注中填写照片文件名，以便追溯。",
             "B5": boiler, "G3": "各设备表颜色图例", "G4": "每个数据行必填", "H4": "绿色", "I4": "数量与需选择的设备类别",
             "G5": "软件结果", "H5": "浅灰色", "I5": "序号、计算和标准限值",
             "G6": "评价结论", "H6": "浅蓝色", "G7": "评价说明", "H7": "浅红色",
@@ -395,6 +440,8 @@ def _guidance(notes, notices, config, device_sheets, download_label):
         },
         "模板说明": {
             "A1": f"设备能效分析空白模板｜{download_label}",
+            "B4": "桌面版 WPS 表格或 Microsoft Excel，文件格式为 .xlsx。",
+            "B11": "铭牌照片为选填。填写参数即可评价，可用备注关联照片文件名。",
             "B5": "按适用设备类别从设备资料取值。表头列明指标、单位及必要工况。",
             "B7": base, "B9": "绿色为每行必填，浅绿按类别或项目填写，浅黄为选填（含人工备注等）。",
             "B10": "灰色、浅蓝和浅红分别为软件结果、评价结论与评价说明。工业锅炉O列按类别区分输入与输出。",
@@ -550,6 +597,48 @@ def _update_furnace_product_energy_options(config, workbook, validation):
     named_range.text = f"{prefix}${column}${start}:${column}${stop}"
 
 
+def _category_dropdowns(config, config_values, workbook, sheets, profiles, metadata):
+    """Bind shared columns with differing choices to the category on the same data row."""
+    names = workbook.find(_tag("definedNames"))
+    next_column = column_number("KC")
+    for sheet in sheets:
+        if len(sheet.get("profiles", ())) < 2 or any(key not in profiles for key in sheet["profiles"]):
+            continue
+        rules, _roles = metadata[sheet["sheet_name"]]
+        category_field = next(field for field in sheet["fields"] if field.get("field_id") == "category_id")
+        category_column = category_field["column"]
+        category_name = rules[category_column].findtext(_tag("formula1"))
+        category_range = names.find(f"{_tag('definedName')}[@name='{category_name}']").text
+        first, last = category_range.split("!")[-1].replace("$", "").split(":")
+        letter, start = split_reference(first)
+        labels = [config_values[row - 1][column_number(letter) - 1]
+                  for row in range(start, split_reference(last)[1] + 1)]
+        by_label = {profiles[key]["label"]: profiles[key] for key in sheet["profiles"]}
+        for field in sheet["fields"]:
+            rule = rules.get(field["column"])
+            if rule is None or rule.get("type") != "list" or field is category_field:
+                continue
+            identity = (field["field_id"], field["label"], field["unit"])
+            choices = [next((opts for *spec, opts in by_label[label]["fields"]
+                             if tuple(spec) == identity), ()) for label in labels]
+            if len({tuple(opts) for opts in choices if opts}) < 2:
+                continue
+            prefix = f"EV_BY_{sheet['sheet_id'].upper()}_{field['column']}_"
+            # MATCH uses the category dropdown's actual order, including in a pasted row.
+            for index, options in enumerate([(), *choices]):
+                col = column_letter(next_column)
+                next_column += 1
+                _update_text(config, {f"{col}1": f"{sheet['sheet_name']} · {field['label']}",
+                                      **{f"{col}{row}": value for row, value in enumerate(options, 2)}})
+                defined = ET.SubElement(names, _tag("definedName"), name=f"{prefix}{index}")
+                defined.text = f"'配置'!${col}$2:${col}${max(2, len(options) + 1)}"
+            rule.find(_tag("formula1")).text = (
+                f'INDIRECT("{prefix}"&IFERROR(MATCH(${category_column}4,{category_name},0),0))')
+            rule.attrib.update(showInputMessage="1", promptTitle="按类别选择",
+                               prompt="先选本行类别，再从下拉列表选择该类别适用的值。")
+    return column_letter(next_column - 1)
+
+
 def _sync_table_header(book, sheet, root, header_row):
     """Keep Table column names in step with the visible worksheet header."""
     name = sheet["sheet_name"]
@@ -572,21 +661,17 @@ def _sync_table_header(book, sheet, root, header_row):
     table_path = target.lstrip("/") if target.startswith("/") else posixpath.normpath(f"{directory}/{target}")
     table = ET.fromstring(book.archive.read(table_path))
     columns = table.find(_tag("tableColumns"))
-    if [item.get("name") for item in columns] == header_row:
-        return {}
     for column, label in zip(columns, header_row):
         column.set("name", label)
     if len(header_row) > len(columns):
         for index, label in enumerate(header_row[len(columns):], len(columns) + 1):
             ET.SubElement(columns, _tag("tableColumn"), id=str(index), name=label)
         columns.set("count", str(len(columns)))
-        first, last = table.get("ref").split(":")
-        end_column = sheet["fields"][-1]["column"]
-        table.set("ref", f"{first}:{end_column}{split_reference(last)[1]}")
-        auto_filter = table.find(_tag("autoFilter"))
-        if auto_filter is not None:
-            filter_first, filter_last = auto_filter.get("ref").split(":")
-            auto_filter.set("ref", f"{filter_first}:{end_column}{split_reference(filter_last)[1]}")
+    first, last = table.get("ref").split(":")
+    last_row = max(103, split_reference(last)[1])
+    bounds = f"{first}:{sheet['fields'][-1]['column']}{last_row}"
+    table.set("ref", bounds)
+    table.find(_tag("autoFilter")).set("ref", bounds)
     return {table_path: table}
 
 
@@ -622,7 +707,18 @@ def filling_replacements(book, entry):
             root = parts[name] = read(book._sheets[name])
         _update_text(root, changes)
 
+    workbook_part = "xl/workbook.xml"
+    workbook = read(workbook_part)
+    last_config_column = _category_dropdowns(parts["配置"], config, workbook, device_sheets, profiles, metadata)
+    for sheet in device_sheets:
+        name = sheet["sheet_name"]
+        title = guide.get(name, {}).get("A1", book.rows(name)[0][0])
+        _update_text(parts[name], {"A1": title + "　｜　绿色填报 · 黄色选填 · 蓝色结论"})
     _config_dictionary(parts["配置"], config, device_sheets, metadata, profiles)
+    dimension = parts["配置"].find(_tag("dimension"))
+    if dimension is not None:
+        last = split_reference(dimension.get("ref").split(":")[-1])[1]
+        dimension.set("ref", f"A1:{last_config_column}{last}")
     legend = parts["注意事项"]
     for number, role in enumerate(("必填", "软件结果", "评价结论", "评价说明", "按类别填写", "选填"), 4):
         row = legend.find(f"{_tag('sheetData')}/{_tag('row')}[@r='{number}']")
@@ -631,8 +727,6 @@ def filling_replacements(book, entry):
 
     parts_by_path = {book._sheets[name]: node for name, node in parts.items()}
     parts_by_path[style_part] = style_root
-    workbook_part = "xl/workbook.xml"
-    workbook = read(workbook_part)
     _update_furnace_product_energy_options(parts["配置"], workbook, metadata["热处理设备"][0]["N"])
     marker = TEMPLATE_MANIFEST["identity_markers"]["download_layout_revision"]
     names = workbook.find(_tag("definedNames"))

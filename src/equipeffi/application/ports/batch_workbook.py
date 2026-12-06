@@ -49,6 +49,8 @@ class BatchSourceWorkbook:
     # The Application persists it with the batch and does not interpret Excel.
     template_identity: dict[str, str] = field(default_factory=dict)
     field_labels: dict[str, str] = field(default_factory=dict)
+    # Actual input columns after resolving the workbook layout and selected profile.
+    input_fields: tuple[dict, ...] = ()
 
 
 @dataclass
@@ -77,6 +79,9 @@ class BatchRowOutcome:
     quantity: int = 0
     is_input_error: bool = False
     is_execution_error: bool = False
+    # Source diagnostics stay separate from values derived by the calculator.
+    invalid_fields: tuple[str, ...] = ()
+    input_issue: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict:
         return {"row": self.row_number, "evaluated": self.evaluated,

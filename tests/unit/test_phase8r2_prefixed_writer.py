@@ -706,7 +706,9 @@ class PrefixedEndToEndTests(PrefixedWriterTestCase):
 
         # 3) 结果工作簿可正常重新打开（Excel/openpyxl 双向）
         reopened = openpyxl.load_workbook(out)
-        self.assertEqual(len(reopened.sheetnames), 18)
+        original = openpyxl.load_workbook(source)
+        self.addCleanup(original.close)
+        self.assertEqual(reopened.sheetnames, ["评价汇总", *original.sheetnames])
         pump = reopened[PUMP_SHEET]
         self.assertIsNotNone(pump["X4"].value, "结论必须写出")
         self.assertEqual(pump["D4"].value, 3, "用户输入必须原样保留")
@@ -757,8 +759,12 @@ class PrefixedEndToEndTests(PrefixedWriterTestCase):
                          plain_outcome.evaluation_status)
         self.assertEqual(prefixed_outcome.grade, plain_outcome.grade)
         self.assertEqual(prefixed_outcome.thresholds, plain_outcome.thresholds)
-        self.assertEqual(plain_result.summary.as_dict(),
-                         prefixed_result.summary.as_dict())
+        plain_summary = plain_result.summary.as_dict()
+        prefixed_summary = prefixed_result.summary.as_dict()
+        for key in ("source_file_name", "batch_record_id", "processed_at"):
+            self.assertTrue(plain_summary.pop(key))
+            self.assertTrue(prefixed_summary.pop(key))
+        self.assertEqual(plain_summary, prefixed_summary)
 
         plain_sheet = openpyxl.load_workbook(
             plain_result.result_workbook)[PUMP_SHEET]

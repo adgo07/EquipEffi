@@ -329,6 +329,7 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
     except Exception as error:  # noqa: BLE001 - 单行系统异常不得中断整批
         # 系统执行失败：不属于正式评价结论，且不得伪装成业务结论。
         summary.execution_error_rows += 1
+        summary.execution_error_quantity += int(quantity)
         summary.issues.append(BatchRowIssue(
             row.row_number, "EXECUTION_ERROR",
             f"系统执行失败：{type(error).__name__}: {error}", int(quantity)))
@@ -352,25 +353,34 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
         summary.input_error_quantity += int(quantity)
         reason = (str(snapshot.get("explanation") or "").strip()
                   or "输入不合法，未形成正式评价结论")
+        issue_fields = {
+            "FLOW_INVALID": "flow", "HEAD_INVALID": "head", "SPEED_INVALID": "speed",
+            "EFFICIENCY_INVALID": "efficiency", "CATEGORY_UNRESOLVED": "category",
+            "SUCTION_INVALID": "suction", "SUCTION_CATEGORY_CONFLICT": "suction",
+            "STAGES_INVALID": "stages", "STAGE_CATEGORY_CONFLICT": "stages",
+        }
+        fields = tuple(dict.fromkeys(issue_fields[code] for code in snapshot.get("issue_codes", ())
+                                     if code in issue_fields))
         summary.issues.append(BatchRowIssue(
-            row.row_number, "INPUT_ERROR", reason, int(quantity)))
+            row.row_number, "INPUT_ERROR", reason, int(quantity),
+            allowed_values=formal_category_names() if fields == ("category",) else ()))
         return replace(
-            outcome, conclusion=INVALID_CONCLUSION, is_input_error=True,
+            outcome, conclusion=INVALID_CONCLUSION, is_input_error=True, invalid_fields=fields,
             messages=tuple(dict.fromkeys((*outcome.messages, reason))))
 
     conclusion = user_conclusion_text(evaluated)
-    summary.conclusion_rows[conclusion] = (
-        summary.conclusion_rows.get(conclusion, 0) + 1)
-    summary.conclusion_quantities[conclusion] = (
-        summary.conclusion_quantities.get(conclusion, 0) + int(quantity))
-
     if status:
+        summary.conclusion_rows[conclusion] = (
+            summary.conclusion_rows.get(conclusion, 0) + 1)
+        summary.conclusion_quantities[conclusion] = (
+            summary.conclusion_quantities.get(conclusion, 0) + int(quantity))
         summary.concluded_rows += 1
         summary.evaluated_quantity += int(quantity)
     else:
         # `不确定类别` 与资料不足都**没有** `evaluation_status`：
         # 计入未评价并进入"需要关注"，而不是被静默跳过。
         summary.unevaluated_rows += 1
+        summary.unevaluated_quantity += int(quantity)
         reason = str(snapshot.get("explanation") or "").strip() or conclusion
         summary.issues.append(BatchRowIssue(
             row.row_number, "UNEVALUATED", reason, int(quantity)))

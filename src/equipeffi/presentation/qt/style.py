@@ -127,7 +127,8 @@ QPushButton#sidebarSettings { min-height:42px; max-height:42px; text-align:left;
 QPushButton#taskCard { text-align:left; background:white; border-radius:14px; padding:0; min-height:150px; max-height:100000px; }
 QPushButton#taskCard:hover { background:#EDF6FD; }
 QPushButton#taskCard:pressed { background:#D6EBF9; }
-QPushButton#taskCard[recommendedAction="true"] { border-color:#116FAE; }
+QLabel#taskRecommendation { background:#E5F1F8; color:#15547B; padding:2px 5px; border-radius:3px; font-size:12px; }
+QLabel#taskDescription { color:#4F6475; font-size:13px; }
 QPushButton#taskCard:focus { border:2px solid #298CCB; }
 QPushButton#taskCard:disabled, QPushButton#taskCard[recommendedAction="true"]:disabled { background:#F0F4F8; border-color:#DAE7F1; }
 QLabel#taskTitle { font-size:20px; font-weight:600; color:#18364F; }

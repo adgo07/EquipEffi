@@ -58,8 +58,8 @@ OTHER_NS = "urn:independent"
 MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 TEMPLATE_NOTES_SHEET = "模板说明"
 BATCH_NOTES_LABELS = (
-    "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
-    "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
+    "本次批量处理说明", "模板版本", "处理时间", "已读取工作表",
+    "未接通工作表", "统计口径", "未产出结论工作表及提示", "软件区域标识",
 )
 BATCH_NOTES_OUTPUT_CELLS = {
     f"{column}{row}"
@@ -419,28 +419,33 @@ class R4TestCase(unittest.TestCase):
             out = archive.read(sheet_target(archive)).decode("utf-8")
         self.assertIn(literal, out, "用户输入精度必须逐字节保留")
 
-    def test_only_the_pump_sheet_differs_from_the_input(self):
+    def test_summary_and_evaluated_sheet_preserve_all_unrelated_parts(self):
+        source_bytes = self.source.read_bytes()
         result = self.result_of(self.source, "parts_out.xlsx")
+        self.assertEqual(self.source.read_bytes(), source_bytes)
         with zipfile.ZipFile(self.source) as archive:
             before = {name: archive.read(name) for name in archive.namelist()}
             allowed_changed_parts = {
+                "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "[Content_Types].xml",
                 sheet_target(archive, PUMP_SHEET),
                 sheet_target(archive, TEMPLATE_NOTES_SHEET),
             }
         with zipfile.ZipFile(result.result_workbook) as archive:
             after = {info.filename: archive.read(info.filename)
                      for info in archive.infolist()}
-        self.assertEqual(set(before), set(after))
+            summary_part = sheet_target(archive, "评价汇总")
+        self.assertNotIn(summary_part, before)
+        self.assertEqual(set(before) | {summary_part}, set(after))
         changed = {name for name in before if before[name] != after[name]}
         self.assertEqual(
             changed, allowed_changed_parts,
-            "仅允许离心泵Sheet与模板说明Sheet固定输出区域所在XML部件变化")
+            "仅允许已评价设备表、模板说明及登记汇总页所需的包清单变化")
 
         input_workbook = openpyxl.load_workbook(self.source, data_only=False)
         result_workbook = openpyxl.load_workbook(result.result_workbook, data_only=False)
         try:
-            self.assertEqual(result_workbook.sheetnames, input_workbook.sheetnames,
-                             "不得增删或重排工作表")
+            self.assertEqual(result_workbook.sheetnames, ["评价汇总", *input_workbook.sheetnames],
+                             "新增汇总首页后原有工作表顺序保持一致")
             for sheet_name in input_workbook.sheetnames:
                 if sheet_name == PUMP_SHEET:
                     continue

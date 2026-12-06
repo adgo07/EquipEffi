@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from ...application.ports.batch_workbook import BatchRowOutcome
+from .batch_summary_sheet import summary_parts
 from .boiler_row_source import CONFIG_COLUMN, CONFIG_MARKER, CONFIG_SHEET, encode_config_sources
 from .pump_result_writer import (
     ResultWorkbookExistsError,
@@ -37,6 +38,8 @@ from .result_invariants import (
 )
 from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from .template_resource import (
+    BATCH_SUMMARY_LABELS,
+    LEGACY_SUMMARY_LABELS,
     PUMP_SHEET,
     MOTOR_SHEET_CONTRACT,
     TEMPLATE_MANIFEST,
@@ -82,10 +85,6 @@ MOTOR_RESULT_COLUMNS = tuple(str(field["column"]) for field in _MOTOR_RESULT_FIE
 LEGAL_MOTOR_CONCLUSIONS = frozenset({
     "1级", "2级", "3级", "未达3级", "不在范围", "无法判定",
 })
-_BATCH_SUMMARY_LABELS = (
-    "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
-    "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
-)
 _BATCH_OUTPUT_MARKER = "EQUIPEFFI_BATCH_OUTPUT_V1"
 if (len(_TRANSFORMER_THRESHOLD_FIELDS) != 6
         or set(_TRANSFORMER_RESULT_BY_KEY) != {"conclusion", "messages"}):
@@ -237,7 +236,7 @@ def _transformer_cell_payloads(
     if is_displayable_conclusion:
         result_conclusion = conclusion
     else:
-        result_conclusion = ""
+        result_conclusion = "输入错误" if outcome.is_input_error or outcome.evaluation_status == "INVALID_INPUT" else ""
         fallback = conclusion or (
             "执行失败" if outcome.is_execution_error else
             "输入错误" if outcome.is_input_error
@@ -335,7 +334,7 @@ def _motor_cell_payloads(outcome: BatchRowOutcome) -> dict[str, tuple[str, str]]
     if is_displayable:
         result_conclusion = conclusion
     else:
-        result_conclusion = ""
+        result_conclusion = "输入错误" if outcome.is_input_error or outcome.evaluation_status == "INVALID_INPUT" else ""
         fallback = conclusion or (
             "执行失败" if outcome.is_execution_error else
             "输入错误" if outcome.is_input_error
@@ -621,17 +620,64 @@ def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: di
     if not outcome.is_input_error and outcome.evaluation_status != "INVALID_INPUT":
         return outcome
     row = outcome.row_number
-    field_id = outcome.derived.get("invalid_field")
+    issue = outcome.input_issue
     location = f"「{sheet_name}」第{row}行"
-    if field_id:
+    if len(outcome.invalid_fields) == 1 and not issue:
+        field_id = outcome.invalid_fields[0]
         candidates = [field for field in contract.get("fields", ()) if field.get("field_id") == field_id]
         if len(candidates) == 1:
             from .extended_sheets import header
-            field = candidates[0]
+            field = {"unit": "", **candidates[0]}
             location += f" {field['column']}{row}（{header(field)}）"
+    if cells := issue.get("cells"):
+        location = f"「{sheet_name}」第{row}行 " + "、".join(f"{sheet_name}!{cell}" for cell in cells)
+        fields = {f["column"]: f for f in contract.get("fields", ())}
+        labels = []
+        for cell in cells:
+            field = fields.get(cell.rstrip("0123456789"))
+            if field:
+                label = field["label"]
+                if unit := field.get("unit"):
+                    label += f"（{unit}）"
+                labels.append(label)
+        if labels:
+            location += "（" + "、".join(labels) + "）"
     reason = "；".join(outcome.messages)
+    if current := issue.get("current_values"):
+        reason += " 当前值：" + "、".join(f"「{value or '空白'}」" for value in current) + "。"
+    if allowed := issue.get("allowed_values"):
+        reason += " 可选：" + "、".join(allowed[:8])
+        reason += f"等{len(allowed)}项，请查看下拉列表。" if len(allowed) > 8 else "。"
     message = f"输入错误：{location}" + (f"。{reason}" if reason else "。")
     return replace(outcome, messages=(message,))
+
+
+def _expand_result_columns(xml: str, result_columns) -> str:
+    if "outlineLevel" not in xml:
+        return xml
+    result_numbers = {column_number(col) for col in result_columns}
+    patch = WorksheetPatch(xml)
+    edits = []
+    for group in patch.root.children:
+        if not group.is_main_namespace or group.local != "cols":
+            continue
+        previous_end = None
+        for col in group.children:
+            if not col.is_main_namespace or col.local != "col":
+                continue
+            low, high = int(col.attribute_value("min")), int(col.attribute_value("max"))
+            if (col.attribute_value("outlineLevel") == "1"
+                    and all(n in result_numbers for n in range(low, high + 1))):
+                attr = col.attribute("hidden")
+                if attr:
+                    edits.append((attr.start, attr.end, 'hidden="0"'))
+                previous_end = high
+            elif previous_end == low - 1:
+                attr = col.attribute("collapsed")
+                if attr:
+                    edits.append((attr.start, attr.end, 'collapsed="0"'))
+                previous_end = None
+    return patch.apply(edits)
 
 
 def _batch_summary_values(batch_summary: dict | None,
@@ -664,7 +710,9 @@ def _batch_summary_values(batch_summary: dict | None,
     )
     warning = ("以下Sheet未评价，内容保留原样：" + "、".join(unprocessed)
                if unprocessed else "无未评价Sheet。")
-    notices = [warning, *batch_summary.get("compatibility_messages", ())]
+    zero = [str(item["sheet_name"]) for item in sheets if item.get("data_row_count")
+            and item.get("concluded_rows", item.get("evaluated_quantity")) == 0]
+    notices = ["未产出结论工作表：" + ("、".join(zero) or "无") + "。", warning, *batch_summary.get("compatibility_messages", ())]
     if batch_summary.get("testing_standards"):
         notices.append("本次评价使用测试支持标准：" + "、".join(batch_summary["testing_standards"]))
     if count("input_error_rows"):
@@ -680,7 +728,7 @@ def _batch_summary_values(batch_summary: dict | None,
     return {
         27: "EquipEffi批量评价输出区；原始输入工作簿未覆盖。",
         28: template_version or "未知",
-        29: now,
+        29: batch_summary.get("processed_at") or now,
         30: "、".join(evaluated_sheets) or "无",
         31: "、".join(unprocessed) or "无",
         32: statistic,
@@ -719,7 +767,7 @@ def _patch_batch_summary_xml(
     content = tuple(region_values.get(number, ("", ""))[1]
                     for number in row_numbers)
     marker_exists = content[-1] == _BATCH_OUTPUT_MARKER
-    labels_are_template = labels == _BATCH_SUMMARY_LABELS
+    labels_are_template = labels in (LEGACY_SUMMARY_LABELS, BATCH_SUMMARY_LABELS)
     region_is_blank = all(value in (None, "") for value in (*labels, *content))
 
     if complete_rows:
@@ -747,7 +795,7 @@ def _patch_batch_summary_xml(
         for offset, number in enumerate(row_numbers):
             edits.extend(_row_edits(
                 patch, number,
-                {"A": ("s", _BATCH_SUMMARY_LABELS[offset]),
+                {"A": ("s", BATCH_SUMMARY_LABELS[offset]),
                  "B": ("s", values[number])}, plan))
         edits.sort(key=lambda item: item[0])
         result = _normalise_main_namespace(patch.apply(edits))
@@ -774,7 +822,7 @@ def _patch_batch_summary_xml(
         fragments: list[str] = []
         for offset, number in enumerate(row_numbers):
             cell_a = cell_xml(f"A{number}", style_a,
-                              ("s", _BATCH_SUMMARY_LABELS[offset]), prefix)
+                              ("s", BATCH_SUMMARY_LABELS[offset]), prefix)
             cell_b = cell_xml(f"B{number}", style_b, ("s", values[number]), prefix)
             fragments.append(
                 f'<{row_tag} r="{number}" spans="1:8" ht="{heights[number]}" '
@@ -996,6 +1044,8 @@ class UnifiedResultWorkbookWriter:
             except InvariantViolation as error:
                 raise ResultWorkbookWriteError(
                     f"「{name}」结果写回独立校验失败：{error}") from error
+            if outcomes and batch_summary is not None:
+                result_xml = _expand_result_columns(result_xml, result_columns)
             replacements[part] = result_xml.encode("utf-8")
             expected_by_part[part] = expected
             expected_cleared_by_part[part] = cleared_references
@@ -1019,6 +1069,8 @@ class UnifiedResultWorkbookWriter:
             replacements[notes_part] = _patch_batch_summary_xml(
                 notes_xml, summary_values, region_values=region_values).encode("utf-8")
 
+            replacements.update(summary_parts(original_parts, batch_summary, notes_xml))
+
         destination.parent.mkdir(parents=True, exist_ok=True)
         self._commit(destination, entries, replacements, expected_by_part,
                      expected_cleared_by_part, overwrite=overwrite)
@@ -1029,12 +1081,17 @@ class UnifiedResultWorkbookWriter:
                 expected_cleared_by_part: dict[str, tuple[str, ...]], *, overwrite: bool) -> None:
         temporary = destination.with_name(
             f".{destination.name}.{uuid.uuid4().hex}{_TEMP_SUFFIX}")
+        original_names = [info.filename for info, _ in entries]
+        added = [name for name in replacements if name not in original_names]
         try:
             with ZipFile(temporary, "w", ZIP_DEFLATED) as target:
                 for info, data in entries:
                     target.writestr(info, replacements.get(info.filename, data))
+                for name in added:
+                    target.writestr(name, replacements[name])
             with ZipFile(temporary) as archive:
-                if archive.namelist() != [info.filename for info, _ in entries]:
+                if archive.namelist() != original_names + added or any(
+                        archive.read(name) != replacements[name] for name in added):
                     raise ResultWorkbookWriteError(
                         "结果工作簿部件列表与输入不一致，拒绝提交")
                 for info, original in entries:

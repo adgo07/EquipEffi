@@ -264,9 +264,8 @@ class B2InvalidInputTests(R1TestCase):
         self.assertEqual(outcome.conclusion, "无法判定")
         self.assertEqual(summary.input_error_rows, 0)
         self.assertEqual(summary.total_quantity, 4)
-        # 「无法判定」是正式用户结论：进入结论数量与"未评价"计数；
-        # evaluated_quantity 仅统计**有 evaluation_status 的正式评价**（台）。
-        self.assertEqual(summary.conclusion_quantities.get("无法判定"), 4)
+        self.assertNotIn("无法判定", summary.conclusion_quantities)
+        self.assertEqual(summary.unevaluated_quantity, 4)
         self.assertEqual(summary.unevaluated_rows, 1)
 
     def test_quantity_identities_hold_in_a_mixed_batch(self):
@@ -293,20 +292,15 @@ class B2InvalidInputTests(R1TestCase):
         # 正式结论数量逐个核对
         self.assertEqual(summary.conclusion_quantities.get("2级"), 20)
         self.assertEqual(summary.conclusion_quantities.get("1级"), 5)
-        self.assertEqual(summary.conclusion_quantities.get("无法判定"), 3)
+        self.assertEqual(summary.unevaluated_quantity, 3)
         self.assertEqual(summary.conclusion_quantities.get("不在范围"), 2)
         for conclusion in ("1级", "2级", "3级", "未达3级", "不在范围", "无法判定"):
             with self.subTest(forbidden=INVALID_CONCLUSION):
                 self.assertNotEqual(conclusion, INVALID_CONCLUSION)
         self.assertNotIn(INVALID_CONCLUSION, summary.conclusion_quantities)
-        # 恒等：所有正式结论数量之和 == total_quantity - 输入错误数量
-        self.assertEqual(sum(summary.conclusion_quantities.values()),
-                         summary.total_quantity - summary.input_error_quantity)
-        # 恒等：结论数量之和 == 有状态数量 + 未评价数量
-        self.assertEqual(sum(summary.conclusion_quantities.values()),
-                         summary.evaluated_quantity
-                         + sum(v for k, v in summary.conclusion_quantities.items()
-                               if k == "无法判定"))
+        self.assertEqual(sum(summary.conclusion_quantities.values()), summary.evaluated_quantity)
+        self.assertEqual(summary.total_quantity, summary.evaluated_quantity + summary.unevaluated_quantity
+                         + summary.input_error_quantity + summary.execution_error_quantity)
 
     def test_result_workbook_marks_input_error_rows_distinctly(self):
         result = self.run_batch([self.water(D=7, G=-1)], "b2_wb")
@@ -394,7 +388,7 @@ class B3InputPrecisionTests(R1TestCase):
         self.assertIn(HIGH_PRECISION, match.group(0),
                       "结果 Workbook 不得降低用户输入精度")
 
-    def test_only_the_pump_sheet_part_changes(self):
+    def test_only_the_evaluation_and_summary_parts_change(self):
         source = self.make("b3_parts.xlsx", [self.water()])
         result = self.batch.evaluate_workbook(
             source, destination=self.root / "b3_parts_out.xlsx", as_of=AS_OF,
@@ -404,15 +398,17 @@ class B3InputPrecisionTests(R1TestCase):
             allowed_changed_parts = {
                 _sheet_path_by_name(archive, PUMP_SHEET),
                 _sheet_path_by_name(archive, "模板说明"),
+                "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "[Content_Types].xml",
             }
         with zipfile.ZipFile(result.result_workbook) as archive:
             after = {info.filename: archive.read(info.filename)
                      for info in archive.infolist()}
-        self.assertEqual(set(before), set(after), "不得增删任何 zip 部件")
+            summary_part = _sheet_path_by_name(archive, "评价汇总")
+        self.assertEqual(set(after), set(before) | {summary_part})
         changed = {name for name in before if before[name] != after[name]}
         self.assertEqual(
             changed, allowed_changed_parts,
-            "只允许「离心泵」Sheet与「模板说明」Sheet固定输出区域所在部件变化")
+            "只允许泵和批次输出区域、汇总页登记部件变化")
 
     def test_writer_does_not_touch_any_input_cell(self):
         """只允许 12 个授权结果列变化；用户输入列一个都不许被改写。"""
@@ -460,16 +456,16 @@ class B3InputPrecisionTests(R1TestCase):
             persist=False)
         before = openpyxl.load_workbook(source, data_only=False)
         after = openpyxl.load_workbook(result.result_workbook, data_only=False)
-        self.assertEqual(after.sheetnames, before.sheetnames,
-                         "不得增删或重排工作表")
+        self.assertEqual(after.sheetnames, ["评价汇总", *before.sheetnames],
+                         "原模板工作表的位置顺序应保留")
         notes_exception_cells = {
             f"{column}{row}"
             for row in range(27, 35)
             for column in ("A", "B")
         }
         notes_labels = (
-            "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
-            "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
+            "本次批量处理说明", "模板版本", "处理时间", "已读取工作表",
+            "未接通工作表", "统计口径", "未产出结论工作表及提示", "软件区域标识",
         )
         for name in before.sheetnames:
             if name == PUMP_SHEET:
