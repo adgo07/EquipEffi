@@ -13,6 +13,7 @@ from .centrifugal_pump_analysis_service import (
     CentrifugalPumpAnalysisService,
     PUMP_CATEGORIES,
     PumpAnalysisRequest,
+    pump_request_field_units,
     user_conclusion_text,
 )
 
@@ -26,6 +27,36 @@ INVALID_CONCLUSION = "输入错误"
 #: 正式 Application 表示"输入不合法"的业务状态；**不是**正式评价结论。
 INVALID_INPUT_STATUS = "INVALID_INPUT"
 EXECUTION_ERROR_CONCLUSION = "执行失败"
+
+# 工作簿字段、单台请求字段、是否去除自由录入文本两端的空白。
+_PUMP_REQUEST_FIELDS: tuple[tuple[str, str, bool], ...] = (
+    ("category", "product_category", True),
+    ("flow", "QBEP", False),
+    ("head", "HBEP", False),
+    ("speed", "speed", False),
+    ("efficiency", "efficiency", False),
+    ("suction", "suction", True),
+    ("stages", "stages", False),
+    ("model", "equipment_no", True),
+    ("location", "project_name", True),
+)
+
+# 数量供批次汇总使用。其余字段留在原工作簿和结果工作簿中。
+_PUMP_WORKBOOK_ONLY_UNITS = {
+    "device_name": "-",
+    "quantity": "-",
+    "power": "kW",
+    "photo": "-",
+    "fill_note": "-",
+}
+
+
+def pump_batch_input_field_units() -> dict[str, str]:
+    """声明完整批量输入字段。送入单台请求的字段沿用请求单位。"""
+    request_units = pump_request_field_units()
+    return _PUMP_WORKBOOK_ONLY_UNITS | {
+        source: request_units[target] for source, target, _ in _PUMP_REQUEST_FIELDS
+    }
 
 
 @dataclass
@@ -76,35 +107,12 @@ class _BatchProvenance:
 
 
 def _request_from_row(row: BatchSourceRow, *, as_of: date) -> PumpAnalysisRequest:
-    """把 Excel 行投影成正式 Application 请求。
-
-    只使用**正式输入字段**；模板中的旧计算结果列不会进入请求。
-
-    ```text
-    设备类别 -> product_category      流量 -> QBEP
-    扬程     -> HBEP                  额定转速 -> speed
-    泵效率   -> efficiency            单吸/双吸 -> suction
-    级数     -> stages
-    型号     -> equipment_no          安装位置 -> project_name
-    ```
-
-    `设备名称` 是 Excel 载体字段（用于人工识别设备），**不在**正式请求契约中，
-    因此不参与业务计算；它仍原样保留在结果 Workbook 与批次来源文件中。
-    """
-
-    values = row.values
-    return PumpAnalysisRequest(
-        product_category=str(values.get("category") or "").strip(),
-        as_of=as_of,
-        QBEP=values.get("flow", ""),
-        HBEP=values.get("head", ""),
-        speed=values.get("speed", ""),
-        efficiency=values.get("efficiency", ""),
-        suction=str(values.get("suction") or "").strip(),
-        stages=values.get("stages", ""),
-        equipment_no=str(values.get("model") or "").strip(),
-        project_name=str(values.get("location") or "").strip(),
-    )
+    """把工作簿输入映射到正式单台请求。"""
+    values = {}
+    for source, target, trim_text in _PUMP_REQUEST_FIELDS:
+        value = row.values.get(source, "")
+        values[target] = str(value or "").strip() if trim_text else value
+    return PumpAnalysisRequest(as_of=as_of, **values)
 
 
 def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSourceRow, *,

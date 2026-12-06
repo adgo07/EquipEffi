@@ -2,7 +2,6 @@
 from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource, validate_v6_template
 from equipeffi.composition import create_compressor_analysis_service, create_pump_analysis_service, create_batch_evaluation_service
 from PySide6.QtWidgets import QApplication, QComboBox, QWidget
-from equipeffi.infrastructure.excel.unified_workbook_reader import CompressorWorkbookReader, UnifiedWorkbookReader
 from tests.unit.test_motor_qt import _dispose_widget
 from equipeffi.presentation.qt.pages.transformer_analysis import DeviceAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
@@ -11,7 +10,6 @@ from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.application.services.compressor_analysis_service import CompressorAnalysisRequest
 from openpyxl import load_workbook
-from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from unittest.mock import patch
 import unittest
@@ -21,7 +19,6 @@ from pathlib import Path
 import json
 from hashlib import sha256
 from datetime import date
-from copy import deepcopy
 from contextlib import closing
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

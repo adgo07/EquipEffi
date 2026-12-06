@@ -3,7 +3,7 @@
 | 工作 | 当前入口 |
 |---|---|
 | Windows 构建、发布审计及测试 | `build_native.py`、`audit_release.py`、`run_ci_test_suite.py`。安装及打包见 [scripts/README.md](../scripts/README.md)。 |
-| 当前统一工作簿重建 | `build_v610_extended_template.py`。模板、生成链与哈希见 [统一模板说明](../src/equipeffi/resources/templates/README.md)。 |
+| 当前统一工作簿 | 桌面批量页导出 V6.10。模板资产和生成溯源见 [统一模板说明](../src/equipeffi/resources/templates/README.md)。 |
 | Qt 截图与运行日志 | `ui_r4_capture.py`，使用独立的数据和截图目录，生成 PNG 和 `operations.json`。 |
 | Qt 跨进程配置恢复 | `python -m unittest tests.unit.test_phase2_qt`，通过 `qt_offscreen_smoke.py` 核对写入、恢复和启动清理。 |
 | 离心泵容量与性能 | `measure_v6_capacity.py`，从当前正式服务导出统一模板，记录原始读取和正式批量评价耗时、行数及结果。 |
@@ -28,6 +28,7 @@ git worktree add --detach ../EquipEffi-historical-tools 22d902e76f5491697bc4d8a4
 |---|---|
 | Phase 3 和 Phase 5 离心泵验收材料、Phase 4 指纹证据 | `build_phase3_chemical_golden.py`、`build_phase5_chemical_e2e_evidence.py`、`verify_phase4_fingerprint_compat.py` |
 | M3 批量性能及 V6.0 容量测量 | `measure_m3_batch_performance.py`、基线版 `measure_v6_capacity.py` |
+| 统一工作簿的历史生成链 | `build_v6_pump_template.py`、`build_v61_transformer_template.py` 至 `build_v610_extended_template.py` |
 | 旧界面截图 | `ui_stage1_capture.py`、`ui_final_capture.py`、`ui_records_layout_capture.py` |
 | PMSM 校对的一次性补丁、确认和登记 | `patch_pmsm_review_book_no_data.py`、`apply_pmsm_review_confirmation.py`、`promote_pmsm_manifest.py` |
 | 已提交的 PDF 来源页码补录 | `enrich_*_source_pages.py` |

@@ -8,15 +8,13 @@ import tempfile
 from time import monotonic
 import unittest
 from unittest.mock import patch
-from xml.etree import ElementTree as ET
 
 from openpyxl import load_workbook
 
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
 from equipeffi.composition import create_batch_evaluation_service, create_motor_analysis_service, create_records_runtime
 from equipeffi.domain.devices.motor_pmsm.calculator import ISSUE_003
-from equipeffi.domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE
-from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
+from equipeffi.domain.devices.motor_pmsm.input_contract import STANDARD_CODE
 from equipeffi.infrastructure.excel.template_resource import (
     V610ExtendedTemplateResource,
     validate_v6_template,

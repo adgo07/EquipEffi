@@ -14,7 +14,7 @@ import unittest
 from openpyxl import load_workbook
 from equipeffi.application.services.boiler_analysis_service import BoilerAnalysisRequest
 from equipeffi.composition import create_boiler_analysis_service, create_batch_evaluation_service, create_pump_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, validate_v6_template
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.excel.boiler_workbook_reader import BoilerWorkbookReader
 from equipeffi.infrastructure.excel.boiler_row_source import CONFIG_COLUMN, MARKER, ConfigSources, encode_source
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook

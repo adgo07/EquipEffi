@@ -15,7 +15,9 @@ Phase 4 **不新增列、不新增迁移**。
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, fields, is_dataclass
+from decimal import Decimal
 from hashlib import sha256
 import json
 from typing import Any
@@ -63,6 +65,19 @@ def business_key_names(payload: dict[str, Any]) -> tuple[str, ...] | None:
     if isinstance(recorded, (list, tuple)):
         return tuple(str(name) for name in recorded)
     return None
+
+
+def snapshot_value(value: Any) -> Any:
+    """以可持久化的形状保存快照，不将精确数值转为浮点数。"""
+    if isinstance(value, Decimal):
+        return str(value)
+    if is_dataclass(value):
+        return {field.name: snapshot_value(getattr(value, field.name)) for field in fields(value)}
+    if isinstance(value, Mapping):
+        return {str(key): snapshot_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [snapshot_value(item) for item in value]
+    return value
 
 
 def normalize_fingerprint_value(value: Any) -> str:

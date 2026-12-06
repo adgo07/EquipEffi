@@ -120,7 +120,7 @@ def measure(rows: int, workdir: Path, template: Path, service: WorkbookEvaluatio
     finally:
         tracemalloc.stop()
 
-    data_rows = [row for row in grid[FIRST_DATA_ROW - 1:] if row and row[0] is not None]
+    data_rows = [row for row in grid[FIRST_DATA_ROW - 1:] if row and row[0] not in (None, "")]
     scenario.rows_read = len(data_rows)
 
     # 关键行内容保真：首行 / 末行都必须读到。
@@ -162,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
                   f"peak={scenario.peak_memory_bytes/1024/1024:>7.1f} MB "
                   f"batch={scenario.batch_seconds:>7.3f}s "
                   f"read_rows={scenario.rows_read:<6} batch_rows={scenario.batch_rows:<6} "
-                  f"passed={scenario.passed}")
+                  f"passed={scenario.passed}", flush=True)
 
     passed = all(s.passed for s in results)
     payload = {"template": identity, "template_sha256": template_digest,

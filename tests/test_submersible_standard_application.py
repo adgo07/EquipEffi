@@ -1,5 +1,4 @@
 """GB 32030—2022 原页判例，经单台和 Excel 批量入口验证。"""
-from contextlib import closing
 from datetime import date
 import os
 from pathlib import Path
@@ -7,10 +6,9 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 
-from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
-from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
+from equipeffi.composition import create_extended_analysis_service
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 

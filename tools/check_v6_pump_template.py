@@ -32,10 +32,12 @@ import hashlib
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import openpyxl
+from openpyxl.utils.cell import range_boundaries
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
@@ -135,33 +137,32 @@ def _application_contract():
     from equipeffi.application.services.centrifugal_pump_analysis_service import (
         CATEGORY_FIELD_CONSTRAINTS,
         PUMP_CATEGORIES,
+        PUMP_SUCTION_OPTIONS,
         category_field_constraints,
     )
 
     return {
         "categories": tuple(item.visible_name for item in PUMP_CATEGORIES),
+        "suction_options": PUMP_SUCTION_OPTIONS,
         "constraints": CATEGORY_FIELD_CONSTRAINTS,
         "resolver": category_field_constraints,
     }
 
 
 def input_field_application_issues(fields) -> tuple[str, ...]:
-    """校验 manifest 输入字段 ID / 单位与正式离心泵 Application 元数据一致。"""
+    """校验清单输入字段与实际离心泵批量和单台请求契约。"""
 
-    from equipeffi.domain.evaluation.metadata import get_device_profile
+    from equipeffi.application.services.pump_batch_evaluation_service import (
+        pump_batch_input_field_units,
+    )
 
-    profile = get_device_profile("centrifugal_pump")
-    application_fields = {
-        str(field.v4_field_id): field
-        for field in profile.input_fields
-        if field.v4_field_id
-    }
+    application_fields = pump_batch_input_field_units()
     input_fields = [field for field in fields if field.get("role") == "input"]
     field_ids = [str(field.get("field_id") or "").strip()
                  for field in input_fields]
     issues: list[str] = []
-    duplicates = sorted({field_id for field_id in field_ids
-                         if field_id and field_ids.count(field_id) > 1})
+    duplicates = sorted(field_id for field_id, count in Counter(field_ids).items()
+                        if field_id and count > 1)
     if duplicates:
         issues.append(f"重复 field_id={duplicates}")
 
@@ -174,16 +175,33 @@ def input_field_application_issues(fields) -> tuple[str, ...]:
 
     for field in input_fields:
         field_id = str(field.get("field_id") or "").strip()
-        application_field = application_fields.get(field_id)
-        if application_field is None:
+        expected_unit = application_fields.get(field_id)
+        if expected_unit is None:
             continue
         actual_unit = str(field.get("unit") or "-").strip()
-        expected_unit = str(application_field.unit or "-").strip()
         if actual_unit != expected_unit:
             issues.append(
                 f"{field.get('column')}:{field_id} unit {actual_unit!r} "
                 f"!= Application {expected_unit!r}")
     return tuple(issues)
+
+
+def _named_range_values(workbook, name: str) -> tuple[str, ...]:
+    defined = workbook.defined_names.get(name)
+    if defined is None or defined.type != "RANGE":
+        return ()
+    values = []
+    for sheet_name, ref in defined.destinations:
+        if sheet_name not in workbook.sheetnames:
+            return ()
+        min_col, min_row, max_col, max_row = range_boundaries(ref)
+        if None in (min_col, min_row, max_col, max_row):
+            return ()
+        sheet = workbook[sheet_name]
+        for row in sheet.iter_rows(min_row=min_row, max_row=max_row,
+                                   min_col=min_col, max_col=max_col, values_only=True):
+            values.extend(str(value).strip() for value in row if value is not None)
+    return tuple(values)
 
 
 def _config_category_values(workbook) -> tuple[str, ...]:
@@ -261,7 +279,7 @@ def run_checks(template: Path = TEMPLATE) -> Report:
                 not input_issues,
                 "; ".join(input_issues) or
                 f"{sum(field.get('role') == 'input' for field in PUMP_CONTRACT['fields'])} "
-                "个输入字段 ID / 单位均匹配 Application 元数据")
+                "个输入字段 ID / 单位均匹配正式输入契约")
 
             metric_definitions = {
                 item.metric_id: item for item in PUMP_RESULT_METRIC_DEFINITIONS
@@ -380,6 +398,7 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     # --- D. 吸入方式 / 级数约束与 Application 一致 -------------------------
     suction_dv = _validations(sheet).get("K", [])
     suction_formula = " ".join(str(dv.formula1) for dv in suction_dv)
+    suction_values = _named_range_values(workbook, "EV_SUCTION")
     # 石化的单级/多级不代表吸入方式 → 不得出现"由石化类别推导单吸"的规则
     chemical_lock_violation = [
         name for name in contract["categories"]
@@ -388,8 +407,10 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     report.add("chemical_suction_not_category_locked", not chemical_lock_violation,
                "；".join(chemical_lock_violation))
     report.add("suction_validation_is_enum",
-               "EV_SUCTION" in suction_formula,
-               suction_formula[:120])
+               any(dv.type == "list" and str(dv.formula1).lstrip("=") == "EV_SUCTION"
+                   for dv in suction_dv)
+               and suction_values == contract["suction_options"],
+               f"Excel {suction_values} / Application {contract['suction_options']}")
     report.add("suction_validation_has_no_category_offset",
                "OFFSET" not in suction_formula,
                "吸入方式不再由类别推导")

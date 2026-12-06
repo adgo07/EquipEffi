@@ -1,29 +1,14 @@
 """空压机同核Application及不可变历史；不新增持久化结构。"""
 from copy import deepcopy
-from collections.abc import Mapping
-from dataclasses import asdict, dataclass, field, fields, is_dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
-from decimal import Decimal
 from typing import Any
 from uuid import uuid4
-from ..lifecycle import RecordSnapshot, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
 from ...domain.devices.compressor.input_contract import CONTRACT, REVISION, STANDARD_CODE
 from ...domain.devices.compressor.calculator import exact_decimal, PROFILE_ID
 RESULT_CONTRACT_VERSION = "compressor-result.v1"
 SUPPORT_STATUS = "SUPPORTED"
-
-
-def snapshot_value(value):
-    if isinstance(value, Decimal):
-        return str(value)
-    if is_dataclass(value):
-        return {item.name: snapshot_value(
-            getattr(value, item.name)) for item in fields(value)}
-    if isinstance(value, Mapping):
-        return {str(key): snapshot_value(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [snapshot_value(item) for item in value]
-    return value
 
 
 def _threshold_display_projection(thresholds):
@@ -81,7 +66,7 @@ class CompressorAnalysisOutcome:
     record_error: str = ""
 
 
-REASONS = {"CATEGORY_INVALID": "请选择空压机类别。", "CONTRACT_INVALID": "输入模板版本不支持，请使用V6.6模板。",
+REASONS = {"CATEGORY_INVALID": "请选择空压机类别。", "CONTRACT_INVALID": "输入模板版本不支持，请下载最新模板并复制填报数据。",
            "INPUT_INVALID": "请补充或修正必要参数。", "OTHER_CATEGORY": "所选类别不在本标准范围。",
            "CATEGORY_UNCERTAIN": "设备类别不确定，无法判定。", "POWER_OUT_OF_SCOPE": "额定功率超出所选表范围。",
            "PRESSURE_OUT_OF_SCOPE": "额定排气压力超出适用范围。", "NO_LOOKUP_BRANCH": "该压力没有可用的标准查表指标。",

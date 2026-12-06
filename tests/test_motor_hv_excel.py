@@ -5,14 +5,9 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from xml.etree import ElementTree as ET
-from zipfile import ZipFile, ZIP_DEFLATED
 from openpyxl import load_workbook
 from equipeffi.composition import create_batch_evaluation_service, create_records_runtime
-from equipeffi.infrastructure.excel.template_resource import (
-    V610ExtendedTemplateResource,
-    validate_v6_template, _workbook_defined_names)
-from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
+from equipeffi.infrastructure.excel.template_resource import V610ExtendedTemplateResource, validate_v6_template
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.domain.devices.motor_hv.input_contract import HV_CATEGORY
 

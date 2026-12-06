@@ -206,17 +206,18 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                 (V69ExtendedTemplateResource(), OLD_WATER_FULL_LOAD, "5.30", "无法判定"),
                 (V610ExtendedTemplateResource(), WATER, "5.20", "1级"),
             ):
-                with self.subTest(version=template.version):
+                version = template.identity["template_version"]
+                with self.subTest(version=version):
                     sheet_name = "热泵和冷水机组"
                     entry = next(item for item in template.entry["sheets"] if item["sheet_name"] == sheet_name)
                     columns = {item["field_id"]: item["column"] for item in entry["fields"]}
-                    source, output = root / f"{template.version}-input.xlsx", root / f"{template.version}-result.xlsx"
+                    source, output = root / f"{version}-input.xlsx", root / f"{version}-result.xlsx"
                     inputs = {
                         "device_name": "空调样例", "quantity": 2, "category_id": sheet_name,
                         "category": category, "cooling_capacity_kw": "300",
                         "labelled_metric": primary, "measured_metric": primary,
                     }
-                    if template.version == "V6.10":
+                    if version == "V6.10":
                         inputs |= {"labelled_secondary_metric": "5.30", "measured_secondary_metric": "5.30"}
                     with closing(load_workbook(template.template_path)) as workbook:
                         for key, value in inputs.items():
@@ -226,7 +227,7 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                     self.assertEqual("", run.batch_record_error)
                     self.assertEqual({expected: 2}, run.summary.conclusion_quantities)
                     stored = batch.open_batch_record(run.batch_record_id)
-                    self.assertEqual(template.version, stored.template_version)
+                    self.assertEqual(version, stored.template_version)
                     row, = stored.summary["extended_row_evidence"][sheet_name]
                     self.assertIn("GB 19577-2024 表1 第1源行", row["sources"])
                     self.assertIn("GB 19577-2024 表2 第1源行", row["sources"])

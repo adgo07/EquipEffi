@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 from uuid import uuid4
 
-from ..lifecycle import BatchRecordSnapshot
+from ..lifecycle import BatchRecordSnapshot, snapshot_value
 from ..standard_runtime import extended_support_status
 from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
 from ..ports.unified_workbook import UnifiedSourceWorkbook
@@ -21,7 +21,7 @@ from .batch_workbook_service import (
 )
 from .record_history_service import BatchRecordHistoryService
 from .pump_batch_evaluation_service import PUMP_STANDARD_CODE, _BatchProvenance, evaluate_pump_row
-from .transformer_analysis_service import TransformerAnalysisRequest, snapshot_value
+from .transformer_analysis_service import TransformerAnalysisRequest
 from .transformer_basis_formatter import format_transformer_basis_lines
 from .motor_analysis_service import (
     HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category, motor_power_efficiency_evidence,

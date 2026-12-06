@@ -6,19 +6,25 @@ import unittest
 from unittest.mock import patch
 
 from equipeffi.domain.common.enums import Conclusion
-from equipeffi.domain.evaluation.device_specs import list_device_specs
 from equipeffi.domain.evaluation.evaluator_registry import EVALUATOR_FACTORIES
 from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 
 
 ROOT = Path(__file__).resolve().parents[2]
+PUMP_EXAMPLE = {
+    "suction": "单吸", "flow_m3h": "100", "head_m": "50",
+    "rated_speed_rpm": "2900", "stages": "1", "pump_efficiency": "80",
+}
+PUMP_EXAMPLES = {
+    "pump_water": dict(PUMP_EXAMPLE, category="单级单吸"),
+    "pump_chemical": dict(PUMP_EXAMPLE, category="单级石油化工离心泵"),
+}
 
 
 class CentrifugalPumpLookupTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.standards = JsonStandardRepository(ROOT)
-        cls.specs = list_device_specs()
 
     def evaluate(self, profile: str, values: dict):
         inputs = {"record_id": f"TEST-{profile}", **values}
@@ -28,7 +34,7 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
         all_ids = []
         for profile in ("pump_water", "pump_chemical"):
             with self.subTest(profile=profile):
-                result = self.evaluate(profile, self.specs[profile]["example"])
+                result = self.evaluate(profile, PUMP_EXAMPLES[profile])
                 self.assertEqual(result.conclusion, Conclusion.LEVEL_1)
                 self.assertTrue(result.standard_reference.get("standard_code"))
                 standard_step = next(item for item in result.trace if item.get("step_type") == "标准查询结果")
@@ -43,26 +49,26 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
 
     def test_chemical_pump_lookup_preserves_standard_pack_data_id(self):
         """石油化工离心泵表2规则行优先返回标准包记录ID。"""
-        result = self.evaluate("pump_chemical", dict(self.specs["pump_chemical"]["example"]))
+        result = self.evaluate("pump_chemical", dict(PUMP_EXAMPLES["pump_chemical"]))
         self.assertEqual(result.lookups[0]["data_id"], "GB19762-R000012")
         standard_step = next(item for item in result.trace if item.get("step_type") == "标准查询结果")
         self.assertEqual(standard_step["data_ids"], ["GB19762-R000012"])
 
     def test_chemical_pump_normal_lookup_preserves_standard_source_pages(self):
         """石化泵正常公式查表应保留GB 19762表2的PDF来源页。"""
-        result = self.evaluate("pump_chemical", dict(self.specs["pump_chemical"]["example"]))
+        result = self.evaluate("pump_chemical", dict(PUMP_EXAMPLES["pump_chemical"]))
         self.assertEqual(result.lookups[0]["source_pages"], "8-9")
 
     def test_chemical_pump_normal_lookup_preserves_table_and_clause(self):
         """石化泵正常公式查表应保留表2和公式条款上下文。"""
-        result = self.evaluate("pump_chemical", dict(self.specs["pump_chemical"]["example"]))
+        result = self.evaluate("pump_chemical", dict(PUMP_EXAMPLES["pump_chemical"]))
         lookup = result.lookups[0]
         self.assertEqual(lookup["table"], "表2")
         self.assertEqual(lookup["source_clause"], "表2/公式(4)~(7)")
 
     def test_chemical_pump_normal_lookup_preserves_query_context_and_match_status(self):
         """石化泵正常公式查表应保留泵型、流量、比转速和命中状态。"""
-        result = self.evaluate("pump_chemical", dict(self.specs["pump_chemical"]["example"]))
+        result = self.evaluate("pump_chemical", dict(PUMP_EXAMPLES["pump_chemical"]))
         lookup = result.lookups[0]
         self.assertEqual(lookup["matching"], "泵级数类型+流量+比转速")
         conditions = lookup["query_conditions"]
@@ -80,7 +86,7 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
 
     def test_chemical_pump_missing_efficiency_retains_calculation_and_lookup(self):
         """石化泵缺少泵效率时仍保留公式计算、三级阈值和查表来源。"""
-        values = dict(self.specs["pump_chemical"]["example"])
+        values = dict(PUMP_EXAMPLES["pump_chemical"])
         values.pop("pump_efficiency")
         result = self.evaluate("pump_chemical", values)
         self.assertEqual(result.conclusion, Conclusion.UNABLE_TO_JUDGE)
@@ -247,19 +253,19 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
         self.assertEqual(standard_step["data_ids"], lookup["data_ids"])
 
     def test_invalid_numeric_text_is_reported_as_unable(self):
-        values = dict(self.specs["pump_water"]["example"], flow_m3h="不是数字")
+        values = dict(PUMP_EXAMPLES["pump_water"], flow_m3h="不是数字")
         result = self.evaluate("pump_water", values)
         self.assertEqual(result.conclusion, Conclusion.UNABLE_TO_JUDGE)
         self.assertIn("有效数值", result.explanation)
 
     def test_water_pump_normal_lookup_preserves_standard_source_pages(self):
         """清水泵正常公式查表应保留GB 19762表3的PDF页码范围。"""
-        result = self.evaluate("pump_water", dict(self.specs["pump_water"]["example"]))
+        result = self.evaluate("pump_water", dict(PUMP_EXAMPLES["pump_water"]))
         self.assertEqual(result.lookups[0]["source_pages"], "9-10")
 
     def test_water_pump_normal_lookup_preserves_query_context_and_match_status(self):
         """清水泵正常公式查表应保留输入条件和命中状态。"""
-        result = self.evaluate("pump_water", dict(self.specs["pump_water"]["example"]))
+        result = self.evaluate("pump_water", dict(PUMP_EXAMPLES["pump_water"]))
         lookup = result.lookups[0]
         self.assertEqual(lookup["matching"], "泵型+流量")
         self.assertEqual(lookup["query_conditions"], {
@@ -276,7 +282,7 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
 
     def test_water_pump_missing_efficiency_retains_calculation_and_lookup(self):
         """清水泵缺少泵效率时仍保留公式计算、三级阈值和查表来源。"""
-        values = dict(self.specs["pump_water"]["example"])
+        values = dict(PUMP_EXAMPLES["pump_water"])
         values.pop("pump_efficiency")
         result = self.evaluate("pump_water", values)
         self.assertEqual(result.conclusion, Conclusion.UNABLE_TO_JUDGE)
@@ -305,14 +311,14 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
         self.assertEqual(standard_step["data_ids"], ["GB19762-T3-01"])
 
     def test_water_pump_keeps_calculated_and_lookup_outputs(self):
-        water = self.evaluate("pump_water", self.specs["pump_water"]["example"])
+        water = self.evaluate("pump_water", PUMP_EXAMPLES["pump_water"])
         self.assertIn("输出功率_kW", water.calculated_metrics)
         self.assertIn("比转速", water.calculated_metrics)
         self.assertTrue(water.lookups)
 
     def test_multistage_pumps_require_stage_count_for_single_stage_head(self):
         for device_type, category in (("pump_water", "多级"), ("pump_chemical", "多级石油化工离心泵")):
-            values = dict(self.specs[device_type]["example"])
+            values = dict(PUMP_EXAMPLES[device_type])
             values.update({"category": category})
             values.pop("stages", None)
             result = self.evaluate(device_type, values)
@@ -322,7 +328,7 @@ class CentrifugalPumpLookupTests(unittest.TestCase):
 
     def test_multistage_pumps_reject_non_integer_stage_count(self):
         for device_type, category in (("pump_water", "多级"), ("pump_chemical", "多级石油化工离心泵")):
-            values = dict(self.specs[device_type]["example"])
+            values = dict(PUMP_EXAMPLES[device_type])
             values.update({"category": category, "stages": "1.5"})
             result = self.evaluate(device_type, values)
             with self.subTest(device_type=device_type):

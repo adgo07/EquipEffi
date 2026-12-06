@@ -52,6 +52,7 @@ from equipeffi.infrastructure.excel.template_resource import (
     _resolve_v6_identity_from_names,
     identity_defined_names,
 )
+from tools.check_v6_pump_template import input_field_application_issues
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = (ROOT / "src" / "equipeffi" / "resources" / "templates"
@@ -104,18 +105,43 @@ class TemplateAssetTests(unittest.TestCase):
             if field.get("role") == "input"))
 
     def test_manifest_input_field_ids_and_units_match_application(self):
-        from equipeffi.domain.evaluation.metadata import get_device_profile
+        self.assertEqual(input_field_application_issues(PUMP_SHEET_CONTRACT["fields"]), ())
 
-        application_fields = {
-            field.v4_field_id: field.unit or "-"
-            for field in get_device_profile("centrifugal_pump").input_fields
-            if field.v4_field_id
+    def test_manifest_input_contract_rejects_unit_field_and_duplicate_changes(self):
+        excel_fields = [dict(field) for field in PUMP_SHEET_CONTRACT["fields"]]
+        edits = {
+            "flow": {"unit": "L/s"},
+            "head": {"field_id": "flow"},
+            "stages": {"field_id": "stage_count"},
         }
-        excel_fields = [field for field in PUMP_SHEET_CONTRACT["fields"] if field["role"] == "input"]
-        self.assertEqual(len(excel_fields), len(application_fields))
+        for field in excel_fields:
+            field.update(edits.get(field.get("field_id"), {}))
+        issues = "；".join(input_field_application_issues(excel_fields))
+        self.assertIn("重复 field_id=['flow']", issues)
+        self.assertIn("缺少=['head', 'stages']；未知=['stage_count']", issues)
+        self.assertIn("flow unit 'L/s' != Application 'm³/h'", issues)
+
+    def test_batch_workbook_fields_feed_the_formal_pump_request(self):
+        from datetime import date
+
+        from equipeffi.application.ports.batch_workbook import BatchSourceRow
+        from equipeffi.application.services.pump_batch_evaluation_service import _request_from_row
+
+        as_of = date(2026, 12, 6)
+        values = {
+            "category": " 单级石油化工离心泵 ", "suction": " 双吸 ", "stages": "1",
+            "flow": "30.500", "head": "12.25", "speed": "2900", "efficiency": "75.0",
+            "model": " 泵01 ", "location": " 一号车间 ",
+            "power": "1.2", "quantity": "3", "device_name": "水泵", "specific_speed": "80",
+        }
+        request = _request_from_row(BatchSourceRow(row_number=4, values=values), as_of=as_of)
+        self.assertEqual(request.raw_values(), {
+            "product_type": "单级石油化工离心泵", "suction": "双吸", "stages": "1",
+            "QBEP": "30.500", "HBEP": "12.25", "speed": "2900", "efficiency": "75.0",
+        })
         self.assertEqual(
-            {field["field_id"]: field.get("unit") or "-" for field in excel_fields},
-            application_fields,
+            (request.as_of, request.equipment_no, request.project_name),
+            (as_of, "泵01", "一号车间"),
         )
 
     def test_result_metric_columns_resolve_to_application_ids_and_units(self):
