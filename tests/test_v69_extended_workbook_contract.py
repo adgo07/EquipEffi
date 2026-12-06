@@ -227,6 +227,8 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 self.assertIn("J轴输出功率和U有功输入功率", notes["B21"].value)
                 self.assertIn("「模板说明」", notices["H14"].value)
                 self.assertLessEqual(len(notices["H14"].value), 40)
+                self.assertIn("B10:E10", notices.merged_cells)
+                self.assertTrue(notices["B10"].alignment.wrap_text)
                 self.assertEqual(notices.tables["StandardsCatalog"].ref, "A12:C28")
                 self.assertTrue(all(notices.cell(row, 9).value is None for row in range(12, 29)))
                 self.assertTrue(all(workbook["配置"].cell(row, 4).value is None for row in range(397, 424)))

@@ -185,6 +185,8 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 ))
                 if key == "centrifugal_fan":
                     self.assertIn("比转速约 56.141038", page.result.text())
+                    self.assertIn("依据 D", record.result_snapshot["explanation"])
+                    self.assertNotIn("依据 D", page.result.text())
                     derivation = record.result_snapshot["details"]["parameter_derivation"]
                     self.assertEqual("7200", derivation["input_values"]["fan_inlet_flow_m3h"])
                 if key == "submersible_small":
@@ -194,9 +196,43 @@ class ExtendedProductFlowTests(unittest.TestCase):
                     self.assertIn("COP超出本工况录入核对区间", page.result.text())
                     self.assertIn(record.result_snapshot["details"]["warnings"][0], page.result.text())
                     self.assertTrue(page.result.text().endswith("已自动保存为历史记录。"))
-                    self.assertIn("依据 D", record.result_snapshot["explanation"])
-                    self.assertNotIn("依据 D", page.result.text())
         self.assertEqual((len(CASES), 0), self.record_counts())
+
+    def test_qt_climate_form_displays_only_applicable_indicators_and_alternatives(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from equipeffi.presentation.qt.pages.extended_analysis import ExtendedAnalysisPage
+
+        app = QApplication.instance() or QApplication([])
+        page = ExtendedAnalysisPage(self.service, SimpleNamespace(open_records=lambda **kw: None))
+        self.addCleanup(page.close)
+        page.show()
+
+        def caption(key):
+            return page.field_forms[key].labelForField(page.field_rows[key]).text()
+
+        page.select_standard("GB 19577-2024")
+        self.assertTrue(page.form.isRowVisible(page.field_rows["category"]))
+        self.assertFalse(page.form.isRowVisible(page.field_rows["labelled_metric"]))
+        category = page.widgets["category"]
+        category.setCurrentIndex(category.findData("水源高温热泵 / H1a"))
+        self.assertIn("COPH", caption("labelled_metric"))
+        self.assertIn("W/W", caption("labelled_metric"))
+        self.assertNotIn("必填", caption("design_condition"))
+
+        page.select_standard("GB 37479-2019")
+        category = page.widgets["category"]
+        category.setCurrentIndex(category.findData(DUCT["category"]))
+        page.widgets["static_pressure_pa"].setText("1")
+        page.widgets["cooling_capacity_w"].setText("4500")
+        self.assertIn("制冷能效比 EER", caption("eer"))
+        self.assertIn("也可由同点容量和输入功率计算", caption("eer"))
+        self.assertIn("未填对应能效指标时必填", caption("eer_cooling_input_w"))
+        page.widgets["eer_cooling_input_w"].setText("1250")
+        app.processEvents()
+        page.evaluate()
+        self.assertEqual("1级", page.result.text().splitlines()[0])
+        self.assertIsNotNone(page.record_id)
 
     def test_qt_axial_ratios_and_centrifugal_peak_efficiency(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

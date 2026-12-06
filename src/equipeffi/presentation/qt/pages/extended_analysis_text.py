@@ -173,8 +173,14 @@ def requirements(profile_id, key, values, point_alternatives):
         if key in {"specified_head", "head_at_rated_flow"} and profile_id in {"submersible_large", "submersible_sewage"}:
             return "按扬程核对需要填写"
         return "按所用效率依据填写"
+    if key == "with_pump":
+        return "循环加热且额定制热量至少 10 kW 时必填"
+    if key == "static_pressure_pa" and profile_id == "unitary_ac" and not values.get("category", "").startswith("普通"):
+        return "选填"
+    if key == "design_condition":
+        return "未明确名义工况的型式须填写"
     if key in _CLIMATE_TYPES:
-        return "必填" if key != "with_pump" else "循环加热且额定制热量至少 10 kW 时必填"
+        return "必填"
     for metric, (capacity, power, capacity_required) in point_alternatives.items():
         if key == metric:
             return "也可由同点容量和输入功率计算"

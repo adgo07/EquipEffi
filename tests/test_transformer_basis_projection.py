@@ -21,7 +21,6 @@ from equipeffi.composition import (
 )
 from equipeffi.domain.devices.transformer.input_contract import (
     TRANSFORMER_INPUT_CONTRACT,
-    TRANSFORMER_SCOPE_HINT,
 )
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.presentation.qt.pages.records import RecordsPage
@@ -171,17 +170,20 @@ class TransformerBasisProjectionTests(unittest.TestCase):
             paths = AppDataPaths(Path(directory) / "data")
             transformer = create_transformer_analysis_service(paths=paths)
             page = self._track(TransformerAnalysisPage(transformer))
-            self.assertEqual(page.category_help.text(), TRANSFORMER_SCOPE_HINT)
+            scope_help = page.category_help.text()
+            self.assertIn("50 Hz", scope_help)
+            self.assertIn("其他类别", scope_help)
+            self.assertIn("不确定类别", scope_help)
 
             page.category.setCurrentIndex(
                 page.category.findData("GB20052-T32"))
-            self.assertIn(TRANSFORMER_SCOPE_HINT, page.category_help.text())
+            self.assertEqual(scope_help, page.category_help.text())
             self.assertEqual(page.category.currentData(), "GB20052-T32")
             category = next(option for option in transformer.input_contract.categories
                             if option.category_id == "GB20052-T32")
             self.assertEqual(page.category.currentText(), category.label)
             self.assertNotIn("已选类别：", page.category_help.text())
-            self.assertIn("额定频率50 Hz", page.category_help.text())
+            self.assertIn("额定频率 50 Hz", page.category_help.text())
             page.show()
             self.app.processEvents()
             self.assertTrue(page.category.isVisible())
@@ -202,9 +204,9 @@ class TransformerBasisProjectionTests(unittest.TestCase):
             result = page.evaluate()
             self.assertEqual(result.ui_conclusion, "1级")
             current_text = page.explanation.text()
-            self.assertIn("分支为F级（120℃）", current_text)
-            self.assertIn("2500～3150 kVA", current_text)
-            self.assertIn("表32第26、29行", current_text)
+            self.assertIn("判定说明", current_text)
+            self.assertNotIn("来源表", current_text)
+            self.assertNotIn("表32第26、29行", current_text)
             self.assertNotIn("GB20052-T32", current_text)
             record_id = page._last_outcome.record.record_id
 

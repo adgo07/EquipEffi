@@ -135,7 +135,7 @@ class LocalPolishTests(unittest.TestCase):
             self.assertTrue(page.result_group.isHidden())
             self.assertFalse(page.record_notice.isHidden())
             self.assertIn("可保存的分析结论", page.record_notice.text())
-            self.assertIn("新增一条记录", page.record_notice.text())
+            self.assertIn("历史记录", page.record_notice.text())
             self.assertFalse(page.view_record_button.property("primary"))
             page.evaluate()
             self.assertFalse(page.result_group.isHidden())
