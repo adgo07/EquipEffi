@@ -38,6 +38,8 @@ from .result_invariants import (
 )
 from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from .template_resource import (
+    BATCH_SUMMARY_LABELS,
+    LEGACY_SUMMARY_LABELS,
     PUMP_SHEET,
     MOTOR_SHEET_CONTRACT,
     TEMPLATE_MANIFEST,
@@ -83,12 +85,6 @@ MOTOR_RESULT_COLUMNS = tuple(str(field["column"]) for field in _MOTOR_RESULT_FIE
 LEGAL_MOTOR_CONCLUSIONS = frozenset({
     "1级", "2级", "3级", "未达3级", "不在范围", "无法判定",
 })
-_LEGACY_SUMMARY_LABELS = (
-    "本次批量处理说明", "模板版本", "处理时间", "已评价Sheet",
-    "未评价Sheet", "统计口径", "未评价提示", "软件区域标识",
-)
-_BATCH_SUMMARY_LABELS = (*_LEGACY_SUMMARY_LABELS[:3], "已读取工作表", "未接通工作表",
-                         "统计口径", "未产出结论工作表及提示", "软件区域标识")
 _BATCH_OUTPUT_MARKER = "EQUIPEFFI_BATCH_OUTPUT_V1"
 if (len(_TRANSFORMER_THRESHOLD_FIELDS) != 6
         or set(_TRANSFORMER_RESULT_BY_KEY) != {"conclusion", "messages"}):
@@ -771,7 +767,7 @@ def _patch_batch_summary_xml(
     content = tuple(region_values.get(number, ("", ""))[1]
                     for number in row_numbers)
     marker_exists = content[-1] == _BATCH_OUTPUT_MARKER
-    labels_are_template = labels in (_LEGACY_SUMMARY_LABELS, _BATCH_SUMMARY_LABELS)
+    labels_are_template = labels in (LEGACY_SUMMARY_LABELS, BATCH_SUMMARY_LABELS)
     region_is_blank = all(value in (None, "") for value in (*labels, *content))
 
     if complete_rows:
@@ -799,7 +795,7 @@ def _patch_batch_summary_xml(
         for offset, number in enumerate(row_numbers):
             edits.extend(_row_edits(
                 patch, number,
-                {"A": ("s", _BATCH_SUMMARY_LABELS[offset]),
+                {"A": ("s", BATCH_SUMMARY_LABELS[offset]),
                  "B": ("s", values[number])}, plan))
         edits.sort(key=lambda item: item[0])
         result = _normalise_main_namespace(patch.apply(edits))
@@ -826,7 +822,7 @@ def _patch_batch_summary_xml(
         fragments: list[str] = []
         for offset, number in enumerate(row_numbers):
             cell_a = cell_xml(f"A{number}", style_a,
-                              ("s", _BATCH_SUMMARY_LABELS[offset]), prefix)
+                              ("s", BATCH_SUMMARY_LABELS[offset]), prefix)
             cell_b = cell_xml(f"B{number}", style_b, ("s", values[number]), prefix)
             fragments.append(
                 f'<{row_tag} r="{number}" spans="1:8" ht="{heights[number]}" '
