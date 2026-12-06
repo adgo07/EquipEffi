@@ -299,6 +299,8 @@ class QtInputCorrectionTests(unittest.TestCase):
             workbook.save(source)
         corrected_bytes = source.read_bytes()
         QTest.mouseClick(page.retry_button, Qt.MouseButton.LeftButton)
+        self.assertTrue(page.wait_for_run(120000))
+        self.assertTrue(page.run_button.isEnabled())
         page.target_edit.setText(str(self.root / "修正结果.xlsx"))
         QTest.mouseClick(page.run_button, Qt.MouseButton.LeftButton)
         self.assertTrue(page.wait_for_run(120000))
