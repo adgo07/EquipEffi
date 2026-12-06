@@ -14,7 +14,10 @@
 ```powershell
 python tools/ui_r4_capture.py --data-root outputs/qt-review/data --output outputs/qt-review/images
 python tools/measure_v6_capacity.py --rows 3 100 1000 10000 --json outputs/pump-capacity.json
+python tools/measure_v6_capacity.py --rows 3 100 --trace-batch-memory --json outputs/pump-batch-memory.json
 ```
+
+容量工具默认采样 OOXML 读取的 Python 分配峰值，批量耗时按常规运行测量。`--trace-batch-memory` 额外采样正式批量评价与结果写回，记录为 `batch_peak_memory_bytes`，并增加该轮批量耗时。
 
 ## 历史工具
 

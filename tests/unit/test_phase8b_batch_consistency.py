@@ -399,7 +399,7 @@ class BoundaryAndShapeTests(unittest.TestCase):
 
 
 class LargeVolumeTests(unittest.TestCase):
-    """100 / 1000 / 10000 行真实运行（报告耗时、峰值内存、文件大小）。"""
+    """100 / 1000 / 10000 行真实运行（报告耗时和文件大小）。"""
 
     def setUp(self):
         from equipeffi.composition import create_batch_evaluation_service
@@ -418,8 +418,6 @@ class LargeVolumeTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def test_large_volumes_run_without_truncation_or_hang(self):
-        import tracemalloc
-
         report = []
         for count in (100, 1000, 10000):
             with self.subTest(rows=count):
@@ -444,16 +442,11 @@ class LargeVolumeTests(unittest.TestCase):
                 workbook.save(source)
                 workbook.close()
 
-                # 只对**批处理本身**计时与采样：tracemalloc 有明显开销，
-                # 若把"构建输入工作簿"也纳入采样，会同时污染耗时与内存两个数字。
-                tracemalloc.start()
                 started = time.perf_counter()
                 result = self.batch.evaluate_workbook(
                     source, destination=self.root / f"out_{count}.xlsx",
                     as_of=AS_OF, persist=False)
                 elapsed = time.perf_counter() - started
-                _, peak = tracemalloc.get_traced_memory()
-                tracemalloc.stop()
 
                 self.assertEqual(result.summary.data_row_count, count,
                                  "不得静默丢行/截断")
@@ -461,12 +454,10 @@ class LargeVolumeTests(unittest.TestCase):
                 self.assertEqual(result.summary.input_error_rows, 0)
                 self.assertEqual(result.summary.execution_error_rows, 0)
                 out_size = Path(result.result_workbook).stat().st_size
-                report.append((count, source.stat().st_size, out_size,
-                               round(elapsed, 3), peak))
-        print("\n  rows   in_bytes  out_bytes  seconds   peak_MB")
-        for count, in_size, out_size, elapsed, peak in report:
-            print(f"  {count:<6} {in_size:<10} {out_size:<10} "
-                  f"{elapsed:<9} {peak / 1024 / 1024:.1f}")
+                report.append((count, source.stat().st_size, out_size, elapsed))
+        print("\n  rows   in_bytes   out_bytes  seconds")
+        for count, in_size, out_size, elapsed in report:
+            print(f"  {count:<6} {in_size:<10} {out_size:<10} {elapsed:.3f}")
 
 
 if __name__ == "__main__":
