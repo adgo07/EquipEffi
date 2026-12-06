@@ -91,19 +91,24 @@ class InputCorrectionMatrix(unittest.TestCase):
             original_hash = sha256(source.read_bytes()).digest()
             run = batch.evaluate_workbook(source)
             self.assertEqual((run.summary.data_row_count, run.summary.execution_error_rows), (48, 0))
+            issues = {(issue.sheet_name, cell): issue for issue in run.summary.issues
+                      if issue.kind == "INPUT_ERROR" for cell in issue.cells}
             with closing(load_workbook(run.result_workbook, data_only=True)) as result:
                 for sheet, cell, out, original, grade, bad in expected:
                     with self.subTest(sheet=sheet, cell=cell):
                         self.assertEqual(result[sheet][cell].value, original if bad is None else bad)
                         if bad is None:
                             self.assertEqual(result[sheet][out].value, grade)
-                        elif sheet in ("变压器", "电动机"):
-                            self.assertIsNone(result[sheet][out].value)
+                            continue
+                        self.assertEqual("输入错误", result[sheet][out].value)
+                        issue = issues[sheet, cell]
+                        self.assertEqual((cell,), issue.cells)
+                        self.assertEqual((str(bad),), issue.current_values)
+                        self.assertTrue(issue.field_label)
+                        if sheet in ("变压器", "电动机"):
                             note_column = "U" if sheet == "变压器" else "T"
                             note = result[sheet][f"{note_column}{result[sheet][out].row}"].value
                             self.assertIn(cell, note or "")
-                        else:
-                            self.assertIn(result[sheet][out].value, ("输入错误", "输入数据有误"))
             self.assertEqual(run.summary.input_error_rows, 32)
             self.assertEqual(sha256(source.read_bytes()).digest(), original_hash)
             with closing(load_workbook(source)) as book:

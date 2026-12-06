@@ -4,6 +4,8 @@
 
 填报版 5 的模板清单按 Git LF 字节核对，SHA-256 从 `8ca9d127adc7f04f787df0dfaa22f94b59faba186c00d3313b8cf91267290f75` 更新至 `bd0ab8b11a1032e99f8d1dd28e6f667d7206b381ed8452b3b9ad4f9a52df9191`。V6.10 内置工作簿仍为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。
 
+九项扩展标准共享的输入校验服务新增了字段级错误详情。按仓内生成器重建 `extended_rule_fingerprints.json`，SHA-256 由 `d4082272f6f0778a4add4a20f2732a1d16a820c57bb75677eacc4b78d4e88eee` 更新至 `6d3129c1430b255f92d788702663aecb71640d94d8aee18f2ea88f7fad0c6cfd`。九项标准各自的规则版本、判级规则和标准表值沿用原基线。
+
 ## 2026-12-04 风管机组与热泵热水机比较值追溯
 
 GB 37479 与 GB 29541 的资料直填指标在单台和批量快照中补存实际比较值。按现有 LF 来源清单计算，`extended_rule_fingerprints.json` 的 SHA-256 从基线 `909771ff49a260b31ba81f6e1cdb8b375f16992369c06c39968fabef8348ff54` 更新至 `d4082272f6f0778a4add4a20f2732a1d16a820c57bb75677eacc4b78d4e88eee`。共用暖通计算文件的五项实现指纹同步，独立规则版本和标准表值沿用。
