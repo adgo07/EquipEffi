@@ -68,7 +68,8 @@ class FactoryTrialFormsTests(unittest.TestCase):
                     self.assertEqual(runtime.records.open_record(record_id).standard_code, code)
                 else:
                     self.assertIsNone(record_id)
-                    self.assertEqual(page.conclusion.text(), "无法判定")
+                    expected = "无法评价" if code == "GB 19762-2025" else "无法判定"
+                    self.assertEqual(page.conclusion.text(), expected)
         self.assertEqual(len(runtime.records.list_records()), 4)
 
     def test_home_batch_shortcut_uses_latest_saved_snapshot_and_reports_reload_errors(self):

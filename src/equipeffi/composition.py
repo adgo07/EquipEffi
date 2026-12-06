@@ -462,7 +462,7 @@ def launch_qt(*, paths=None, standards: Iterable[str] | str | None = None) -> in
         details = f"{type(exc).__name__}: {exc}"
         if sys.stderr is not None:
             print(f"{message}\n\n{details}", file=sys.stderr)
-        show_startup_error(message, details)
+        show_startup_error(message)
         return 1
     finally:
         sys.excepthook = previous

@@ -8,7 +8,9 @@ Phase 6 补齐搜索与筛选。筛选只作用于**快照里已有的字段**�
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date
+
+from ....application.lifecycle.display_time import format_saved_time
 import re
 
 from PySide6.QtCore import Qt
@@ -25,6 +27,10 @@ from ..widgets.readable_detail import ReadableDetail
 from ..labels import saved_record_conclusion
 
 
+from ....application.services.batch_summary_formatter import (
+    batch_balance_lines, batch_issue_label, batch_issue_reason, batch_quantity_balance, combine_standard_summaries,
+    format_device_summary_lines, format_location_summary_lines, uncertain_pump_quantity_line,
+)
 from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_ANALYSIS_DETAIL_METRIC_IDS,
     PUMP_LEVEL_LIMIT_METRIC_IDS,
@@ -67,19 +73,6 @@ def _identity_lines(inputs, *, show_missing_project=False):
         elif show_missing_project and key != "location":
             lines.append(f"{label}：{_MISSING_SNAPSHOT_VALUE}")
     return lines
-
-
-def format_saved_time(value: str, *, include_zone: bool = True) -> str:
-    """仅转换显示；UTC快照保留原值，无法解析的旧记录不猜测。"""
-    if not value:
-        return "未记录"
-    try:
-        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if stamp.tzinfo is None:
-            stamp = stamp.replace(tzinfo=timezone.utc)
-        return stamp.astimezone().strftime("%Y-%m-%d %H:%M:%S") + ("（本地时间）" if include_zone else "")
-    except (ValueError, OverflowError, OSError):
-        return value
 
 
 def _batch_standard_label(standard_code: str | None, summary) -> str:
@@ -178,8 +171,8 @@ class RecordsPage(QWidget):
         layout.addLayout(top)
         selector = QHBoxLayout()
         self.classification = QButtonGroup(self)
-        self.single_button = QPushButton("单台分析")
-        self.batch_button = QPushButton("批量评价")
+        self.single_button = QPushButton("单台记录")
+        self.batch_button = QPushButton("批次记录")
         for index, button in enumerate((self.single_button, self.batch_button)):
             button.setCheckable(True)
             self.classification.addButton(button, index)
@@ -242,7 +235,10 @@ class RecordsPage(QWidget):
         single.addLayout(filters)
         self.filter_summary = QLabel()
         self.filter_summary.setWordWrap(True)
-        self.list = self._table(["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "设备编号", "安装位置", "操作"], [175, 160, 125, 80, 110, 105, 115, 72])
+        self.list = self._table(
+            ["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "设备编号", "安装位置", "操作"],
+            [175, 160, 125, 80, 110, 105, 115, 72], [82, 90, 94, 55, 80, 70, 84, 62],
+        )
         self.list.setAccessibleName("单台分析记录")
         header = self.list.horizontalHeader()
         header.setSectionsClickable(True)
@@ -269,15 +265,18 @@ class RecordsPage(QWidget):
         batch_layout = QVBoxLayout(self.batch_tab)
         batch_layout.setContentsMargins(0, 0, 0, 0)
         self.batch_search = QLineEdit()
-        self.batch_search.setAccessibleName("搜索批量评价记录")
+        self.batch_search.setAccessibleName("搜索批次记录")
         self.batch_search.setPlaceholderText("搜索全部批次：输入文件名、标准或工作表")
         self.batch_search.setClearButtonEnabled(True)
         self.batch_search.textChanged.connect(self.refresh_batch_records)
         batch_layout.addWidget(self.batch_search)
         self.batch_summary = QLabel()
         self.batch_summary.setWordWrap(True)
-        self.batch_list = self._table(["输入文件", "标准/设备", "数据行数", "设备台数", "处理摘要", "保存时间（本地）", "操作"], [220, 200, 100, 100, 210, 200, 90])
-        self.batch_list.setAccessibleName("批量评价记录")
+        self.batch_list = self._table(
+            ["输入文件", "标准/设备", "数据行数", "处理摘要", "保存时间（本地）", "操作"],
+            [190, 145, 85, 390, 155, 75], [100, 85, 66, 177, 115, 62],
+        )
+        self.batch_list.setAccessibleName("批次记录")
         self.batch_list.setMinimumHeight(220)
         self.batch_list.cellActivated.connect(lambda row, column: self._on_batch_selected(row))
         self.batch_list.cellDoubleClicked.connect(lambda row, column: self._on_batch_selected(row))
@@ -348,8 +347,7 @@ class RecordsPage(QWidget):
         self.stack.addWidget(detail_page)
 
     @staticmethod
-    def _table(headers, widths):
-        compact = [82, 90, 94, 55, 80, 70, 84, 62] if len(headers) == 8 else [100, 85, 66, 66, 115, 118, 62]
+    def _table(headers, widths, compact):
         table = CompactTable(headers, widths, compact)
         table.setHorizontalHeaderLabels(headers)
         table.verticalHeader().hide()
@@ -402,10 +400,13 @@ class RecordsPage(QWidget):
             table.setFocus()
             table.setCurrentCell(row, 0)
 
-    def _enter_detail(self, title):
+    def _enter_detail(self, title, *, batch=False):
         self.export_button.setVisible("无法读取" not in title)
         self.print_button.setVisible("无法读取" not in title)
         self.detail_heading.setText(title)
+        detail_label = "汇总与问题明细" if batch else "输入数据与计算依据"
+        self.detail_tabs.setTabText(1, detail_label)
+        self.inputs_detail.setAccessibleName(detail_label)
         self.detail_tabs.setCurrentIndex(0)
         self.stack.setCurrentIndex(1)
         for scroll in self._detail_scrolls:
@@ -444,14 +445,14 @@ class RecordsPage(QWidget):
             import logging
 
             logging.getLogger("equipeffi.qt.records").exception(
-                "查询批量评价记录失败")
+                "查询批次记录失败")
             self._batch_retry_reset = reset
             if reset:
                 self._batch_visible = []
                 self.batch_list.setRowCount(0)
             self.batch_summary.clear()
             self._set_empty_state(True,
-                "读取批量评价记录失败。" if reset else "更早批次读取失败，已加载记录仍可查看。", "重试")
+                "读取批次记录失败。" if reset else "更早批次读取失败，已加载记录仍可查看。", "重试")
             self.batch_load_more_button.setEnabled(False)
             return
 
@@ -469,27 +470,29 @@ class RecordsPage(QWidget):
             sheets = [sheet["sheet_name"] for sheet in summary.get("sheets", ())
                       if sheet.get("sheet_name") and sheet.get("data_row_count")]
             display = "、".join(sheets[:2]) + (f" 等 {len(sheets)} 张表" if len(sheets) > 2 else "")
-            coverage = f"已评价 {record.evaluated_count} 行；未形成结论 {record.unevaluated_count} 行"
-            if "input_error_quantity" in summary and "unevaluated_quantity" in summary:
-                coverage = f"形成结论 {record.evaluated_quantity} 台 · 输入错误 {summary['input_error_quantity']} 台"
+            coverage = batch_quantity_balance({"total_quantity": record.total_quantity,
+                                               "evaluated_quantity": record.evaluated_quantity, **summary})
+            if unknown := uncertain_pump_quantity_line(summary):
+                coverage += "\n" + unknown
             values = (record.source_file_name or "未记录文件名",
                       display or compact_standard,
-                      str(record.data_row_count), str(record.total_quantity),
+                      str(record.data_row_count),
                       coverage,
                       format_saved_time(record.created_at_utc, include_zone=False))
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                if column in (2, 3):
+                if column == 2:
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.batch_list.setItem(row, column, item)
             self.batch_list.item(row, 1).setToolTip(standards)
-            self.batch_list.row_action(row, 6, "查看", f"查看{values[0]}的批量评价记录", self._on_batch_selected)
+            self.batch_list.item(row, 3).setToolTip(coverage)
+            self.batch_list.row_action(row, 5, "查看", f"查看 {values[0]} 的批次记录", self._on_batch_selected)
             if record.batch_record_id == selected_id:
                 self.batch_list.selectRow(row)
         self.batch_list.resizeRowsToContents()
         self._set_empty_state(True,
-            "没有符合筛选条件的批次记录。" if self.batch_search.text().strip() else "暂无批量评价记录。",
-            "清除筛选" if self.batch_search.text().strip() else "表格导入" if self.batch_import_available else "",
+            "没有符合筛选条件的批次记录。" if self.batch_search.text().strip() else "暂无批次记录。",
+            "清除筛选" if self.batch_search.text().strip() else "去批量评价" if self.batch_import_available else "",
             visible=not self._batch_visible)
         shown = len(self._batch_visible)
         if self._batch_has_more:
@@ -512,32 +515,19 @@ class RecordsPage(QWidget):
             import logging
 
             logging.getLogger("equipeffi.qt.records").exception(
-                "打开批量评价记录失败")
+                "打开批次记录失败")
             text = "无法读取这条批次记录，请刷新后重试。"
             self.batch_detail.setText(text)
             self.inputs_detail.clear()
-            self._enter_detail("批次记录无法读取")
+            self._enter_detail("批次记录无法读取", batch=True)
             return text
 
         summary = snapshot.summary if isinstance(snapshot.summary, dict) else {}
         source_name = snapshot.source_file_name or "该记录未保存此信息"
         result_name = snapshot.output_file_name or "该记录未保存此信息"
-        lines = [
-            f"设备数量总计：{snapshot.total_quantity} 台",
-            f"完成正式评价数量：{snapshot.evaluated_quantity} 台",
-            f"数据行数：{snapshot.data_row_count}",
-            f"完成正式评价行数：{snapshot.evaluated_count} 行",
-            f"未形成正式结论行数：{snapshot.unevaluated_count} 行",
-        ]
-        from ....application.services.batch_summary_formatter import (
-            batch_balance_lines, combine_standard_summaries, format_device_summary_lines, format_location_summary_lines,
-        )
-        has_balance = all(key in summary for key in ("total_quantity", "data_row_count", "concluded_rows"))
-        if has_balance:
-            lines = batch_balance_lines(summary)
-        elif (isinstance(summary.get("conclusion_quantities"), dict)
-              and sum(summary["conclusion_quantities"].values()) != snapshot.evaluated_quantity):
-            lines.append("历史快照的结论分布合计与已评价台数不同。")
+        lines = batch_balance_lines({"total_quantity": snapshot.total_quantity,
+                                     "evaluated_quantity": snapshot.evaluated_quantity, **summary})
+        lines.append(f"数据行数：{snapshot.data_row_count} 行")
         lines.extend(summary.get("lifecycle_warnings", ()))
         sheets = summary.get("sheets", ())
         totals = combine_standard_summaries(sheets)
@@ -561,13 +551,6 @@ class RecordsPage(QWidget):
         unprocessed = summary.get("unprocessed_sheets") or ()
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
-        if not has_balance and ("input_error_rows" in summary or "execution_error_rows" in summary):
-            lines.extend((
-                f"输入错误行数：{summary.get('input_error_rows', 0)} 行",
-                f"执行失败行数：{summary.get('execution_error_rows', 0)} 行",
-            ))
-        elif not has_balance:
-            lines.append(f"输入错误或执行失败行数：{snapshot.invalid_count} 行")
         conclusion_quantities = summary.get("conclusion_quantities")
         if (not totals and snapshot.standard_code not in ("MULTI", "", None)
                 and isinstance(conclusion_quantities, dict) and conclusion_quantities):
@@ -593,7 +576,7 @@ class RecordsPage(QWidget):
         self.inputs_detail.setText(self._batch_basis(snapshot, summary))
         self.batch_button.setChecked(True)
         self.lists.setCurrentIndex(1)
-        self._enter_detail("批量评价记录")
+        self._enter_detail("批次记录", batch=True)
         return text
 
     def _sync_category_filter(self) -> None:
@@ -1210,23 +1193,24 @@ class RecordsPage(QWidget):
 
     @staticmethod
     def _batch_basis(snapshot, summary):
-        lines = ["本批次保存了工作表摘要与问题统计；未保存逐行完整输入，不从当前工作簿补造。",
+        lines = ["本记录保存本批汇总与问题明细。逐行数据请打开结果工作簿或输入工作簿。",
                  f"模板版本：{getattr(snapshot, 'template_version', '') or '该记录未保存此信息'}"]
-        from ....application.services.batch_summary_formatter import format_device_summary_lines
-        lines.extend(format_device_summary_lines(summary.get("sheets", ())))
-        kinds = {"INPUT_ERROR": "输入错误", "INPUT_WARNING": "核对提醒",
-                 "EXECUTION_ERROR": "执行失败", "UNEVALUATED": "未形成正式结论"}
         for issue in summary.get("issues", ()):
             if isinstance(issue, dict):
                 sheet = issue.get("sheet_name") or "工作表"
                 address = "、".join(f"{sheet}!{cell}" for cell in issue.get("cells", ()))
                 position = address or f"{sheet} · 第{issue.get('row', '未记录')}行"
-                reason = ("请重试。如仍失败，请联系技术人员。" if issue.get("kind") == "EXECUTION_ERROR"
-                          else issue.get("reason") or "该记录未保存此信息")
-                lines.append(f"{position} · {kinds.get(issue.get('kind'), '问题')}：{reason}")
+                field = f"（{issue['field_label']}）" if issue.get("field_label") else ""
+                reason = batch_issue_reason(issue) or _MISSING_SNAPSHOT_VALUE
+                current = "、".join(map(str, issue.get("current_values", ())))
+                allowed = "、".join(map(str, issue.get("allowed_values", ())))
+                values = [text for text in (f"当前值「{current}」" if current else "",
+                                            f"允许值「{allowed}」" if allowed else "") if text]
+                lines.append(f"{position}{field} · {batch_issue_label(issue.get('kind'))}："
+                             + ("，".join(values) + "。" if values else "") + reason)
         if not summary.get("issues"):
             lines.append("本批次未记录需关注的行。" if "issues" in summary else
-                         "该记录未保存逐行问题明细；不补造缺失信息。")
+                         "该记录未保存逐行问题明细。")
         return "\n".join(lines)
 
     @staticmethod

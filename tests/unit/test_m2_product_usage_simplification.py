@@ -450,7 +450,8 @@ class BatchFlowTests(M2TestCase):
         self.app.processEvents()
 
         text = page.issue_label.text()
-        self.assertIn("需要关注的问题共 1 条", text)
+        self.assertIn("请按问题清单修改输入工作簿", text)
+        self.assertIn("1 条", page.view_issues_button.text())
         self.assertFalse(page.view_issues_button.isHidden())
         self.assertNotIn("INPUT_ERROR", text)
 

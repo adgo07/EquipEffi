@@ -49,13 +49,13 @@ class QtStandardSelectionTests(unittest.TestCase):
         window = self.window(None, batch=composition.create_batch_evaluation_service(paths=self.paths))
         catalog = window.standards_page
         trial_codes = {"GB 24500-2020"}
-        info = window.batch_page.testing_info.toggle_button
-        self.assertEqual(info.accessibleName(), "查看测试支持的标准")
-        self.assertEqual(len(info.toolTip().splitlines()), len(trial_codes))
-        self.assertTrue(all(code in info.accessibleDescription() for code in trial_codes))
+        template_copy = window.batch_page.template_label.text()
+        self.assertIn("结果请人工复核", template_copy)
+        self.assertTrue(all(code in template_copy for code in trial_codes))
         self.assertEqual(len(catalog._catalog), 16)
-        self.assertIn("已接入 16 项标准 / 17 类设备", window.settings_page.about.text())
-        self.assertIn("正式支持 15 项，测试支持 1 项", window.settings_page.about.text())
+        self.assertIn("已接入 16 项标准", window.settings_page.about.text())
+        self.assertIn("正式支持 15 项标准，测试支持 1 项标准", window.settings_page.about.text())
+        self.assertNotIn("17 类", window.settings_page.about.text())
         titles = {row["standard_code"]: row["name"] for row in catalog._catalog}
         self.assertEqual(titles["GB 19761-2020"], "通风机能效限定值及能效等级")
         self.assertEqual(titles["GB/T 36561-2018"], "清洁节能热处理装备技术要求及评价体系")
@@ -65,7 +65,19 @@ class QtStandardSelectionTests(unittest.TestCase):
         for index, item in enumerate(catalog._catalog):
             with self.subTest(code=item["standard_code"]):
                 catalog.open_detail(index)
-                self.assertIn(item["support"], catalog.section_labels[0].text())
+                facts = catalog.section_labels[0].text()
+                if item["standard_code"] in trial_codes:
+                    self.assertIn("软件内可用：可用（测试）", facts)
+                    self.assertIn("结果请人工复核", facts)
+                    self.assertTrue(catalog.section_labels[2].parentWidget().isHidden())
+                else:
+                    self.assertIn("软件内可用：可用", facts)
+                if item["standard_code"] in {"GB 19576-2019", "GB 37479-2019", "GB 21454-2021",
+                                             "GB 29541-2013", "GB 19577-2024"}:
+                    self.assertIn("机", catalog.section_labels[1].text())
+                    self.assertIn("。", catalog.section_labels[1].text())
+                self.assertNotIn("版本：", facts)
+                self.assertTrue(catalog.source_button.isHidden())
                 self.assertTrue(catalog.start_button.isEnabled())
                 catalog.start_button.click()
                 self.assertIs(window.pages.currentWidget(), window.device_analysis_page)
@@ -78,7 +90,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertIsNone(window.analysis_page)
         self.assertNotIn("离心泵", window.windowTitle())
         self.assertEqual([item["standard_code"] for item in window.standards_page._catalog], [code])
-        self.assertIn("已接入 1 项标准 / 1 类设备", window.settings_page.about.text())
+        self.assertIn("已接入 1 项标准", window.settings_page.about.text())
         window.open_settings()
         window.settings_page.standards_button.click()
         self.assertIs(window.pages.currentWidget(), window.standards_page)
@@ -244,7 +256,7 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertTrue(page.batch_button.isEnabled())
         page.batch_button.click()
         self.assertEqual(page.batch_list.item(0, 0).text(), "旧工作簿.xlsx")
-        page.batch_list.cellWidget(0, 6).click()
+        page.batch_list.cellWidget(0, 5).click()
         self.assertIn("旧结果.xlsx", page.batch_detail.text())
 
     def test_unknown_device_uses_generic_snapshot_view_and_display_name(self):

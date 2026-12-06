@@ -2,9 +2,42 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QCompleter, QFormLayout, QGroupBox, QLabel, QLineEdit, QHBoxLayout, QVBoxLayout, QPushButton, QWidget
 from .numeric_input import numeric_container
+from .supplementary_info import SupplementaryInfo
 
 
-RECORD_NOTICE = "每次完成分析，自动新增一条记录。"
+RECORD_NOTICE = "可保存的分析结论会自动新增为历史记录。输入无效或系统执行失败时不保存。"
+RECORD_SAVED = "已自动保存为历史记录。"
+RECORD_SAVE_FAILED = "计算已完成，但历史记录保存失败。请检查设置中的数据存储位置后重试。"
+ANALYSIS_FAILED = "分析未能完成，本次未形成记录。请重试；如果仍然失败，可在设置中查看运行日志。"
+CORRECT_NUMBERS = "请修正标出的数值输入。本次未形成分析记录。"
+CHOOSE_CATEGORY = "请先选择设备类别。"
+INPUT_CHANGED = "输入已变更，请重新分析。"
+VIEW_RECORD = "查看本次记录"
+REANALYZE_TIP = "再次分析形成可保存的结论时，会新增一条记录。"
+
+
+def analysis_standard_row(label, help_text):
+    row = QHBoxLayout()
+    label.setWordWrap(True)
+    row.addWidget(label, 1)
+    row.addWidget(SupplementaryInfo("本页用语说明", help_text),
+                  alignment=Qt.AlignmentFlag.AlignTop)
+    return row
+
+
+def standard_title(code, name, support):
+    return f"适用标准：{code}《{name}》（{support}）"
+
+
+def field_caption(label, unit="", requirement=""):
+    qualifiers = "，".join(part for part in (unit, requirement) if part)
+    return f"{label}（{qualifiers}）" if qualifiers else label
+
+
+def form_hint(text):
+    hint = QLabel(text)
+    hint.setWordWrap(True)
+    return hint
 EMPTY_ANALYSIS_NOTICE = "请先填写设备资料。此次未形成分析记录。"
 
 
@@ -23,7 +56,7 @@ def selected_category(combo):
 
 
 def device_identity_fields(on_change):
-    group = QGroupBox("基本信息")
+    group = QGroupBox("基本信息（选填）")
     form = field_form(group)
     edits = {}
     for key, label in (("project_name", "企业/项目名称"), ("equipment_no", "设备编号"),
@@ -31,7 +64,7 @@ def device_identity_fields(on_change):
         edit = QLineEdit()
         edit.setObjectName(key)
         edit.textChanged.connect(on_change)
-        field_row(form, f"{label}（可选）", edit)
+        field_row(form, label, edit)
         edits[key] = edit
     return group, edits
 

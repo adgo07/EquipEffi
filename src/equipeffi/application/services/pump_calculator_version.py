@@ -20,5 +20,5 @@ PUMP_CALCULATOR_SOURCE_FILES: tuple[str, ...] = (
 )
 
 PUMP_CALCULATOR_VERSION = (
-    "pump-calculator:sha256:8c3ed4f06069320bb87d7275b870c4b8a8d3b2f2c8a7cafc3d7f0b048af33ac3"
+    "pump-calculator:sha256:5b5218ca69bc71522f63260d353aeac0b74edaf7e5037c22950b74613423b4c2"
 )

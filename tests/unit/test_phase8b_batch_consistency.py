@@ -272,13 +272,13 @@ class ConclusionCoverageTests(unittest.TestCase):
                 if value not in (None, ""):
                     row[column] = value
             rows.append(row)
-        # 不确定类别 -> 无法判定
+        # 不确定类别 -> 无法评价
         rows.append({"D": 1, "B": "uncertain", "F": "不确定类别",
                      "G": 100, "H": 50, "I": 2900, "J": 45, "K": "单吸", "L": 1, "M": 80})
 
         result = self._run(rows, "conclusions.xlsx")
         conclusions = [outcome.conclusion for outcome in result.outcomes]
-        for expected in list(wanted.values()) + ["无法判定"]:
+        for expected in list(wanted.values()) + ["无法评价"]:
             with self.subTest(conclusion=expected):
                 self.assertIn(expected, conclusions)
 
@@ -292,7 +292,7 @@ class ConclusionCoverageTests(unittest.TestCase):
         self.assertTrue(outcome.is_input_error)
         self.assertEqual(outcome.conclusion, "输入错误")
         self.assertNotIn(outcome.conclusion,
-                         ("1级", "2级", "3级", "未达3级", "不在范围", "无法判定"))
+                         ("1级", "2级", "3级", "未达3级", "不在范围", "无法判定", "无法评价"))
         self.assertIsNone(outcome.evaluation_status)
 
 

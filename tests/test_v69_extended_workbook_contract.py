@@ -221,21 +221,31 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     names.remove(derived)
                 self.assertEqual(ElementTree.tostring(frozen), ElementTree.tostring(current))
             with closing(load_workbook(path)) as workbook:
-                self.assertIn("连续工作制（S1）", workbook["电动机"]["F2"].value)
-                self.assertIn("铭牌额定效率", workbook["电动机"]["F2"].value)
-                self.assertIn("连续工作制（S1）", workbook["模板说明"]["B21"].value)
-                self.assertIn("连续工作制（S1）", workbook["注意事项"]["H14"].value)
-                self.assertNotIn("待验收", workbook["注意事项"]["H14"].value)
-                self.assertIn("连续工作制（S1）", workbook["注意事项"]["H15"].value)
-                self.assertIn("对应能效指标", workbook["注意事项"]["H24"].value)
-                self.assertIn("H、J、L", workbook[CHILLER]["A1"].value)
+                notes, notices = workbook["模板说明"], workbook["注意事项"]
+                self.assertIn("铭牌", workbook["电动机"]["F2"].value)
+                self.assertIn("连续工作制（S1）", notes["B21"].value)
+                self.assertIn("J轴输出功率和U有功输入功率", notes["B21"].value)
+                self.assertIn("「模板说明」", notices["H14"].value)
+                self.assertLessEqual(len(notices["H14"].value), 40)
+                self.assertIn("B10:E10", notices.merged_cells)
+                self.assertTrue(notices["B10"].alignment.wrap_text)
+                self.assertEqual(notices.tables["StandardsCatalog"].ref, "A12:C28")
+                self.assertTrue(all(notices.cell(row, 9).value is None for row in range(12, 29)))
+                self.assertTrue(all(workbook["配置"].cell(row, 4).value is None for row in range(397, 424)))
+                self.assertTrue(all(notes.row_dimensions[row].hidden for row in range(27, 35)))
+                self.assertIn("GB 19577-2024", workbook[CHILLER]["A1"].value)
                 self.assertIn("额定工况", workbook[CHILLER]["A2"].value)
-                self.assertIn("V6.10 填报版 5", workbook["模板说明"]["A1"].value)
-                self.assertIn("H、J、L", workbook["模板说明"]["B46"].value)
+                self.assertIn(self.resource.entry["download_label"], notes["A1"].value)
+                self.assertIn("H、J、L", notes["B46"].value)
+                self.assertIn("缺单点指标时", notes["B36"].value)
+                self.assertLessEqual(sum(
+                    len(cell.value) for sheet in (notes, notices) for row in sheet for cell in row
+                    if isinstance(cell.value, str) and not sheet.row_dimensions[cell.row].hidden
+                ), 4400)
                 self.assertEqual([workbook[CHILLER][col + "3"].value for col in "HJL"],
                                  ["能效指标", "附加指标1", "附加指标2"])
                 for column, (_, title, _) in CHILLER_RETAINED_COLUMNS.items():
-                    self.assertEqual(workbook[CHILLER].cell(3, column).value, title + "（保留）")
+                    self.assertEqual(workbook[CHILLER].cell(3, column).value, title)
                     self.assertTrue(workbook[CHILLER].column_dimensions[get_column_letter(column)].hidden)
                 furnace = workbook["热处理设备"]
                 route = next(rule for rule in furnace.data_validations.dataValidation if "N4" in rule)
@@ -354,7 +364,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     table = next(iter(sheet.tables.values()))
                     self.assertGreaterEqual(range_boundaries(table.ref)[3], 103)
                     self.assertEqual(table.ref, table.autoFilter.ref)
-                    self.assertIn("黄色选填", sheet["A1"].value)
+                    self.assertNotIn("黄色选填", sheet["A1"].value)
                     quantity, = [f["column"] for f in spec["fields"] if f.get("field_id") == "quantity"]
                     rule, = [v for v in sheet.data_validations.dataValidation
                              if quantity + "10003" in v]
@@ -405,7 +415,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
         from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError
         contract = next(s for s in self.resource.entry["sheets"] if s["sheet_name"] == "潜水电泵")
         current = current_download_contract(contract)
-        headers = [download_header(current, f) for f in current["fields"]]
+        headers = [download_header(current, f, legacy=True) for f in current["fields"]]
         old = dict(template_version="V6.10", download_layout_revision="v6.10-guided.v1")
         # Master v1 has 37 columns, with the impeller suction type in AK.
         legacy = headers[:37]
@@ -413,6 +423,53 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
             resolve_extended_contract([[], [], headers], contract, old)
         with self.assertRaises(OOXMLReadError):
             resolve_extended_contract([[], [], legacy], contract, dict(old, download_layout_revision="v6.10-guided.v2"))
+
+    def test_current_and_previous_guidance_use_same_columns_with_their_own_headers(self):
+        from equipeffi.infrastructure.excel.extended_sheets import resolve_extended_contract
+
+        for spec in self.resource.entry["sheets"]:
+            if not spec.get("profiles"):
+                continue
+            with self.subTest(sheet=spec["sheet_name"]):
+                contract = current_download_contract(spec, self.profiles)
+                current = [download_header(contract, field) for field in contract["fields"]]
+                previous = [download_header(contract, field, legacy=True) for field in contract["fields"]]
+                self.assertTrue(all("（保留）" not in title for title in current))
+                old_identity = dict(self.resource.identity, download_layout_revision="v6.10-guided.v5")
+                old_layout = resolve_extended_contract([[], [], previous], spec, old_identity, self.profiles)
+                new_layout = resolve_extended_contract([[], [], current], spec, self.resource.identity, self.profiles)
+                self.assertEqual(old_layout, new_layout)
+                if previous != current:
+                    with self.assertRaises(OOXMLReadError):
+                        resolve_extended_contract([[], [], current], spec, old_identity, self.profiles)
+                    with self.assertRaises(OOXMLReadError):
+                        resolve_extended_contract([[], [], previous], spec, self.resource.identity, self.profiles)
+
+    def test_exported_dictionary_covers_all_columns_and_preserves_lookup_tables(self):
+        with TemporaryDirectory() as directory:
+            path = self.resource.download_to(Path(directory) / "blank.xlsx")
+            with closing(load_workbook(path)) as workbook, closing(load_workbook(self.resource.template_path)) as frozen:
+                config = workbook["配置"]
+                source = frozen["配置"]
+                tables = config.tables
+                dictionary = config[tables["FieldDictionary"].ref]
+                self.assertEqual(tables["FieldDictionary"].tableColumns[3].name, "填写属性")
+                self.assertEqual(config["D1"].value, "填写属性")
+                expected = [(spec["sheet_name"], get_column_letter(column))
+                            for spec in self.resource.entry["sheets"] if "header_row" in spec
+                            for column in range(1, len(workbook[spec["sheet_name"]][3]) + 1)]
+                column_guide = [(config[f"JT{row}"].value, config[f"JU{row}"].value)
+                                for row in range(2, len(dictionary) + 1)]
+                self.assertEqual(column_guide, expected)
+                self.assertEqual(sum(row[0].value == "离心泵" for row in dictionary), 27)
+                for row in dictionary[1:]:
+                    if row[2].value in ("评价说明", "评价结论"):
+                        self.assertIsNone(row[5].value)
+                for name in ("CleaningMappings", "UnitMappings"):
+                    self.assertGreater(range_boundaries(tables[name].ref)[1], len(dictionary))
+                    original_values = [[cell.value for cell in row] for row in source[source.tables[name].ref]]
+                    copied_values = [[cell.value for cell in row] for row in config[tables[name].ref]]
+                    self.assertEqual(copied_values, original_values)
 
     def test_submersible_legacy_evidence_routes_only_from_old_layout(self):
         name = "潜水电泵"
@@ -430,7 +487,7 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                         if layout in {"first_download", "axial_point_download"}:
                             historical = _previous_download_contract(contract) if layout == "axial_point_download" else contract
                             for field in historical["fields"]:
-                                sheet[f"{field['column']}3"] = download_header(historical, field)
+                                sheet[f"{field['column']}3"] = download_header(historical, field, legacy=True)
                         for column, value in dict(B=1, C="小型潜水电泵", D="QDX和QD", E=2, F=60, G=50, P="1B").items():
                             sheet[f"{column}10003"] = value
                         workbook.save(path)
@@ -548,7 +605,10 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                     if not spec.get("profiles"):
                         continue
                     sheet = workbook[spec["sheet_name"]]
-                    previous_count = len(current_download_contract(spec, include_identity=False)["fields"])
+                    legacy = current_download_contract(spec, include_identity=False)
+                    for field in legacy["fields"]:
+                        sheet[f"{field['column']}3"] = download_header(legacy, field, legacy=True)
+                    previous_count = len(legacy["fields"])
                     sheet.delete_cols(previous_count + 1, sheet.max_column - previous_count)
                 workbook.save(old_path)
             previous = batch.reader.read(old_path)
@@ -633,6 +693,9 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 sheet = workbook[name]
                 self.assertIn("达到1级效率限值", sheet[f"{fields['reason']}4"].value)
                 self.assertIn("叶轮为单吸或双吸", sheet[f"{fields['reason']}5"].value)
+                notes = workbook["模板说明"]
+                self.assertTrue(all(not notes.row_dimensions[row].hidden for row in range(27, 35)))
+                self.assertEqual(notes["A30"].value, "已读取工作表")
 
     def test_chiller_uses_rated_values_in_original_and_current_v610_downloads(self):
         for exported in (False, True):

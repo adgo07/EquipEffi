@@ -28,6 +28,7 @@
 """
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
@@ -36,6 +37,7 @@ from typing import Callable
 
 from ..ports.batch_workbook import BatchRowOutcome, BatchSourceRow, BatchSourceWorkbook
 from ..lifecycle import BatchRecordSnapshot
+from .batch_summary_formatter import BATCH_RECORD_FAILURE_TEXT, BATCH_ROW_FAILURE_TEXT
 from .batch_workbook_service import (
     BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue, BatchWorkbookService,
     _sha256_of, parse_quantity, source_snapshot,
@@ -213,8 +215,9 @@ class PumpBatchEvaluationService(BatchWorkbookService):
         if persist and self.batch_repository is not None:
             try:
                 self._persist(result, provenance, workbook.template_identity)
-            except Exception as error:  # noqa: BLE001 - 明确报告，不中断结果交付
-                result.batch_record_error = f"{type(error).__name__}: {error}"
+            except Exception:  # noqa: BLE001 - 明确报告，不中断结果交付
+                logging.getLogger(__name__).exception("批次记录保存失败")
+                result.batch_record_error = BATCH_RECORD_FAILURE_TEXT
         return result
 
     # -- 持久化 ------------------------------------------------------------
@@ -326,18 +329,19 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
     try:
         request = _request_from_row(row, as_of=as_of)
         evaluated = analysis.evaluate(request)
-    except Exception as error:  # noqa: BLE001 - 单行系统异常不得中断整批
+    except Exception:  # noqa: BLE001 - 单行系统异常不得中断整批
+        logging.getLogger(__name__).exception("离心泵批量评价执行失败，行%s", row.row_number)
         # 系统执行失败：不属于正式评价结论，且不得伪装成业务结论。
         summary.execution_error_rows += 1
         summary.execution_error_quantity += int(quantity)
         summary.issues.append(BatchRowIssue(
             row.row_number, "EXECUTION_ERROR",
-            f"系统执行失败：{type(error).__name__}: {error}", int(quantity)))
+            BATCH_ROW_FAILURE_TEXT, int(quantity)))
         return BatchRowOutcome(
             row_number=row.row_number, evaluated=False,
             conclusion=EXECUTION_ERROR_CONCLUSION, evaluation_status=None,
             grade=None,
-            messages=(f"系统执行失败：{type(error).__name__}: {error}",),
+            messages=(BATCH_ROW_FAILURE_TEXT,),
             derived={}, quantity=int(quantity), is_execution_error=True)
 
     provenance.observe(evaluated)

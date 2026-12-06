@@ -70,6 +70,7 @@ class HvQtTests(unittest.TestCase):
                 self.assertEqual(page.last_record_status, "SAVED")
                 self.assertIn("94.06", page.thresholds_label.text())
                 self.assertIn("200～220 kW", page.explanation.text())
+                self.assertNotIn("来源表", page.explanation.text())
                 history = RecordsPage(create_pump_analysis_service(paths=paths))
                 text = history.show_record(page.last_saved_record_id)
                 self.assertIn("GB 30254-2024", text)
@@ -77,7 +78,7 @@ class HvQtTests(unittest.TestCase):
                 self.assertIn("94.06", text)
                 page.category.setCurrentIndex(0)
                 self.assertIn("GB 18613", page.standard_title.text())
-                self.assertEqual(page.scope_hint.text(), "")
+                self.assertIn("选择设备类别", page.scope_hint.text())
                 self.assertTrue(page.stale_label.isHidden() is False)
                 self.assertEqual(page.field_inputs, {})
             finally:

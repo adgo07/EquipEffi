@@ -111,7 +111,7 @@ class HomePage(QWidget):
         for name, description, symbol, action in (
             ("标准库", "标准要求与适用范围", "book", self._open_standard),
             ("新建分析", "单台设备能效评价", "plus", self._start_new_analysis),
-            ("批量评价", "用 WPS 填报多台设备", "excel", lambda: navigator.open_batch() if navigator else None),
+            ("批量评价", "多台设备填报", "excel", lambda: navigator.open_batch() if navigator else None),
             ("分析记录", "单台与批量评价结果", "records", lambda: navigator.open_records() if navigator else None),
         ):
             button = TaskCard(name, description, symbol, primary=name == primary_task)
@@ -218,7 +218,8 @@ class HomePage(QWidget):
                     or values.get("device_name") or record.product_category)
             conclusion = saved_record_conclusion(record)
             self._record_ids.append(record.record_id)
-            for column, value in enumerate((name, record.standard_code, conclusion, record.as_of)):
+            standard_code = (record.standard_code or "").replace("—", "-")
+            for column, value in enumerate((name, standard_code, conclusion, record.as_of)):
                 item = QTableWidgetItem(str(value))
                 item.setData(Qt.ItemDataRole.UserRole, record.record_id)
                 self.records.setItem(row, column, item)
@@ -246,7 +247,7 @@ class HomePage(QWidget):
             self.recent_batch_status.setText(status)
             self.recent_batch_button.setVisible(self.navigator is not None)
         else:
-            self.recent_batch_status.setText("暂无批量评价记录")
+            self.recent_batch_status.setText("暂无批次记录")
         return False
 
     def _open_recent_batch(self):

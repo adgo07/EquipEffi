@@ -15,7 +15,7 @@ M2 起**不再要求**用户先点一次独立的「导入检查」：选择文�
 **不**逐 Sheet 扩容——模板本身承担统一容量机制（Excel Table + 语义式 Reader）。
 
 页面通过 Application 检查所选工作簿，并将已装配标准的评价结果写入新工作簿。
-一次批量评价形成一条批次总结记录。
+一次批量评价形成一条批次记录。
 """
 from __future__ import annotations
 
@@ -48,10 +48,10 @@ from ....application.ports.batch_workbook import (
     BatchWorkbookUserError, CorruptBatchWorkbookError, UnsupportedBatchWorkbookError,
 )
 from ....application.services.batch_summary_formatter import (
-    batch_balance_lines, combine_standard_summaries, conclusion_group_rows, location_comparison_rows,
+    batch_balance_lines, batch_issue_label, batch_issue_reason, combine_standard_summaries, location_comparison_rows,
 )
 from ....application.services.batch_workbook_service import BatchCancelled, BatchProgress, publish_batch_file
-from ..labels import user_facing_issue_kind
+from ..labels import TESTING_SUPPORT_NOTICE
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..style import heading, icon
@@ -59,7 +59,7 @@ from ..widgets.supplementary_info import SupplementaryInfo
 
 SYSTEM_FAILURE_TEXT = "批量评价未能完成，请检查工作簿或联系技术人员。"
 TEMPLATE_ERROR_TEXT = "工作簿与本软件的模板不兼容。请导出空白模板，将设备数据填入对应工作表后重新选择。"
-CORRUPT_WORKBOOK_TEXT = "无法读取该 Excel 工作簿。请在 Excel 中打开并另存为 .xlsx，或重新取得完整文件后再选择。"
+CORRUPT_WORKBOOK_TEXT = "无法读取工作簿。请用桌面版 WPS 表格或 Microsoft Excel 另存为 .xlsx，或重新取得完整文件。"
 ISSUE_HEADERS = ("工作表", "行号", "类型", "字段", "原因", "数量（台）", "单元格", "当前值", "允许值")
 CONCLUSIONS = ("1级", "2级", "3级", "未达3级", "达到限定值", "未达到限定值", "不在范围", "无法判定")
 
@@ -94,9 +94,9 @@ def _issue_values(issue):
     return (
         sheet,
         issue.row_number,
-        user_facing_issue_kind(issue.kind),
+        batch_issue_label(issue.kind),
         getattr(issue, "field_label", ""),
-        "请重试。如仍失败，请联系技术人员。" if issue.kind == "EXECUTION_ERROR" else issue.reason,
+        batch_issue_reason({"kind": issue.kind, "reason": issue.reason, "sheet_name": sheet}),
         getattr(issue, "quantity", None),
         "、".join(f"{sheet}!{cell}" for cell in getattr(issue, "cells", ())),
         "、".join(map(str, getattr(issue, "current_values", ()))),
@@ -252,15 +252,19 @@ class BatchPage(QWidget):
                 title_parts.append(generation)
         self.template_title = " ".join(title_parts)
         sheet_count = getattr(self.batch, "template_device_sheet_count", None)
-        instructions = "用 WPS 按设备分表填报，电动机按类别选标准。工作表与填法见「模板说明」。"
-        description = f"含 {sheet_count} 张设备表。{instructions}" if sheet_count else instructions
-        coverage = "" if self.supported_count is None else f"正式支持 {self.supported_count} 项，测试支持 {len(self.testing_standards)} 项　·　"
-        self.template_label = QLabel(f"{self.template_title}\n{coverage}{description}")
+        scale = []
+        if self.supported_count is not None:
+            scale.append(f"{self.supported_count + len(self.testing_standards)} 项标准")
+        if sheet_count:
+            scale.append(f"{sheet_count} 张设备表")
+        lines = [" ｜ ".join(filter(None, (self.template_title, "、".join(scale)))),
+                 "用桌面版 WPS 表格或 Microsoft Excel 按设备分表填写，保存为 .xlsx。",
+                 "填法见工作簿「模板说明」。"]
+        if self.testing_standards:
+            lines.append("测试支持：" + "、".join(self.testing_standards) + "。" + TESTING_SUPPORT_NOTICE)
+        self.template_label = QLabel("\n".join(lines))
         self.template_label.setWordWrap(True)
         template_layout.addWidget(self.template_label)
-        self.testing_info = SupplementaryInfo("查看测试支持的标准", "\n".join(self.testing_standards))
-        self.testing_info.toggle_button.setText(f"查看测试支持的标准（{len(self.testing_standards)} 项）")
-        template_layout.addWidget(self.testing_info)
         self.template_button = QPushButton("导出空白模板")
         self.template_button.setIcon(icon("download"))
         self.template_button.clicked.connect(self.export_blank_template)
@@ -286,20 +290,17 @@ class BatchPage(QWidget):
         self.source_button.clicked.connect(self._pick_source)
         file_row.addWidget(self.source_button)
         picker_layout.addLayout(file_row)
-        self.target_toggle = QPushButton("更改输出位置…")
+        self.target_toggle = QPushButton("结果保存位置（默认生成新文件，保留输入文件）")
         self.target_toggle.setCheckable(True)
         self.target_toggle.toggled.connect(self._toggle_target_row)
         picker_layout.addWidget(self.target_toggle, alignment=Qt.AlignmentFlag.AlignLeft)
         self.target_row_widget = QWidget()
-        target_row = QVBoxLayout(self.target_row_widget)
+        target_row = QHBoxLayout(self.target_row_widget)
         target_row.setContentsMargins(0, 0, 0, 0)
-        target_label = QLabel("结果文件路径")
-        target_row.addWidget(target_label)
         self.target_edit = QLineEdit()
-        target_label.setBuddy(self.target_edit)
-        self.target_edit.setPlaceholderText("留空则自动生成新文件")
-        target_row.addWidget(self.target_edit)
-        self.target_button = QPushButton("另存为…")
+        self.target_edit.setAccessibleName("结果保存位置")
+        target_row.addWidget(self.target_edit, 1)
+        self.target_button = QPushButton("选择位置…")
         self.target_button.clicked.connect(self._pick_target)
         target_row.addWidget(self.target_button, alignment=Qt.AlignmentFlag.AlignLeft)
         self.target_row_widget.hide()
@@ -340,9 +341,6 @@ class BatchPage(QWidget):
         self.cancel_button = QPushButton("取消评价")
         self.cancel_button.clicked.connect(self._cancel_run)
         self.cancel_button.hide()
-        record_notice = QLabel("完成评价后另存结果工作簿，并新增一条批次记录。")
-        record_notice.setWordWrap(True)
-        check_layout.addWidget(record_notice)
         run_actions = QHBoxLayout()
         run_actions.addWidget(self.run_button)
         run_actions.addWidget(self.cancel_button)
@@ -354,6 +352,7 @@ class BatchPage(QWidget):
         result_layout = QVBoxLayout(result_box)
         self.coverage_label = QLabel()
         self.coverage_label.setWordWrap(True)
+        self.coverage_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.coverage_label.setStyleSheet("font-size:20px; font-weight:600; color:#18364F;")
         result_layout.addWidget(self.coverage_label)
         self.summary_label = QLabel()
@@ -517,9 +516,7 @@ class BatchPage(QWidget):
     def _show_template_help(self) -> None:
         QMessageBox.information(
             self, "模板填写说明",
-            "在本页导出空白模板，查阅工作簿中的「注意事项」和「模板说明」。"
-            "在对应设备工作表填写数据，数量须为正整数。"
-            "保留工作表名称与标题行，保存后重新选择工作簿。")
+            "填法见工作簿「模板说明」。")
 
     # -- 选择与检查 --------------------------------------------------------
 
@@ -718,7 +715,7 @@ class BatchPage(QWidget):
             distribution = counts.get("conclusion_quantities", {}) if code else None
             rows.append((
                 scope, location or "（未填写）",
-                "未记录" if code is None else (code.replace("-", "—") if code else "标准未确定"),
+                "未记录" if code is None else (code.replace("—", "-") if code else "标准未确定"),
                 counts["total_quantity"], counts.get("input_error_quantity"), counts.get("execution_error_quantity"),
                 *(distribution.get(label) if distribution is not None else None for label in conclusions),
             ))
@@ -883,10 +880,8 @@ class BatchPage(QWidget):
     @staticmethod
     def _completion_message(result) -> str:
         if result.batch_record_saved:
-            return "批量评价已完成，结果工作簿和批次总结记录均已保存。"
-        return (
-            "批量评价已完成，但批次总结记录保存失败；详情见下方提示。"
-        )
+            return "批量评价已完成。结果工作簿与批次记录已保存。"
+        return "结果工作簿已生成，批次记录保存失败。请检查记录目录的写入权限和磁盘空间。"
 
     def result_path(self) -> Path | None:
         """上次成功生成的结果工作簿路径（没有则 None）。"""
@@ -1140,25 +1135,15 @@ class BatchPage(QWidget):
         self.open_source_button.setVisible(bool(summary.input_error_rows))
         for box in self.preparation_boxes:
             box.hide()
-        fields = ("total_quantity", "evaluated_quantity", "input_error_quantity", "execution_error_quantity",
-                  "unevaluated_quantity", "data_row_count", "concluded_rows", "input_error_rows",
-                  "unevaluated_rows", "execution_error_rows", "sheets", "lifecycle_warnings")
+        fields = ("total_quantity", "evaluated_quantity", "input_error_quantity", "unevaluated_quantity",
+                  "execution_error_quantity", "sheets", "lifecycle_warnings")
         data = {key: getattr(summary, key) for key in fields if hasattr(summary, key)}
-        data["issues"] = ({"kind": issue.kind, "quantity": getattr(issue, "quantity", None)}
-                          for issue in summary.issues)
-        lines = batch_balance_lines(data)
-        self.coverage_label.setText(f"已形成结论 {summary.evaluated_quantity} / {summary.total_quantity} 台")
-        if distribution := getattr(summary, "conclusion_quantities", {}):
-            groups = []
-            for name, values in conclusion_group_rows(distribution):
-                if name == "能效等级":
-                    grades = [label for label in values if label in ("1级", "2级", "3级", "4级", "5级")]
-                    if grades:
-                        groups.append(f"获评能效等级（{'、'.join(grades)}）{sum(values[label] for label in grades)} 台")
-                    groups.extend(f"{label} {qty} 台" for label, qty in values.items() if label not in grades)
-                else:
-                    groups.append(f"{name} {sum(values.values())} 台")
-            lines.append("　·　".join(groups))
+        data["issues"] = [{"kind": issue.kind, "reason": issue.reason,
+                           "quantity": getattr(issue, "quantity", None),
+                           "sheet_name": getattr(issue, "sheet_name", "")} for issue in summary.issues]
+        balance, *lines = batch_balance_lines(data)
+        self.coverage_label.setText(balance)
+        lines.insert(0, self._completion_message(result))
         lines.extend(data.get("lifecycle_warnings", ()))
         lines.append(f"结果工作簿：{result.result_workbook or '（未输出）'}")
         self._render_result_table(summary)
@@ -1166,11 +1151,6 @@ class BatchPage(QWidget):
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
         lines.extend(getattr(summary, "compatibility_messages", ()))
-        if not result.batch_record_saved:
-            # 结果文件已生成但历史记录保存失败：必须明确告知，不得静默吞错。
-            lines.append(
-                "结果文件已生成，但软件历史记录保存失败："
-                "请检查历史数据目录的可写权限和磁盘空间。")
         self.summary_label.setText("\n".join(lines))
 
         correction_required = bool(summary.input_error_rows)
@@ -1185,12 +1165,7 @@ class BatchPage(QWidget):
         self.export_issues_button.setVisible(bool(summary.issues))
         self.locations_button.setVisible(bool(getattr(summary, "location_quantities", {})
                                               or getattr(summary, "location_unspecified_quantity", 0)))
-        correction = ("。有输入错误时，请按工作表、行号和原因修改原工作簿，再重新评价"
-                      if summary.input_error_rows else "")
-        if summary.input_error_rows and hasattr(summary, "input_error_quantity"):
-            self.coverage_label.setText(self.coverage_label.text() + f"　｜　输入错误待修正 {summary.input_error_quantity} 台")
-        self.issue_label.setText(f"需要关注的问题共 {len(summary.issues)} 条{correction}。"
-                                 if summary.issues else "")
+        self.issue_label.setText("请按问题清单修改输入工作簿，再重新评价。" if correction_required else "")
         self.extra_toggle.setChecked(False)
         self.extra_toggle.setVisible(any(not button.isHidden() for button in
                                         (self.export_issues_button, self.open_source_button, self.locations_button)))
@@ -1246,7 +1221,7 @@ class BatchPage(QWidget):
         for row, (name, code, counts, testing_standards) in enumerate(groups):
             distribution = counts.get("conclusion_quantities", {})
             details = "　".join(f"{label} {value}" for label, value in distribution.items())
-            standard = code.replace("-", "—") if code else "标准未确定"
+            standard = code.replace("—", "-") if code else "标准未确定"
             if code in testing_standards:
                 standard += "（测试支持）"
             values = (name, standard, counts.get("total_quantity"), counts.get("evaluated_quantity"),

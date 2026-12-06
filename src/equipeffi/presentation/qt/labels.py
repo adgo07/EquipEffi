@@ -35,6 +35,8 @@ from ...application.services.centrifugal_pump_analysis_service import (
     user_facing_status,
 )
 
+TESTING_SUPPORT_NOTICE = "已接入的设备类别可评价并给出结论，尚待完成正式验收，结果请人工复核。"
+
 
 def saved_record_conclusion(record, result=None) -> str:
     """显示保存时的结论，保留旧泵记录的历史文案转换。"""

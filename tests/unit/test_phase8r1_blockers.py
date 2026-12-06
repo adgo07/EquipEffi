@@ -254,17 +254,17 @@ class B2InvalidInputTests(R1TestCase):
                 self.assertEqual(summary.input_error_rows, 1)
                 self.assertTrue(self.pump_outcome(result).is_input_error)
 
-    def test_uncertain_category_with_quantity_is_a_formal_conclusion(self):
-        """「不确定类别」不是 INVALID_INPUT：形成正式结论「无法判定」并按数量计。"""
+    def test_uncertain_category_quantity_is_counted_as_unevaluated(self):
+        """「不确定类别」显示「无法评价」，台数计入未形成正式结论。"""
 
         result = self.run_batch(
             [self.water(B="未定", F="不确定类别", D=4)], "b2_uncertain")
         summary, outcome = result.summary, self.pump_outcome(result)
         self.assertFalse(outcome.is_input_error)
-        self.assertEqual(outcome.conclusion, "无法判定")
+        self.assertEqual(outcome.conclusion, "无法评价")
         self.assertEqual(summary.input_error_rows, 0)
         self.assertEqual(summary.total_quantity, 4)
-        self.assertNotIn("无法判定", summary.conclusion_quantities)
+        self.assertNotIn("无法评价", summary.conclusion_quantities)
         self.assertEqual(summary.unevaluated_quantity, 4)
         self.assertEqual(summary.unevaluated_rows, 1)
 
@@ -276,7 +276,7 @@ class B2InvalidInputTests(R1TestCase):
             self.chemical(B="化工", D=5),                          # 1级 x5
             self.water(B="负流量", D=7, G=-1),                     # 输入错误
             self.water(B="坏数量", D=0),                           # 输入错误（数量非法）
-            self.water(B="未定", F="不确定类别", D=3),               # 无法判定 x3
+            self.water(B="未定", F="不确定类别", D=3),               # 无法评价 x3
             self.water(B="其他", F="其他类别", D=2),                # 不在范围 x2
         ], "b2_mixed")
         summary = result.summary
@@ -661,7 +661,8 @@ class UIAnalysisTerminologyTests(R1TestCase):
         result = self._evaluate(page)
         self.assertTrue(page.conclusion.text())
         self.assertIn("对应等级效率限值", page.values_label.text())
-        self.assertIn("关键计算参数", page.basis.text())
+        self.assertIn("关键计算参数", page.calculation_details.toggle_button.text())
+        self.assertIn("比转速", page.basis.text())
         self.assertTrue(result.thresholds)
 
     def test_thresholds_are_displayed_with_two_decimals(self):

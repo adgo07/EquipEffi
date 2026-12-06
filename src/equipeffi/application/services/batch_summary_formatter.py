@@ -2,6 +2,54 @@
 
 from collections.abc import Mapping
 
+from .centrifugal_pump_analysis_service import USER_EXPLANATION_UNCERTAIN_CATEGORY
+
+
+BATCH_RECORD_FAILURE_TEXT = "结果工作簿已生成，批次记录未能保存。请检查记录库的可用空间和写入权限。"
+BATCH_ROW_FAILURE_TEXT = "软件处理该行时出现异常，本次未形成结论。请重试，如仍失败请联系技术人员。"
+_BALANCE_FIELDS = ("evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity")
+_BALANCE_LABELS = ("形成正式结论", "输入错误", "未形成正式结论", "执行失败")
+_ISSUE_LABELS = {"INPUT_ERROR": "输入错误", "INPUT_WARNING": "核对提醒",
+                 "EXECUTION_ERROR": "执行失败", "UNEVALUATED": "无法评价"}
+
+
+def batch_issue_label(kind: str) -> str:
+    return _ISSUE_LABELS.get(kind, "问题")
+
+
+def is_uncertain_pump_issue(issue: Mapping) -> bool:
+    return (issue.get("kind") == "UNEVALUATED"
+            and issue.get("sheet_name") in (None, "", "离心泵")
+            and any(marker in (issue.get("reason") or "")
+                    for marker in ("不确定类别", "尚未确认实际泵型")))
+
+
+def batch_issue_reason(issue: Mapping) -> str:
+    if issue.get("kind") == "EXECUTION_ERROR":
+        return BATCH_ROW_FAILURE_TEXT
+    if is_uncertain_pump_issue(issue):
+        return USER_EXPLANATION_UNCERTAIN_CATEGORY
+    return issue.get("reason") or ""
+
+
+def batch_quantity_balance(summary: Mapping) -> str:
+    """用快照的台数对账。早期或不平衡的快照只列已保存的数量。"""
+    total = summary.get("total_quantity")
+    if total is None:
+        return "设备台数未记录"
+    counts = [summary.get(key) for key in _BALANCE_FIELDS]
+    known = [f"{label} {quantity} 台" for label, quantity in zip(_BALANCE_LABELS, counts) if quantity is not None]
+    prefix = f"本批 {total} 台"
+    if len(known) == len(counts) and sum(counts) == total:
+        return prefix + " = " + " + ".join(known)
+    return prefix + ("。已记录：" + "，".join(known) if known else "")
+
+
+def uncertain_pump_quantity_line(summary: Mapping) -> str:
+    quantity = sum(issue.get("quantity") or 0 for issue in summary.get("issues") or ()
+                   if is_uncertain_pump_issue(issue))
+    return f"无法评价 {quantity} 台（未执行计算，计入未形成正式结论）" if quantity else ""
+
 
 def location_comparison_rows(summary):
     """Yield (place, standard, counts); None means an older count-only snapshot."""
@@ -94,23 +142,14 @@ def format_device_summary_lines(sheets) -> list[str]:
 
 def batch_balance_lines(summary: Mapping) -> list[str]:
     """展示批次已保存的互斥分项，历史快照缺少分项时只列已知数量。"""
-    fields = ("evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity")
-    rows = ("concluded_rows", "input_error_rows", "unevaluated_rows", "execution_error_rows")
-    labels = ("形成正式结论", "输入错误", "未形成正式结论", "执行失败")
-    lines = []
-    if "total_quantity" in summary:
-        known = [f"{label} {summary[key]} 台" for key, label in zip(fields, labels) if key in summary]
-        complete = all(key in summary for key in fields)
-        prefix = f"设备 {summary['total_quantity']} 台"
-        lines.append(prefix + (" = " if complete else "；已记录：") + (" + " if complete else "，").join(known))
+    lines = [batch_quantity_balance(summary)]
+    if line := uncertain_pump_quantity_line(summary):
+        lines.append(line)
     historical_distribution = summary.get("conclusion_quantities")
     if ("unevaluated_quantity" not in summary and isinstance(historical_distribution, Mapping)
             and summary.get("evaluated_quantity") is not None
             and sum(historical_distribution.values()) != summary["evaluated_quantity"]):
         lines.append("此历史批次的原始分布包含未形成正式结论的设备，分布合计与正式结论台数不同。")
-    if "data_row_count" in summary:
-        parts = [f"{label} {summary[key]} 行" for key, label in zip(rows, labels) if key in summary]
-        lines.append(f"数据 {summary['data_row_count']} 行" + ("：" + "，".join(parts) if parts else ""))
     for sheet in summary.get("sheets") or ():
         if sheet.get("data_row_count") and sheet.get("concluded_rows") == 0:
             size = f"{sheet['data_row_count']} 行"
@@ -126,23 +165,3 @@ def batch_balance_lines(summary: Mapping) -> list[str]:
     if any(issue.get("kind") == "INPUT_ERROR" and not issue.get("quantity") for issue in summary.get("issues") or ()):
         lines.append("数量缺失或无效的行已计入错误行数，设备台数仅统计有效数量。")
     return lines
-
-
-def conclusion_group_rows(distribution: Mapping[str, int]) -> list[tuple[str, dict[str, int]]]:
-    """标明各标准的等级体系，按原结论展示台数。"""
-    groups = (
-        ("能效等级", ("1级", "2级", "3级", "4级", "5级", "未达3级", "未达5级")),
-        ("热处理设备评等", ("一等", "二等", "三等", "等外")),
-        ("限定值", ("达到限定值", "未达到限定值", "低于能效限定值", "符合", "不符合")),
-        ("资料与判定", ("无法判定", "无法评价", "资料不足")),
-        ("评价范围", ("不在范围", "不适用")),
-    )
-    result = []
-    remaining = dict(distribution)
-    for title, labels in groups:
-        counts = {label: remaining.pop(label) for label in labels if label in remaining}
-        if counts:
-            result.append((title, counts))
-    if remaining:
-        result.append(("其他结论", remaining))
-    return result

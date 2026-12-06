@@ -66,7 +66,7 @@ class UiFamilyStage1Tests(unittest.TestCase):
         self.window.open_standards()
         page = self.window.standards_page
         self.assertEqual([page.table.horizontalHeaderItem(i).text() for i in range(page.table.columnCount())],
-            ["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"])
+            ["标准编号", "标准名称", "标准状态", "实施日期", "软件内可用", "设备工作表"])
         for keyword in ("19762", "能效限定值", "清水"):
             page.search.setText(keyword)
             self.assertGreater(page.table.rowCount(), 0)
@@ -149,13 +149,28 @@ class UiFamilyStage1Tests(unittest.TestCase):
         self.assertTrue(home.retry_button.isHidden())
         self.assertEqual("暂无分析记录", home.record_status.text())
 
-    def test_original_unavailable_does_not_claim_opened(self):
+    def test_original_unavailable_hides_action(self):
         page = self.window.standards_page
         page.open_detail(0)
-        with patch("equipeffi.presentation.qt.pages.standards.QDesktopServices.openUrl") as opener:
-            page.source_button.click()
-        opener.assert_not_called()
-        self.assertIn("没有可打开", page.feedback.text())
+        self.assertTrue(page.source_button.isHidden())
+        self.assertEqual(page.feedback.text(), "")
+
+    def test_unknown_state_is_filterable_only_when_present(self):
+        page = self.window.standards_page
+        original = page.service.standard_overview()
+        original_count = page.table.rowCount()
+        self.assertEqual(page.status_filter.findData("UNKNOWN"), -1)
+        with patch.object(page.service, "standard_overview",
+                          return_value=dict(original, effective_date=None, lifecycle_state="UNKNOWN")):
+            page.refresh()
+            index = page.status_filter.findData("UNKNOWN")
+            self.assertGreater(index, 0)
+            page.status_filter.setCurrentIndex(index)
+            self.assertEqual(page.table.rowCount(), 1)
+        page.refresh()
+        self.assertEqual(page.status_filter.findData("UNKNOWN"), -1)
+        self.assertEqual(page.status_filter.currentIndex(), 0)
+        self.assertEqual(page.table.rowCount(), original_count)
 
     def test_small_window_retains_navigation_and_scrollable_form(self):
         self.window.resize(560, 420)

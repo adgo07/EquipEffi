@@ -199,10 +199,14 @@ LOCKABLE_FIELDS: tuple[str, ...] = ("stages", "suction")
 #:
 #: `不确定类别` 是一个**正式类别选择**（Owner 规则 7）：不是非法输入、
 #: 不是"需要先修正才能运行"。
-#: 面向用户统一显示为「无法判定」。
+#: 面向用户统一显示为「无法评价」。
 #: 内部状态仍复用既有 `category_status = UNRESOLVED` +
 #: `requires_category_confirmation = True`，**不新造 Domain enum**。
-USER_CONCLUSION_UNCERTAIN_CATEGORY = "无法判定"
+USER_CONCLUSION_UNCERTAIN_CATEGORY = "无法评价"
+USER_EXPLANATION_UNCERTAIN_CATEGORY = (
+    f"设备类别为「不确定类别」，本次未执行计算，结论为「{USER_CONCLUSION_UNCERTAIN_CATEGORY}」。"
+    "请对照铭牌确认实际类别后重新评价。"
+)
 
 #: 结论缺失时的兜底文案。
 USER_CONCLUSION_FALLBACK = "无法判定"
@@ -321,7 +325,7 @@ USER_FACING_ISSUE_KIND_LABELS: dict[str, str] = {
     "INPUT_ERROR": "输入数据有误",
     "INPUT_WARNING": "核对提醒",
     "EXECUTION_ERROR": "处理失败",
-    "UNEVALUATED": "无法评价",
+    "UNEVALUATED": USER_CONCLUSION_UNCERTAIN_CATEGORY,
 }
 
 
@@ -987,10 +991,7 @@ class CentrifugalPumpAnalysisService:
             ui_conclusion=Conclusion.UNABLE_TO_JUDGE.value,
             grade=None,
             issue_codes=("CATEGORY_UNCERTAIN",),
-            explanation=(
-                "尚未确认实际泵型，未执行计算。请对照下列说明确认类别后重新分析："
-                "单级/多级看叶轮数量；单吸/双吸看入口方向；清水泵与石油化工泵看输送介质与标准适用范围。"
-            ),
+            explanation=USER_EXPLANATION_UNCERTAIN_CATEGORY,
             **self._frozen_fields(request),
             **self._category_provenance_dict("类别未确认，未执行任何规则集", status="UNRESOLVED"),
             requires_category_confirmation=True,

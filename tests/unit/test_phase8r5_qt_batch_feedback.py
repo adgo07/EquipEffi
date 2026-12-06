@@ -168,7 +168,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
         table.sortItems(2, Qt.SortOrder.DescendingOrder)
         visible = list(range(table.rowCount()))
         self.assertEqual([table.item(row, 1).text() for row in visible],
-                         ["GB 30254—2024", "GB 18613—2020"])
+                         ["GB 30254-2024", "GB 18613-2020"])
         self.assertEqual([table.item(row, 2).text() for row in visible], ["12", "4"])
         fan_sheets = [
             {"sheet_name": name, "data_row_count": 1,
@@ -178,7 +178,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
         self.page._render_result_table(SimpleNamespace(sheets=fan_sheets))
         self.assertEqual(table.rowCount(), 1)
         self.assertEqual([table.item(0, column).text() for column in (1, 2, 3, 5)],
-                         ["GB 19761—2020", "11", "11", "1级 4　2级 7"])
+                         ["GB 19761-2020", "11", "11", "1级 4　2级 7"])
         self.page.sheet_filter.setCurrentText("离心通风机")
         self.assertEqual(table.item(0, 2).text(), "4")
 
@@ -207,7 +207,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
         _, headers, rows, _ = show.call_args.args
         self.assertEqual(headers[-1], "1级")
         self.assertEqual(rows, [
-            ("整批", "一号车间", "GB 19762—2025", 8, 1, 2, 5),
+            ("整批", "一号车间", "GB 19762-2025", 8, 1, 2, 5),
             ("整批", "（未填写）", "标准未确定", 3, 3, 0, None),
         ])
 
