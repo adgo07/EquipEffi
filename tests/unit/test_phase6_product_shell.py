@@ -261,7 +261,7 @@ class AppShellTests(ProductShellTestCase):
                 self.assertEqual(window.pages.currentIndex(), index)
                 widget = window.pages.currentWidget()
                 self.assertIsNotNone(widget)
-                expected = "设备能效分析工具" if title == "首页" else title
+                expected = {"首页": "设备能效分析工具", "表格导入": "设备批量评价"}.get(title, title)
                 self.assertIn(expected, _visible_text(widget))
 
     def test_registry_pages_are_the_real_page_classes(self):

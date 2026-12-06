@@ -1031,7 +1031,7 @@ class BatchPage(QWidget):
         self.issue_label.setText(f"需要关注的问题共 {len(summary.issues)} 条{correction}。"
                                  if summary.issues else "")
         self.issue_export_status.hide()
-        QTimer.singleShot(0, lambda: self.scroll.verticalScrollBar().setValue(0))
+        QTimer.singleShot(0, self.scroll, lambda: self.scroll.verticalScrollBar().setValue(0))
 
     def _render_result_table(self, summary) -> None:
         sheets = getattr(summary, "sheets", None)
@@ -1112,4 +1112,4 @@ class BatchPage(QWidget):
         self.result_box.show()
         self.summary_label.setText(message)
         self._clear_result_details()
-        QTimer.singleShot(0, lambda: self.scroll.verticalScrollBar().setValue(0))
+        QTimer.singleShot(0, self.scroll, lambda: self.scroll.verticalScrollBar().setValue(0))
