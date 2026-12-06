@@ -362,13 +362,19 @@ class BatchFlowTests(M2TestCase):
         from types import SimpleNamespace
         page = self.batch_page()
         workbook = SimpleNamespace(
-            sheets={"有数据": SimpleNamespace(rows=[object(), object()]),
+            sheets={"离心泵": SimpleNamespace(rows=[SimpleNamespace(values={"quantity": 3}),
+                                                    SimpleNamespace(values={"quantity": "待查"})]),
                     "空表": SimpleNamespace(rows=[])},
             unprocessed_sheets=("历史工作表",),
             compatibility_messages=("旧版字段需要重新填写。",),
         )
         page._render_preflight(workbook)
-        self.assertEqual(page.check_label.text(), "待评价 2 行\n有数据 2 行\n旧版字段需要重新填写。")
+        self.assertIn("已知 3 台　·　待评价 2 行　·　涉及 1 项标准", page.check_label.text())
+        self.assertIn("1 行数量缺失或无效", page.check_label.text())
+        self.assertIn("旧版字段需要重新填写。", page.check_label.text())
+        self.assertEqual(page.sheet_counts.rowCount(), 1)
+        self.assertEqual([page.sheet_counts.item(0, column).text() for column in range(4)],
+                         ["离心泵", "2", "3", "GB 19762-2025"])
         self.assertIn("历史工作表", page.unprocessed_info.content.text())
         self.assertIs(page.last_check, workbook)
         page._invalidate_source()

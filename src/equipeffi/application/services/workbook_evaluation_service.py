@@ -91,6 +91,13 @@ def _motor_standard(row):
 
 
 @dataclass(frozen=True)
+class SheetPreflightCounts:
+    known_quantity: int
+    invalid_quantity_rows: int
+    standards: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class _SheetRoute:
     sheet_id: str
     standard_devices: dict[str, str]
@@ -155,12 +162,14 @@ class WorkbookEvaluationService(BatchWorkbookService):
             for code in self._available_codes
         }
 
-    def preflight_counts(self, workbook: UnifiedSourceWorkbook) -> tuple[int, int, int]:
+    def preflight_counts(self, workbook: UnifiedSourceWorkbook) -> dict[str, SheetPreflightCounts]:
         """核对本次已读取的输入行，不执行评价或新增记录。"""
-        known_quantity = 0
-        invalid_rows = 0
-        standards = set()
+        counts = {}
         for name, sheet in workbook.sheets.items():
+            if not sheet.rows:
+                continue
+            known_quantity = invalid_rows = 0
+            standards = set()
             route = self._routes[name]
             for row in sheet.rows:
                 quantity, error = parse_quantity(row.values.get("quantity"))
@@ -171,7 +180,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
                 code = route.row_standard(row) if route.row_standard else next(iter(route.standard_devices))
                 if code:
                     standards.add(code)
-        return known_quantity, invalid_rows, len(standards)
+            counts[name] = SheetPreflightCounts(known_quantity, invalid_rows, tuple(sorted(standards)))
+        return counts
 
     def preflight_workbook(self, source: Path) -> UnifiedSourceWorkbook:
         source = Path(source)

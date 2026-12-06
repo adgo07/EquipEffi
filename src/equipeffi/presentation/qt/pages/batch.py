@@ -104,6 +104,13 @@ def _issue_values(issue):
     )
 
 
+def _issue_table_values(issue):
+    values = list(_issue_values(issue))
+    if not values[6]:
+        values[6] = f"{values[0]} · 第{values[1]}行"
+    return values
+
+
 def _csv_value(value):
     if isinstance(value, str):
         for character in value:
@@ -385,14 +392,19 @@ class BatchPage(QWidget):
         self.export_issues_button.clicked.connect(self._export_issues)
         self.locations_button = QPushButton("查看安装位置分布")
         self.locations_button.clicked.connect(self._view_locations)
-        issue_actions = QHBoxLayout()
-        for button in (self.view_issues_button, self.export_issues_button, self.open_source_button):
+        self.extra_actions = QWidget()
+        issue_actions = QHBoxLayout(self.extra_actions)
+        issue_actions.setContentsMargins(0, 0, 0, 0)
+        for button in (self.export_issues_button, self.open_source_button, self.locations_button):
             button.hide()
             issue_actions.addWidget(button)
         issue_actions.addStretch()
-        result_layout.addLayout(issue_actions)
-        self.locations_button.hide()
-        result_layout.addWidget(self.locations_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.extra_actions.hide()
+        self.extra_toggle = QPushButton("更多操作…")
+        self.extra_toggle.setToolTip("导出问题清单、打开输入工作簿、查看安装位置分布")
+        self.extra_toggle.setCheckable(True)
+        self.extra_toggle.toggled.connect(self.extra_actions.setVisible)
+        result_layout.addWidget(self.extra_actions)
         self.issue_export_status = QLabel()
         self.issue_export_status.setWordWrap(True)
         self.issue_export_status.setTextFormat(Qt.TextFormat.PlainText)
@@ -409,6 +421,8 @@ class BatchPage(QWidget):
         for button in (self.open_result_button, self.open_folder_button, self.open_record_button):
             button.setEnabled(False)
             actions.addWidget(button)
+        self.view_issues_button.hide()
+        actions.insertWidget(0, self.view_issues_button)
         actions.addStretch()
         result_layout.insertLayout(2, actions)
         self.preparation_boxes = (template_box, picker, check)
@@ -419,6 +433,7 @@ class BatchPage(QWidget):
         next_batch = QHBoxLayout()
         next_batch.addWidget(self.retry_button)
         next_batch.addWidget(self.choose_another_button)
+        next_batch.addWidget(self.extra_toggle)
         next_batch.addStretch()
         result_layout.addLayout(next_batch)
         layout.addWidget(result_box)
@@ -635,29 +650,39 @@ class BatchPage(QWidget):
             row_count = sum(count for _, count in sheet_counts)
         lines = [f"待评价 {row_count} 行"]
         preflight_counts = getattr(self.batch, "preflight_counts", None)
-        if preflight_counts:
-            known, invalid, standards = preflight_counts(workbook)
-            lines[0] = f"已知 {known} 台　·　待评价 {row_count} 行　·　涉及 {standards} 项标准"
+        detail = preflight_counts(workbook) if preflight_counts else {}
+        if detail:
+            known = sum(item.known_quantity for item in detail.values())
+            invalid = sum(item.invalid_quantity_rows for item in detail.values())
+            standards = {code for item in detail.values() for code in item.standards}
+            lines[0] = f"已知 {known} 台　·　待评价 {row_count} 行　·　涉及 {len(standards)} 项标准"
             if invalid:
                 lines.append(f"{invalid} 行数量缺失或无效，未计入已知台数。请在输入工作簿中修正数量。")
         if sheet_counts:
             if len(sheet_counts) > 1:
                 lines[0] += f"　·　{len(sheet_counts)} 张设备表"
-            counts = [f"{name} {count} 行" for name, count in sheet_counts]
-            if len(counts) > 4:
+            if detail or len(sheet_counts) > 4:
                 table = self.sheet_counts
-                rows = ceil(len(sheet_counts) / 3)
                 table.clear()
-                table.setColumnCount(3)
-                table.setHorizontalHeaderLabels(["设备表 · 数据行数"] * 3)
-                table.setRowCount(rows)
-                for i, value in enumerate(counts):
-                    table.setItem(i % rows, i // rows, QTableWidgetItem(value))
-                table.resizeRowsToContents()
-                table.setFixedHeight(table.horizontalHeader().height() + table.verticalHeader().length() + 4)
+                headers = ("设备工作表", "数据行", "已知台数", "对应标准") if detail else ("设备工作表", "数据行")
+                table.setColumnCount(len(headers))
+                table.setHorizontalHeaderLabels(headers)
+                table.setRowCount(len(sheet_counts))
+                for index, (name, count) in enumerate(sheet_counts):
+                    values = [name, str(count)]
+                    if detail:
+                        item = detail[name]
+                        values.extend((str(item.known_quantity), "、".join(item.standards) or "待确定"))
+                    for column, value in enumerate(values):
+                        table.setItem(index, column, QTableWidgetItem(value))
+                header = table.horizontalHeader()
+                header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+                header.setSectionResizeMode(len(headers) - 1, QHeaderView.ResizeMode.Stretch)
+                table.verticalHeader().setDefaultSectionSize(32)
+                table.setFixedHeight(48 + min(6, len(sheet_counts)) * 32 + 4)
                 table.show()
             else:
-                lines.append("　".join(counts))
+                lines.append("　".join(f"{name} {count} 行" for name, count in sheet_counts))
         unprocessed = getattr(workbook, "unprocessed_sheets", ())
         self.unprocessed_info.set_content(
             "以下工作表原样保留：" + "、".join(unprocessed) if unprocessed else "")
@@ -671,7 +696,7 @@ class BatchPage(QWidget):
         self._show_details_table(
             "问题清单", ISSUE_HEADERS, self.last_result.summary.issues,
             "搜索工作表、行号、字段或原因", stretch=4, widths=(90, 52, 82, 95, 0, 74, 160, 98, 126),
-            project_row=_issue_values)
+            project_row=_issue_table_values)
 
     def _view_locations(self) -> None:
         if self.last_result is None:
@@ -744,6 +769,8 @@ class BatchPage(QWidget):
                 index = filtered.mapToSource(table.currentIndex())
                 return _issue_values(rows[index.row()]) if index.isValid() else None
 
+            open_input = QPushButton("复制地址并打开输入簿")
+            open_input.setToolTip("打开原工作簿后，按 Ctrl+G 粘贴地址定位")
             copy_address = QPushButton("复制单元格地址")
             copy_address.setToolTip("在 WPS 或 Excel 的定位框粘贴此地址")
             copy_address.setEnabled(False)
@@ -757,19 +784,30 @@ class BatchPage(QWidget):
                     if cells:
                         QApplication.clipboard().setText(f"'{sheet}'!{cells[0]}")
 
+            def open_input_cell():
+                copy_selected_address()
+                if self.open_source_for_correction():
+                    detail.setText("已复制地址。在输入工作簿按 Ctrl+G，粘贴地址并回车定位。")
+                else:
+                    detail.setText(self.check_label.text())
+
+            open_input.clicked.connect(open_input_cell)
             copy_address.clicked.connect(copy_selected_address)
             allowed = SupplementaryInfo("允许值")
+            allowed.toggle_button.setText("查看允许值")
             header = table.horizontalHeader()
             for visual, logical in enumerate((6, 4, 7, 3, 2, 5, 0, 1, 8)):
                 header.moveSection(header.visualIndex(logical), visual)
-            table.setColumnHidden(8, True)
+            for column in (0, 1, 2, 8):
+                table.setColumnHidden(column, True)
 
             def show_issue(*_):
                 values = selected_values()
+                open_input.setEnabled(bool(values and values[6]))
                 copy_address.setEnabled(bool(values and values[6]))
                 allowed.set_content(str(values[8]) if values and values[8] else "")
                 if values:
-                    detail.setText("\n".join(f"{headers[i]}：{values[i]}" for i in (4, 7, 6)
+                    detail.setText("\n".join(f"{headers[i]}：{values[i]}" for i in (4, 7, 6, 2)
                                             if values[i] is not None and values[i] != ""))
                 else:
                     detail.clear()
@@ -777,6 +815,7 @@ class BatchPage(QWidget):
             table.selectionModel().currentRowChanged.connect(show_issue)
             layout.addWidget(detail)
             tools = QHBoxLayout()
+            tools.addWidget(open_input)
             tools.addWidget(copy_address)
             tools.addWidget(allowed)
             tools.addStretch()
@@ -1115,7 +1154,7 @@ class BatchPage(QWidget):
                 if name == "能效等级":
                     grades = [label for label in values if label in ("1级", "2级", "3级", "4级", "5级")]
                     if grades:
-                        groups.append(f"获评等级 {sum(values[label] for label in grades)} 台")
+                        groups.append(f"获评能效等级（{'、'.join(grades)}）{sum(values[label] for label in grades)} 台")
                     groups.extend(f"{label} {qty} 台" for label, qty in values.items() if label not in grades)
                 else:
                     groups.append(f"{name} {sum(values.values())} 台")
@@ -1134,7 +1173,14 @@ class BatchPage(QWidget):
                 "请检查历史数据目录的可写权限和磁盘空间。")
         self.summary_label.setText("\n".join(lines))
 
-        self.view_issues_button.setText(f"查看 {len(summary.issues)} 条问题")
+        correction_required = bool(summary.input_error_rows)
+        action = "查看并修正问题" if correction_required else "查看问题清单"
+        self.view_issues_button.setText(f"{action}（{len(summary.issues)} 条）")
+        for button, primary in ((self.view_issues_button, correction_required),
+                                (self.open_result_button, not correction_required)):
+            button.setProperty("primary", primary)
+            button.style().unpolish(button)
+            button.style().polish(button)
         self.view_issues_button.setVisible(bool(summary.issues))
         self.export_issues_button.setVisible(bool(summary.issues))
         self.locations_button.setVisible(bool(getattr(summary, "location_quantities", {})
@@ -1145,6 +1191,9 @@ class BatchPage(QWidget):
             self.coverage_label.setText(self.coverage_label.text() + f"　｜　输入错误待修正 {summary.input_error_quantity} 台")
         self.issue_label.setText(f"需要关注的问题共 {len(summary.issues)} 条{correction}。"
                                  if summary.issues else "")
+        self.extra_toggle.setChecked(False)
+        self.extra_toggle.setVisible(any(not button.isHidden() for button in
+                                        (self.export_issues_button, self.open_source_button, self.locations_button)))
         self.issue_export_status.hide()
         QTimer.singleShot(0, self.scroll, lambda: self.scroll.verticalScrollBar().setValue(0))
 
@@ -1222,6 +1271,8 @@ class BatchPage(QWidget):
         self.view_issues_button.hide()
         self.export_issues_button.hide()
         self.locations_button.hide()
+        self.extra_toggle.hide()
+        self.extra_toggle.setChecked(False)
         self.issue_export_status.hide()
 
     def _show_error(self, message: str) -> None:

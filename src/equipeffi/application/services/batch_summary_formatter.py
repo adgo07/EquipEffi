@@ -116,7 +116,13 @@ def batch_balance_lines(summary: Mapping) -> list[str]:
             size = f"{sheet['data_row_count']} 行"
             if "total_quantity" in sheet:
                 size += f" / {sheet['total_quantity']} 台"
-            lines.append(f"未产出正式结论：{sheet.get('sheet_name', '设备表')}（{size}）")
+            note = f"未产出正式结论：{sheet.get('sheet_name', '设备表')}（{size}）"
+            if (sheet.get("input_error_rows") == sheet["data_row_count"]
+                    and sheet.get("input_error_quantity")
+                    and "input_error_quantity" in summary):
+                note += (f"。其中 {sheet['input_error_quantity']} 台均为输入错误，"
+                         f"已计入本批 {summary['input_error_quantity']} 台输入错误。")
+            lines.append(note)
     if any(issue.get("kind") == "INPUT_ERROR" and not issue.get("quantity") for issue in summary.get("issues") or ()):
         lines.append("数量缺失或无效的行已计入错误行数，设备台数仅统计有效数量。")
     return lines

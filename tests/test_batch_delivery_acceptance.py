@@ -1,5 +1,6 @@
 """独立体验审查的固定旧版填报文件，贯穿导入、评价、写出、历史回读。"""
 from contextlib import closing
+from dataclasses import replace
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -21,6 +22,19 @@ class BatchDeliveryAcceptance(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             batch = create_batch_evaluation_service(paths=AppDataPaths(root / "history"))
+            source = batch.preflight_workbook(FIXTURE)
+            counts = batch.preflight_counts(source)
+            self.assertEqual(169, sum(item.known_quantity for item in counts.values()))
+            self.assertEqual(0, sum(item.invalid_quantity_rows for item in counts.values()))
+            self.assertEqual(16, len({code for item in counts.values() for code in item.standards}))
+            self.assertEqual(3, len(counts["电动机"].standards))
+            self.assertEqual(9, counts["工业锅炉"].known_quantity)
+            sheet = source.sheets["离心泵"]
+            row = sheet.rows[0]
+            invalid = replace(row, values=row.values | {"quantity": "待核"})
+            small = replace(source, sheets={"离心泵": replace(sheet, rows=(invalid,))})
+            check = batch.preflight_counts(small)["离心泵"]
+            self.assertEqual((check.known_quantity, check.invalid_quantity_rows, len(check.standards)), (0, 1, 1))
             report = batch.evaluate_workbook(FIXTURE, as_of=date(2026, 12, 6), destination=root / "交付.xlsx")
             live = report.summary.as_dict()
             saved = batch.open_batch_record(report.batch_record_id).summary
@@ -54,6 +68,9 @@ class BatchDeliveryAcceptance(unittest.TestCase):
                             self.assertNotIn(issue["current_values"][0], issue["allowed_values"])
                         else:
                             self.assertEqual(1, issue["reason"].count("清空"))
+                from equipeffi.application.services.batch_summary_formatter import batch_balance_lines
+                self.assertTrue(any("9 台均为输入错误，已计入本批 19 台输入错误" in line
+                                    for line in batch_balance_lines(summary)))
                 boiler = next(s for s in summary["sheets"] if s["sheet_name"] == "工业锅炉")
                 self.assertEqual((8, 9, 0), (boiler["data_row_count"], boiler["input_error_quantity"],
                                              boiler["evaluated_quantity"]))
