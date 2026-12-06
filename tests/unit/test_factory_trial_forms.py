@@ -79,7 +79,7 @@ class FactoryTrialFormsTests(unittest.TestCase):
         self.addCleanup(self.dispose, page)
         self.assertIn("暂无", page.recent_batch_status.text())
         self.assertTrue(page.recent_batch_button.isHidden())
-        self.assertTrue(page.task_buttons[1].property("recommendedAction"))
+        self.assertTrue(page.task_buttons[2].property("recommendedAction"))
         self.assertFalse(page.task_buttons[1].isCheckable())
 
         history.list_batch_records.return_value = [SimpleNamespace(

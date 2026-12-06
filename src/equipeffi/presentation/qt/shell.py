@@ -98,6 +98,7 @@ class MainWindow(QMainWindow):
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.navigation.setIconSize(QSize(18, 18))
         self.navigation.addItems(PAGES)
+        self.navigation.item(PAGES.index("表格导入")).setText("批量评价")
         for index, name in enumerate(("home", "book", "plus", "excel", "records", "settings")):
             self.navigation.item(index).setIcon(icon(name))
         # 设置保持原导航索引契约，由独立底部按钮承载。

@@ -336,7 +336,7 @@ class HomePageTests(ProductShellTestCase):
         window = self.window()
         home = window.home_page
         self.assertEqual([b.text().splitlines()[0] for b in home.task_buttons],
-                         ["标准库", "新建分析", "表格导入", "分析记录"])
+                         ["标准库", "新建分析", "批量评价", "分析记录"])
         self.assertTrue(window.sidebar.isHidden())
         home.task_buttons[0].click()
         self.assertEqual(window.pages.currentIndex(), PAGES.index("标准库"))

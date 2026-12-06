@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QTableView, QTableWidget, QTableWidgetItem,
-    QVBoxLayout,
+    QVBoxLayout, QLayout,
     QWidget, QScrollArea, QGridLayout, QProgressBar, QSizePolicy,
 )
 
@@ -221,6 +221,7 @@ class BatchPage(QWidget):
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
         page_gutter(layout, scroll.viewport())
         layout.setSpacing(TOKENS.section_gap)
         layout.addWidget(heading("设备批量评价"))
@@ -238,7 +239,7 @@ class BatchPage(QWidget):
                 title_parts.append(generation)
         self.template_title = " ".join(title_parts)
         sheet_count = getattr(self.batch, "template_device_sheet_count", None)
-        instructions = "用 WPS 打开模板，按设备类型分表填写。填写方法见「注意事项」。"
+        instructions = "用 WPS 按设备分表填报，电动机按类别选标准。工作表与填法见「模板说明」。"
         description = f"含 {sheet_count} 张设备表。{instructions}" if sheet_count else instructions
         coverage = "" if self.supported_count is None else f"正式支持 {self.supported_count} 项，测试支持 {len(self.testing_standards)} 项　·　"
         self.template_label = QLabel(f"{self.template_title}\n{coverage}{description}")
@@ -299,6 +300,9 @@ class BatchPage(QWidget):
         self.check_label.setTextFormat(Qt.TextFormat.PlainText)
         self.check_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         check_layout.addWidget(self.check_label)
+        self.sheet_counts_info = SupplementaryInfo("各设备表行数")
+        self.sheet_counts_info.toggle_button.setText("核对各设备表行数")
+        check_layout.addWidget(self.sheet_counts_info)
         self.template_help_button = QPushButton("打开模板说明")
         self.template_help_button.clicked.connect(self._show_template_help)
         self.template_help_button.hide()
@@ -346,9 +350,9 @@ class BatchPage(QWidget):
         self.result_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.result_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.result_table.verticalHeader().hide()
-        self.result_table.verticalHeader().setDefaultSectionSize(44)
+        self.result_table.verticalHeader().setDefaultSectionSize(32)
         self.result_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.result_table.setMinimumHeight(164)
+        self.result_table.setMinimumHeight(210)
         self.result_table.setMaximumHeight(280)
         self.result_table.hide()
         result_layout.addWidget(self.result_table)
@@ -405,7 +409,7 @@ class BatchPage(QWidget):
         had_previous = self.last_result is not None or self.last_check is not None
         self.last_result = None
         self.last_check = None
-        self.check_label.setMinimumHeight(0)
+        self.sheet_counts_info.set_content("")
         self.unprocessed_info.set_content("")
         self.template_help_button.hide()
         self._reset_quick_actions()
@@ -554,7 +558,7 @@ class BatchPage(QWidget):
         """
 
         self.last_check = None
-        self.check_label.setMinimumHeight(0)
+        self.sheet_counts_info.set_content("")
         self.unprocessed_info.set_content("")
         source = self.source_edit.text().strip()
         if not source:
@@ -592,14 +596,17 @@ class BatchPage(QWidget):
         if sheet_counts:
             if len(sheet_counts) > 1:
                 lines[0] += f"　·　{len(sheet_counts)} 张设备表"
-            for start in range(0, len(sheet_counts), 4):
-                lines.append("　".join(f"{name} {count} 行" for name, count in sheet_counts[start:start + 4]))
+            counts = [f"{name} {count} 行" for name, count in sheet_counts]
+            if len(counts) > 4:
+                self.sheet_counts_info.set_content("\n".join(counts))
+            else:
+                lines.append("　".join(counts))
         unprocessed = getattr(workbook, "unprocessed_sheets", ())
         self.unprocessed_info.set_content(
             "以下工作表原样保留：" + "、".join(unprocessed) if unprocessed else "")
         lines.extend(getattr(workbook, "compatibility_messages", ()))
         self.check_label.setText("\n".join(lines))
-        self.check_label.setMinimumHeight(self.check_label.sizeHint().height())
+        self.check_label.updateGeometry()
 
     def _view_issues(self) -> None:
         if self.last_result is None:
@@ -1000,7 +1007,10 @@ class BatchPage(QWidget):
         ]
         self._render_result_table(summary)
         if distribution := getattr(summary, "conclusion_quantities", {}):
-            lines.insert(1, "　".join(f"{label} {quantity} 台" for label, quantity in distribution.items()))
+            items = [f"{label} {distribution[label]} 台" for label in (
+                *CONCLUSIONS, *sorted(set(distribution).difference(CONCLUSIONS))
+            ) if label in distribution]
+            lines[1:1] = ["　·　".join(items[i:i + 4]) for i in range(0, len(items), 4)]
         unprocessed = getattr(summary, "unprocessed_sheets", ()) or ()
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
