@@ -104,7 +104,7 @@ class PumpNumericContractV2Tests(unittest.TestCase):
             )
             expected_eta0 = expected_eta_b - expected_delta
             with patch(
-                "equipeffi.domain.evaluation.device_evaluators._specific_speed",
+                "equipeffi.domain.evaluation.evaluators.pump._specific_speed",
                 return_value=(ns, derived),
             ):
                 result = ChemicalPumpEvaluator().evaluate(values, self.chemical_pack)

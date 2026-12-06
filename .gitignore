@@ -20,10 +20,21 @@ _codex/
 htmlcov/
 
 # 标准原始/校对工作区和旧版模板只在本机用于提取、核对或回溯。
-# 可发布的机器标准包与V4模板位于 src/equipeffi/resources/，不要把两套数据混用。
+# 可发布的机器标准包与正式模板位于 src/equipeffi/resources/，不要把两套数据混用。
 /standards/
 /standards2/
 /template/
 
 # 诊断快照（本地证据，非交付代码）
 .diagnosis-head/
+
+# 本机原件与历史资料。标准映射入口位于 specs/equipment_efficiency/source_standards/。
+/docs/
+/artifacts/
+/.native-build/
+/EquipEffi-docs-*.zip
+
+# 本地临时工作树、编辑目录及标准原件。
+/_*/
+/.tmp_*/
+/标准原文/

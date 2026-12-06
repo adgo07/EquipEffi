@@ -16,9 +16,7 @@ from equipeffi.application.lifecycle import (
     BatchRecordSnapshot,
     RecordPage,
 )
-from equipeffi.application.services.pump_batch_evaluation_service import (
-    PumpBatchEvaluationService,
-)
+from equipeffi.application.services.workbook_evaluation_service import WorkbookEvaluationService
 from equipeffi.presentation.qt.pages.records import RecordsPage
 from equipeffi.presentation.qt import shell as shell_module
 from equipeffi.presentation.qt.shell import MainWindow
@@ -154,7 +152,7 @@ class BatchRecordServiceReadTests(unittest.TestCase):
     def test_batch_service_exposes_read_only_list_and_open(self):
         record = _snapshot(1)
         repository = _BatchRepositoryStub(record)
-        service = PumpBatchEvaluationService(
+        service = WorkbookEvaluationService(
             _AnalysisServiceStub(), reader=None, writer=None,
             batch_repository=repository)
 
@@ -164,7 +162,7 @@ class BatchRecordServiceReadTests(unittest.TestCase):
         self.assertEqual(repository.loaded, [record.batch_record_id])
 
     def test_missing_batch_repository_is_explicit(self):
-        service = PumpBatchEvaluationService(
+        service = WorkbookEvaluationService(
             _AnalysisServiceStub(), reader=None, writer=None)
 
         self.assertEqual(service.list_batch_records(), [])

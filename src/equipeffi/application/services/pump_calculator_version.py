@@ -10,7 +10,6 @@ PUMP_CALCULATOR_SOURCE_FILES: tuple[str, ...] = (
     "src/equipeffi/domain/common/enums.py",
     "src/equipeffi/domain/common/models.py",
     "src/equipeffi/domain/evaluation/decimal_math.py",
-    "src/equipeffi/domain/evaluation/device_evaluators.py",
     "src/equipeffi/domain/evaluation/device_types.py",
     "src/equipeffi/domain/evaluation/evaluator_registry.py",
     "src/equipeffi/domain/evaluation/evaluators/pump.py",
@@ -20,5 +19,5 @@ PUMP_CALCULATOR_SOURCE_FILES: tuple[str, ...] = (
 )
 
 PUMP_CALCULATOR_VERSION = (
-    "pump-calculator:sha256:5b5218ca69bc71522f63260d353aeac0b74edaf7e5037c22950b74613423b4c2"
+    "pump-calculator:sha256:bb285b1010703e4f44d6e1a8a8e054f7e58159cd25490b67e5570c88e99d8ad8"
 )

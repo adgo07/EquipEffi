@@ -1,5 +1,16 @@
 # 本轮关键资源基线
 
+## 2026-12-06 仓库结构整理
+
+离心泵评价器改为直接调用原共享逻辑，来源清单移除退役的通用评价器门面。按清单顺序和规范化 LF 字节复算，已保存记录继续读取原快照与原指纹。
+
+| 来源 | 基线 SHA-256 | 整理后 SHA-256 |
+|---|---|---|
+| 离心泵计算器来源 | `5b5218ca69bc71522f63260d353aeac0b74edaf7e5037c22950b74613423b4c2` | `bb285b1010703e4f44d6e1a8a8e054f7e58159cd25490b67e5570c88e99d8ad8` |
+| `extended_rule_fingerprints.json`（LF） | `203d0cf107711d2e9b78c9a3a23444be70faf5c8376ef838b8794a5450ad345e` | `d331c51efc86da83837c515e4b76e5f00ecfc887b2520236c3a5b8d2d9cd3b45` |
+
+暖通五项标准因共用数值模块移除无调用的双线性插值函数而重算源码指纹，各自规则版本与标准表值沿用基线。对照 `22d902e`，正式 Application 评价了相同的 1,000 条合成离心泵输入，覆盖十个类别选项，逐条快照在排除评价时间与源码指纹后摘要一致，SHA-256 为 `e2a77b0a638fb5f4beacc0bc7ecc9ef495eb95fa8523f24561f0d2aafefa5327`。
+
 ## 2026-12-06 软件内说明复核
 
 填报版 6 使用布局标记 `v6.10-guided.v6`，继续读取填报版 1–5。模板清单按 Git LF 字节核对，SHA-256 从 `bd0ab8b11a1032e99f8d1dd28e6f667d7206b381ed8452b3b9ad4f9a52df9191` 更新至 `4f45ce7f648da6db3586a60d83b26cbe1c9e1ef9d952ba9c4f52bc3f0a8eb81a`。V6.10 内置工作簿的 SHA-256 为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。
@@ -88,11 +99,11 @@ GB 37479 与 GB 29541 的资料直填指标在单台和批量快照中补存实�
 
 ## 铭牌与可选换算入口复核
 
-基线 `93d5c65`，规则指纹文件 `extended_rule_fingerprints.json` 的 SHA-256 从 `70b784d085d886230968ffd3f86b30244f0147962375a6ec69b53e9e5a5341f6` 更新到 `6b71cd8ea6eda0cf250b9bc995524fd6feb76587529339a208983b119eb76afc`。三类电机的版本及换算适用范围见[机电复核](docs/governance/basic_parameter_review/electromechanical.md)。
+基线 `93d5c65`，规则指纹文件 `extended_rule_fingerprints.json` 的 SHA-256 从 `70b784d085d886230968ffd3f86b30244f0147962375a6ec69b53e9e5a5341f6` 更新到 `6b71cd8ea6eda0cf250b9bc995524fd6feb76587529339a208983b119eb76afc`。三类电机的版本及换算适用范围见[机电复核](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/basic_parameter_review/electromechanical.md)。
 
 ## 其余12项标准的基础输入复核
 
-以 `de9461c` 为基线。鼓风机与五项暖通补入基础量换算后，`extended_rule_fingerprints.json` 的 SHA-256 从 `ed122c08a9ad428ca0ccb3c5d1daca146530206b0b743fa8ba5848e35a92ef48` 更新为 `70b784d085d886230968ffd3f86b30244f0147962375a6ec69b53e9e5a5341f6`。锅炉计算器用 `gb24500-boiler-v1.2.0-candidate` 标识按唯一类别取燃料的入口。[范围与依据](docs/governance/basic_parameter_review/README.md)
+以 `de9461c` 为基线。鼓风机与五项暖通补入基础量换算后，`extended_rule_fingerprints.json` 的 SHA-256 从 `ed122c08a9ad428ca0ccb3c5d1daca146530206b0b743fa8ba5848e35a92ef48` 更新为 `70b784d085d886230968ffd3f86b30244f0147962375a6ec69b53e9e5a5341f6`。锅炉计算器用 `gb24500-boiler-v1.2.0-candidate` 标识按唯一类别取燃料的入口。[范围与依据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/basic_parameter_review/README.md)
 
 ## 基础参数推导规则指纹
 
@@ -111,7 +122,7 @@ GB 37479 与 GB 29541 的资料直填指标在单台和批量快照中补存实�
 
 ## PR #52 后批准的分歧判据
 
-[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。校验使用 SHA-256。
+[D01～D19 实施与验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。校验使用 SHA-256。
 
 |资源|改前|本轮|
 |---|---|---|
@@ -162,7 +173,7 @@ GB 37479 与 GB 29541 的资料直填指标在单台和批量快照中补存实�
 |gbt25409_2025_small_pump_annex_a.json|`3dfcfc7253412b4a5d062696924fb529441e5a785341234ce341f772d5b3520a`|
 |extended_rule_fingerprints.json|`8858e24f7bebcb68c2c03989c46bc3d65bb35d5d51d2f13bcc0cbad7d019b9fe`|
 
-Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。
+Owner 后续确认 GB 19577 各通道先核全部三级底线再自动择优，GB 21454 表1小容量单冷采用双指标较低等级。最新统一模板为 V6.10，人工复验共70行。见[固定版本验证与包身份](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/ALL_STANDARDS_V69_VALIDATION_20261125.md)。
 
 V6.10 候选 `c127ea0` 的 `设备能效分析空白模板_重构版V6_10.xlsx` SHA-256 为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`。
 

@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
-from equipeffi.domain.evaluation.device_evaluators import _explicit_boundary_hit
+from equipeffi.domain.evaluation.evaluators.shared import _explicit_boundary_hit
 from equipeffi.domain.evaluation.evaluators.pump import ChemicalPumpEvaluator
 from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 
@@ -69,7 +69,7 @@ class PumpGeneratedBoundariesV2Tests(unittest.TestCase):
         for ns, expected_rule in ((Decimal("59.9999999"), "GB19762-R000011"), (Decimal("60.0000004"), "GB19762-R000012")):
             with self.subTest(ns=str(ns)):
                 derived = {"suction_factor": Decimal("1"), "stage_count": 1, "q_for_ns_m3s": Decimal("0.027777777777777777777777777777777777777777777777778"), "h_for_ns_m": Decimal("50"), "ns_raw": ns, "比转速": ns}
-                with patch("equipeffi.domain.evaluation.device_evaluators._specific_speed", return_value=(ns, derived)):
+                with patch("equipeffi.domain.evaluation.evaluators.pump._specific_speed", return_value=(ns, derived)):
                     result = ChemicalPumpEvaluator().evaluate(dict(base), self.pack)
                 self.assertEqual(result.evaluation_status, "SUCCESS")
                 self.assertEqual(result.lookups[0]["data_id"], expected_rule)

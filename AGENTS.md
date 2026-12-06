@@ -29,7 +29,7 @@
 
 ## 本仓业务约束
 
-- 标准/模板资产状态必须分开：**变压器V2.1主映射与35表校对工作簿已成套冻结；当前正式V6的离心泵Sheet及其共享配置依赖已确定、不修改；变压器25列V6.1已实现并随v0.2.1发布，工程及人工证据见实施记录；v0.2.1发布时为IMPLEMENTED，0.2.2候选已按Owner授权提升为SUPPORTED（未发布），额定效率修订始于V6.3；当前默认模板和各标准成熟度按V1_SCOPE.md，历史工作簿继续按各自版本解析（V6.2保留实测/kV原语义）**。原A—U保留位置，I填额定双绕组/高中阻抗数字；V/W填高/低额定电压，X/Y填高低/中低额定阻抗数字。禁止单元格拼接多个数字；不加适用条件或单位列，损耗统一W。类别包含“其他类别”（不在范围）和“不确定类别”（无法判定），适用型式由明确类别选择表达。35表校对工作簿不是用户输入模板。唯一入口见 [`gb20052_2024/README.md`](docs/standards/gb20052_2024/README.md)。
+- 标准/模板资产状态必须分开：**变压器V2.1主映射与35表校对工作簿已成套冻结；当前正式V6的离心泵Sheet及其共享配置依赖已确定、不修改；变压器25列V6.1已实现并随v0.2.1发布，工程及人工证据见实施记录；v0.2.1发布时为IMPLEMENTED，0.2.2候选已按Owner授权提升为SUPPORTED（未发布），额定效率修订始于V6.3；当前候选下载 V6.10，仅导入 V6.9 和 V6.10；各标准成熟度按 V1_SCOPE.md**。原A—U保留位置，I填额定双绕组/高中阻抗数字；V/W填高/低额定电压，X/Y填高低/中低额定阻抗数字。禁止单元格拼接多个数字；不加适用条件或单位列，损耗统一W。类别包含“其他类别”（不在范围）和“不确定类别”（无法判定），适用型式由明确类别选择表达。35表校对工作簿不是用户输入模板。现行权威见[变压器 V2.1 冻结清单](specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md)。
 - Pump Numeric Profile 为 `EQUIPEFFI_PUMP_DECIMAL50_V2`：Decimal、精度 50、`ROUND_HALF_EVEN`、全值比较及 `PUMP-RP-0.1` 参考过程。容差仅用于 Conformance；不得把此配置推为平台默认。
 - Windows V1 正式桌面表面为 PySide6 Qt。评价日期不是业务门禁；Qt 新评价自动取本机日期，标准生命周期仅作简短非阻断提示。合法终态分析自动追加不可变 Record；资料不足可形成 Record，系统执行失败不得形成业务结果。普通用户没有“草稿”概念或技术详情；派生数值通常显示2位小数，标准限值沿用其精度，展示舍入不改变比较、精确快照或Golden。不删除内部trace/provenance证据，不增加 Reproduce/Attempt/通用 Audit 框架。
 - 默认不改 `records.sqlite`；若明确需求确需 schema 迁移，先停止并交 Owner 决定。既有 Record 不追溯改写，不补造 provenance。
@@ -41,6 +41,6 @@
 
 中央仓：<https://github.com/adgo07/Qingzhou-contracts.git>。`platform-lock.json` 是锁定事实源；升级 Frozen Contract 仅能由显式治理任务完成。Frozen 文件按 locked SHA 读取；ACTIVE / ACTIVE-EVOLVING 指南依据中央 `docs/GUIDE_INDEX.md` 路由读取当前版本。UI 规则也按该索引读取，不在本仓钉死指南版本。当前锁与读取边界见 [`PLATFORM_BASELINE.md`](PLATFORM_BASELINE.md)。不得把 ACTIVE 指南当 Frozen，也不得自动跟随中央 `main`。
 
-新标准或实质扩大既有支持范围须依次完成 Standard Development Stage A–D。标准解释台账见 [`STANDARD_ISSUES_REGISTER.md`](STANDARD_ISSUES_REGISTER.md)，标准归档入口见 [`docs/standards/README.md`](docs/standards/README.md)。中央公共语义缺口提交中央治理，不在本仓私造规则。
+新标准或实质扩大既有支持范围须依次完成 Standard Development Stage A–D。标准解释台账见 [`STANDARD_ISSUES_REGISTER.md`](STANDARD_ISSUES_REGISTER.md)，标准归档入口见 [`specs/equipment_efficiency/source_standards/README.md`](specs/equipment_efficiency/source_standards/README.md)。中央公共语义缺口提交中央治理，不在本仓私造规则。
 
-长期开发事实见 [`docs/DEVELOPMENT_REFERENCE.md`](docs/DEVELOPMENT_REFERENCE.md)。文档优先中文；稳定 API、枚举、schema 和机器字段保持既有标识。
+历史过程材料通过[固定 Git 树](specs/equipment_efficiency/source_standards/README.md#历史证据)查阅，本机 `docs/` 目录由 Git 忽略。长期开发事实见 [`docs/DEVELOPMENT_REFERENCE.md`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/DEVELOPMENT_REFERENCE.md)。文档优先中文；稳定 API、枚举、schema 和机器字段保持既有标识。

@@ -31,34 +31,24 @@ from equipeffi.application.services.centrifugal_pump_analysis_service import (
     PUMP_CATEGORIES,
     user_conclusion_text,
 )
-from equipeffi.application.services.pump_batch_evaluation_service import (
-    PumpBatchEvaluationService,
-)
 from equipeffi.composition import (
     create_batch_evaluation_service,
-    create_pump_analysis_service,
 )
 from equipeffi.infrastructure.excel.pump_result_writer import (
     RESULT_FIELDS,
-    PumpResultWorkbookWriter,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import (
     INPUT_COLUMNS,
     PUMP_SHEET,
-    V6PumpWorkbookReader,
 )
 from equipeffi.infrastructure.excel.template_resource import (
-    V6TemplateResource,
-    V6_TEMPLATE_ENTRY,
-    identity_defined_names,
+    WorkbookTemplateResource,
+    V69ExtendedTemplateResource,
 )
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.records_migrations import (
     RECORDS_MIGRATIONS,
     migrate_records_database,
-)
-from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import (
-    SqliteBatchRecordRepository,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,16 +71,12 @@ class BatchTestCase(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.paths = AppDataPaths(self.root / "app")
         migrate_records_database(self.paths.records_db, app_version="test")
-        self.analysis = create_pump_analysis_service(paths=self.paths)
-        self.repository = SqliteBatchRecordRepository(self.paths.records_db)
-        # 载体端口按真实装配注入（Application 只认识 Protocol，不认识 Excel）。
-        self.batch = PumpBatchEvaluationService(
-            self.analysis,
-            reader=V6PumpWorkbookReader(),
-            writer=PumpResultWorkbookWriter(),
-            batch_repository=self.repository)
+        self.batch = create_batch_evaluation_service(
+            paths=self.paths, standards="GB 19762-2025")
+        self.analysis = self.batch.analysis
+        self.repository = self.batch.batch_repository
         self.source = self.root / "输入.xlsx"
-        V6TemplateResource().download_to(self.source)
+        WorkbookTemplateResource().download_to(self.source)
         self.addCleanup(self.tmp.cleanup)
 
     # -- helpers -----------------------------------------------------------
@@ -194,16 +180,17 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertEqual(len(records), 1)
         record = records[0]
         self.assertEqual(result.batch_record_id, record.batch_record_id)
-        self.assertEqual(record.template_id, "equipeffi.device-efficiency.V6")
-        self.assertEqual(record.template_version, "V6-20261005")
-        self.assertEqual(record.template_sha256, V6TemplateResource().identity["asset_sha256"])
+        self.assertEqual(record.template_id, "equipeffi.device-efficiency.V6.10")
+        self.assertEqual(record.template_version, "V6.10")
+        self.assertEqual(record.template_sha256, WorkbookTemplateResource().identity["asset_sha256"])
         self.assertEqual(record.summary["template"]["template_contract_revision"],
-                         "unified-v6.v1")
-        self.assertEqual(record.summary["template"]["sheet_id"], "centrifugal_pump")
-        self.assertEqual(record.summary["template"]["sheet_contract_revision"],
+                         "unified-v6.v10")
+        sheet, = record.summary["sheets"]
+        self.assertEqual(sheet["template"]["sheet_id"], "centrifugal_pump")
+        self.assertEqual(sheet["template"]["sheet_contract_revision"],
                          "pump-input.v1")
         self.assertEqual(record.summary["template"]["identity_source"],
-                         "legacy-structure")
+                         "declared")
         provenance = record.summary["evaluation_provenance"]
         self.assertEqual(provenance["standard_code"], "GB 19762-2025")
         self.assertEqual(provenance["standard_year"], "2025")
@@ -218,42 +205,28 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertTrue(provenance["calculator_version"])
         self.assertTrue(provenance["result_contract_version"])
 
-    def test_declared_template_identity_source_is_recorded_in_batch_snapshot(self):
-        from openpyxl.workbook.defined_name import DefinedName
-
-        workbook = openpyxl.load_workbook(self.source, data_only=False)
-        for name, value in identity_defined_names(V6_TEMPLATE_ENTRY).items():
-            workbook.defined_names.add(
-                DefinedName(name, attr_text=f'"{value}"'))
-        workbook.save(self.source)
-        workbook.close()
-
-        validation = V6TemplateResource().validate(self.source)
-        self.assertTrue(validation.is_valid, validation.message)
-        self.assertEqual(validation.identity_source, "declared")
+    def test_previous_template_identity_source_is_recorded_in_batch_snapshot(self):
+        V69ExtendedTemplateResource().download_to(self.source, overwrite=True)
 
         result = self.run_batch([self.water_row()])
         record = self.repository.load_batch_record(result.batch_record_id)
+        self.assertEqual(record.template_version, "V6.9")
         self.assertEqual(record.summary["template"]["identity_source"], "declared")
 
     def test_identity_source_is_empty_without_reader_structure_evidence(self):
-        from equipeffi.application.ports.batch_workbook import BatchSourceWorkbook
+        from dataclasses import replace
 
-        self.batch.reader = V6PumpWorkbookReader(require_template_structure=False)
         self.fill([self.water_row()])
-        workbook = self.batch.reader.read(self.source)
-        unverified_workbook = BatchSourceWorkbook(
-            path=workbook.path, rows=workbook.rows,
-            skipped_blank_rows=workbook.skipped_blank_rows,
-            template_identity={})
+        workbook = self.batch.reader.read_selected(self.source, {"离心泵"})
+        unverified_workbook = replace(workbook, template_identity={})
         # A configured default template source is not evidence about this input.
         self.batch.template_identity["identity_source"] = "declared"
-        with patch.object(self.batch.reader, "read",
+        with patch.object(self.batch.reader, "read_selected",
                           return_value=unverified_workbook):
             result = self.batch.evaluate_workbook(
                 self.source, destination=self.root / "无来源结果.xlsx")
         record = self.repository.load_batch_record(result.batch_record_id)
-        self.assertEqual(record.summary["template"]["identity_source"], "")
+        self.assertNotIn("identity_source", record.summary["template"])
 
     def test_no_per_row_single_records_are_created(self):
         result = self.run_batch([self.water_row(), self.water_row(B="泵2", C="M-002"),
@@ -313,8 +286,8 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertEqual(1, result.summary.input_error_rows)
         self.assertEqual(1, result.summary.concluded_rows)
         self.assertIn("如82%填82", result.summary.issues[0].reason)
-        self.assertTrue(result.outcomes[0].is_input_error)
-        self.assertFalse(result.outcomes[1].is_input_error)
+        self.assertTrue(result.outcomes[0]["outcome"].is_input_error)
+        self.assertFalse(result.outcomes[1]["outcome"].is_input_error)
 
     def test_row_with_only_location_is_read_and_reported(self):
         """只填「安装位置」的行不得被静默跳过，必须被读取并报告问题。
@@ -330,10 +303,10 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertIn("缺少数量", result.summary.issues[0].reason)
         self.assertEqual(result.summary.input_error_rows, 1)
         # 数量非法属**输入问题**，不属于正式评价结论（Owner 8B 口径）。
-        self.assertEqual(result.outcomes[0].conclusion, "输入错误")
-        self.assertTrue(result.outcomes[0].is_input_error)
+        self.assertEqual(result.outcomes[0]["outcome"].conclusion, "输入错误")
+        self.assertTrue(result.outcomes[0]["outcome"].is_input_error)
         target = openpyxl.load_workbook(result.result_workbook)[PUMP_SHEET]
-        self.assertEqual(target[f"AA{FIRST_DATA_ROW}"].value, "缺少数量")
+        self.assertIn("缺少数量", target[f"AA{FIRST_DATA_ROW}"].value)
         # 结论列只写结论；原因写在说明列（AA），不再拼成「结论（原因）」。
         self.assertEqual(target[f"X{FIRST_DATA_ROW}"].value, "输入错误")
 
@@ -345,7 +318,7 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertIn("RuntimeError: 模拟内部错误", "\n".join(logs.output))
         self.assertEqual(result.summary.execution_error_rows, 1)
         self.assertEqual(result.summary.input_error_rows, 0)
-        outcome = result.outcomes[0]
+        outcome = result.outcomes[0]["outcome"]
         self.assertEqual(outcome.conclusion, "执行失败")
         self.assertTrue(outcome.is_execution_error)
         saved = self.batch.open_batch_record(result.batch_record_id).summary
@@ -382,15 +355,15 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         for bad in (0, -3, 1.5):
             with self.subTest(quantity=bad):
                 result = self.run_batch([self.water_row(**{"D": bad})])
-                outcome = result.outcomes[0]
+                outcome = result.outcomes[0]["outcome"]
                 self.assertNotEqual(outcome.evaluation_status, "SUCCESS",
                                     f"数量 {bad} 不得被判为有效")
                 self.assertTrue(outcome.is_input_error, f"数量 {bad} 应判为输入错误")
         # 空白数量同样不得被默认成 1
         result = self.run_batch([dict(B="泵", C="M-1", E="1号车间", F=WATER_SUCTION,
                                       G=100, H=50, I=2900, J=45, K="单吸", L=1, M=80)])
-        self.assertNotEqual(result.outcomes[0].evaluation_status, "SUCCESS")
-        self.assertTrue(result.outcomes[0].is_input_error,
+        self.assertNotEqual(result.outcomes[0]["outcome"].evaluation_status, "SUCCESS")
+        self.assertTrue(result.outcomes[0]["outcome"].is_input_error,
                         "空白数量不得被默认成 1")
 
 
@@ -408,15 +381,15 @@ class ResultWorkbookTests(BatchTestCase):
 
     def test_writer_refuses_to_overwrite_the_source(self):
         with self.assertRaises(ValueError):
-            PumpResultWorkbookWriter().write(self.source, {}, self.source)
+            self.batch.writer.write(self.source, {}, self.source)
 
     def test_all_device_sheets_survive_into_the_result(self):
         self.fill([self.water_row()])
         target = self.root / "结果.xlsx"
         self.batch.evaluate_workbook(self.source, destination=target)
-        expected = V6TemplateResource().validate().sheet_names
+        expected = WorkbookTemplateResource().validate().sheet_names
         actual = tuple(openpyxl.load_workbook(target).sheetnames)
-        self.assertEqual(actual, expected)
+        self.assertEqual(actual, ("评价汇总", *expected))
 
     def test_result_columns_are_written_for_each_evaluated_row(self):
         result = self.run_batch([self.water_row()])
@@ -427,7 +400,7 @@ class ResultWorkbookTests(BatchTestCase):
         self.assertEqual(written["X"], "1级")
         self.assertIsNotNone(written["N"], "比转速应写回")
         self.assertIsNotNone(written["AA"], "自动备注应写回")
-        speed_metric = result.outcomes[0].metrics_by_id[
+        speed_metric = result.outcomes[0]["outcome"].metrics_by_id[
             PUMP_METRIC_IDS["specific_speed"]]
         self.assertEqual(speed_metric.metric_id, "pump.specific_speed")
         self.assertEqual(speed_metric.unit, "1")
@@ -455,7 +428,7 @@ class ResultWorkbookTests(BatchTestCase):
         workbook.save(self.source)
         workbook.close()
         source_hash = hashlib.sha256(self.source.read_bytes()).hexdigest()
-        validation = V6TemplateResource().validate(self.source)
+        validation = WorkbookTemplateResource().validate(self.source)
         self.assertFalse(validation.is_valid)
         self.assertIn("U4:W4", validation.message)
         destination = self.root / "不应生成.xlsx"
@@ -482,8 +455,8 @@ class ResultWorkbookTests(BatchTestCase):
         """填入伪造的旧结果后，软件的结论必须只由正式输入决定。"""
 
         baseline = self.run_batch([self.water_row()])
-        baseline_conclusion = baseline.outcomes[0].conclusion
-        baseline_grade = baseline.outcomes[0].grade
+        baseline_conclusion = baseline.outcomes[0]["outcome"].conclusion
+        baseline_grade = baseline.outcomes[0]["outcome"].grade
 
         rows = [self.water_row()]
         workbook = openpyxl.load_workbook(self.source)
@@ -496,8 +469,8 @@ class ResultWorkbookTests(BatchTestCase):
 
         result = self.batch.evaluate_workbook(
             self.source, destination=self.root / "结果2.xlsx")
-        self.assertEqual(result.outcomes[0].conclusion, baseline_conclusion)
-        self.assertEqual(result.outcomes[0].grade, baseline_grade)
+        self.assertEqual(result.outcomes[0]["outcome"].conclusion, baseline_conclusion)
+        self.assertEqual(result.outcomes[0]["outcome"].grade, baseline_grade)
 
     def test_writer_writes_full_precision_values(self):
         """结果列写入完整精度数值，由模板数字格式负责 2 位显示。"""
@@ -521,7 +494,7 @@ class ConclusionConsistencyTests(BatchTestCase):
 
     def test_uncertain_category_is_not_evaluated_in_excel(self):
         result = self.run_batch([self.water_row(F="不确定类别")])
-        self.assertEqual(result.outcomes[0].conclusion, "无法评价")
+        self.assertEqual(result.outcomes[0]["outcome"].conclusion, "无法评价")
         workbook = openpyxl.load_workbook(result.result_workbook)
         self.addCleanup(workbook.close)
         sheet = workbook[PUMP_SHEET]
@@ -558,7 +531,7 @@ class ConclusionConsistencyTests(BatchTestCase):
                 result = self.run_batch(
                     [self.water_row(F=category)],
                     destination=self.root / f"agree_{index}.xlsx")
-                self.assertEqual(result.outcomes[0].conclusion, expected)
+                self.assertEqual(result.outcomes[0]["outcome"].conclusion, expected)
 
                 page = AnalysisPage(self.analysis, as_of=date.today())
                 self.addCleanup(page.deleteLater)

@@ -1,12 +1,11 @@
-"""评价器共用输入校验、结果封装、区间及条件匹配辅助函数。"""
+"""离心泵评价器共用的输入校验、结果封装和区间匹配。"""
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 from typing import Any
 
-from ...common.enums import ComparisonDirection, Conclusion
+from ...common.enums import Conclusion
 from ...common.models import EvaluationResult
 from ..decimal_math import decimal
 
@@ -16,34 +15,6 @@ def _value(values: dict[str, Any], *names: str) -> Any:
         if values.get(name) not in (None, ""):
             return values[name]
     return None
-
-
-def _decimal_sequence(value: Any) -> list[Decimal]:
-    """Parse a finite list of decimal inputs used by multi-stage equipment.
-
-    API clients may send a JSON list; hand-entered integrations may send a
-    comma/semicolon separated string.  Empty or non-numeric items are rejected
-    instead of silently dropping a stage.
-    """
-
-    if isinstance(value, (list, tuple)):
-        items = list(value)
-    elif isinstance(value, str):
-        text = value.strip()
-        if not text:
-            raise ValueError("序列不能为空")
-        items = re.split(r"[,，;；|、\s]+", text)
-    else:
-        raise ValueError("序列必须为列表或分隔文本")
-    if not items or any(item in (None, "") for item in items):
-        raise ValueError("序列包含空值")
-    try:
-        parsed = [decimal(item) for item in items]
-    except (TypeError, ValueError) as exc:
-        raise ValueError("序列包含非数值项") from exc
-    if any(not item.is_finite() for item in parsed):
-        raise ValueError("序列包含非有限数")
-    return parsed
 
 
 def _missing(values: dict[str, Any], fields: list[tuple[str, tuple[str, ...]]]) -> list[str]:
@@ -86,13 +57,11 @@ def out_of_scope(record_id: str, pack: dict[str, Any], reason: str) -> Evaluatio
 
 
 def _active_or_unable(
-    values: dict[str, Any], pack: dict[str, Any], *, expected_standard: str | None = None,
+    values: dict[str, Any], pack: dict[str, Any],
 ) -> EvaluationResult | None:
     if pack.get("status") != "active":
         reason = pack.get("unavailable_reason") or f"标准数据状态为{pack.get('status', 'unknown')}，尚未激活"
         return unable(str(values.get("record_id", "")), pack, reason)
-    if expected_standard is not None and pack.get("standard_code") != expected_standard:
-        raise ValueError(f"标准包版次不匹配：需要 {expected_standard}，实际为 {pack.get('standard_code') or '未声明'}。")
     return None
 
 
@@ -164,40 +133,6 @@ def _percent_or_unable(values: dict[str, Any], pack: dict[str, Any], display: st
     return None
 
 
-def _range_or_unable(
-    values: dict[str, Any],
-    pack: dict[str, Any],
-    display: str,
-    aliases: tuple[str, ...],
-    minimum: Decimal,
-    maximum: Decimal,
-    *,
-    minimum_inclusive: bool = True,
-    maximum_inclusive: bool = True,
-) -> EvaluationResult | None:
-    """Reject a supplied physical parameter outside its standard input domain.
-
-    This is deliberately limited to domains explicitly represented by the V4
-    contract/standard (rather than guessing engineering plausibility).  The
-    validation layer reports the same issue for workbooks; keeping the guard in
-    the evaluator makes manual/API requests follow the same safety boundary.
-    """
-    value = _value(values, *aliases)
-    if value is None:
-        return None
-    try:
-        number = decimal(value)
-    except ValueError:
-        return unable(str(values.get("record_id", "")), pack, f"{display}不是有效数值", [display])
-    lower_ok = number >= minimum if minimum_inclusive else number > minimum
-    upper_ok = number <= maximum if maximum_inclusive else number < maximum
-    if not (lower_ok and upper_ok):
-        left = "[" if minimum_inclusive else "("
-        right = "]" if maximum_inclusive else ")"
-        return out_of_scope(str(values.get("record_id", "")), pack, f"{display}应位于{left}{minimum}，{maximum}{right}范围内")
-    return None
-
-
 def _lookup_data_ids(lookups: list[dict[str, Any]]) -> list[str]:
     """按首次出现顺序收集查表及嵌套查表的稳定数据 ID。"""
     data_ids: list[str] = []
@@ -234,13 +169,10 @@ def _result(
     lookups: list[dict[str, Any]] | None = None,
     clause: str = "",
 ) -> EvaluationResult:
-    # 将查表/计算后得到的标准阈值也写入公共轨迹。部分评价器的等级比较
-    # 只记录了通过与否（例如变压器的空载损耗 AND 负载损耗），若不单独
-    # 保存阈值，API/JSONL/Excel轨迹就无法复核“比较所用的标准数据”。
+    # 将查表或计算得到的标准阈值写入追溯步骤，以便复核等级比较。
     trace_steps = list(lookups or [])
     # 即使标准行全部为“—”而没有可展示的数值阈值，只要发生了查表/计算，
-    # 也必须生成公共“标准查询结果”步骤，供窗口、JSONL和移动端追溯表号及
-    # data_id；不能因limits为空而丢失标准来源。
+    # 也要生成“标准查询结果”步骤，保留表号和 data_id。
     if limits or trace_steps:
         data_ids = _lookup_data_ids(trace_steps)
         standard_result = {
@@ -339,66 +271,6 @@ def _attach_metrics(
     return result
 
 
-
-def _interval_hit(value: Any, expression: str) -> bool:
-    try:
-        number = decimal(value)
-    except ValueError:
-        # 条件字段可能来自批量粘贴；非法文本应作为“不命中”交给上层
-        # 结构化返回无法判定/不在范围，而不能让整个批处理抛异常。
-        return False
-    text = str(expression).replace(" ", "").replace("～", "~")
-    # 标准区间常带No、机号、ψ、ns、γ等变量名；去掉变量名后统一按数值和比较符解析。
-    text = re.sub(r"[A-Za-z\u4e00-\u9fff]+", "", text)
-    number_pattern = r"-?\d+(?:\.\d+)?"
-    nums = [decimal(item) for item in re.findall(number_pattern, text)]
-    if not nums:
-        return False
-    if "~" in text and len(nums) >= 2:
-        # 标准中既有“700~1000”，也有“>700~1000”。
-        # 波浪号两侧的比较符属于对应端点，不能一律按闭区间处理。
-        left_text, right_text = text.split("~", 1)
-        left_match = re.search(rf"(?P<op><=|>=|≤|≥|<|>)?({number_pattern})\s*$", left_text)
-        right_match = re.search(rf"^(?P<op><=|>=|≤|≥|<|>)?({number_pattern})", right_text)
-        if left_match and right_match:
-            low = decimal(left_match.group(2))
-            high = decimal(right_match.group(2))
-            low_op = left_match.group("op") or "≥"
-            high_op = right_match.group("op") or "≤"
-            lower_ok = number > low if low_op == ">" else number >= low if low_op in {"≥", ">="} else number < low if low_op == "<" else number <= low if low_op in {"≤", "<="} else number >= low
-            upper_ok = number < high if high_op == "<" else number <= high if high_op in {"≤", "<="} else number > high if high_op == ">" else number >= high if high_op in {"≥", ">="} else number <= high
-            return lower_ok and upper_ok
-        return nums[0] <= number <= nums[-1]
-    chain = re.fullmatch(
-        rf"({number_pattern})(<=|≥|>=|≤|<|>)(.*?)(<=|≥|>=|≤|<|>)({number_pattern})",
-        text,
-    )
-    if chain:
-        low, left_op, _, right_op, high = chain.groups()
-        low_d, high_d = decimal(low), decimal(high)
-        if left_op in ("<", "≤", "<="):
-            lower_ok = number > low_d if left_op == "<" else number >= low_d
-        else:
-            lower_ok = number < low_d if left_op == ">" else number <= low_d
-        if right_op in ("<", "≤", "<="):
-            upper_ok = number < high_d if right_op == "<" else number <= high_d
-        else:
-            upper_ok = number > high_d if right_op == ">" else number >= high_d
-        return lower_ok and upper_ok
-    if len(nums) == 1:
-        target = nums[0]
-        before = re.fullmatch(rf".*?(<=|≥|>=|≤|<|>)({number_pattern})", text)
-        if before:
-            op = before.group(1)
-            return {"<": number < target, "≤": number <= target, "<=": number <= target, ">": number > target, "≥": number >= target, ">=": number >= target}[op]
-        after = re.fullmatch(rf"({number_pattern})(<=|≥|>=|≤|<|>).*", text)
-        if after:
-            op = after.group(2)
-            return {"<": number > target, "≤": number >= target, "<=": number >= target, ">": number < target, "≥": number <= target, ">=": number <= target}[op]
-        return number == target
-    return False
-
-
 def _matching_boundary(value: Any, minimum: Any, maximum: Any, boundaries: list[dict[str, Any]]) -> dict[str, Any] | None:
     """返回与标准行端点对应的显式开闭区间。
 
@@ -438,60 +310,3 @@ def _explicit_boundary_hit(value: Any, minimum: Any, maximum: Any, boundaries: l
     else:
         upper_ok = number <= maximum_d if boundary.get("max_inclusive", True) else number < maximum_d
     return lower_ok and upper_ok
-
-
-def _condition_hit(value: Any, expression: str, variable: str) -> bool:
-    text = expression.replace(" ", "")
-    # 锅炉标准把燃料热值写成“按实际化验值”；本工具所有输入均为
-    # 出厂设计/铭牌值，因此机器包同步使用“按设计燃料化验值”时，
-    # 两者都表示该条件不是固定数值档，不应强制套用区间解析。
-    if not text or any(token in text for token in ("实际", "设计", "化验值")):
-        return True
-    return _interval_hit(value, text.replace(variable, ""))
-
-
-def _condition_text(value: Any) -> str:
-    """Normalize harmless presentation differences in standard conditions.
-
-    V4 validation displays standard IDs with spaces (``GB/T 19409``), while
-    older extracted tables often omit them.  Spaces and full-width brackets
-    are presentation-only; punctuation and the actual enum words remain
-    significant.  This helper is intentionally not used for numeric values.
-    """
-
-    return (
-        str(value)
-        .replace("\u3000", "")
-        .replace(" ", "")
-        .replace("（", "(")
-        .replace("）", ")")
-    )
-
-
-def _condition_matches(key: str, actual: Any, expected: Any) -> bool:
-    if isinstance(expected, list):
-        return any(_condition_matches(key, actual, item) for item in expected)
-    if key in {"product_standard", "source", "unit_type", "category", "evaluation_system"}:
-        return _condition_text(actual) == _condition_text(expected)
-    return str(actual) == str(expected)
-
-
-def _record_matches(record: dict[str, Any], values: dict[str, Any]) -> bool:
-    for key, expected in record.get("conditions", {}).items():
-        actual = _value(values, key, record.get("condition_aliases", {}).get(key, key))
-        if not _condition_matches(key, actual, expected):
-            return False
-    metric = record.get("range_metric")
-    if metric:
-        actual = _value(values, metric)
-        if actual is None:
-            return False
-        try:
-            number = decimal(actual)
-        except ValueError:
-            return False
-        if record.get("min") is not None and (number < decimal(record["min"]) or (not record.get("min_inclusive", True) and number == decimal(record["min"]))):
-            return False
-        if record.get("max") is not None and (number > decimal(record["max"]) or (not record.get("max_inclusive", True) and number == decimal(record["max"]))):
-            return False
-    return True

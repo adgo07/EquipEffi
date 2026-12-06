@@ -14,7 +14,6 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 from tests.test_extended_product_flow import CASES, EVALUATION_DATE
@@ -158,37 +157,6 @@ class ExtendedBatchProvenanceTests(unittest.TestCase):
                 sheet = entry["sheet_name"]
                 for row in record.summary["extended_row_evidence"][sheet]:
                     self.assertEqual(workbook[sheet][f"{column}{row['row']}"].value, row["conclusion"])
-
-    def test_v68_pump_legacy_cells_remain_traceable_without_affecting_grading(self):
-        template = V68ExtendedTemplateResource()
-        entry = next(s for s in template.entry["sheets"] if s["sheet_name"] == "潜水电泵")
-        columns = {item["field_id"]: item["column"] for item in entry["fields"]}
-        source = self.root / "legacy-v68.xlsx"
-        with closing(load_workbook(template.template_path)) as workbook:
-            sheet = workbook["潜水电泵"]
-            for row, efficiency in ((4, "57.3"), (5, "57.29999999999")):
-                inputs = dict(device_name="旧列设备", quantity=2, category_id="大中型潜水电泵",
-                              pump_variant="离心式", rated_power="30", specified_unit_efficiency="60",
-                              specified_head="10", head_at_rated_flow="9.4", pump_unit_efficiency=efficiency,
-                              grade3_efficiency_allowance="1.2500")
-                for key, value in inputs.items():
-                    sheet[f"{columns[key]}{row}"] = value
-            workbook.save(source)
-        result = self.batch.evaluate_workbook(source, as_of=EVALUATION_DATE)
-        self.assertEqual(result.batch_record_error, "")
-        stored = self.batch.open_batch_record(result.batch_record_id)
-        self.assertEqual(stored.template_version, "V6.8")
-        first, second = stored.summary["extended_row_evidence"]["潜水电泵"]
-        self.assertEqual((first["evaluation_status"], second["conclusion"]),
-                         ("INSUFFICIENT_DATA", "未达3级"))
-        for number, item in ((4, first), (5, second)):
-            self.assertEqual(item["exact_thresholds"], ["63", "123/2", "573/10"])
-            self.assertEqual(item["legacy_input_cells"], [
-                dict(cell=f"{columns['head_at_rated_flow']}{number}", label="额定流量下扬程",
-                     unit="m", value="9.4"),
-                dict(cell=f"{columns['grade3_efficiency_allowance']}{number}",
-                     label="产品标准规定的三级效率扣减值", unit="百分点", value="1.2500"),
-            ])
 
     def test_product_energy_benchmark_preserves_more_than_display_precision(self):
         category = "furnace_product_energy"

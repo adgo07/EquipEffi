@@ -363,14 +363,9 @@ def create_extended_analysis_service(*, paths=None, with_persistence: bool = Tru
     return _extended_product((_build_extended(code, workspaces, records) for code in _EXTENDED_FAMILIES), records)
 
 
-def create_template_resource(*, legacy: bool = False):
-    from .infrastructure.excel.template_resource import (
-        V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource,
-        V610ExtendedTemplateResource,
-    )
+def create_template_resource():
+    from .infrastructure.excel.template_resource import V610ExtendedTemplateResource
 
-    if legacy:
-        return V61_TEMPLATE_IDENTITY, V61TransformerTemplateResource()
     resource = V610ExtendedTemplateResource()
     return resource.identity, resource
 

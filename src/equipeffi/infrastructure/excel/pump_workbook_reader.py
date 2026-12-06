@@ -126,14 +126,14 @@ class V6PumpWorkbookReader:
     # -- 结构校验 ----------------------------------------------------------
 
     def _check_structure(self, source: Path):
-        from .template_resource import V6TemplateResource
+        from .template_resource import WorkbookTemplateResource
 
         # Header units and merge layout are checked against the same manifest
         # contract from one worksheet parse. Avoid materializing the 10k-row
         # sheet twice on the batch input path.
         validation = snapshot_template_result(source)
         if validation is None:
-            validation = V6TemplateResource().validate(source, check_pump_sheet=False)
+            validation = WorkbookTemplateResource().validate(source, check_pump_sheet=False)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         return validation

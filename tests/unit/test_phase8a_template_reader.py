@@ -46,20 +46,18 @@ from equipeffi.infrastructure.excel.pump_workbook_reader import (
 )
 from equipeffi.infrastructure.excel.template_resource import (
     PUMP_SHEET_CONTRACT,
-    REQUIRED_V6_SHEETS,
     TEMPLATE_MANIFEST,
-    V6_TEMPLATE_ENTRY,
-    V6_TEMPLATE_IDENTITY,
-    V6TemplateResource,
+    V610_TEMPLATE_ENTRY,
+    WorkbookTemplateResource,
     _resolve_v6_identity_from_names,
     identity_defined_names,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = (ROOT / "src" / "equipeffi" / "resources" / "templates"
-            / V6_TEMPLATE_IDENTITY["filename"])
+            / V610_TEMPLATE_ENTRY["filename"])
 OWNER_BASELINE = (ROOT / "specs" / "equipment_efficiency" / "templates"
-                  / V6_TEMPLATE_IDENTITY["source_filename"])
+                  / "设备能效分析空白模板_重构版V6_变压器.xlsx")
 
 FORMAL_CATEGORIES = tuple(c.visible_name for c in PUMP_CATEGORIES if c.special is None)
 EXPECTED_CATEGORIES = tuple(c.visible_name for c in PUMP_CATEGORIES)
@@ -77,9 +75,9 @@ class TemplateAssetTests(unittest.TestCase):
 
     def test_template_asset_exists_and_hash_matches_identity(self):
         self.assertTrue(TEMPLATE.is_file())
-        resource = V6TemplateResource()
+        resource = WorkbookTemplateResource()
         self.assertEqual(resource.validate().sha256.upper(),
-                         V6_TEMPLATE_IDENTITY["asset_sha256"])
+                         V610_TEMPLATE_ENTRY["asset_sha256"])
 
     def test_manifest_is_at_a_packaged_resource_path(self):
         manifest = importlib_resources.files("equipeffi").joinpath(
@@ -87,18 +85,18 @@ class TemplateAssetTests(unittest.TestCase):
         self.assertTrue(manifest.is_file())
         self.assertEqual(TEMPLATE_MANIFEST["schema"], "equipeffi.template-manifest.v2")
 
-    def test_legacy_v6_is_identified_by_exact_manifest_structure(self):
-        validation = V6TemplateResource().validate()
+    def test_current_template_has_declared_manifest_identity(self):
+        validation = WorkbookTemplateResource().validate()
         self.assertTrue(validation.is_valid, validation.message)
-        self.assertEqual(validation.identity_source, "legacy-structure")
+        self.assertEqual(validation.identity_source, "declared")
         self.assertEqual(validation.identity["template_id"],
-                         V6_TEMPLATE_IDENTITY["template_id"])
-        self.assertEqual(validation.identity["template_version"], "V6-20261005")
+                         V610_TEMPLATE_ENTRY["template_id"])
+        self.assertEqual(validation.identity["template_version"], "V6.10")
         self.assertEqual(validation.sheet_contracts["centrifugal_pump"],
                          PUMP_SHEET_CONTRACT["contract_revision"])
 
     def test_sheet_machine_ids_and_pump_input_mapping_are_manifest_owned(self):
-        sheet_ids = [sheet["sheet_id"] for sheet in V6_TEMPLATE_ENTRY["sheets"]]
+        sheet_ids = [sheet["sheet_id"] for sheet in V610_TEMPLATE_ENTRY["sheets"]]
         self.assertEqual(len(sheet_ids), len(set(sheet_ids)))
         self.assertEqual(INPUT_COLUMNS, tuple(
             (field["column"], field["field_id"])
@@ -106,24 +104,19 @@ class TemplateAssetTests(unittest.TestCase):
             if field.get("role") == "input"))
 
     def test_manifest_input_field_ids_and_units_match_application(self):
-        from tools.check_v6_pump_template import input_field_application_issues
+        from equipeffi.domain.evaluation.metadata import get_device_profile
 
-        fields = [dict(field) for field in PUMP_SHEET_CONTRACT["fields"]]
-        self.assertEqual(input_field_application_issues(fields), ())
-
-        changed_unit = [dict(field) for field in fields]
-        flow = next(field for field in changed_unit
-                    if field.get("field_id") == "flow")
-        flow["unit"] = "L/s"
-        self.assertTrue(any("Application" in issue
-                            for issue in input_field_application_issues(changed_unit)))
-
-        changed_id = [dict(field) for field in fields]
-        flow = next(field for field in changed_id
-                    if field.get("field_id") == "flow")
-        flow["field_id"] = "unknown_input"
-        self.assertTrue(any("field_id 不一致" in issue
-                            for issue in input_field_application_issues(changed_id)))
+        application_fields = {
+            field.v4_field_id: field.unit or "-"
+            for field in get_device_profile("centrifugal_pump").input_fields
+            if field.v4_field_id
+        }
+        excel_fields = [field for field in PUMP_SHEET_CONTRACT["fields"] if field["role"] == "input"]
+        self.assertEqual(len(excel_fields), len(application_fields))
+        self.assertEqual(
+            {field["field_id"]: field.get("unit") or "-" for field in excel_fields},
+            application_fields,
+        )
 
     def test_result_metric_columns_resolve_to_application_ids_and_units(self):
         expected_keys = {
@@ -145,17 +138,17 @@ class TemplateAssetTests(unittest.TestCase):
 
     def test_declared_identity_requires_a_known_version_and_all_sheet_revisions(self):
         encoded = {name: (f'"{value}"',)
-                   for name, value in identity_defined_names(V6_TEMPLATE_ENTRY).items()}
+                   for name, value in identity_defined_names(V610_TEMPLATE_ENTRY).items()}
         entry, source, issues = _resolve_v6_identity_from_names(encoded)
         self.assertEqual(source, "declared")
-        self.assertEqual(entry["template_version"], V6_TEMPLATE_IDENTITY["template_version"])
+        self.assertEqual(entry["template_version"], V610_TEMPLATE_ENTRY["template_version"])
         self.assertEqual(issues, ())
 
         unknown = dict(encoded)
         unknown["EQUIPEFFI_TEMPLATE_VERSION"] = ('"V6-20990101"',)
         entry, _, issues = _resolve_v6_identity_from_names(unknown)
         self.assertIsNone(entry)
-        self.assertTrue(any("不支持的模板身份" in item for item in issues))
+        self.assertTrue(any("无法导入 V6-20990101" in item for item in issues))
 
         partial = {"EQUIPEFFI_TEMPLATE_ID": encoded["EQUIPEFFI_TEMPLATE_ID"]}
         entry, _, issues = _resolve_v6_identity_from_names(partial)
@@ -175,16 +168,16 @@ class TemplateAssetTests(unittest.TestCase):
         self.assertTrue(OWNER_BASELINE.is_file(),
                         f"Owner 指定基线必须入仓：{OWNER_BASELINE}")
         actual = hashlib.sha256(OWNER_BASELINE.read_bytes()).hexdigest().upper()
-        self.assertEqual(actual, V6_TEMPLATE_IDENTITY["source_sha256"])
+        self.assertEqual(actual, "FDB8C0B09925B5AE0EA0F0A941040B27890B5455E8E5920E02C409EDD4699CA1")
 
-    def test_sheet_set_and_order_match_owner_baseline(self):
-        self.assertEqual(V6TemplateResource().validate().sheet_names,
-                         REQUIRED_V6_SHEETS)
+    def test_sheet_set_and_order_match_manifest(self):
+        self.assertEqual(WorkbookTemplateResource().validate().sheet_names,
+                         tuple(sheet["sheet_name"] for sheet in V610_TEMPLATE_ENTRY["sheets"]))
 
     def test_product_reads_the_repository_asset_not_a_local_dev_path(self):
         """正式产品路径必须使用入仓资产，不得运行时依赖本地开发路径。"""
 
-        resource = V6TemplateResource()
+        resource = WorkbookTemplateResource()
         self.assertTrue(resource.template_path.is_file())
         self.assertEqual(resource.template_path.parent.name, "templates")
         self.assertNotIn("outputs", str(resource.template_path).replace("\\", "/"))
@@ -335,14 +328,14 @@ class NoSecondBusinessAlgorithmTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
     def test_other_device_sheets_keep_their_own_structure(self):
-        """本阶段未接通其他设备：其 Sheet 与表格必须原样保留。"""
+        """确认统一模板保留设备工作表与变压器表格。"""
 
-        for name in REQUIRED_V6_SHEETS:
+        for sheet in V610_TEMPLATE_ENTRY["sheets"]:
+            name = sheet["sheet_name"]
             if name == PUMP_SHEET:
                 continue
             with self.subTest(sheet=name):
                 self.assertIn(name, self.workbook.sheetnames)
-        # 其他设备自身的算法不属于本阶段授权范围，不得在 Phase 8 被删改。
         self.assertTrue(self.workbook["变压器"].tables)
 
 
@@ -530,7 +523,7 @@ class ReaderRowEnablementTests(unittest.TestCase):
             workbook.save(target)
             workbook.close()
 
-            validation = V6TemplateResource().validate(target)
+            validation = WorkbookTemplateResource().validate(target)
             self.assertFalse(validation.is_valid)
             self.assertIn("G 列", validation.message)
             with self.assertRaisesRegex(OOXMLReadError, "G 列"):

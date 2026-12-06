@@ -21,12 +21,9 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MAPPING_RELATIVE_PATH = Path(
-    "docs/standards/gb20052_v21/GB20052_变压器主映射表_V2.1.md"
-)
-WORKBOOK_RELATIVE_PATH = Path(
-    "docs/standards/gb20052_v21/GB20052_2024_变压器表1-35人工校对数据工作簿_V2.1.xlsx"
-)
+SOURCE_STANDARDS = Path("specs/equipment_efficiency/source_standards")
+MAPPING_RELATIVE_PATH = SOURCE_STANDARDS / "gb20052_v21/GB20052_变压器主映射表_V2.1.md"
+WORKBOOK_RELATIVE_PATH = SOURCE_STANDARDS / "gb20052_v21/GB20052_2024_变压器表1-35人工校对数据工作簿_V2.1.xlsx"
 DEFAULT_OUTPUT = Path(
     "src/equipeffi/resources/standards/gb20052_2024_v21.json"
 )
@@ -537,11 +534,11 @@ def build_pack(
         "source_files": {
             "standard_pdf_sha256": STANDARD_PDF_SHA256,
             "mapping": {
-                "path": MAPPING_RELATIVE_PATH.as_posix(),
+                "path": f"docs/standards/{MAPPING_RELATIVE_PATH.relative_to(SOURCE_STANDARDS).as_posix()}",
                 "sha256": mapping_sha,
             },
             "workbook": {
-                "path": WORKBOOK_RELATIVE_PATH.as_posix(),
+                "path": f"docs/standards/{WORKBOOK_RELATIVE_PATH.relative_to(SOURCE_STANDARDS).as_posix()}",
                 "sha256": workbook_sha,
             },
         },

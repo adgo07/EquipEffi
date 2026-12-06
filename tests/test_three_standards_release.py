@@ -16,7 +16,7 @@ from equipeffi.composition import (create_batch_evaluation_service,
 from equipeffi.application.services.centrifugal_pump_analysis_service import PumpAnalysisRequest
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
 from equipeffi.application.services.transformer_analysis_service import TransformerAnalysisRequest
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource, V61TransformerTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V610ExtendedTemplateResource, V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
@@ -116,11 +116,11 @@ class ThreeStandardsReleaseTests(unittest.TestCase):
             self.assertEqual(len(batch.list_batch_records()), 2)
             self.assertEqual(pump.list_records(), before)
 
-    def test_default_service_evaluates_legacy_v6_and_v61_without_changing_input(self):
+    def test_default_service_evaluates_current_and_v69_without_changing_input(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             batch = create_batch_evaluation_service(paths=AppDataPaths(root / 'data'))
-            for index, resource in enumerate((V6TemplateResource(), V61TransformerTemplateResource())):
+            for index, resource in enumerate((V610ExtendedTemplateResource(), V69ExtendedTemplateResource())):
                 with self.subTest(version=resource.identity['template_version']):
                     source = root / f'legacy-{index}.xlsx'
                     resource.download_to(source)

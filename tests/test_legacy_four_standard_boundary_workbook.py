@@ -1,4 +1,4 @@
-"""Mixed V6.8 workbook tests for four standard-selection and evidence boundaries."""
+"""Mixed V6.9 workbook tests for four standard-selection and evidence boundaries."""
 
 from contextlib import closing
 from hashlib import sha256
@@ -10,7 +10,7 @@ import unittest
 from openpyxl import load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
@@ -22,7 +22,7 @@ class LegacyFourStandardBoundaryWorkbook(unittest.TestCase):
             extended = create_extended_analysis_service(with_persistence=False)
             service = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=extended)
             source = root / "四项边界.xlsx"
-            V68ExtendedTemplateResource().download_to(source)
+            V69ExtendedTemplateResource().download_to(source)
             cases = self.cases()
             with closing(load_workbook(source)) as workbook:
                 for sheet, row, _, _, fields in cases:
@@ -48,7 +48,7 @@ class LegacyFourStandardBoundaryWorkbook(unittest.TestCase):
             self.assertEqual(result.summary.conclusion_quantities, weighted_conclusions)
 
             record = service.open_batch_record(result.batch_record_id)
-            self.assertEqual((record.template_version, record.standard_code), ("V6.8", "MULTI"))
+            self.assertEqual((record.template_version, record.standard_code), ("V6.9", "MULTI"))
             self.assertEqual(record.source_workbook_sha256.lower(), before)
             compressor_rows = record.summary["compressor_row_evidence"]
             lookup = compressor_rows[0]["lookup"]

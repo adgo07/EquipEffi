@@ -9,7 +9,7 @@ from openpyxl import Workbook, load_workbook
 from equipeffi.composition import create_batch_evaluation_service
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from equipeffi.infrastructure.excel.pump_result_writer import ResultWorkbookWriteError, _sheet_target
-from equipeffi.infrastructure.excel.template_resource import V66CompressorTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
@@ -45,7 +45,7 @@ class ExcelWorkbookIntegrityTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "输入.xlsx"
-            book = load_workbook(V66CompressorTemplateResource().template_path)
+            book = load_workbook(V69ExtendedTemplateResource().template_path)
             for number, quantity, power in ((4, True, 5.8), (5, 1, True), (6, 1, 5.8), (7, False, 5.8)):
                 values = {"D": quantity, "F": "一般用喷油回转空气压缩机", "G": 1.5,
                           "I": 0.3, "J": "风冷", "K": power}
@@ -70,7 +70,7 @@ class ExcelWorkbookIntegrityTests(unittest.TestCase):
             root = Path(temp)
             normal = root / "普通.xlsx"
             source = root / "相对路径.xlsx"
-            book = load_workbook(V66CompressorTemplateResource().template_path)
+            book = load_workbook(V69ExtendedTemplateResource().template_path)
             book["离心泵"]["D4"] = 1
             book["离心泵"]["F4"] = "其他类别"
             book.save(normal)
@@ -92,7 +92,7 @@ class ExcelWorkbookIntegrityTests(unittest.TestCase):
     def test_corrupted_unmodified_part_prevents_publication(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
-            source = V66CompressorTemplateResource().template_path
+            source = V69ExtendedTemplateResource().template_path
             dest = root / "结果.xlsx"
             dest.write_bytes(b"previous")
             write_part = ZipFile.writestr

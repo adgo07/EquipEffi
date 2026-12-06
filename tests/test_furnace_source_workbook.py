@@ -12,7 +12,7 @@ from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_extended_analysis_service
 
 
-BOOK = Path(__file__).resolve().parents[1] / "docs/standards/gbt36561_2018/data/GBT36561_2018_TABLE_VALUES.xlsx"
+BOOK = Path(__file__).resolve().parents[1] / "specs/equipment_efficiency/source_standards/gbt36561_2018/data/GBT36561_2018_TABLE_VALUES.xlsx"
 GRADES = ("一等", "二等", "三等")
 
 

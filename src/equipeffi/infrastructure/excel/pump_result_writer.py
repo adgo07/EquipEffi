@@ -1,45 +1,13 @@
-"""结果 Workbook Writer（Phase 8 R4 重写）。
-
-输出契约（Owner Phase 8）
-------------------------
-```text
-结果 Workbook = 原输入文件**逐字节副本** + 只对「离心泵」Sheet 的结果列做定点补丁
-```
-
-因此：
-
-- 用户输入列（企业/项目、设备名称、型号、数量、安装位置、类别、流量、扬程、转速、
-  功率、吸入方式、级数、效率、附件/备注）**永不重新序列化**，35 位小数等精度保持原样；
-- 其它 ZIP 部件（其余 17 个 Sheet、图片、验证、保护、样式、sharedStrings）
-  **逐字节不变**；
-- 原始输入文件**永不覆盖**。
-
-成功的最低条件（缺一不可，全部由**独立解析器**证明）
---------------------------------------------------
-```text
-1. 每个结果行都真正被补丁（定位不到 -> 硬失败，绝不静默漏写）
-2. XML 良构
-3. 正式路径上的核心元素属于 SpreadsheetML 主命名空间
-4. 每个结果坐标在整表中恰好一次（独立 expat 解析，不依赖自研扫描器）
-5. 用户输入单元格的值逐一不变
-6. 结果列的值等于本 Writer 声称写入的 payload
-7. 文件**原子提交**：先写临时文件并重新打开复验，通过后才替换目标；
-   任何失败都清理半成品，目标路径不会留下残缺文件
-```
-
-只有以上全部通过，调用方（批量服务）才允许保存成功 `batch_record`。
-"""
+"""离心泵结果列补丁与统一结果工作簿共用的 XML 辅助函数。"""
 from __future__ import annotations
 
 import re
-import shutil
-import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
 from ...application.ports.batch_workbook import BatchRowOutcome
@@ -48,10 +16,8 @@ from ...application.services.batch_workbook_service import publish_batch_file
 from .ooxml_reader import worksheet_part_path
 from .result_invariants import (
     InvariantViolation,
-    assert_input_preserved,
     assert_main_namespace_paths,
     assert_non_main_elements_preserved,
-    assert_result_payloads,
     assert_unique_references as _assert_unique_references,
 )
 from .worksheet_patch import (
@@ -62,7 +28,7 @@ from .worksheet_patch import (
     column_number,
     split_reference,
 )
-from .template_resource import PUMP_SHEET, PUMP_SHEET_CONTRACT
+from .template_resource import PUMP_SHEET_CONTRACT
 from .xml_model import EMPTY, END, MAIN_NS, START, parse_elements, scan_tags
 
 #: 数值结果列：Workbook 列 → manifest metric_key → Application 稳定指标 ID / 单位。
@@ -92,9 +58,6 @@ RESULT_FIELDS: tuple[tuple[str, str], ...] = tuple(
     if field.get("role") == "result")
 
 RESULT_FILENAME_INFIX = "_评价结果_"
-
-_TEMP_SUFFIX = ".equipeffi-tmp"
-
 
 class ResultWorkbookWriteError(RuntimeError):
     """结果 Workbook 未能按契约写回（硬失败，绝不静默漏写或留下半成品）。"""
@@ -632,97 +595,3 @@ def publish_result_workbook(temporary: Path, destination: Path, *, overwrite: bo
     except FileExistsError as error:
         raise ResultWorkbookExistsError(
             f"结果工作簿已存在，不得静默覆盖：{destination}") from error
-
-
-class PumpResultWorkbookWriter:
-    """字节级复制 + 结果列定点补丁 + 原子提交。"""
-
-    def default_destination(self, source: Path) -> Path:
-        source = Path(source)
-        return source.with_name(default_result_filename(source))
-
-    def write(self, source: Path, outcomes: dict[int, BatchRowOutcome],
-              destination: Path, *, overwrite: bool = False) -> Path:
-        source = Path(source)
-        destination = Path(destination)
-        if source.resolve() == destination.resolve():
-            raise ValueError("结果工作簿不得覆盖原始输入文件")
-        if destination.exists() and not overwrite:
-            raise ResultWorkbookExistsError(
-                f"结果工作簿已存在，不得静默覆盖：{destination}")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-
-        with ZipFile(source) as archive:
-            entries = [(info, archive.read(info.filename))
-                       for info in archive.infolist()]
-            sheet_path = _sheet_target(archive, PUMP_SHEET)
-        if not sheet_path:
-            raise ValueError(f"结果工作簿写入失败：找不到「{PUMP_SHEET}」Sheet")
-
-        names = [info.filename for info, _ in entries]
-        source_xml = entries[names.index(sheet_path)][1].decode("utf-8")
-        result_xml = patch_sheet_xml(source_xml, outcomes)
-        patched: list[bytes] = []
-        for info, data in entries:
-            patched.append(result_xml.encode("utf-8")
-                           if info.filename == sheet_path else data)
-
-        # 用户输入保真 + 结果值一致性：**落盘之前**用独立解析器证明。
-        expected: dict[str, str | None] = {}
-        for row_number, outcome in outcomes.items():
-            for column, payload in cell_payloads(outcome).items():
-                if payload is not None:
-                    expected[f"{column}{row_number}"] = str(payload[1])
-        try:
-            assert_input_preserved(
-                source_xml, result_xml,
-                row_numbers={int(number) for number in outcomes})
-            assert_result_payloads(result_xml, expected)
-        except InvariantViolation as error:
-            raise ResultWorkbookWriteError(
-                f"结果写回独立校验失败：{error}；拒绝产出结果工作簿") from error
-
-        self._commit(destination, entries, patched, overwrite=overwrite)
-        return destination
-
-    # -- 原子提交 ----------------------------------------------------------
-
-    def _commit(self, destination: Path, entries, patched: list[bytes], *, overwrite: bool) -> None:
-        """先写临时文件并**重新打开复验**，全部通过后才替换目标。
-
-        任何失败都清理半成品：目标路径绝不留下残缺 Workbook
-        （磁盘写失败、进程中断都不会污染最终文件名）。
-        """
-
-        temporary = destination.with_name(
-            f".{destination.name}.{uuid.uuid4().hex}{_TEMP_SUFFIX}")
-        try:
-            with ZipFile(temporary, "w", ZIP_DEFLATED) as target:
-                for (info, _original), data in zip(entries, patched):
-                    target.writestr(info, data)
-            # 复验临时文件：部件齐全、可读、结果 sheet 通过独立不变量。
-            with ZipFile(temporary) as archive:
-                if archive.namelist() != [info.filename for info, _ in entries]:
-                    raise ResultWorkbookWriteError(
-                        "结果工作簿部件列表与输入不一致，拒绝提交")
-                for name in archive.namelist():
-                    archive.read(name)
-                sheet_path = _sheet_target(archive, PUMP_SHEET)
-                if not sheet_path:
-                    raise ResultWorkbookWriteError("临时结果工作簿缺少目标 Sheet")
-                assert_unique_references(
-                    archive.read(sheet_path).decode("utf-8"))
-            publish_result_workbook(temporary, destination, overwrite=overwrite)
-        finally:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
-
-    def copy_verbatim(self, source: Path, destination: Path) -> Path:
-        source, destination = Path(source), Path(destination)
-        if source.resolve() == destination.resolve():
-            raise ValueError("复制目标不得是源文件自身")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
-        return destination

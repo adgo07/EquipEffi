@@ -1,4 +1,4 @@
-"""PR 35 regressions for motor percent input formats and sparse V6.3 rows."""
+"""PR 35 regressions for motor percent input formats and sparse motor rows."""
 from __future__ import annotations
 
 from contextlib import closing
@@ -128,7 +128,7 @@ class MotorExcelReviewRegressionTests(unittest.TestCase):
             self.assertEqual(record.summary["conclusion_quantities"],
                              result.summary.conclusion_quantities)
 
-    def test_sparse_v63_rows_write_direct_interpolation_and_reimport(self):
+    def test_sparse_rows_write_direct_interpolation_and_reimport(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             batch, paths = self._batch(root)

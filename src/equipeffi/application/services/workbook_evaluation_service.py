@@ -8,6 +8,7 @@ from functools import partial
 import logging
 from pathlib import Path
 from typing import Any, Callable
+from uuid import uuid4
 
 from ..lifecycle import BatchRecordSnapshot
 from ..standard_runtime import extended_support_status
@@ -15,9 +16,10 @@ from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
 from ..ports.unified_workbook import UnifiedSourceWorkbook
 from .batch_summary_formatter import BATCH_RECORD_FAILURE_TEXT, BATCH_ROW_FAILURE_TEXT
 from .batch_workbook_service import (
-    BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue, BatchWorkbookService,
+    BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue,
     _sha256_of, parse_quantity, source_snapshot,
 )
+from .record_history_service import BatchRecordHistoryService
 from .pump_batch_evaluation_service import PUMP_STANDARD_CODE, _BatchProvenance, evaluate_pump_row
 from .transformer_analysis_service import TransformerAnalysisRequest, snapshot_value
 from .transformer_basis_formatter import format_transformer_basis_lines
@@ -114,14 +116,24 @@ class _SheetBatch:
     pump_provenance: _BatchProvenance = field(default_factory=_BatchProvenance)
 
 
-class WorkbookEvaluationService(BatchWorkbookService):
+class WorkbookEvaluationService:
     """通过已装配的标准服务评价统一模板中的工作表。"""
 
     def __init__(self, analysis=None, transformer=None, *, motor=None, compressor=None,
                  boiler=None, extended=None, extended_sheets=None,
                  selected_standard_codes=None, available_standard_codes=None, effective_dates=None,
-                 reject_disabled_motor: bool = False, workbook_scope=nullcontext, **kwargs):
-        super().__init__(**kwargs)
+                 reject_disabled_motor: bool = False, workbook_scope=nullcontext,
+                 reader, writer, batch_repository=None,
+                 template_identity: dict[str, str] | None = None, template_resource=None,
+                 record_id_factory: Callable[[], str] | None = None, app_version: str = ""):
+        self.reader = reader
+        self.writer = writer
+        self.batch_repository = batch_repository
+        self.template_identity = dict(template_identity or {})
+        self.template_resource = template_resource
+        self.app_version = app_version
+        self._record_id_factory = record_id_factory or (
+            lambda: f"BATCH-{uuid4().hex[:12]}")
         self._workbook_scope = workbook_scope
         self._effective_dates = effective_dates or {}
         self.analysis = analysis
@@ -162,6 +174,35 @@ class WorkbookEvaluationService(BatchWorkbookService):
             code: tuple(name for name, route in self._routes.items() if code in route.standard_devices)
             for code in self._available_codes
         }
+
+    @property
+    def template_device_sheet_count(self) -> int | None:
+        return getattr(self.template_resource, "device_sheet_count", None)
+
+    def list_batch_records(self, limit: int = 50, *, keyword: str = "") -> list[BatchRecordSnapshot]:
+        return BatchRecordHistoryService(self.batch_repository).list_batch_records(limit, keyword=keyword)
+
+    def open_batch_record(self, batch_record_id: str) -> BatchRecordSnapshot:
+        return BatchRecordHistoryService(self.batch_repository).open_batch_record(batch_record_id)
+
+    def export_blank_template(self, destination: Path, *, overwrite: bool = False) -> Path:
+        if self.template_resource is None:
+            raise RuntimeError("未装配正式模板资源，无法输出空白模板")
+        return Path(self.template_resource.download_to(Path(destination), overwrite=overwrite))
+
+    def default_destination(self, source: Path) -> Path:
+        return Path(self.writer.default_destination(Path(source)))
+
+    def _output_destination(self, source: Path, destination: Path | None) -> Path:
+        target = self.default_destination(source) if destination is None else Path(destination)
+        if source.resolve() == target.resolve():
+            raise BatchWorkbookUserError("结果工作簿不得覆盖原始输入文件。")
+        try:
+            if source.samefile(target):
+                raise BatchWorkbookUserError("结果工作簿不得覆盖原始输入文件。")
+        except FileNotFoundError:
+            pass
+        return target
 
     def preflight_counts(self, workbook: UnifiedSourceWorkbook) -> dict[str, SheetPreflightCounts]:
         """核对本次已读取的输入行，不执行评价或新增记录。"""

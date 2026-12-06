@@ -1,48 +1,16 @@
-from __future__ import annotations
-
-import copy
 import json
 from pathlib import Path
 import unittest
 
-import tools.enrich_motor_source_pages as source_page_tool
-from tools.enrich_motor_source_pages import (
-    HV_TABLE_PAGES,
-    enrich_hv_payload,
-    run,
-)
 
-ROOT = Path(__file__).resolve().parents[2]
+RESOURCE = Path(__file__).resolve().parents[2] / "src/equipeffi/resources/standards/motor_hv.json"
 
 
 class MotorSourcePagesTests(unittest.TestCase):
-    def test_high_voltage_page_mapping_is_explicit_and_idempotent(self):
-        hv = json.loads(
-            (ROOT / "src/equipeffi/resources/standards/motor_hv.json")
-            .read_text(encoding="utf-8"))
-        original_values = copy.deepcopy(hv["tables"])
-        first = enrich_hv_payload(hv)
-        second = enrich_hv_payload(hv)
-        self.assertEqual(first["added"], 0)
-        self.assertEqual(first["unknown_table"], 0)
-        self.assertEqual(second["unchanged"], len(HV_TABLE_PAGES))
+    def test_high_voltage_tables_keep_their_pdf_page_ranges(self):
+        tables = json.loads(RESOURCE.read_text(encoding="utf-8"))["tables"]
         self.assertEqual(
-            [table["source_pages"] for table in hv["tables"]],
-            list(HV_TABLE_PAGES.values()),
+            {table["title"][:2]: table["source_pages"] for table in tables},
+            {"表1": "7-9", "表2": "9-11", "表3": "11-13", "表4": "14-15",
+             "表5": "16-17", "表6": "17-18"},
         )
-        for before, after in zip(original_values, hv["tables"]):
-            after = dict(after)
-            before = dict(before)
-            after.pop("source_pages", None)
-            before.pop("source_pages", None)
-            self.assertEqual(after, before)
-
-    def test_current_tool_only_updates_high_voltage_pack(self):
-        result = run()
-        self.assertFalse(result["high_voltage"]["payload_changed"])
-        self.assertNotIn("low_voltage", result)
-        self.assertFalse(hasattr(source_page_tool, "enrich_lv_payload"))
-
-
-if __name__ == "__main__":
-    unittest.main()

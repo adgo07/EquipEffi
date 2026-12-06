@@ -1,4 +1,4 @@
-"""一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
+"""一次 ZIP 补丁写出统一工作簿评价结果，保留非目标部件。"""
 from __future__ import annotations
 
 from ...application.lifecycle.display_time import format_saved_time
@@ -805,8 +805,8 @@ def _patch_batch_summary_xml(
         edits.sort(key=lambda item: item[0])
         result = _normalise_main_namespace(patch.apply(edits))
     else:
-        # The older V6/V6.1 templates have no rows 27–34. If someone has
-        # partially constructed that range, do not infer which cells they own.
+        # If an office editor omitted the blank rows, rebuild them from the
+        # template styles. A partially populated region is ambiguous.
         if existing_rows or not region_is_blank:
             raise ResultWorkbookWriteError(
                 "模板说明A27:B34结构不完整且含有内容，拒绝覆盖用户内容")
@@ -904,14 +904,8 @@ class UnifiedResultWorkbookWriter:
                     raise ResultWorkbookWriteError(
                         f"工作表「{name}」尚未接通，不能写入结果")
                 continue
-            supported_sheet_ids = {"centrifugal_pump", "transformer"}
-            if version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-                supported_sheet_ids.add("motor")
-            if version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-                supported_sheet_ids.add("compressor")
-            if version in {"V6.7", "V6.8", "V6.9", "V6.10"}:
-                supported_sheet_ids.add("industrial_boiler")
-            if version in {"V6.8", "V6.9", "V6.10"} and contract.get("contract_revision") == "extended-input.v1":
+            supported_sheet_ids = {"centrifugal_pump", "transformer", "motor", "compressor", "industrial_boiler"}
+            if contract.get("contract_revision") == "extended-input.v1":
                 supported_sheet_ids.add(contract["sheet_id"])
             if contract.get("sheet_id") not in supported_sheet_ids:
                 if outcomes:
@@ -1003,7 +997,7 @@ class UnifiedResultWorkbookWriter:
                     for row_number, outcome in outcomes.items()
                     for column, payload in _transformer_cell_payloads(outcome).items()
                 }
-            elif name == MOTOR_SHEET and version in {"V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
+            elif name == MOTOR_SHEET:
                 threshold_style_map = (_motor_threshold_style_map(original_parts["xl/styles.xml"], original_parts[part])
                                        if outcomes else None)
                 result_xml = patch_motor_sheet_xml(
@@ -1015,7 +1009,7 @@ class UnifiedResultWorkbookWriter:
                     for row_number, outcome in outcomes.items()
                     for column, payload in _motor_cell_payloads(outcome).items()
                 }
-            elif name == "工业锅炉" and version in {"V6.7", "V6.8", "V6.9", "V6.10"}:
+            elif name == "工业锅炉":
                 result_xml = patch_boiler_sheet_xml(source_xml, outcomes)
                 # 条件输入O在空白行保留，不能以清旧输出名义删除设计输入。
                 result_columns = ("M", "N", "P", "S")
@@ -1030,7 +1024,7 @@ class UnifiedResultWorkbookWriter:
                         original_parts[config_part].decode("utf-8"), sources, previous)
                     replacements[config_part] = config_xml.encode("utf-8")
                     expected_by_part[config_part] = config_payloads
-            elif name == "空压机" and version in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
+            elif name == "空压机":
                 result_xml = patch_compressor_sheet_xml(source_xml, outcomes)
                 result_columns = ("L", "M", "N", "O", "R")
                 expected = {f"{column}{number}": str(payload[1]) for number, outcome in outcomes.items()

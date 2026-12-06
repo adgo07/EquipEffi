@@ -30,7 +30,7 @@ from tools.audit_release import main as audit_release_main
 from tools.build_portable_bundle import BundleResult
 from tools.check_distribution_assets import runtime_asset_members
 from equipeffi.infrastructure.excel.template_resource import (
-    DEFAULT_V67_TEMPLATE,
+    DEFAULT_V69_TEMPLATE,
     DEFAULT_V610_TEMPLATE,
     V610_TEMPLATE_IDENTITY,
 )
@@ -198,22 +198,17 @@ class ReleaseAuditTests(unittest.TestCase):
             "热泵和冷水机组", "热处理设备",
         })
         self.assertEqual(checks["template_nonempty_device_sheets"], [])
-        self.assertEqual(set(checks["legacy_unified_templates"]), {f"V6.{i}" for i in range(1, 10)})
-        self.assertTrue(all(item["is_valid"] for item in checks["legacy_unified_templates"].values()))
-        self.assertEqual(set(checks["legacy_unified_templates"]["V6.7"]["sheets"]),
-                         {"离心泵", "变压器", "电动机", "空压机", "工业锅炉"})
-        self.assertTrue(checks["legacy_v6_pump_template"]["is_valid"])
-        self.assertEqual(
-            checks["legacy_v6_pump_template"]["identity"]["template_version"],
-            "V6-20261005",
-        )
+        self.assertEqual(set(checks["legacy_unified_templates"]), {"V6.9"})
+        self.assertTrue(checks["legacy_unified_templates"]["V6.9"]["is_valid"])
+        self.assertEqual(checks["legacy_unified_templates"]["V6.9"]["sheets"],
+                         checks["template_unified_sheets"])
 
         legacy_errors: list[str] = []
         legacy_checks: dict[str, object] = {}
         _audit_workbooks(legacy_errors, warnings, legacy_checks,
-                         template_dir / DEFAULT_V67_TEMPLATE)
+                         template_dir / DEFAULT_V69_TEMPLATE)
         self.assertTrue(any("V6.10产品版本" in error for error in legacy_errors))
-        self.assertTrue(legacy_checks["legacy_v6_pump_template"]["is_valid"])
+        self.assertTrue(legacy_checks["legacy_unified_templates"]["V6.9"]["is_valid"])
 
     def test_extended_standards_missing_resource_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -223,15 +218,14 @@ class ReleaseAuditTests(unittest.TestCase):
         self.assertIn("resources/standards/air_water_candidate.json", checks["extended_missing_resources"])
         self.assertTrue(any("扩展设备标准资源缺失" in error for error in errors))
 
-    def test_legacy_v61_exception_is_reported_and_v6_audit_continues(self):
+    def test_missing_v69_is_reported_and_current_audit_continues(self):
         errors = []
         checks = {}
         template = ROOT / "src/equipeffi/resources/templates" / DEFAULT_V610_TEMPLATE
-        with patch("tools.audit_release.V61TransformerTemplateResource",
-                   side_effect=OSError("unreadable legacy template")):
-            _audit_workbooks(errors, [], checks, template)
-        self.assertTrue(any("旧V6.1变压器模板兼容检查异常: OSError" in error for error in errors))
-        self.assertTrue(checks["legacy_v6_pump_template"]["is_valid"])
+        with tempfile.TemporaryDirectory() as directory:
+            _audit_workbooks(errors, [], checks, template, legacy_dir=Path(directory))
+        self.assertTrue(any("旧V6.9模板兼容检查异常" in error for error in errors))
+        self.assertTrue(checks["template"]["is_valid"])
         json.dumps({"errors": errors, "checks": checks}, ensure_ascii=False)
 
     def test_transformer_release_audit_rejects_threshold_count_drift(self):

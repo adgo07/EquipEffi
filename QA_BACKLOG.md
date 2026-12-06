@@ -78,82 +78,82 @@
 
 基线 b91a439。正式表单原先要求手填风机压力系数和比转速、部分潜水泵比转速、附录折合重量的装载及加热重量百分比。Owner 批准根据主标准及适用引用文件改为基础量推导。先校核公式、单位、适用工况，保留旧输入和快照，按同一计算器验证单台和批量。
 
-已接入 Qt 和下载模板，旧布局继续按原列义读取。GB 19761 对应表1～4，GB 32030 小型潜水泵附录按明确的叶轮吸入型式求比转数，大中型继续按有依据的规定机组效率；GB/T 36561 按炉型及附录规定的基准量计算占比。离心泵的既有计算保持原值，仅补充取值提示。16 项标准的 70 行结果逐格核对，48 行输入纠错矩阵覆盖坏值修正和重算。[计算依据与分支](docs/governance/basic_parameter_review/README.md#本轮已接入的基础输入)
+已接入 Qt 和下载模板，旧布局继续按原列义读取。GB 19761 对应表1～4，GB 32030 小型潜水泵附录按明确的叶轮吸入型式求比转数，大中型继续按有依据的规定机组效率；GB/T 36561 按炉型及附录规定的基准量计算占比。离心泵的既有计算保持原值，仅补充取值提示。16 项标准的 70 行结果逐格核对，48 行输入纠错矩阵覆盖坏值修正和重算。[计算依据与分支](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/basic_parameter_review/README.md#本轮已接入的基础输入)
 
 ### QA-GRADING-D01-D19：显式判级规则（CLOSED）；逐标准 Stage D（按子范围留证）
 
-基线 24c91f7；已确认的同一输入、原判级、可选口径与预期见 [D01～D19](docs/governance/GRADING_DECISIONS_20261128.md)。影响通风机、潜水泵、冷水机组、多联机、鼓风机及热处理第7章。实施期间用原生 Excel 捕获 74.49 保存为 74.489999999999995 后三级误判。扩展设备数值格按 Excel 有效数字解释，批次保留原始值；同一原文件复验达三级，低于 92% 的邻例仍未达三级。六项其他标准的独立复核已落档。[D01～D19 实施与验收](docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。
+基线 24c91f7；已确认的同一输入、原判级、可选口径与预期见 [D01～D19](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md)。影响通风机、潜水泵、冷水机组、多联机、鼓风机及热处理第7章。实施期间用原生 Excel 捕获 74.49 保存为 74.489999999999995 后三级误判。扩展设备数值格按 Excel 有效数字解释，批次保留原始值；同一原文件复验达三级，低于 92% 的邻例仍未达三级。六项其他标准的独立复核已落档。[D01～D19 实施与验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_IMPLEMENTATION_AFTER_52.md)。
 
 ### QA-EXT-HEAT-OUTCOME-001：热处理超出三等限值的结构化结论（CLOSED，2026-11-30）
 
-基线 `c7dfe3a`。表8辊底电炉报告单耗 520.0001 kW·h/t 显示「等外」，结构化结论为 `CALCULATED`；同值由 520.0001 kW·h ÷ 1 t 得到时为 `NONCOMPLIANT`。表12未触发温度修正时，「超出三等限值」也被标成 `CALCULATED`。依据表8和第7.5条表12的三等上限，超限结果应使用 `NONCOMPLIANT`，适用分项的等级、阈值、数值及用户可见结论沿用。复验见[热处理第7章验收](docs/governance/stage_d_final_six/furnace/README.md)。
+基线 `c7dfe3a`。表8辊底电炉报告单耗 520.0001 kW·h/t 显示「等外」，结构化结论为 `CALCULATED`；同值由 520.0001 kW·h ÷ 1 t 得到时为 `NONCOMPLIANT`。表12未触发温度修正时，「超出三等限值」也被标成 `CALCULATED`。依据表8和第7.5条表12的三等上限，超限结果应使用 `NONCOMPLIANT`，适用分项的等级、阈值、数值及用户可见结论沿用。复验见[热处理第7章验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/stage_d_final_six/furnace/README.md)。
 
 ### QA-INPUT-20261129：资料填报与异常值复核（CLOSED，2026-11-29）
 
-基线 834a614。修复前冷凝蒸汽锅炉填 0 可形成未达三级，999 可得一级且无异常提示；高压电机填 1.01% 无单位核对提示。Owner 同意模板核查并明确冷凝锅炉超过 120% 须提示。COP 等性能系数按机型、工况和单位单列。Microsoft Excel、WPS 与最终 Windows 候选实窗均已复验，见[填报与异常提示验收记录](docs/governance/INPUT_TEMPLATE_ACCEPTANCE_20261129.md)。
+基线 834a614。修复前冷凝蒸汽锅炉填 0 可形成未达三级，999 可得一级且无异常提示；高压电机填 1.01% 无单位核对提示。Owner 同意模板核查并明确冷凝锅炉超过 120% 须提示。COP 等性能系数按机型、工况和单位单列。Microsoft Excel、WPS 与最终 Windows 候选实窗均已复验，见[填报与异常提示验收记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/INPUT_TEMPLATE_ACCEPTANCE_20261129.md)。
 
 
 ### QA-CHILLER-RATED-001（CLOSED，2026-11-29）
 
-Owner 明确 GB 19577 只按额定指标评价。已核对 300 kW 反例、额定缺项、Qt、Excel 旧实测列、历史和报告字段。原版及导出 V6.10、旧记录逐字段一致性见[复核记录](docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。见 EQP-STD-GB19577-002。
+Owner 明确 GB 19577 只按额定指标评价。已核对 300 kW 反例、额定缺项、Qt、Excel 旧实测列、历史和报告字段。原版及导出 V6.10、旧记录逐字段一致性见[复核记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。见 EQP-STD-GB19577-002。
 
 
 ### QA-ISOLATION-002：全设备候选独立装配与 V6.10 批量兼容（CLOSED，2026-11-28）
 
-全设备分支的暖通和风机／潜水泵标准共用资源文件。整合按所选标准分别校验表值和适用的来源标识。潜水泵的产品标准附表仅由 GB 32030—2022 装配。已复验邻接分区故障、16 项标准独立装配、单台历史及批量隔离。默认组合 70 行、48 行纠错前后两轮结果见[最终 Windows 包的逐项验收记录](docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)。PR #50 的既有验收见 QA-ISOLATION-001。
+全设备分支的暖通和风机／潜水泵标准共用资源文件。整合按所选标准分别校验表值和适用的来源标识。潜水泵的产品标准附表仅由 GB 32030—2022 装配。已复验邻接分区故障、16 项标准独立装配、单台历史及批量隔离。默认组合 70 行、48 行纠错前后两轮结果见[最终 Windows 包的逐项验收记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/ALL_STANDARDS_INTEGRATION_ACCEPTANCE_20261128.md)。PR #50 的既有验收见 QA-ISOLATION-001。
 
 ### QA-ISOLATION-001（CLOSED，2026-11-28）
 
 主线 ff071674 的复现涵盖批量读取后源文件变更导致输入、结果与哈希错配，目标文件并发创建后被覆盖，设备名称历史检索遗漏、Qt 同步导入预检及异常原因丢失、新建分析页显示日期。标准隔离检查另确认单标准装配依赖泵和完整电机家族。验收覆盖真实文件竞争、单标准桌面与离线应用、默认组合兼容、只读历史、Golden 和 Windows Core。现有标准解释、Numeric Profile、支持状态和数据库结构沿用。
 
-并发写入和单标准端到端复验见[修复验收记录](docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。发布和标准支持验收继续按各自登记项处理。
+并发写入和单标准端到端复验见[修复验收记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/STANDARD_ISOLATION_REVIEW_20261128.md)。发布和标准支持验收继续按各自登记项处理。
 
 
 ### QA-BOILER-001：锅炉已确认分支接入设计（OPEN，2026-11-17）
 
-Owner授权Stage B设计，明确有机热载体未决组合暂缓。四表78值与97%限定值已复用固定源哈希并回读79项一致；设计继承EQP-STD-GB24500-001/002已答部分。旧候选BoilerEvaluator以design_efficiency作比较值且电加热通过时映射三级，与已核验映射不符，分类KEEP/VERIFY，正式接入需独立规范输入与结果，不能沿用为真值；本轮未修改该旧实现。方案见[锅炉设计](docs/standards/gb24500_2020/INTEGRATION_DESIGN.md)，覆盖测试效率/条件设计效率、双结果、精确Profile、25列Excel和历史兼容。输入/模板方案待Owner确认；Stage C、SUPPORTED及发布均未执行。
+Owner授权Stage B设计，明确有机热载体未决组合暂缓。四表78值与97%限定值已复用固定源哈希并回读79项一致；设计继承EQP-STD-GB24500-001/002已答部分。旧候选BoilerEvaluator以design_efficiency作比较值且电加热通过时映射三级，与已核验映射不符，分类KEEP/VERIFY，正式接入需独立规范输入与结果，不能沿用为真值；本轮未修改该旧实现。方案见[锅炉设计](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb24500_2020/INTEGRATION_DESIGN.md)，覆盖测试效率/条件设计效率、双结果、精确Profile、25列Excel和历史兼容。输入/模板方案待Owner确认；Stage C、SUPPORTED及发布均未执行。
 
 ### QA-COMP-001：空压机Stage B设计及后续接入追踪（OPEN，2026-11-12）
 
-Owner已批准D01正常直接等级、内部保留比功率评价范围，D02=A及统一18列Excel，并授权完成Stage B出口后继续Stage C。QA-COMP-001跟踪六表只读派生、精确查表、Application/Qt/Record/V6.6同核Excel与Windows候选。规则证据为GB19153-001—005、[决定落档](docs/standards/gb19153_2019/OWNER_DECISIONS.md)和[设计](docs/standards/gb19153_2019/INTEGRATION_DESIGN.md)。不覆盖源表/原模板/Golden；不以旧评价器结果作真值；独立验收前保持OPEN。
+Owner已批准D01正常直接等级、内部保留比功率评价范围，D02=A及统一18列Excel，并授权完成Stage B出口后继续Stage C。QA-COMP-001跟踪六表只读派生、精确查表、Application/Qt/Record/V6.6同核Excel与Windows候选。规则证据为GB19153-001—005、[决定落档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/OWNER_DECISIONS.md)和[设计](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/INTEGRATION_DESIGN.md)。不覆盖源表/原模板/Golden；不以旧评价器结果作真值；独立验收前保持OPEN。
 
 2026-11-12独立复核发现P1容量缺陷：V6.6初稿仅4—13行输入解锁，列默认样式仍锁定；保护Sheet上第14行及以后不能可靠填写。Q1仍SUM(TblCompressor[数量])只覆盖10行。此前XML容量测试只证明读算写，不证明真实可填写；旧候选包不作为最终交付。修复限定空压机：追加保护样式变体，输入列默认/既有数据格解锁、表头与结果锁定，便利数量合计覆盖D4:D1048576；增加机械保护/远行/输出锁定回归，Excel/WPS实机若未执行明确NOT_RUN。原模板、源表、既有XF和其他Sheet业务不变。
 
 2026-11-13候选构建复核：windowed EXE向系统Temp输出--status时两次45秒超时；四组合定位显示系统Temp在两种cwd均超时，而工作树状态路径两种cwd均<1秒exit0。未据此定位单一外部策略或业务缺陷；构建工具临时状态目录改为本次native输出目录并自动清理，加定向路径回归，保留失败报告及诊断矩阵，重建最终候选。
 
-2026-11-17独立工程复核：2,919源位置、15固定边界、27份证据哈希核对通过；本机两轮27/15项测试通过。补齐分析前自动记录说明及旧模板提示，小修Head987e9562完整Python3.12 Windows CI成功；按Owner授权合并PR46@66df7126。候选工程合并已通过，详情见[复核记录](docs/standards/gb19153_2019/PR46_REVIEW_20261117.md)。本项继续OPEN仅跟踪原生Qt完整业务操作、Excel/WPS编辑保存、干净Windows/125%环境及正式支持验收；不继续把工程合并描述为尚未完成，不提升SUPPORTED。
+2026-11-17独立工程复核：2,919源位置、15固定边界、27份证据哈希核对通过；本机两轮27/15项测试通过。补齐分析前自动记录说明及旧模板提示，小修Head987e9562完整Python3.12 Windows CI成功；按Owner授权合并PR46@66df7126。候选工程合并已通过，详情见[复核记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/PR46_REVIEW_20261117.md)。本项继续OPEN仅跟踪原生Qt完整业务操作、Excel/WPS编辑保存、干净Windows/125%环境及正式支持验收；不继续把工程合并描述为尚未完成，不提升SUPPORTED。
 
 ### QA-PMSM-001：GB 30253候选产品接入（OPEN，2026-11-11）
 
-已按A.2批准资料、EQP-STD-GB30253-001—004及MOTOR-009接通五分支，包含29表只读派生、独立精确Numeric Profile、Qt与历史、V6.5派生及同核批量。重点复验异常0.0排除、临时600锚、精确四角及区间边界、旧输入拒绝、原文件保真和批次不可变证据。003保持 `PROVISIONAL`，候选支持状态 `IMPLEMENTED`。完整回归、独立候选与实机验收证据见[永磁接入实施记录](docs/standards/gb30253_2024/PRODUCT_INTEGRATION_20261111.md)。待Owner人工验收及正式支持决定。
+已按A.2批准资料、EQP-STD-GB30253-001—004及MOTOR-009接通五分支，包含29表只读派生、独立精确Numeric Profile、Qt与历史、V6.5派生及同核批量。重点复验异常0.0排除、临时600锚、精确四角及区间边界、旧输入拒绝、原文件保真和批次不可变证据。003保持 `PROVISIONAL`，候选支持状态 `IMPLEMENTED`。完整回归、独立候选与实机验收证据见[永磁接入实施记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb30253_2024/PRODUCT_INTEGRATION_20261111.md)。待Owner人工验收及正式支持决定。
 
 ### QA-CAND-001：截图工具三设备样例电压仍沿用kV（CLOSED，2026-11-03）
 
 本轮候选验证发现 `tools/ui_final_capture.py` 已使用V6.3，但电机Excel样例G4仍为0.38（旧kV写法），且只断言批次保存成功，未核验电机行结论。生产输入契约和现有产品回归已使用380 V。本项只修正验证工具样例为380并核验电机行3级，避免把非法样例的批次保存当成正常电机评价证据；不改生产、业务真值或模板。
 
-修正后完整Qt自动操作复验通过、exit0：电机行3级，三设备3行/9台，仅追加一条batch_record，单台记录不增加，输入哈希不变且输出另存。证据见[候选收口记录](docs/governance/THREE_DEVICE_CANDIDATE_20261103.md)。
+修正后完整Qt自动操作复验通过、exit0：电机行3级，三设备3行/9台，仅追加一条batch_record，单台记录不增加，输入哈希不变且输出另存。证据见[候选收口记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/THREE_DEVICE_CANDIDATE_20261103.md)。
 
 ### QA-MOTOR-004：额定效率与V单位输入（CLOSED，2026-11-03）
 
 Owner明确软件不负责实测，电机新评价采用额定效率，Qt删除实测口径组，效率并入额定参数，额定电压用V。影响Qt、新派生V6.3和同核输入；旧V6.2继续按kV及原实测口径解析，历史只读不重算。先登记EQP-STD-MOTOR-009软件决定，再实现新旧字段显式区分、精确V/kV换算及边界回归；不改批准映射/阈值/Golden/数据库/锁。高压和永磁只开展Stage B设计。
 
-PR40已合并e596ee33，固定主线Windows Core 40886169616成功。本轮额定输入、V/kV边界、旧口径兼容及历史回归通过；Windows Qt自动流程核验380 V/71.43%单台与V6.3批量均为3级；解压EXE状态为三设备SUPPORTED/V6.3。按输入修复工程范围关闭；候选未正式发布，干净Windows、实际EXE交互截图及系统125%缩放限制仍见[收口记录](docs/governance/THREE_DEVICE_CANDIDATE_20261103.md)，不以本项关闭替代这些验证或Phase验收。
+PR40已合并e596ee33，固定主线Windows Core 40886169616成功。本轮额定输入、V/kV边界、旧口径兼容及历史回归通过；Windows Qt自动流程核验380 V/71.43%单台与V6.3批量均为3级；解压EXE状态为三设备SUPPORTED/V6.3。按输入修复工程范围关闭；候选未正式发布，干净Windows、实际EXE交互截图及系统125%缩放限制仍见[收口记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/THREE_DEVICE_CANDIDATE_20261103.md)，不以本项关闭替代这些验证或Phase验收。
 
 ### QA-HV-001：GB 30254 候选产品接入（CLOSED，2026-11-29）
 
-Owner 明确工作制只提示，设备适用性由使用者核对。依据该决定独立复验通过，证据见[六表、Qt 与 Excel 复验](docs/standards/gb30254_2024/stage_d_20261129/README.md)。以下为原口径下的历史验收。
+Owner 明确工作制只提示，设备适用性由使用者核对。依据该决定独立复验通过，证据见[六表、Qt 与 Excel 复验](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb30254_2024/stage_d_20261129/README.md)。以下为原口径下的历史验收。
 
-明确非连续工作制的 S2 设备被判 1 级或 2 级，错误可进入单台历史及 Excel。按 §1 和已批准映射 C22 应为不在范围。复现、范围与关闭条件见[独立验收记录](docs/standards/gb30254_2024/STAGE_D_ACCEPTANCE_20261128.md)。
+明确非连续工作制的 S2 设备被判 1 级或 2 级，错误可进入单台历史及 Excel。按 §1 和已批准映射 C22 应为不在范围。复现、范围与关闭条件见[独立验收记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb30254_2024/STAGE_D_ACCEPTANCE_20261128.md)。
 
 2026-11-10 Owner授权同核Application→Qt/Record→Excel完整接入；高压`IMPLEMENTED`候选可实际操作，永磁后续，不提升SUPPORTED、不发布、不合并。已新增固定资源身份校验、明确标准/类别路由、IC冷却契约、精确输入快照与高压不可变Record、标准库及历史、V6.4/motor-input.v4派生模板与同核批次适配。V6.2/V6.3拒绝粘贴新增高压类别；失败行不伪装为低压批次。内核、批准Mapping/源表/Golden、旧模板字节与migrations不变。
 
-定向测试及1/100/1000/10000行新模板容量已取得工程证据，完整回归及独立Windows候选验收按[实施方案](docs/standards/gb30254_2024/PRODUCT_INTEGRATION_20261110.md)记录。本项保持OPEN；未经独立验收及Owner支持状态决定不转SUPPORTED。以下为第一段历史证据。
+定向测试及1/100/1000/10000行新模板容量已取得工程证据，完整回归及独立Windows候选验收按[实施方案](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb30254_2024/PRODUCT_INTEGRATION_20261110.md)记录。本项保持OPEN；未经独立验收及Owner支持状态决定不转SUPPORTED。以下为第一段历史证据。
 
 #### 2026-11-04 内核阶段
 
 当时Owner要求暂跳过PR #41验收、继续后续；PR #41随后于2026-11-04由Owner确认验收并合并（f93525d），本分支已rebase到该基线。本轮依据既有接入设计推进高压电机Stage C第一段：从A.3批准映射及六表只读生成候选包，独立精确数值Profile、计算内核与回归。依据EQP-STD-GB30254-001/002及EQP-STD-MOTOR-009，不改变既有解释。此前无本轮六表候选内核；本轮新增独立调用路径，不接入产品装配、不改变三设备结果、范围或支持状态。验收与Qt/Excel接入另行留痕；不扩大PR #41已记录的验证覆盖。
 
-初轮内核及既有电机定向回归41项通过；审查补强后45项通过，详见[实施记录](docs/governance/MOTOR_HV_CORE_20261104.md)及其JSON证据。本项保持OPEN，后续接Application/Qt/Record/Excel并提供完整产品验收证据。
+初轮内核及既有电机定向回归41项通过；审查补强后45项通过，详见[实施记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/MOTOR_HV_CORE_20261104.md)及其JSON证据。本项保持OPEN，后续接Application/Qt/Record/Excel并提供完整产品验收证据。
 
 本页仅登记当前仍需跟踪的工程风险与已登记偏差；详细历史处置不在这里重复归档。
 
@@ -177,7 +177,7 @@ PR31 最终验收发现，artifact-tool 导出的合法 XLSX 可被 `UnifiedWork
 
 ### QA-TR-002：PR31 独立审查修复（CLOSED，2026-10-23）
 
-以58ba70e4为复现基线：核实明确范围排除被缺项遮蔽、逐行查表依据投影缺失、模板阻抗说明及损耗小数格式、清空输入残留旧结果、50Hz适用提示、变压器合并单元格检查。修复限既有冻结规则与25列契约，不修改冻结件/Golden/数据库；先确认足够排除的证据再调整判断顺序，表15等仍按真实分支约束。共同清空行缺陷同时覆盖泵输出，不改泵业务算法/正式模板。旧历史不追溯改写。六项修复及预置第14行样式补齐已完成；固定c303060e的Windows CI 1130项全通过，原生包独立目录启动自检与资源审计通过。证据与四项处理决定见[PR31修复记录](docs/standards/gb20052_2024/PR31_REVIEW_FIXES.md)。本条按工程缺陷修复关闭，不代替QA-TR-001正式支持与真实窗口验收。
+以58ba70e4为复现基线：核实明确范围排除被缺项遮蔽、逐行查表依据投影缺失、模板阻抗说明及损耗小数格式、清空输入残留旧结果、50Hz适用提示、变压器合并单元格检查。修复限既有冻结规则与25列契约，不修改冻结件/Golden/数据库；先确认足够排除的证据再调整判断顺序，表15等仍按真实分支约束。共同清空行缺陷同时覆盖泵输出，不改泵业务算法/正式模板。旧历史不追溯改写。六项修复及预置第14行样式补齐已完成；固定c303060e的Windows CI 1130项全通过，原生包独立目录启动自检与资源审计通过。证据与四项处理决定见[PR31修复记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb20052_2024/PR31_REVIEW_FIXES.md)。本条按工程缺陷修复关闭，不代替QA-TR-001正式支持与真实窗口验收。
 
 ### QA-TR-001：GB20052 V2.1 接入（OPEN，Owner已授权实施）
 
@@ -259,7 +259,7 @@ QA-MOTOR-006审查补记（2026-10-28）：PR37@212d2a82的状态文档混用已
 
 ## 2026-11-17：锅炉Stage C实施授权（19列最终方案）
 
-Owner已批准统一工业锅炉A:S共19列（覆盖PR48旧25列稿）：F显式类别含形态/燃烧方式/冷凝基准，G燃料，H对应额定容量，I额定压力，J低位热值，K挥发分，L唯一被评价热效率；M:O等级限值，P结论，Q照片，R用户备注，S自动备注。低热值生物质O条件作为设计限定值输入，其余分支输出；禁止残留输出充当输入。详见本轮[实施记录](docs/standards/gb24500_2020/PRODUCT_INTEGRATION_20261117.md)。
+Owner已批准统一工业锅炉A:S共19列（覆盖PR48旧25列稿）：F显式类别含形态/燃烧方式/冷凝基准，G燃料，H对应额定容量，I额定压力，J低位热值，K挥发分，L唯一被评价热效率；M:O等级限值，P结论，Q照片，R用户备注，S自动备注。低热值生物质O条件作为设计限定值输入，其余分支输出；禁止残留输出充当输入。详见本轮[实施记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb24500_2020/PRODUCT_INTEGRATION_20261117.md)。
 
 授权范围为固定式水介质蒸汽/热水已确认分支、共享Application/Qt/Record及V6.7批量和Windows未发布候选；有机热载体未开放，混烧合法无法判定。001已答口径及002保持，不改主映射/源表/Approved Golden/中央锁/migrations，不提升SUPPORTED、不合并或发布。QA-BOILER-001继续OPEN。
 
@@ -287,7 +287,7 @@ QA-BOILER-001摘要读取复核：本机全量诊断实测V6.7的永磁1/100/100
 - GB 19577 表6注限定名义工况，当前表单无法表达已知越界；GB 19576 专用机组缺静压时被统一阻断，需核对专用型条件，避免要求无依据补零。
 - GB/T 36561 第7.5条表12，候选只收空炉损耗功率，主映射已允许直接报告的合规功率比。按同一箱式炉60 kW/950℃验证20%与12 kW两条资料路径。
 
-[源页、复现实例与验收边界](docs/governance/ALL_STANDARDS_COVERAGE_REAUDIT_20261125.md)。本条登记工程发现，既有标准解释及冻结资产状态仍以其权威台账为准。
+[源页、复现实例与验收边界](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/ALL_STANDARDS_COVERAGE_REAUDIT_20261125.md)。本条登记工程发现，既有标准解释及冻结资产状态仍以其权威台账为准。
 
 2026-11-25复核补记：GB 21454—2021 表1小容量风冷单冷机已有有效的双指标实测值仍返回待确认。按Owner确认的 `EQP-STD-GB21454-001` 风冷判法，14 000 W、SEER 5.50、EERmin 2.90现为2级。修复前4个测试方法出现10个断言失败，修复后专属5个测试方法及既有2个相关测试方法通过，覆盖两指标等级互换、三级下限、缺指标、容量分界、Qt按钮与V6.9实际工作簿。水冷单冷继续按001保留待确认。
 
@@ -303,16 +303,16 @@ QA-BOILER-001摘要读取复核：本机全量诊断实测V6.7的永磁1/100/100
 
 GB 19576—2019 第1章：真实监察记录普通风冷单冷类、2.4 kW、静压缺失，当前先问静压，未利用已明确排除范围的容量。2.4 kW 与6999.99 W 已重现，7000 W仍须核对静压。修复只调整已有资料的处理顺序。
 
-2026-11-25工程验证：QA-EXT-REAUDIT-001 所列四种复现已在修复及其后的源表、Application、Qt或Excel专项中验证；三级符号等待决解释继续保留独立编号。QA-EXT-HEAT-REPORT-001、QA-EXT-SMALL-PUMP-002、QA-EXT-UNITARY-SCOPE-001 的原复现已转为持续回归。证据见[16项测试矩阵](docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md)。
+2026-11-25工程验证：QA-EXT-REAUDIT-001 所列四种复现已在修复及其后的源表、Application、Qt或Excel专项中验证；三级符号等待决解释继续保留独立编号。QA-EXT-HEAT-REPORT-001、QA-EXT-SMALL-PUMP-002、QA-EXT-UNITARY-SCOPE-001 的原复现已转为持续回归。证据见[16项测试矩阵](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md)。
 
 
 ### QA-EXT-SMALL-PUMP-003 小型潜水电泵非表内附录 A 规定效率
 
-GB/T 25409—2025 §4.3.3、附录 A。原入口只能用表1～4明确规定点或用户提交的资料基值。原算例 QS25-24/2-3 无对应表4行，输入完整型号、三相充水式二极、比转数136.8和无相关轴承，原入口无法自动给出规定效率。按表 A.1、A.3、表5和式(A.2)得46.4993%，原算例展示46.5%。以3 kW的 QS 一级效率加量2个百分点验证48.499299%得二级、48.4993%得一级（已确认液压验收）。范围为精确流量格、比转数固定点或零修正区间、适用电机保证表值及结构修正，表内优先。图读数及缺项继续用经核实资料。关联 [EQP-STD-GB32030-007](STANDARD_ISSUES_REGISTER.md#eqp-std-gb32030-007--小型潜水电泵附录-a-轴流算例的电动机效率表号) 仅记录轴流算例交叉引用，未影响其表内结果。详见[范围及原页](docs/standards/gb32030_2022/GBT25409_2025_ANNEX_A_POINTS.md)。
+GB/T 25409—2025 §4.3.3、附录 A。原入口只能用表1～4明确规定点或用户提交的资料基值。原算例 QS25-24/2-3 无对应表4行，输入完整型号、三相充水式二极、比转数136.8和无相关轴承，原入口无法自动给出规定效率。按表 A.1、A.3、表5和式(A.2)得46.4993%，原算例展示46.5%。以3 kW的 QS 一级效率加量2个百分点验证48.499299%得二级、48.4993%得一级（已确认液压验收）。范围为精确流量格、比转数固定点或零修正区间、适用电机保证表值及结构修正，表内优先。图读数及缺项继续用经核实资料。关联 [EQP-STD-GB32030-007](STANDARD_ISSUES_REGISTER.md#eqp-std-gb32030-007--小型潜水电泵附录-a-轴流算例的电动机效率表号) 仅记录轴流算例交叉引用，未影响其表内结果。详见[范围及原页](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb32030_2022/GBT25409_2025_ANNEX_A_POINTS.md)。
 
 ### QA-EXT-SMALL-PUMP-004 小型潜水电泵半内装型号与附录 A 修正
 
-状态 `OPEN`。GB/T 25409—2025 PDF8 §4.1.2 b) 与 §4.2 分别定义结构码 B（半内装）、N（内装）及其型号位置。PDF9 §4.3.3 b) 规定两者的附录 A 基值均减5个百分点。基线 `51772948` 用完整型号 QXB500-7.6-15H 和其余已核实取值返回资料不足，对照 QXN500-7.6-15H 可以评价。表1～4没有 B 列，“其他”仅凭规格自动查 QXN 时也无法识别实际结构。核查范围为 GB 32030—2022 表1“其他”下完整三相干式 QB/QXB 对应的附录 A 精确点、表内 N 原值、B 同坐标资料取值、结构冲突及各适用扣减。原页和验证记录见[附录 A 取值范围](docs/standards/gb32030_2022/GBT25409_2025_ANNEX_A_POINTS.md)。
+状态 `OPEN`。GB/T 25409—2025 PDF8 §4.1.2 b) 与 §4.2 分别定义结构码 B（半内装）、N（内装）及其型号位置。PDF9 §4.3.3 b) 规定两者的附录 A 基值均减5个百分点。基线 `51772948` 用完整型号 QXB500-7.6-15H 和其余已核实取值返回资料不足，对照 QXN500-7.6-15H 可以评价。表1～4没有 B 列，“其他”仅凭规格自动查 QXN 时也无法识别实际结构。核查范围为 GB 32030—2022 表1“其他”下完整三相干式 QB/QXB 对应的附录 A 精确点、表内 N 原值、B 同坐标资料取值、结构冲突及各适用扣减。原页和验证记录见[附录 A 取值范围](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb32030_2022/GBT25409_2025_ANNEX_A_POINTS.md)。
 
 修复后 `QXB500-7.6-15H` 的一级效率限值为 70.8322%，已核对单台、下载模板与批次快照。旧布局的无型号“其他”行可用未扣容差的资料固定值评价，原结论公式仅随原工作簿保留，结果副本写入本次判级。资料输入列中的 Excel 公式沿用原有输入错误。专项 38 项全部通过，待独立验收。
 
@@ -349,7 +349,7 @@ GB 19761 空缺 kp 时增加 GB/T 1236 §14.8.2.1 同点计算。GB 28381—2026
 
 ## QA-GB32030-REFERENCE-CHAIN — 潜水电泵五族产品标准计算入口
 
-按 GB 32030 第5章逐族接入已有设备资料、产品标准保证效率、附录公式及容差，并按原页验证型号、功率、转速、来源与工作簿兼容。已确认 D02、D05 与 EQP-STD-GB32030-001～008 继续适用。补查井用电机表1与效率表的冲突（009）、污水泵曲线单位（010）并分别登记。 五族取值、软件策略和实测结果见[引用链核对记录](docs/standards/gb32030_2022/REFERENCE_COVERAGE_20261201.md)。
+按 GB 32030 第5章逐族接入已有设备资料、产品标准保证效率、附录公式及容差，并按原页验证型号、功率、转速、来源与工作簿兼容。已确认 D02、D05 与 EQP-STD-GB32030-001～008 继续适用。补查井用电机表1与效率表的冲突（009）、污水泵曲线单位（010）并分别登记。 五族取值、软件策略和实测结果见[引用链核对记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb32030_2022/REFERENCE_COVERAGE_20261201.md)。
 
 ### QA-EXT-SEWAGE-PUMP-001 污水污物潜水电泵表内点误用附录 A
 
@@ -371,15 +371,15 @@ GB 19761 空缺 kp 时增加 GB/T 1236 §14.8.2.1 同点计算。GB 28381—2026
 
 ### QA-EXT-GB29541-COMPARISON-001 热泵热水机直填 COP 缺少比较值
 
-基线 `b022d361`。GB 29541—2013 第7章原页要求实测 COP 保留两位小数，项目口径 [EQP-STD-GB29541-003](docs/standards/gb29541_2013/STANDARD_MAPPING.md#eqp-std-gb29541-003回复c级) 规定按十进制四舍五入比较，并保留原输入与比较值。普通型、静态加热、额定制热量 10 kW 草验，直填 3.395 给出5级、3.3949 低于限定值，输入快照保留原值但结果缺少实际比较值 3.40、3.39。补充比较值追溯，沿用现有判级、展示和历史读取。
+基线 `b022d361`。GB 29541—2013 第7章原页要求实测 COP 保留两位小数，项目口径 [EQP-STD-GB29541-003](specs/equipment_efficiency/source_standards/gb29541_2013/STANDARD_MAPPING.md#eqp-std-gb29541-003回复c级) 规定按十进制四舍五入比较，并保留原输入与比较值。普通型、静态加热、额定制热量 10 kW 草验，直填 3.395 给出5级、3.3949 低于限定值，输入快照保留原值但结果缺少实际比较值 3.40、3.39。补充比较值追溯，沿用现有判级、展示和历史读取。
 
-状态 `CLOSED`。新单台结果与批次逐行证据保存实际比较值，原输入仍按输入快照保存。修复后两个近界例继续分别为5级和低于限定值，并可回读 3.40、3.39。[专项断言](tests/test_climate_source_workbooks.py) · [三项暖通独立复验](docs/governance/stage_d_remaining_six/hvac/README.md)
+状态 `CLOSED`。新单台结果与批次逐行证据保存实际比较值，原输入仍按输入快照保存。修复后两个近界例继续分别为5级和低于限定值，并可回读 3.40、3.39。[专项断言](tests/test_climate_source_workbooks.py) · [三项暖通独立复验](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/stage_d_remaining_six/hvac/README.md)
 
 ### QA-EXT-GB37479-COMPARISON-001 风管机组直填指标缺少比较值
 
-独立复核 GB 37479—2019 表2第1源行时发现，全新风风冷小焓差在 4500 W、25 Pa 下直填 EER 2.995、2.9949，按 [EQP-STD-GB37479-003](docs/standards/gb37479_2019/STANDARD_MAPPING.md#eqp-std-gb37479-003回复c级) 分别判为3级、未达3级，快照保存原输入但缺少实际比较值 3.00、2.99。同工况功率计算路径已保存比较值。补修同时覆盖本标准表1直填 SEER、APF、IPLV 与表2直填 EER。
+独立复核 GB 37479—2019 表2第1源行时发现，全新风风冷小焓差在 4500 W、25 Pa 下直填 EER 2.995、2.9949，按 [EQP-STD-GB37479-003](specs/equipment_efficiency/source_standards/gb37479_2019/STANDARD_MAPPING.md#eqp-std-gb37479-003回复c级) 分别判为3级、未达3级，快照保存原输入但缺少实际比较值 3.00、2.99。同工况功率计算路径已保存比较值。补修同时覆盖本标准表1直填 SEER、APF、IPLV 与表2直填 EER。
 
-状态 `CLOSED`。新单台结果及批次逐行证据可回读 EER 3.00、2.99，并逐案验证表1的 SEER、APF、IPLV 和表2的 EER。原始填报值和现存快照均按保存时内容回读。[暖通独立复验](docs/governance/stage_d_remaining_six/hvac/README.md)
+状态 `CLOSED`。新单台结果及批次逐行证据可回读 EER 3.00、2.99，并逐案验证表1的 SEER、APF、IPLV 和表2的 EER。原始填报值和现存快照均按保存时内容回读。[暖通独立复验](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/stage_d_remaining_six/hvac/README.md)
 
 ### QA-BATCH-QUANTITY-001 未形成正式结论的行重复计入分布
 

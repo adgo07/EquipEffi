@@ -3,7 +3,7 @@
 - 状态：DRAFT，未发布。
 - 类型：Owner规范查阅记录及项目使用边界。
 - 适用标准：GB 18613—2020、GB 30254—2024、GB 30253—2024。
-- 来源：[Owner回复快照](../../../../docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)第3、5、8项；本轮未独立取得和复核外部全文，不冒称标准正式摘录。
+- 来源：[Owner回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)第3、5、8项；本轮未独立取得和复核外部全文，不冒称标准正式摘录。
 - 关联问题：EQP-STD-GB18613-003、EQP-STD-GB30254-001、EQP-STD-GB30253-002。
 
 【Owner查阅记录】容差为检测结果与铭牌或样本参数值之间允许的最大偏差。Owner查阅GB/T 755—2019表21、GB/T 5171.1—2014表18后记录：150 kW以上电机效率容差−10%×(1−η)；1.1～150 kW为−15%×(1−η)；小于1.1 kW同为−15%×(1−η)，且最多−4%。对于后两项标准，Owner引用GB/T 755—2025表22，记录效率容差−15%×(1−η)。本条保留其来源层级，完整对象条件及附注以外部原文为准。

@@ -11,7 +11,6 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
@@ -246,43 +245,6 @@ class SubmersibleStandardApplicationTests(unittest.TestCase):
                                    hydraulic_acceptance_grade1="未通过", hydraulic_acceptance_grade23="未通过")
             self.assertIsNone(result.grade)
             self.assertIn("未通过", result.explanation)
-
-    def test_legacy_workbook_retains_only_decisions_independent_of_ambiguous_inputs(self):
-        # 旧V6.8载入旧手填扣减及“额定流量下扬程”，未证明为主标准的规定流量点。
-        with TemporaryDirectory() as directory:
-            paths = AppDataPaths(Path(directory) / "data")
-            source = Path(directory) / "input.xlsx"
-            output = Path(directory) / "output.xlsx"
-            template = V68ExtendedTemplateResource()
-            entry = next(item for item in template.entry["sheets"] if item["sheet_name"] == "潜水电泵")
-            input_columns = {field["field_id"]: field["column"] for field in entry["fields"] if field["role"] == "input"}
-            conclusion_column = next(field["column"] for field in entry["fields"] if field["field_id"] == "conclusion")
-            with closing(load_workbook(template.template_path)) as workbook:
-                sheet = workbook[entry["sheet_name"]]
-                for number, category, values in (
-                    (4, "submersible_small", SMALL | {"pump_unit_efficiency": "44", "grade3_efficiency_allowance": "6"}),
-                    (5, "submersible_mixed", MIXED | {"pump_unit_efficiency": "40", "grade3_efficiency_allowance": "12"}),
-                    (6, "submersible_large", LARGE | {"pump_unit_efficiency": "90"}),
-                    (7, "submersible_large", LARGE | {"pump_unit_efficiency": "57.2999"}),
-                    (8, "submersible_sewage", SEWAGE | {"pump_unit_efficiency": "90"}),
-                    (9, "submersible_sewage", SEWAGE | {"pump_unit_efficiency": "57.2999"}),
-                ):
-                    row = {"device_name": f"样例{number}", "quantity": 1,
-                           "category_id": self.service.profiles[category]["label"]}
-                    row.update({key: value for key, value in values.items()
-                                if key not in ("hydraulic_acceptance_grade23", "basis_standard_version", "rated_motor_efficiency")})
-                    for key, value in row.items():
-                        sheet[f"{input_columns[key]}{number}"] = value
-                workbook.save(source)
-            batch = create_batch_evaluation_service(paths=paths, motor_candidate=True,
-                                                    extended=create_extended_analysis_service(paths=paths))
-            batch.evaluate_workbook(source, destination=output, as_of=AS_OF)
-            with closing(load_workbook(output, read_only=True)) as workbook:
-                sheet = workbook[entry["sheet_name"]]
-                for number, expected in ((4, "无法判定"), (5, "未达3级"), (6, "无法判定"),
-                                         (7, "未达3级"), (8, "无法判定"), (9, "未达3级")):
-                    with self.subTest(row=number):
-                        self.assertEqual(expected, sheet[f"{conclusion_column}{number}"].value)
 
 
 if __name__ == "__main__":

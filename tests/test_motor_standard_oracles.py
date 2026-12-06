@@ -14,7 +14,7 @@ from equipeffi.composition import create_motor_analysis_service
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
-STANDARDS = Path(__file__).resolve().parents[1] / "docs" / "standards"
+STANDARDS = Path(__file__).resolve().parents[1] / "specs/equipment_efficiency/source_standards"
 LV = "GB 18613-2020"
 HV = "GB 30254-2024"
 PM = "GB 30253-2024"

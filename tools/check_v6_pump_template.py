@@ -45,28 +45,28 @@ from equipeffi.application.result_projection import (
     PUMP_RESULT_METRIC_DEFINITIONS,
 )
 from equipeffi.infrastructure.excel.template_resource import (
-    V6_TEMPLATE_ENTRY,
-    V6_TEMPLATE_IDENTITY,
-    V6TemplateResource,
+    V610_TEMPLATE_ENTRY,
+    V610_TEMPLATE_IDENTITY,
+    V610ExtendedTemplateResource,
     pump_header_issues,
 )
 
 TEMPLATE = (REPO_ROOT / "src" / "equipeffi" / "resources" / "templates"
-            / V6_TEMPLATE_IDENTITY["filename"])
+            / V610_TEMPLATE_IDENTITY["filename"])
 MANIFEST = REPO_ROOT / "src" / "equipeffi" / "resources" / "TEMPLATE_MANIFEST.json"
-PUMP_CONTRACT = next(sheet for sheet in V6_TEMPLATE_ENTRY["sheets"]
+PUMP_CONTRACT = next(sheet for sheet in V610_TEMPLATE_ENTRY["sheets"]
                      if sheet["sheet_id"] == "centrifugal_pump")
 PUMP_SHEET = PUMP_CONTRACT["sheet_name"]
-CONFIG_SHEET = next(sheet["sheet_name"] for sheet in V6_TEMPLATE_ENTRY["sheets"]
+CONFIG_SHEET = next(sheet["sheet_name"] for sheet in V610_TEMPLATE_ENTRY["sheets"]
                     if sheet["sheet_id"] == "configuration")
-CONFIGURATION_CONTRACT = V6_TEMPLATE_ENTRY["configuration_contract"]
+CONFIGURATION_CONTRACT = V610_TEMPLATE_ENTRY["configuration_contract"]
 TABLE_NAME = PUMP_CONTRACT["table"]["name"]
 FIRST_DATA_ROW = int(PUMP_CONTRACT["header_row"]) + 1
 LAST_DATA_ROW = int(re.search(r"\d+$", PUMP_CONTRACT["table"]["ref"]).group())
 EXPECTED_COLUMNS = len(PUMP_CONTRACT["fields"])
 CATEGORY_COLUMN = CONFIGURATION_CONTRACT["pump_category_enum"]["column"]
 CATEGORY_FIRST_ROW = int(CONFIGURATION_CONTRACT["pump_category_enum"]["first_row"])
-EXPECTED_SHEETS = tuple(sheet["sheet_name"] for sheet in V6_TEMPLATE_ENTRY["sheets"])
+EXPECTED_SHEETS = tuple(sheet["sheet_name"] for sheet in V610_TEMPLATE_ENTRY["sheets"])
 
 #: 结果列：本阶段必须**不含业务公式**，由软件批量评价后写入。
 BUSINESS_FORMULA_COLUMNS: tuple[str, ...] = tuple(
@@ -209,11 +209,11 @@ def _validations(sheet) -> dict[str, list]:
 
 def run_checks(template: Path = TEMPLATE) -> Report:
     template = Path(template)
-    report = Report(template=str(template),
-                    sha256=hashlib.sha256(template.read_bytes()).hexdigest().upper())
+    report = Report(template=str(template), sha256="")
     if not template.exists():
         report.add("template_exists", False, f"模板资产不存在：{template}")
         return report
+    report.sha256 = hashlib.sha256(template.read_bytes()).hexdigest().upper()
     report.add("template_exists", True, template.name)
 
     contract = _application_contract()
@@ -221,13 +221,12 @@ def run_checks(template: Path = TEMPLATE) -> Report:
 
     # --- A. 资产身份 -------------------------------------------------------
     # 资产 hash 只用于检查空白发布资产；Reader 对用户填写后的 Workbook
-    # 按声明身份/legacy 结构和字段/单位契约校验，不拿填写后文件 hash 与空白资产比较。
+    # 按声明身份和字段/单位契约校验，不拿填写后文件 hash 与空白资产比较。
     if MANIFEST.is_file():
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         entry = next((t for t in manifest["templates"]
-                      if t.get("template_id") == manifest.get("formal_windows_v1_template")
-                      and t.get("status") == "FORMAL"), None)
-        report.add("manifest_formal_entry_present", entry is not None)
+                      if t.get("template_id") == manifest.get("default_download_template")), None)
+        report.add("manifest_download_entry_present", entry is not None)
         if entry is not None:
             report.add("manifest_asset_sha_matches_file",
                        entry.get("asset_sha256") == report.sha256,
@@ -242,8 +241,6 @@ def run_checks(template: Path = TEMPLATE) -> Report:
             report.add("manifest_sheet_order_matches",
                        manifest_sheets == EXPECTED_SHEETS,
                        "清单 Sheet 顺序与模板契约一致")
-            report.add("manifest_declares_authorized_sheet",
-                       (entry.get("authorized_modification") or {}).get("sheet") == PUMP_SHEET)
             sheet_ids = [sheet.get("sheet_id") for sheet in entry.get("sheets", ())]
             report.add("manifest_sheet_machine_ids_unique",
                        len(sheet_ids) == len(set(sheet_ids)) and all(sheet_ids),
@@ -309,11 +306,11 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     else:
         report.add("manifest_present", False, str(MANIFEST))
 
-    resource_validation = V6TemplateResource().validate(template)
+    resource_validation = V610ExtendedTemplateResource().validate(template)
     report.add("runtime_template_identity_and_structure_valid",
                resource_validation.is_valid, resource_validation.message)
-    report.add("legacy_identity_uses_strict_structure_path",
-               resource_validation.identity_source == "legacy-structure",
+    report.add("template_declares_version_identity",
+               resource_validation.identity_source == "declared",
                resource_validation.identity_source)
     report.add("sheet_order_matches_manifest",
                tuple(workbook.sheetnames) == EXPECTED_SHEETS,

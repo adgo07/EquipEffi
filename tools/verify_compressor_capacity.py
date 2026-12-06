@@ -1,16 +1,20 @@
-"""实测V6.6无软件行数设置的统一容量与同核批量。"""
+"""实测当前统一模板的空压机容量、同核批量及记录回读。"""
 import json
-import os
 from pathlib import Path
 from hashlib import sha256
 from time import monotonic
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
-from equipeffi.composition import create_batch_evaluation_service
+from equipeffi.composition import create_batch_evaluation_service, create_template_resource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-from equipeffi.infrastructure.excel.template_resource import V66CompressorTemplateResource
+from equipeffi.infrastructure.excel.template_resource import _compressor_capacity_issues
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
-from tools.build_v61_transformer_template import _tag, _set_inline
+
+if __package__:
+    from .workbook_xml import _parse_xml, _set_inline, _tag, _xml_bytes
+else:
+    from workbook_xml import _parse_xml, _set_inline, _tag, _xml_bytes
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -19,15 +23,17 @@ def verify(counts=(2, 100, 1000, 10000), *, persist=False, run_id=""):
     if run_id:
         output = output.with_name(output.name + "-" + run_id)
     output.mkdir(parents=True, exist_ok=True)
-    template = V66CompressorTemplateResource().template_path
+    template_identity, resource = create_template_resource()
+    template = resource.template_path
     with OOXMLWorkbook(template) as book:
         part = book._sheets["空压机"]
+        sheet_names = book.sheet_names
     with ZipFile(template) as archive:
         entries = [(info, archive.read(info.filename)) for info in archive.infolist()]
     xml = next(data for info, data in entries if info.filename == part)
     results = []
     for count in counts:
-        root = ET.fromstring(xml)
+        root = _parse_xml(xml)
         rows = root.find(_tag("sheetData"))
         for row in list(rows):
             if int(row.get("r")) >= 4:
@@ -40,8 +46,7 @@ def verify(counts=(2, 100, 1000, 10000), *, persist=False, run_id=""):
         source = output/f"空压机_{count}行.xlsx"
         with ZipFile(source, "w") as archive:
             for info, data in entries:
-                archive.writestr(info, ET.tostring(root, encoding="utf-8",
-                                 xml_declaration=True) if info.filename == part else data)
+                archive.writestr(info, _xml_bytes(root) if info.filename == part else data)
         before = sha256(source.read_bytes()).hexdigest()
         service = create_batch_evaluation_service(paths=AppDataPaths(output/f"data-{count}"))
         started = monotonic()
@@ -50,15 +55,15 @@ def verify(counts=(2, 100, 1000, 10000), *, persist=False, run_id=""):
         assert before == sha256(source.read_bytes()).hexdigest()
         assert result.summary.data_row_count == count
         assert result.summary.conclusion_rows == {"1级": count}
-        from equipeffi.infrastructure.excel.template_resource import _compressor_capacity_issues
         assert not _compressor_capacity_issues(source)
         assert not _compressor_capacity_issues(Path(result.result_workbook))
         with OOXMLWorkbook(Path(result.result_workbook)) as book:
             grid = book.rows("空压机")
             assert grid[count+2][14] == "1级"
-            assert len(book.sheet_names) == 18
+            assert tuple(name for name in book.sheet_names if name in sheet_names) == sheet_names
         entry = dict(rows=count, seconds=round(seconds, 3), pass_count=7, fail=0, error=0, skip=0,
                      input_sha256=before, result_sha256=result.result_workbook_sha256,
+                     template_version=template_identity["template_version"],
                      template_sha256=sha256(template.read_bytes()).hexdigest(), protected_capacity_mechanically_verified=True,
                      no_software_capacity_setting=True, persist=persist)
         if persist:
@@ -69,9 +74,9 @@ def verify(counts=(2, 100, 1000, 10000), *, persist=False, run_id=""):
                 batches = connection.execute("select count(*) from batch_record").fetchone()[0]
             assert singles == 0 and batches == 1
             before_list = sha256(service.batch_repository.database.read_bytes()).hexdigest()
-            listed = service.batch_repository.list_batch_records()
+            listed = service.list_batch_records()
             assert "compressor_row_evidence" not in listed[0].summary
-            detail = service.batch_repository.load_batch_record(result.batch_record_id)
+            detail = service.open_batch_record(result.batch_record_id)
             evidence = detail.summary["compressor_row_evidence"]
             assert len(evidence) == count and evidence[-1]["row"] == count + 3
             assert evidence[-1]["grade"] == "1" and evidence[-1]["assessment_scope"] == "SPECIFIC_POWER_GRADE_ONLY"

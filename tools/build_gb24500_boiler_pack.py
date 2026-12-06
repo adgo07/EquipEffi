@@ -7,7 +7,8 @@ from xml.etree import ElementTree as ET
 from tools.build_gb18613_motor_pack import _cell_text, _shared_strings, _sheet_names, _q, NS_MAIN
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKBOOK = Path("docs/standards/gb24500_2020/data/GB24500_2020_TABLE_VALUES.xlsx")
+SOURCE_STANDARDS = Path("specs/equipment_efficiency/source_standards")
+WORKBOOK = SOURCE_STANDARDS / "gb24500_2020/data/GB24500_2020_TABLE_VALUES.xlsx"
 SOURCE_SHA = "9f8e243b96ea45cd0c1f1a33dc1c0a7b62eaa8a5f2f9095234c427463a68de1a"
 OUTPUT = Path("src/equipeffi/resources/standards/gb24500_2020_candidate.json")
 
@@ -37,7 +38,7 @@ def build_pack(root=ROOT):
         raise ValueError("79源值清单不符")
     pack = dict(schema_version="equipeffi.boiler-candidate.v1", standard_id="GB24500-2020",
         numeric_profile_id="EQUIPEFFI_BOILER_EXACT_LOOKUP_V1", mapping_revision="2026-10-23-owner",
-        source_files={"workbook": {"path": WORKBOOK.as_posix(), "sha256": SOURCE_SHA}},
+        source_files={"workbook": {"path": f"docs/standards/{WORKBOOK.relative_to(SOURCE_STANDARDS).as_posix()}", "sha256": SOURCE_SHA}},
         cells=cells, electric_limit={"value": electric, "source_cell": "限定值与来源!B5", "clause": "5.2"})
     pack["integrity_sha256"] = sha256(json.dumps(pack, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return pack

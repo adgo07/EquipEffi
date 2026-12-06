@@ -23,7 +23,7 @@ from tests.test_all_standard_batch_matrix import BASE_ROWS
 from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
 from tests.test_large_sewage_pump_product_points import application_cases
 from tests.test_legacy_four_standard_boundary_workbook import LegacyFourStandardBoundaryWorkbook
-from tools.build_v61_transformer_template import _parse_xml, _set_inline, _tag, _xml_bytes
+from tools.workbook_xml import _parse_xml, _set_inline, _tag, _xml_bytes
 
 
 STANDARDS = ("GB 19762—2025", "GB 20052—2024", "GB 18613—2020", "GB 30254—2024", "GB 30253—2024",

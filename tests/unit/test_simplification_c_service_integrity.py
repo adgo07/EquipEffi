@@ -431,7 +431,8 @@ class PumpCalculatorVersionTests(unittest.TestCase):
         required_sources = {
             "src/equipeffi/application/result_projection.py",
             "src/equipeffi/application/services/pump_release_gate.py",
-            "src/equipeffi/domain/evaluation/device_evaluators.py",
+            "src/equipeffi/domain/evaluation/evaluator_registry.py",
+            "src/equipeffi/domain/evaluation/evaluators/pump.py",
             "src/equipeffi/domain/evaluation/evaluators/shared.py",
             "src/equipeffi/domain/evaluation/decimal_math.py",
             "src/equipeffi/domain/evaluation/grading.py",
@@ -532,9 +533,9 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
         import openpyxl
 
         from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-        from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+        from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         row = 4
@@ -549,21 +550,12 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
 
     @staticmethod
     def _batch(service):
-        from equipeffi.application.services.pump_batch_evaluation_service import (
-            PumpBatchEvaluationService,
-        )
-        from equipeffi.infrastructure.excel.pump_result_writer import (
-            PumpResultWorkbookWriter,
-        )
-        from equipeffi.infrastructure.excel.pump_workbook_reader import (
-            V6PumpWorkbookReader,
-        )
+        from equipeffi.application.services.workbook_evaluation_service import WorkbookEvaluationService
+        from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
+        from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 
-        return PumpBatchEvaluationService(
-            service,
-            reader=V6PumpWorkbookReader(),
-            writer=PumpResultWorkbookWriter(),
-        )
+        return WorkbookEvaluationService(
+            service, reader=UnifiedWorkbookReader(), writer=UnifiedResultWorkbookWriter())
 
     @staticmethod
     def _page(service):
@@ -622,7 +614,7 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
             batch = self._batch(service).evaluate_workbook(
                 source, destination=destination,
                 as_of=date(2026, 10, 19), persist=False)
-            outcome = batch.outcomes[0]
+            outcome = batch.outcomes[0]["outcome"]
             self.assertTrue(outcome.is_input_error)
             self.assertFalse(outcome.is_execution_error)
             self.assertEqual(outcome.conclusion, user_conclusion_text(application.result))
@@ -670,7 +662,7 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
                     source, destination=destination,
                     as_of=date(2026, 10, 19), persist=False)
                 evaluate.assert_called_once()
-            outcome = batch.outcomes[0]
+            outcome = batch.outcomes[0]["outcome"]
             self.assertTrue(outcome.is_execution_error)
             self.assertFalse(outcome.is_input_error)
             self.assertEqual(outcome.conclusion, "执行失败")

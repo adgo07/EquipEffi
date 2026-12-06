@@ -7,7 +7,8 @@ import xml.etree.ElementTree as ET
 from fractions import Fraction
 from tools.build_gb18613_motor_pack import _cell_text, _shared_strings, _sheet_names, _q, NS_MAIN
 ROOT = Path(__file__).resolve().parents[1]
-WORKBOOK = Path("docs/standards/gb19153_2019/data/GB19153_2019_标准表值.xlsx")
+SOURCE_STANDARDS = Path("specs/equipment_efficiency/source_standards")
+WORKBOOK = SOURCE_STANDARDS / "gb19153_2019/data/GB19153_2019_标准表值.xlsx"
 SOURCE_SHA = "7686bbc675e3f3189b4d21898738dd4f4303e57cf66e0df8db52bbdc89dd7dc7"
 OUTPUT = Path("src/equipeffi/resources/standards/gb19153_2019_candidate.json")
 
@@ -61,7 +62,7 @@ def build_pack(root=ROOT):
     if (numeric, dashes) != (2502, 417):
         raise ValueError("六表源格清单不符已核验基线")
     pack = dict(schema_version="equipeffi.compressor-candidate.v1", standard_id="GB19153-2019",
-                numeric_profile_id="EQUIPEFFI_COMPRESSOR_EXACT_LOOKUP_V1", source_files={"workbook": {"path": WORKBOOK.as_posix(), "sha256": SOURCE_SHA}},
+                numeric_profile_id="EQUIPEFFI_COMPRESSOR_EXACT_LOOKUP_V1", source_files={"workbook": {"path": f"docs/standards/{WORKBOOK.relative_to(SOURCE_STANDARDS).as_posix()}", "sha256": SOURCE_SHA}},
                 counts={"numeric": numeric, "horizontal_dash": dashes}, tables=tables)
     pack["integrity_sha256"] = sha256(
         json.dumps(

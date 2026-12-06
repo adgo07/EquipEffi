@@ -6,19 +6,19 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "docs/governance/standard_archive_20261024"
+SOURCE = ROOT / "specs/equipment_efficiency/source_standards"
 OUTPUT = ROOT / "src/equipeffi/resources/standards/climate_candidate.json"
 
 
 def mapping_rows(key, pattern):
-    path = ROOT / "docs/standards" / key / "STANDARD_MAPPING.md"
+    path = SOURCE / key / "STANDARD_MAPPING.md"
     for line in path.read_text(encoding="utf-8").splitlines():
         if re.match(pattern, line):
             yield [part.strip() for part in line.split("|")[1:-1]]
 
 
 def records(key):
-    return json.loads((ARCHIVE / key / "data/table_values.json").read_text(encoding="utf-8"))
+    return json.loads((SOURCE / key / "data/table_values.json").read_text(encoding="utf-8"))
 
 
 def limits(condition):

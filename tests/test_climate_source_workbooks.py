@@ -18,14 +18,12 @@ from equipeffi.infrastructure.excel.extended_sheets import current_download_cont
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
-DOCS = Path(__file__).resolve().parents[1] / "docs"
-SOURCE = DOCS / "standards"
-ARCHIVE = DOCS / "governance/standard_archive_20261024"
+SOURCE = Path(__file__).resolve().parents[1] / "specs/equipment_efficiency/source_standards"
 SHEETS = {
-    "unitary_ac": ARCHIVE / "gb19576_2019/data/GB19576_2019_TABLE1.xlsx",
-    "duct_ac": ARCHIVE / "gb37479_2019/data/GB37479_2019_TABLE_VALUES.xlsx",
+    "unitary_ac": SOURCE / "gb19576_2019/data/GB19576_2019_TABLE1.xlsx",
+    "duct_ac": SOURCE / "gb37479_2019/data/GB37479_2019_TABLE_VALUES.xlsx",
     "multi_split_ac": SOURCE / "gb21454_2021/data/GB21454_2021_标准表值.xlsx",
-    "heat_pump_water_heater": ARCHIVE / "gb29541_2013/data/GB29541_2013_标准表值.xlsx",
+    "heat_pump_water_heater": SOURCE / "gb29541_2013/data/GB29541_2013_标准表值.xlsx",
     "heat_pump_chiller": SOURCE / "gb19577_2024/data/GB19577_2024_TABLE_VALUES.xlsx",
 }
 

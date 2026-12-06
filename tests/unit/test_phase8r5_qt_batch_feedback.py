@@ -21,7 +21,7 @@ import openpyxl
 
 from equipeffi.composition import create_batch_evaluation_service
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.records_migrations import (
     migrate_records_database,
@@ -50,7 +50,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
 
     def _make_input(self) -> Path:
         path = self.root / "输入.xlsx"
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for column, value in dict(

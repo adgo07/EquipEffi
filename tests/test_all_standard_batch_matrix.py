@@ -13,7 +13,7 @@ from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.infrastructure.excel.extended_sheets import current_download_contract, download_header, resolve_extended_contract
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError
-from equipeffi.infrastructure.excel.template_resource import V68ExtendedTemplateResource, V69ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
 
@@ -168,7 +168,7 @@ class AllStandardBatchMatrix(unittest.TestCase):
         self.assertEqual(result.references["rule_version"], record.ruleset_version)
 
     def test_legacy_and_current_workbooks_remain_independently_readable(self):
-        for version, template in (("V6.8", V68ExtendedTemplateResource()), ("V6.9", V69ExtendedTemplateResource()), ("V6.10", self.batch.template_resource)):
+        for version, template in (("V6.9", V69ExtendedTemplateResource()), ("V6.10", self.batch.template_resource)):
             with self.subTest(version=version):
                 self.assertEqual(version, template.identity["template_version"])
                 self.check_workbook(template, version)
@@ -245,7 +245,7 @@ class AllStandardBatchMatrix(unittest.TestCase):
                                   specified_head=10, head_at_rated_flow=10, pump_unit_efficiency=63)
                     # V6.8 labelled the measurement at rated flow, with no
                     # evidence that it was taken at the prescribed flow.
-                    grade = "无法判定" if version == "V6.8" else "1级"
+                    grade = "1级"
                 profile = self.extended.profiles[key]
                 entry = next(s for s in template.entry["sheets"] if key in s.get("profiles", ()))
                 if version == "V6.10":

@@ -1,4 +1,4 @@
-"""Shared application workflow for batch input, output paths and history."""
+"""Batch input snapshots, file publication, progress and result types."""
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -9,11 +9,8 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from time import monotonic
 from typing import Any, Callable
-from uuid import uuid4
 
-from ..lifecycle import BatchRecordSnapshot
 from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
-from .record_history_service import BatchRecordHistoryService
 
 
 class BatchCancelled(Exception):
@@ -274,46 +271,3 @@ class BatchEvaluationResult:
     @property
     def batch_record_saved(self) -> bool:
         return not self.batch_record_error
-
-
-class BatchWorkbookService:
-    def __init__(self, *, reader, writer, batch_repository=None,
-                 template_identity: dict[str, str] | None = None, template_resource=None,
-                 record_id_factory: Callable[[], str] | None = None, app_version: str = ""):
-        self.reader = reader
-        self.writer = writer
-        self.batch_repository = batch_repository
-        self.template_identity = dict(template_identity or {})
-        self.template_resource = template_resource
-        self.app_version = app_version
-        self._record_id_factory = record_id_factory or (
-            lambda: f"BATCH-{uuid4().hex[:12]}")
-
-    @property
-    def template_device_sheet_count(self) -> int | None:
-        return getattr(self.template_resource, "device_sheet_count", None)
-
-    def list_batch_records(self, limit: int = 50, *, keyword: str = "") -> list[BatchRecordSnapshot]:
-        return BatchRecordHistoryService(self.batch_repository).list_batch_records(limit, keyword=keyword)
-
-    def open_batch_record(self, batch_record_id: str) -> BatchRecordSnapshot:
-        return BatchRecordHistoryService(self.batch_repository).open_batch_record(batch_record_id)
-
-    def export_blank_template(self, destination: Path, *, overwrite: bool = False) -> Path:
-        if self.template_resource is None:
-            raise RuntimeError("未装配正式模板资源，无法输出空白模板")
-        return Path(self.template_resource.download_to(Path(destination), overwrite=overwrite))
-
-    def default_destination(self, source: Path) -> Path:
-        return Path(self.writer.default_destination(Path(source)))
-
-    def _output_destination(self, source: Path, destination: Path | None) -> Path:
-        target = self.default_destination(source) if destination is None else Path(destination)
-        if source.resolve() == target.resolve():
-            raise BatchWorkbookUserError("结果工作簿不得覆盖原始输入文件。")
-        try:
-            if source.samefile(target):
-                raise BatchWorkbookUserError("结果工作簿不得覆盖原始输入文件。")
-        except FileNotFoundError:
-            pass
-        return target

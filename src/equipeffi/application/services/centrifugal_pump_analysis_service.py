@@ -16,7 +16,7 @@ evaluator 装配、阈值 / trace / grade、GB19762 provenance，
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import date
 from uuid import uuid4
 from decimal import Decimal
@@ -29,6 +29,7 @@ from ...domain.evaluation.device_types import (
     DeviceTypeResolutionError,
     resolve_device_type,
 )
+from ...domain.evaluation.evaluators.pump import PUMP_SUCTION_OPTIONS
 from ..lifecycle import (
     AnalysisError,
     RecordPage,
@@ -454,12 +455,12 @@ class PumpAnalysisRequest:
 
     product_category: str
     as_of: date
-    QBEP: str | None = None
-    HBEP: str | None = None
-    speed: str | None = None
-    efficiency: str | None = None
+    QBEP: str | None = field(default=None, metadata={"unit": "m³/h"})
+    HBEP: str | None = field(default=None, metadata={"unit": "m"})
+    speed: str | None = field(default=None, metadata={"unit": "r/min"})
+    efficiency: str | None = field(default=None, metadata={"unit": "%"})
     suction: str | None = None
-    stages: str | None = None
+    stages: str | None = field(default=None, metadata={"unit": "级"})
     project_name: str | None = None
     equipment_no: str | None = None
     record_id: str = "analysis"
@@ -511,6 +512,11 @@ class PumpAnalysisRequest:
         if include_standard_identity:
             values[PUMP_STANDARD_IDENTITY_KEY] = self.standard_code
         return stable_fingerprint(values)
+
+
+def pump_request_field_units() -> dict[str, str]:
+    """正式请求字段的单位，供展示和适配器一致性检查使用。"""
+    return {item.name: item.metadata.get("unit", "-") for item in fields(PumpAnalysisRequest)}
 
 
 @dataclass(frozen=True)

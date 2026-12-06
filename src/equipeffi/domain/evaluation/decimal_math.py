@@ -38,24 +38,6 @@ def linear_interpolate(
     return y0 + factor * (y1 - y0), factor
 
 
-def bilinear_interpolate(
-    x: Any,
-    y: Any,
-    x0: Any,
-    x1: Any,
-    y0: Any,
-    y1: Any,
-    q00: Any,
-    q10: Any,
-    q01: Any,
-    q11: Any,
-) -> tuple[Decimal, tuple[Decimal, Decimal]]:
-    lower, fx = linear_interpolate(x, x0, q00, x1, q10)
-    upper, _ = linear_interpolate(x, x0, q01, x1, q11)
-    result, fy = linear_interpolate(y, y0, lower, y1, upper)
-    return result, (fx, fy)
-
-
 def bracket(rows: Iterable[dict[str, Any]], key: str, target: Any) -> tuple[dict[str, Any], dict[str, Any]]:
     target_d = decimal(target)
     ordered = sorted(rows, key=lambda row: decimal(row[key]))

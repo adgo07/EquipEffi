@@ -32,12 +32,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import openpyxl
 
 from equipeffi.application.ports.batch_workbook import BatchRowOutcome
+from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
 from equipeffi.infrastructure.excel.pump_result_writer import (
-    PumpResultWorkbookWriter,
     ResultWorkbookWriteError,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 
 FIRST_DATA_ROW = 4
 AS_OF = date(2026, 8, 23)
@@ -77,7 +77,7 @@ class WriterStructureTests(unittest.TestCase):
 
     def make(self, name: str, rows: list[dict]) -> Path:
         path = self.root / name
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for offset, values in enumerate(rows):
@@ -267,8 +267,8 @@ class WriterStructureTests(unittest.TestCase):
             row_number=99999, evaluated=True, conclusion="1级",
             evaluation_status="SUCCESS", grade="1")
         with self.assertRaises(ResultWorkbookWriteError):
-            PumpResultWorkbookWriter().write(
-                self.source, {99999: outcome}, self.root / "missing_out.xlsx")
+            UnifiedResultWorkbookWriter().write(
+                self.source, {PUMP_SHEET: {99999: outcome}}, self.root / "missing_out.xlsx")
 
     def test_batch_evaluation_fails_loudly_when_a_row_cannot_be_written(self):
         """批量路径同样不得把漏写当成成功（不写 batch_record、不返回结果）。"""

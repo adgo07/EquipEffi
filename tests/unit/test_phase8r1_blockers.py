@@ -39,7 +39,7 @@ from equipeffi.infrastructure.excel.pump_result_writer import (
     cell_payloads,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import (
     SqliteBatchRecordRepository,
 )
@@ -81,7 +81,7 @@ class R1TestCase(unittest.TestCase):
 
     def make(self, name: str, rows: list[dict]) -> Path:
         source = self.root / name
-        V6TemplateResource().download_to(source)
+        WorkbookTemplateResource().download_to(source)
         workbook = openpyxl.load_workbook(source)
         sheet = workbook[PUMP_SHEET]
         for offset, values in enumerate(rows):

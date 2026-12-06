@@ -57,6 +57,15 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                 for table in ("表1", "表2"):
                     self.assertIn(f"GB 19577-2024 {table} 第1源行", result.references["sources"])
 
+    def test_water_capacity_above_300_kw_selects_the_next_source_rows(self):
+        for capacity, row, full_load_limit in (("300", 1, "5.30"), ("300.01", 2, "5.80")):
+            with self.subTest(capacity=capacity):
+                result = self.evaluate_report("5.70", "5.80", capacity=capacity)
+                self.assertEqual(result.grade, "1级")
+                self.assertEqual(result.thresholds["表2"]["COPc"][0], full_load_limit)
+                for table in ("表1", "表2"):
+                    self.assertIn(f"GB 19577-2024 {table} 第{row}源行", result.references["sources"])
+
     def test_wind_capacity_controls_applicability_without_selecting_a_channel(self):
         lower = self.evaluate_report("3.50", "3.40", category=AIR, capacity="50")
         self.assertEqual("3级", lower.grade)

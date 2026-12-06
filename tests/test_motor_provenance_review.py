@@ -17,7 +17,7 @@ from equipeffi.application.services.motor_basis_formatter import (
     format_motor_basis_lines,
 )
 from equipeffi.composition import create_batch_evaluation_service, create_motor_analysis_service
-from equipeffi.application.services.pump_batch_evaluation_service import BatchEvaluationSummary
+from equipeffi.application.services.batch_workbook_service import BatchEvaluationSummary
 from equipeffi.application.services.workbook_evaluation_service import WorkbookEvaluationService
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import (

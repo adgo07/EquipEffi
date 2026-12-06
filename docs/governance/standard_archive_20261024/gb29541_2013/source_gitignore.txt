@@ -1,3 +1,0 @@
-/tmp/
-/evidence/node_modules/
-*.xlsx.inspect.ndjson

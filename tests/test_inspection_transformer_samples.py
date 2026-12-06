@@ -1,4 +1,4 @@
-"""监察台账中五行损耗数据经 V6.8 批量评价，限值取 GB 20052—2024 冻结表。"""
+"""监察台账中五行损耗数据经 V6.10 批量评价，限值取 GB 20052—2024 冻结表。"""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

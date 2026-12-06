@@ -13,7 +13,7 @@ from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_extended_analysis_service
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "docs/standards/gb32030_2022/data/GB32030_2022_表值映射.xlsx"
+SOURCE = Path(__file__).resolve().parents[1] / "specs/equipment_efficiency/source_standards/gb32030_2022/data/GB32030_2022_表值映射.xlsx"
 VOLUMETRIC_ACCEPTANCE = {"hydraulic_acceptance_grade1": "1B", "hydraulic_acceptance_grade23": "2B"}
 PRODUCTS = {
     1: ("small", {"basis_standard_version": "GB/T 25409-2025", "rated_motor_efficiency": "82"} | VOLUMETRIC_ACCEPTANCE),

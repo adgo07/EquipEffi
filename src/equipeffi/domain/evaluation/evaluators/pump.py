@@ -5,16 +5,29 @@ from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN, localco
 from functools import wraps
 from typing import Any
 
+from ...common.enums import ComparisonDirection, Conclusion
+from ..decimal_math import decimal, rounded
+from ..grading import grade_three
+from .shared import (
+    _active_or_unable,
+    _attach_lookup_trace,
+    _attach_metrics,
+    _explicit_boundary_hit,
+    _matching_boundary,
+    _missing,
+    _percent_or_unable,
+    _positive_integer_or_unable,
+    _positive_or_unable,
+    _result,
+    _value,
+    out_of_scope,
+    unable,
+)
+
 
 PUMP_NUMERIC_PRECISION = 50
 PUMP_DECIMAL_CONTEXT = Context(prec=PUMP_NUMERIC_PRECISION, rounding=ROUND_HALF_EVEN)
-_RAW_NUMERIC_FIELDS = (
-    ("QBEP", "flow_m3h", "flow", "流量"),
-    ("HBEP", "head_m", "head", "扬程"),
-    ("speed", "rated_speed_rpm", "额定转速"),
-    ("stages", "级数"),
-    ("efficiency", "pump_efficiency", "泵效率"),
-)
+PUMP_SUCTION_OPTIONS: tuple[str, ...] = ("单吸", "双吸")
 _OTHER_CATEGORY_VALUES = {"OTHER", "其他类别", "其他（请备注说明）", "其他(请备注说明)"}
 _PUMP_FIELD_ALIASES = {
     "产品类别": ("category", "product_type", "设备类别"),
@@ -98,8 +111,6 @@ def _has_pump_value(values: dict[str, Any], display_field: str) -> bool:
 
 
 def _finalize_pump_result(profile: str, values: dict[str, Any], pack: dict[str, Any], result):
-    from ...common.enums import Conclusion
-
     category = values.get("category", values.get("product_type"))
     category_status = _category_status(profile, category, pack)
     result.category_status = category_status
@@ -259,16 +270,13 @@ def _pump_alias_conflicts(values: dict[str, Any]) -> list[str]:
 def _specific_speed_in_context(values: dict[str, Any], chemical: bool = False) -> tuple[Decimal, dict[str, Any]]:
     """Calculate the standard specific-speed inputs for a centrifugal pump."""
 
-    from ..device_evaluators import _value
-    from ..decimal_math import decimal
-
     values = _pump_inputs(values)
     q_h = _strict_pump_decimal(_value(values, "flow_m3h", "流量"))
     n = _strict_pump_decimal(_value(values, "rated_speed_rpm", "额定转速"))
     h = _strict_pump_decimal(_value(values, "head_m", "扬程"))
     stages_raw = _value(values, "stages", "级数")
     suction = str(_value(values, "suction", "单双吸") or "").strip()
-    if stages_raw in (None, "") or suction not in {"单吸", "双吸"}:
+    if stages_raw in (None, "") or suction not in PUMP_SUCTION_OPTIONS:
         raise ValueError("比转速计算必须显式提供合法的suction和stages")
     stages = _strict_pump_decimal(stages_raw)
     if stages <= 0 or stages != stages.to_integral_value():
@@ -332,7 +340,7 @@ def _known_pump_diagnostics(values: dict[str, Any]) -> tuple[dict[str, Decimal],
         ("HBEP", "head_m", "head", "扬程"),
         ("speed", "rated_speed_rpm", "额定转速"),
         ("stages", "级数"),
-    )) and str(value("suction", "单双吸") or "").strip() in {"单吸", "双吸"}:
+    )) and str(value("suction", "单双吸") or "").strip() in PUMP_SUCTION_OPTIONS:
         try:
             _, ns_diagnostics = _specific_speed_in_context(values)
             calculated_metrics.update(ns_diagnostics)
@@ -344,25 +352,6 @@ def _known_pump_diagnostics(values: dict[str, Any]) -> tuple[dict[str, Decimal],
 class WaterPumpEvaluator:
     @_pump_status("pump_water")
     def evaluate(self, values: dict[str, Any], pack: dict[str, Any]):
-        from ..device_evaluators import (
-            _active_or_unable,
-            _attach_metrics,
-            _attach_lookup_trace,
-            _explicit_boundary_hit,
-            _missing,
-            _percent_or_unable,
-            _positive_integer_or_unable,
-            _positive_or_unable,
-            _result,
-            _specific_speed,
-            _value,
-            out_of_scope,
-            unable,
-        )
-        from ..decimal_math import decimal, rounded
-        from ..grading import grade_three
-        from ...common.enums import ComparisonDirection
-
         if result := _active_or_unable(values, pack):
             return result
         if conflicts := _pump_alias_conflicts(values):
@@ -563,7 +552,7 @@ class WaterPumpEvaluator:
         stages_value = _value(values, "stages", "级数")
         if stages_value is None:
             return unable(str(values.get("record_id", "")), pack, "缺少清水泵实际级数stages", ["级数"])
-        if suction not in {"单吸", "双吸"}:
+        if suction not in PUMP_SUCTION_OPTIONS:
             return unable(str(values.get("record_id", "")), pack, "缺少或非法清水泵单双吸suction", ["单双吸"])
         stage_number = _strict_pump_decimal(stages_value)
         is_multistage = "多级" in category
@@ -701,26 +690,6 @@ class WaterPumpEvaluator:
 class ChemicalPumpEvaluator:
     @_pump_status("pump_chemical")
     def evaluate(self, values: dict[str, Any], pack: dict[str, Any]):
-        from ..device_evaluators import (
-            _active_or_unable,
-            _attach_metrics,
-            _attach_lookup_trace,
-            _explicit_boundary_hit,
-            _matching_boundary,
-            _missing,
-            _percent_or_unable,
-            _positive_integer_or_unable,
-            _positive_or_unable,
-            _result,
-            _specific_speed,
-            _value,
-            out_of_scope,
-            unable,
-        )
-        from ..decimal_math import decimal, rounded
-        from ..grading import grade_three
-        from ...common.enums import ComparisonDirection
-
         if result := _active_or_unable(values, pack):
             return result
         if conflicts := _pump_alias_conflicts(values):
@@ -873,7 +842,7 @@ class ChemicalPumpEvaluator:
         if stage_value is None:
             return unable(str(values.get("record_id", "")), pack, "缺少石油化工泵实际级数stages", ["级数"])
         suction = str(_value(values, "suction", "单双吸") or "").strip()
-        if suction not in {"单吸", "双吸"}:
+        if suction not in PUMP_SUCTION_OPTIONS:
             return unable(str(values.get("record_id", "")), pack, "缺少或非法石油化工泵单双吸suction", ["单双吸"])
         # 标准表2仅定义“单级”和“多级”两类。公共V4枚举还允许
         # “其他（请备注说明）”，但该值不能被默认解释为单级；否则

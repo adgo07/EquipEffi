@@ -14,13 +14,11 @@ import unittest
 from openpyxl import load_workbook
 from equipeffi.application.services.boiler_analysis_service import BoilerAnalysisRequest
 from equipeffi.composition import create_boiler_analysis_service, create_batch_evaluation_service, create_pump_analysis_service
-from equipeffi.domain.evaluation.evaluator_registry import EVALUATOR_FACTORIES
-from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource, V66CompressorTemplateResource, validate_v6_template
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, validate_v6_template
 from equipeffi.infrastructure.excel.boiler_workbook_reader import BoilerWorkbookReader
 from equipeffi.infrastructure.excel.boiler_row_source import CONFIG_COLUMN, MARKER, ConfigSources, encode_source
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 from tests.unit.test_boiler_core import BASE
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -28,7 +26,7 @@ LOW_ROW = dict(B="锅炉A",D=2,F="固定式水介质蒸汽锅炉／生物质",G=
 
 
 def save_input(path, rows=None, template=None):
-    book = load_workbook(template or V67BoilerTemplateResource().template_path)
+    book = load_workbook(template or V69ExtendedTemplateResource().template_path)
     sheet = book["工业锅炉"]
     for number, values in (rows or {4: LOW_ROW}).items():
         for col, value in values.items():
@@ -39,35 +37,26 @@ def save_input(path, rows=None, template=None):
 
 
 class BoilerProductTests(unittest.TestCase):
-    def test_compatibility_entry_uses_current_boiler_calculation(self):
-        pack = JsonStandardRepository(Path(__file__).resolve().parents[1]).get_pack("boiler")
-        pack["electric_boiler_limit"]["efficiency"] = 100
-        next(table for table in pack["tables"] if table["name"] == "表3")["rows"][0]["eff"] = [[100, 100, 100]]
-        evaluator = EVALUATOR_FACTORIES["boiler"]()
+    def test_current_boiler_decisions_keep_the_applicable_limit_source(self):
         service = create_boiler_analysis_service(with_persistence=False)
         cases = (
-            (dict(combustion_method="电锅炉", fuel="电力", evaporation_tph=1, design_efficiency="97"),
-             dict(category_id="steam_electric", rated_capacity=1, efficiency_pct="97")),
-            (dict(combustion_method="生物质锅炉", fuel="生物质", evaporation_tph=10,
-                  lower_heating_value_kjkg="8373.99", design_efficiency="88", design_limit_pct="90"),
-             BASE | dict(qnet_kj_kg="8373.99", design_limit_pct="90")),
-            (dict(combustion_method="混烧锅炉", fuel="混烧", evaporation_tph=1),
-             dict(category_id="steam_mixed", rated_capacity=1)),
+            (dict(category_id="steam_electric", rated_capacity=1, efficiency_pct="97"),
+             "SUCCESS", None, "97", "CLAUSE_5_2"),
+            (BASE | dict(qnet_kj_kg="8373.99", design_limit_pct="90"),
+             "SUCCESS", "1", "90", "OWNER_DESIGN_LIMIT"),
+            (dict(category_id="steam_mixed", rated_capacity=1),
+             "INSUFFICIENT_DATA", None, None, None),
             (dict(category_id="steam_layer_coal", fuel="烟煤Ⅱ类", rated_capacity=10,
                   qnet_kj_kg="19000", vdaf_pct="25", efficiency_pct="79.99"),
-             dict(category_id="steam_layer_coal", fuel="烟煤Ⅱ类", rated_capacity=10,
-                  qnet_kj_kg="19000", vdaf_pct="25", efficiency_pct="79.99")),
+             "SUCCESS", None, "80", "TABLE_GRADE_3"),
         )
-        for legacy, current in cases:
-            with self.subTest(category=current["category_id"]):
-                pressure = {"rated_pressure_mpa": "0.1"}
-                previous = evaluator.evaluate(legacy | pressure, pack)
-                product = service.evaluate(BoilerAnalysisRequest(current | pressure))
-                self.assertEqual(previous.conclusion.value, product.ui_conclusion)
-                self.assertEqual(previous.grade, product.grade)
-                self.assertEqual(previous.evaluation_status, product.evaluation_status)
-                self.assertEqual(previous.standard_reference["minimum_limit"], product.minimum_limit)
-                self.assertEqual(previous.standard_reference["canonical_package_hash"], product.references["canonical_package_hash"])
+        for values, status, grade, limit, source in cases:
+            with self.subTest(category=values["category_id"]):
+                result = service.evaluate(BoilerAnalysisRequest(values | {"rated_pressure_mpa": "0.1"}))
+                self.assertEqual((result.evaluation_status, result.grade), (status, grade))
+                self.assertEqual(result.minimum_limit.get("value"), limit)
+                self.assertEqual(result.minimum_limit.get("source_kind"), source)
+                self.assertTrue(result.references["canonical_package_hash"])
 
     def test_condensing_heat_efficiency_warning_boundary_and_export(self):
         with TemporaryDirectory() as temp:
@@ -124,25 +113,6 @@ class BoilerProductTests(unittest.TestCase):
             self.assertEqual(json.dumps(reopened.result_snapshot,sort_keys=True),saved)
             with closing(sqlite3.connect(paths.records_db)) as c:
                 self.assertEqual(c.execute("select count(*) from record").fetchone()[0],3)
-
-    def test_19_column_template_preserved_sheets_styles_and_contract_gate(self):
-        old,new=V66CompressorTemplateResource(),V67BoilerTemplateResource()
-        self.assertTrue(new.validate().is_valid)
-        with OOXMLWorkbook(old.template_path) as a,OOXMLWorkbook(new.template_path) as b:
-            self.assertEqual(a.sheet_names,b.sheet_names);self.assertEqual(len(b.sheet_names),18)
-            allowed={a._sheets["工业锅炉"],a._sheets["配置"],"xl/styles.xml","xl/workbook.xml","xl/tables/table9.xml"}
-            changed={n for n in a.archive.namelist() if a.archive.read(n)!=b.archive.read(n)}
-            self.assertTrue(changed<=allowed,changed)
-            from xml.etree import ElementTree as ET
-            ns="{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-            x=ET.fromstring(a.archive.read("xl/styles.xml")).find(ns+"cellXfs")
-            y=ET.fromstring(b.archive.read("xl/styles.xml")).find(ns+"cellXfs")
-            self.assertEqual([ET.tostring(n) for n in x],[ET.tostring(n) for n in y][:len(x)])
-            self.assertEqual(len(b.rows("工业锅炉")[2]),19)
-        with TemporaryDirectory() as d:
-            f=Path(d)/"bad.xlsx";w=load_workbook(new.template_path);w["配置"]["FL2"]="错误类别";w.save(f)
-            self.assertFalse(validate_v6_template(f).is_valid)
-        with self.assertRaisesRegex(ValueError,"V6.7"):BoilerWorkbookReader().read(old.template_path)
 
     def test_batch_one_record_dual_statistics_and_same_core_preservation(self):
         with TemporaryDirectory() as d:
@@ -257,23 +227,6 @@ class BoilerProductTests(unittest.TestCase):
             with patch.object(service.batch_repository,"append_batch_record",side_effect=OSError("db")):
                 r=service.evaluate_workbook(source,destination=d/"db-out.xlsx")
                 self.assertTrue(r.batch_record_error)
-
-    def test_old_boiler_notice_preserves_other_device_path(self):
-        from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
-        with TemporaryDirectory() as d:
-            d=Path(d)
-            f=save_input(d/"old.xlsx",{4:dict(B="旧锅炉",D=1,L=88)},V66CompressorTemplateResource().template_path)
-            book=load_workbook(f)
-            comp=book["空压机"]
-            for col,value in dict(B="现有空压机",D=1,F="一般用喷油回转空气压缩机",G="1.5",I="0.3",J="风冷",K="5.8").items():
-                comp[f"{col}4"]=value
-            book.save(f)
-            workbook=UnifiedWorkbookReader().read(f)
-            self.assertNotIn("工业锅炉",workbook.sheets)
-            self.assertTrue(any("V6.7" in x for x in workbook.compatibility_messages))
-            result=create_batch_evaluation_service(paths=AppDataPaths(d/"data")).evaluate_workbook(f,destination=d/"out.xlsx")
-            self.assertEqual(result.summary.conclusion_quantities,{"1级":1})
-            self.assertEqual(load_workbook(d/"out.xlsx")["工业锅炉"]["L4"].value,88)
 
     def test_qt_conditional_fields_same_result_history_without_recalculation(self):
         from PySide6.QtWidgets import QApplication,QComboBox

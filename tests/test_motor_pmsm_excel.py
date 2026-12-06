@@ -1,4 +1,4 @@
-"""V6.5 derivation, compatibility, same-kernel batch and row evidence."""
+"""Permanent-magnet motor same-kernel batch and row evidence."""
 from contextlib import closing
 from hashlib import sha256
 import json
@@ -18,12 +18,11 @@ from equipeffi.domain.devices.motor_pmsm.calculator import ISSUE_003
 from equipeffi.domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.template_resource import (
-    V62MotorTemplateResource, V63MotorTemplateResource, V64MotorTemplateResource, V65MotorTemplateResource,
-    V64_TEMPLATE_ENTRY, V65_TEMPLATE_ENTRY, validate_v6_template,
+    V610ExtendedTemplateResource,
+    validate_v6_template,
 )
 from equipeffi.infrastructure.excel.unified_workbook_reader import MotorWorkbookReader
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-from tools.build_v61_transformer_template import _sheet_table_target
 
 BASE = {"D": 1, "F": "gb30253_lv_vfd", "G": "0380.00", "J": "0.65", "L": "550.0", "M": "82.125"}
 
@@ -38,46 +37,6 @@ def motor_summary(summary):
 
 
 class PmsmExcelTests(unittest.TestCase):
-    def test_pinned_v64_and_unrelated_parts_are_preserved(self):
-        old, current = V64MotorTemplateResource(), V65MotorTemplateResource()
-        self.assertEqual(sha256(old.template_path.read_bytes()).hexdigest().upper(), V64_TEMPLATE_ENTRY["asset_sha256"])
-        self.assertEqual(sha256(current.template_path.read_bytes()).hexdigest().upper(), V65_TEMPLATE_ENTRY["asset_sha256"])
-        self.assertTrue(old.validate().is_valid)
-        self.assertTrue(current.validate().is_valid)
-        with OOXMLWorkbook(old.template_path) as before, OOXMLWorkbook(current.template_path) as after:
-            self.assertEqual(before.sheet_names, after.sheet_names)
-            self.assertEqual(before.archive.namelist(), after.archive.namelist())
-            allowed = {before._sheets[name] for name in ("电动机", "配置", "注意事项", "模板说明")}
-            allowed |= {"xl/workbook.xml", _sheet_table_target(before.archive, before._sheets["电动机"], "TblMotor")}
-            self.assertEqual({name for name in before.archive.namelist()
-                              if before.archive.read(name) != after.archive.read(name)}, allowed)
-            before_cells, after_cells = [
-                {cell.get("r"): ET.tostring(cell) for cell in ET.fromstring(
-                    book.archive.read(book._sheets["配置"])).iter()
-                 if cell.tag.endswith("}c")}
-                for book in (before, after)
-            ]
-            owned = {f"{column}{row}" for column in ("EW", "EX", "FA", "FB", "FC", "FD") for row in range(2, 16)}
-            owned |= {"FB1", "FC1", "FD1"}
-            for address in before_cells.keys() | after_cells.keys():
-                if address not in owned:
-                    self.assertEqual(before_cells.get(address), after_cells.get(address), address)
-
-    def test_old_connected_contracts_reject_pmsm_id_and_label(self):
-        with tempfile.TemporaryDirectory() as directory:
-            for resource in (V62MotorTemplateResource(), V63MotorTemplateResource(), V64MotorTemplateResource()):
-                with self.subTest(version=resource.identity["template_version"]):
-                    path = Path(directory) / resource.identity["filename"]
-                    resource.download_to(path)
-                    workbook = load_workbook(path)
-                    fill(workbook["电动机"])
-                    fill(workbook["电动机"], 5, F=BRANCHES[BASE["F"]].category.label)
-                    workbook.save(path)
-                    workbook.close()
-                    rows = MotorWorkbookReader().read(path).rows
-                    self.assertEqual(len(rows), 2)
-                    self.assertTrue(all("永磁电动机类别需要V6.5模板" in row.input_errors[0] for row in rows))
-
     def test_reject_changed_config_header_and_formula_result_region(self):
         with tempfile.TemporaryDirectory() as directory:
             for index, (sheet, address, change) in enumerate((
@@ -86,7 +45,7 @@ class PmsmExcelTests(unittest.TestCase):
                 ("电动机", "N104", "=98"),
             )):
                 source = Path(directory) / f"bad-{index}.xlsx"
-                V65MotorTemplateResource().download_to(source)
+                V610ExtendedTemplateResource().download_to(source)
                 workbook = load_workbook(source)
                 workbook[sheet][address] = change
                 workbook.save(source)
@@ -300,4 +259,4 @@ class PmsmExcelTests(unittest.TestCase):
             self.assertEqual(len(recent), 4)
             self.assertTrue(all("motor_pmsm_row_evidence" not in row.summary for row in recent))
             self.assertEqual(create_records_runtime(paths=paths)[1].list_records(), [])
-        print("PMSM_V65_CAPACITY " + json.dumps(measurements))
+        print("PMSM_CAPACITY " + json.dumps(measurements))

@@ -1,4 +1,4 @@
-"""V6.7锅炉输入；保留XML十进制原词法和O输入来源。"""
+"""统一工作簿锅炉输入；保留XML十进制原词法和O输入来源。"""
 from ...application.ports.batch_workbook import BatchSourceRow, BatchSourceWorkbook
 from ...domain.devices.boiler.input_contract import CATEGORIES, REVISION, is_low_biomass
 from .ooxml_reader import OOXMLWorkbook, OOXMLReadError
@@ -16,8 +16,6 @@ class BoilerWorkbookReader:
         validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
-        if validation.identity.get("template_version") not in {"V6.7", "V6.8", "V6.9", "V6.10"}:
-            raise OOXMLReadError("旧锅炉字段语义不同，请使用V6.7模板重新填写。")
         with OOXMLWorkbook(source) as book:
             grid = book.rows("工业锅炉")
             metadata = book.cell_metadata("工业锅炉", columns=set(COLUMNS) | {"O"})
@@ -58,7 +56,7 @@ class BoilerWorkbookReader:
                     row_number=number, config_sources=config_sources)
                 values["design_limit_pct"] = design
                 if source_kind == "SOURCE_AMBIGUOUS":
-                    errors.append(f"O{number}来源不明或类别/热值条件已变化；请在空白V6.7模板补录设计限定值，不沿用旧输出。")
+                    errors.append(f"O{number}来源不明或类别/热值条件已变化；请在空白模板补录设计限定值，不沿用旧输出。")
             values["excel_o_source"] = dict(context=context(values), o_kind=source_kind,
                 design_input=values.get("design_limit_pct", ""), original_o=raw_o)
             rows.append(BatchSourceRow(number, values, input_errors=tuple(errors), source_values=dict(values)))

@@ -23,11 +23,11 @@ from equipeffi.domain.devices.transformer.input_contract import (
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from equipeffi.infrastructure.excel.pump_result_writer import _sheet_target
 from equipeffi.infrastructure.excel.template_resource import (
-    DEFAULT_V6_TEMPLATE,
-    DEFAULT_V61_TEMPLATE,
+    DEFAULT_V610_TEMPLATE,
+    DEFAULT_V69_TEMPLATE,
     PUMP_SHEET_CONTRACT,
     TRANSFORMER_SHEET_CONTRACT,
-    V61TransformerTemplateResource,
+    V69ExtendedTemplateResource,
 )
 from equipeffi.infrastructure.excel.unified_result_writer import (
     TRANSFORMER_RESULT_COLUMNS,
@@ -83,9 +83,9 @@ class PR31OutputIntegrityTests(unittest.TestCase):
         self.addCleanup(self._temporary.cleanup)
         self.temp_dir = Path(self._temporary.name)
 
-    def _copy_template(self, name: str, *, v61: bool = True) -> Path:
+    def _copy_template(self, name: str, *, prior: bool = True) -> Path:
         source = self.temp_dir / name
-        template = DEFAULT_V61_TEMPLATE if v61 else DEFAULT_V6_TEMPLATE
+        template = DEFAULT_V69_TEMPLATE if prior else DEFAULT_V610_TEMPLATE
         source.write_bytes((TEMPLATE_DIR / template).read_bytes())
         return source
 
@@ -156,8 +156,8 @@ class PR31OutputIntegrityTests(unittest.TestCase):
         template = self._copy_template("source.xlsx")
         source = self.temp_dir / "prefixed-workbook.xlsx"
         self._write_prefixed_workbook(template, source)
-        self.assertTrue(V61TransformerTemplateResource().validate(source).is_valid)
-        read_result = UnifiedWorkbookReader().read(source)
+        self.assertTrue(V69ExtendedTemplateResource().validate(source).is_valid)
+        read_result = UnifiedWorkbookReader().read_selected(source, {"离心泵", "变压器"})
         self.assertEqual(set(read_result.sheets), {"离心泵", "变压器"})
 
         destination = self.temp_dir / "prefixed-workbook-result.xlsx"
@@ -193,7 +193,7 @@ class PR31OutputIntegrityTests(unittest.TestCase):
         workbook["变压器"]["T4"] = "用户填写备注"
         workbook.save(source)
 
-        read_result = UnifiedWorkbookReader().read(source)
+        read_result = UnifiedWorkbookReader().read_selected(source, {"离心泵", "变压器"})
         self.assertIn(4, [row.row_number for row in read_result.sheets["离心泵"].rows])
         self.assertNotIn(5, [row.row_number for row in read_result.sheets["离心泵"].rows])
         self.assertIn(4, [row.row_number for row in read_result.sheets["变压器"].rows])
@@ -279,13 +279,13 @@ class PR31OutputIntegrityTests(unittest.TestCase):
                 self.assertEqual(_cell_child_names(result_xml, formula_ref), ())
                 self.assertEqual(_cell_child_names(result_xml, style_only_ref), ())
 
-    def test_legacy_v6_does_not_clear_preserved_transformer_sheet(self):
-        source = self._copy_template("legacy-v6.xlsx", v61=False)
+    def test_pump_write_preserves_unselected_transformer_sheet(self):
+        source = self._copy_template("pump-only.xlsx", prior=False)
         workbook = load_workbook(source)
         workbook["离心泵"]["B4"] = "本次泵输入"
-        workbook["变压器"]["R4"] = "保留的旧V6内容"
+        workbook["变压器"]["R4"] = "保留的未选设备内容"
         workbook.save(source)
-        destination = self.temp_dir / "legacy-v6-result.xlsx"
+        destination = self.temp_dir / "pump-only-result.xlsx"
 
         with ZipFile(source) as before:
             transformer_part = _worksheet_part(before, "变压器")
@@ -297,7 +297,7 @@ class PR31OutputIntegrityTests(unittest.TestCase):
 
     def test_transformer_result_merge_is_rejected_but_title_merges_remain_valid(self):
         source = self._copy_template("merged-transformer.xlsx")
-        self.assertTrue(V61TransformerTemplateResource().validate(source).is_valid)
+        self.assertTrue(V69ExtendedTemplateResource().validate(source).is_valid)
 
         workbook = load_workbook(source)
         transformer = workbook["变压器"]
@@ -305,7 +305,7 @@ class PR31OutputIntegrityTests(unittest.TestCase):
         transformer.merge_cells("R4:R5")
         workbook.save(source)
 
-        validation = V61TransformerTemplateResource().validate(source)
+        validation = V69ExtendedTemplateResource().validate(source)
         self.assertFalse(validation.is_valid, validation.message)
         self.assertIn("R4:R5", validation.message)
         self.assertIn("变压器", validation.message)
@@ -382,7 +382,7 @@ class PR31OutputIntegrityTests(unittest.TestCase):
         transformer.merge_cells("R4:R5")
         workbook.save(merged_source)
         workbook.close()
-        self.assertFalse(V61TransformerTemplateResource().validate(merged_source).is_valid)
+        self.assertFalse(V69ExtendedTemplateResource().validate(merged_source).is_valid)
         with self.assertRaisesRegex(OOXMLReadError, "R4:R5"):
             UnifiedWorkbookReader().read(merged_source)
         rejected_output = self.temp_dir / "must-not-exist.xlsx"
