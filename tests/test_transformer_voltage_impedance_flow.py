@@ -243,7 +243,8 @@ class TransformerVoltageImpedanceFlowTests(unittest.TestCase):
 
             # The direct Application request is made from the exact values read
             # from each Excel row, then checked against explicit per-case truth.
-            input_workbook = UnifiedWorkbookReader().read(source)
+            input_workbook = UnifiedWorkbookReader().read_selected(
+                source, frozenset({"变压器"}))
             rows = {row.row_number: row for row in input_workbook.sheets["变压器"].rows}
             self.assertEqual(len(rows), len(cases))
             application = create_transformer_analysis_service(with_persistence=False)

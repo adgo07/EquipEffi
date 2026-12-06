@@ -65,7 +65,7 @@ class MotorProductFlowTests(unittest.TestCase):
             paths = AppDataPaths(Path(directory) / "data")
             batch = create_batch_evaluation_service(paths=paths)
             source = Path(directory) / "legacy.xlsx"
-            self.assertEqual(batch.template_identity["template_version"], "V6.90")
+            self.assertEqual(batch.template_identity["template_version"], "V6.10")
             legacy_template = V69ExtendedTemplateResource()
             identity = legacy_template.identity
             self.assertEqual(identity["template_version"], "V6.9")
@@ -91,7 +91,7 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertEqual(record.template_version, "V6.9")
 
             motor_source = Path(directory) / "motor.xlsx"
-            V69ExtendedTemplateResource().download_to(motor_source)
+            legacy_template.download_to(motor_source)
             workbook = load_workbook(motor_source)
             workbook["电动机"]["D4"] = 1
             workbook["电动机"]["F4"] = "其他类别"
