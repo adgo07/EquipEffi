@@ -186,7 +186,7 @@ def input_field_application_issues(fields) -> tuple[str, ...]:
     return tuple(issues)
 
 
-def _named_range_values(workbook, name: str) -> tuple[str, ...]:
+def _named_range_values(workbook, name: str, expected_count: int) -> tuple[str, ...]:
     defined = workbook.defined_names.get(name)
     if defined is None or defined.type != "RANGE":
         return ()
@@ -197,10 +197,13 @@ def _named_range_values(workbook, name: str) -> tuple[str, ...]:
         min_col, min_row, max_col, max_row = range_boundaries(ref)
         if None in (min_col, min_row, max_col, max_row):
             return ()
+        size = (max_col - min_col + 1) * (max_row - min_row + 1)
+        if len(values) + size > expected_count:
+            return ()
         sheet = workbook[sheet_name]
         for row in sheet.iter_rows(min_row=min_row, max_row=max_row,
                                    min_col=min_col, max_col=max_col, values_only=True):
-            values.extend(str(value).strip() for value in row if value is not None)
+            values.extend(str(value or "").strip() for value in row)
     return tuple(values)
 
 
@@ -398,7 +401,8 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     # --- D. 吸入方式 / 级数约束与 Application 一致 -------------------------
     suction_dv = _validations(sheet).get("K", [])
     suction_formula = " ".join(str(dv.formula1) for dv in suction_dv)
-    suction_values = _named_range_values(workbook, "EV_SUCTION")
+    suction_options = contract["suction_options"]
+    suction_values = _named_range_values(workbook, "EV_SUCTION", len(suction_options))
     # 石化的单级/多级不代表吸入方式 → 不得出现"由石化类别推导单吸"的规则
     chemical_lock_violation = [
         name for name in contract["categories"]
@@ -409,8 +413,8 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     report.add("suction_validation_is_enum",
                any(dv.type == "list" and str(dv.formula1).lstrip("=") == "EV_SUCTION"
                    for dv in suction_dv)
-               and suction_values == contract["suction_options"],
-               f"Excel {suction_values} / Application {contract['suction_options']}")
+               and suction_values == suction_options,
+               f"Excel {suction_values} / Application {suction_options}")
     report.add("suction_validation_has_no_category_offset",
                "OFFSET" not in suction_formula,
                "吸入方式不再由类别推导")
