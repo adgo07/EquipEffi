@@ -176,7 +176,10 @@ class ReleaseAuditTests(unittest.TestCase):
         self.assertEqual(result.checks["transformer_implementation"]["support_status"], "SUPPORTED")
         self.assertTrue(result.checks["template"]["is_valid"])
         self.assertEqual(result.checks["template_identity"], V610_TEMPLATE_IDENTITY)
-        self.assertTrue(result.checks["legacy_v6_pump_template"]["is_valid"])
+        legacy = result.checks["legacy_unified_templates"]
+        self.assertEqual(set(legacy), {"V6.9"})
+        self.assertTrue(legacy["V6.9"]["is_valid"])
+        self.assertEqual(legacy["V6.9"]["sheets"], result.checks["template_unified_sheets"])
         self.assertEqual(result.checks["pump_profiles"].keys(), {"pump_water", "pump_chemical"})
         self.assertEqual(result.checks["pump_integer_stage_validation"], {"pump_water": "INVALID_INPUT", "pump_chemical": "INVALID_INPUT"})
         self.assertEqual(result.checks["pump_range_miss_context"], {"pump_water": True, "pump_chemical": True})
