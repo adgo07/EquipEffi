@@ -6,7 +6,7 @@ import re
 from xml.dom import minidom
 from xml.etree import ElementTree as ET
 
-from ...application.display_time import format_saved_time
+from ...application.lifecycle.display_time import format_saved_time
 from ...application.services.batch_summary_formatter import (
     batch_balance_lines,
     batch_issue_label,

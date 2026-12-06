@@ -288,7 +288,7 @@ class QtStaleResultTests(_DbCase):
         self.assertIsNone(page._last_request)
         self.assertIsNone(page._last_result)
         self.assertIsNone(page.last_saved_record_id)
-        self.assertIn("请先选择产品类别", page.summary.text())
+        self.assertIn("请先选择设备类别", page.summary.text())
 
     def test_failed_reanalysis_does_not_leave_old_success(self):
         """新分析失败后旧 SUCCESS 必须作废，且不能据此新增 Record。

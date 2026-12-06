@@ -9,6 +9,7 @@ from ....application.services.motor_analysis_service import (
     HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category, motor_input_revision,
     MotorAnalysisRequest, RATED_ACTIVE_INPUT, STANDARD_CODE as LV_STANDARD,
 )
+from ....application.services.motor_basis_formatter import format_motor_basis_lines
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
@@ -311,7 +312,8 @@ class MotorAnalysisPage(QWidget):
             elif threshold.get("state") == "NO_INDICATOR":
                 lines.append(f"{grade}级效率限值：—（标准无指标）")
         self.thresholds_label.setText("\n".join(lines))
-        self.explanation.setText(result.explanation)
+        basis = format_motor_basis_lines(result.trace, include_source_rows=False)
+        self.explanation.setText("\n".join(filter(None, (result.explanation, *basis))))
         saved = outcome.record_status
         self.record_label.setText(RECORD_SAVED if saved == "SAVED" else
             RECORD_SAVE_FAILED if saved == "SAVE_FAILED" else

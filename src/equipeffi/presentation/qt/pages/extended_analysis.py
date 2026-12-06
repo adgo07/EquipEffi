@@ -258,7 +258,7 @@ class ExtendedAnalysisPage(QWidget):
                 with QSignalBlocker(widget):
                     widget.clear()
                     values[key] = ""
-        self.semantic_labels = labels
+        self.semantic_labels.update(labels)
         keys = set(profile["visible_fields"](values)) if "visible_fields" in profile else values.keys()
         alternatives = profile["point_input_alternatives"](values) if "point_input_alternatives" in profile else {}
         for key, row in self.field_rows.items():

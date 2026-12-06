@@ -205,6 +205,8 @@ class TransformerBasisProjectionTests(unittest.TestCase):
             self.assertEqual(result.ui_conclusion, "1级")
             current_text = page.explanation.text()
             self.assertIn("判定说明", current_text)
+            self.assertIn("查表依据：表32", current_text)
+            self.assertIn("2500～3150 kVA", current_text)
             self.assertNotIn("来源表", current_text)
             self.assertNotIn("表32第26、29行", current_text)
             self.assertNotIn("GB20052-T32", current_text)

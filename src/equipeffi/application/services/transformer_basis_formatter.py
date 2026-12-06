@@ -98,7 +98,7 @@ def _source_labels(candidate: Mapping[str, Any]) -> list[str]:
             for sheet, rows in grouped.items()]
 
 
-def _candidate_line(candidate: Mapping[str, Any]) -> str | None:
+def _candidate_line(candidate: Mapping[str, Any], *, include_source_rows: bool) -> str | None:
     table = _table_label(candidate.get("table_id"))
     if table is None:
         # The localized source sheet is itself captured in the trace and can
@@ -127,7 +127,7 @@ def _candidate_line(candidate: Mapping[str, Any]) -> str | None:
     else:
         detail = ""
 
-    sources = _source_labels(candidate)
+    sources = _source_labels(candidate) if include_source_rows else []
     parts = [part for part in (title, detail) if part]
     if sources:
         parts.append("来源" + "、".join(sources))
@@ -136,7 +136,7 @@ def _candidate_line(candidate: Mapping[str, Any]) -> str | None:
     return "查表依据：" + "；".join(parts) + "。"
 
 
-def format_transformer_basis_lines(trace: Any) -> tuple[str, ...]:
+def format_transformer_basis_lines(trace: Any, *, include_source_rows: bool = True) -> tuple[str, ...]:
     """只展示 trace 中实际保存的表、分支、插值端点与源行。
 
     内部标识、单元格坐标和原始 trace 均不进入用户文字。旧记录没有
@@ -145,6 +145,6 @@ def format_transformer_basis_lines(trace: Any) -> tuple[str, ...]:
 
     if not isinstance(trace, (tuple, list)):
         return ()
-    lines = [_candidate_line(candidate) for candidate in trace
+    lines = [_candidate_line(candidate, include_source_rows=include_source_rows) for candidate in trace
              if isinstance(candidate, Mapping)]
     return tuple(line for line in lines if line)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from ....application.display_time import format_saved_time
+from ....application.lifecycle.display_time import format_saved_time
 import re
 
 from PySide6.QtCore import Qt
@@ -235,7 +235,10 @@ class RecordsPage(QWidget):
         single.addLayout(filters)
         self.filter_summary = QLabel()
         self.filter_summary.setWordWrap(True)
-        self.list = self._table(["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "设备编号", "安装位置", "操作"], [175, 160, 125, 80, 110, 105, 115, 72])
+        self.list = self._table(
+            ["设备/项目", "设备类别", "采用标准", "结论", "评价日期", "设备编号", "安装位置", "操作"],
+            [175, 160, 125, 80, 110, 105, 115, 72], [82, 90, 94, 55, 80, 70, 84, 62],
+        )
         self.list.setAccessibleName("单台分析记录")
         header = self.list.horizontalHeader()
         header.setSectionsClickable(True)
@@ -269,7 +272,10 @@ class RecordsPage(QWidget):
         batch_layout.addWidget(self.batch_search)
         self.batch_summary = QLabel()
         self.batch_summary.setWordWrap(True)
-        self.batch_list = self._table(["输入文件", "标准/设备", "数据行数", "处理摘要", "保存时间（本地）", "操作"], [190, 145, 85, 390, 155, 75])
+        self.batch_list = self._table(
+            ["输入文件", "标准/设备", "数据行数", "处理摘要", "保存时间（本地）", "操作"],
+            [190, 145, 85, 390, 155, 75], [100, 85, 66, 177, 115, 62],
+        )
         self.batch_list.setAccessibleName("批次记录")
         self.batch_list.setMinimumHeight(220)
         self.batch_list.cellActivated.connect(lambda row, column: self._on_batch_selected(row))
@@ -341,8 +347,7 @@ class RecordsPage(QWidget):
         self.stack.addWidget(detail_page)
 
     @staticmethod
-    def _table(headers, widths):
-        compact = [82, 90, 94, 55, 80, 70, 84, 62] if len(headers) == 8 else [100, 85, 66, 66, 115, 118, 62]
+    def _table(headers, widths, compact):
         table = CompactTable(headers, widths, compact)
         table.setHorizontalHeaderLabels(headers)
         table.verticalHeader().hide()

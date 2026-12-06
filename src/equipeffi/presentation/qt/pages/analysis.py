@@ -78,6 +78,8 @@ from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANG
                                   EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE)
 from ..widgets.numeric_input import numeric_field, numeric_container, validate_numeric_fields
 
+SYSTEM_FAILURE_TEXT = ANALYSIS_FAILED
+
 #: 设备参数字段（用户可见标签 + 内部字段名 + 单位）。
 #:
 #: Owner Phase 8 R1 / UI01：普通界面不用「规定点」这类术语，也不显示
@@ -422,7 +424,7 @@ class AnalysisPage(QWidget):
         if stages_value is not None:
             self.stages.setText(stages_value)
             self.stages.setEnabled(False)
-            locked_labels.append(f"{stages_value} 级")
+            locked_labels.append(f"级数 = {stages_value}")
         else:
             self.stages.setEnabled(True)
             if category is None:
@@ -434,7 +436,7 @@ class AnalysisPage(QWidget):
             if index >= 0:
                 self.suction.setCurrentIndex(index)
             self.suction.setEnabled(False)
-            locked_labels.append(suction_value)
+            locked_labels.append(f"吸入方式 = {suction_value}")
         else:
             self.suction.setEnabled(True)
             if category is None:

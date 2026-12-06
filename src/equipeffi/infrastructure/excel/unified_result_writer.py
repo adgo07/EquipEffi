@@ -1,7 +1,7 @@
 """一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
 from __future__ import annotations
 
-from ...application.display_time import format_saved_time
+from ...application.lifecycle.display_time import format_saved_time
 
 from bisect import bisect_right
 from dataclasses import replace

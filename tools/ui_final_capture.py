@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QComboBox, QScrollArea, QLabel
+from PySide6.QtWidgets import QComboBox, QScrollArea
 from openpyxl import load_workbook
 from equipeffi.composition import (create_settings_runtime, create_pump_analysis_service,
     create_transformer_analysis_service, create_motor_analysis_service, create_batch_evaluation_service)
@@ -127,17 +127,21 @@ def perform(session):
         capture("transformer-result", 1180, 800)
 
         for label, name in (("其他类别", "transformer-other"), ("不确定类别", "transformer-uncertain")):
-            page.category.setCurrentIndex(page.category.findText(label))
+            index = page.category.findText(label)
+            require(index >= 0, f"缺少变压器类别：{label}")
+            page.category.setCurrentIndex(index)
             settle()
-            notes = [w for w in page.fields_group.findChildren(QLabel) if "没有可填写" in w.text()]
-            require(len(notes) == 1, "特殊类别提示缺失")
-            page.findChild(QScrollArea).ensureWidgetVisible(notes[0], 0, 20)
+            note = page.category_help
+            require("无需填写额定参数" in note.text() and "不判级" in note.text(), "特殊类别提示缺失")
+            page.findChild(QScrollArea).ensureWidgetVisible(note, 0, 20)
             settle()
-            visible = notes[0].isVisible() and page.fields_group.isVisible()
+            visible = note.isVisible()
+            group_visible = page.fields_group.isVisible()
             evidence["operations"].append({"action": "特殊类别提示", "category": page.category.currentData(),
-                "label": label, "note": notes[0].text(), "group_visible": page.fields_group.isVisible(),
+                "label": label, "note": note.text(), "group_visible": group_visible,
                 "note_visible": visible, "field_ids": list(page.field_inputs)})
             require(visible, "特殊类别提示不可见")
+            require(not group_visible and not page.field_inputs, "特殊类别仍显示额定参数")
             capture(name, 1000, 700)
         page.category.setCurrentIndex(page.category.findData("GB20052-T03"))
         settle()

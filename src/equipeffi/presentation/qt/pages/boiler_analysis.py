@@ -8,7 +8,7 @@ from ....application.services.boiler_analysis_service import BoilerAnalysisReque
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
-                                  CHOOSE_CATEGORY, REANALYZE_TIP, analysis_standard_row,
+                                  REANALYZE_TIP, analysis_standard_row,
                                   field_caption, form_hint, standard_title,
                                   EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, field_form, field_row,
                                   selected_category, searchable_categories)
@@ -165,9 +165,6 @@ class BoilerAnalysisPage(QWidget):
         self.explanation.clear()
         self.evaluate_button.setText("分析")
         self.evaluate_button.setToolTip("")
-        if selected_category(self.category) is None:
-            self.conclusion.setText(CHOOSE_CATEGORY)
-            return
         self.last_saved_record_id = None
         self._last_result = None
         self._last_outcome = None

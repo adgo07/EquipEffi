@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.transformer_analysis_service import (
     TransformerAnalysisRequest,
+    format_transformer_basis_lines,
 )
 from ..labels import format_metric, user_grade_text
 from ..tokens import TOKENS
@@ -375,7 +376,10 @@ class TransformerAnalysisPage(QWidget):
                 threshold_lines.append(f"{label}：{format_metric(value, name=key)} W")
         self.thresholds_label.setText("\n".join(threshold_lines))
         explanation = str(result.explanation or "").strip()
-        explanation_lines = ([f"判定说明：{explanation}"] if explanation else [])
+        explanation_lines = [f"判定说明：{explanation}"] if explanation else []
+        explanation_lines.extend(format_transformer_basis_lines(
+            getattr(result, "trace", None), include_source_rows=False,
+        ))
         self.explanation.setText("\n".join(explanation_lines))
 
     def _missing_field_labels(self, result) -> list[str]:

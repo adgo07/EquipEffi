@@ -365,7 +365,9 @@ class UserDisplayProjectionTests(unittest.TestCase):
             ({"evaluation_status": "EXECUTION_ERROR", "grade": "1",
               "ui_conclusion": "1级"}, "执行失败"),
             ({"evaluation_status": None, "requires_category_confirmation": True,
-              "ui_conclusion": "无法评价"}, "无法判定"),
+              "ui_conclusion": "无法评价"}, "无法评价"),
+            ({"evaluation_status": None, "requires_category_confirmation": True,
+              "ui_conclusion": "无法判定"}, "无法评价"),
         )
         for snapshot, expected in cases:
             with self.subTest(snapshot=snapshot):
@@ -639,7 +641,7 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
         import openpyxl
 
         from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-        from equipeffi.presentation.qt.pages.analysis import SYSTEM_FAILURE_TEXT
+        from equipeffi.presentation.qt.widgets.form_fields import ANALYSIS_FAILED
 
         service = self._service()
         page = self._page(service)
@@ -658,7 +660,7 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
                 self.assertEqual((actual.QBEP, actual.HBEP, actual.speed, actual.efficiency,
                                   actual.suction, actual.stages), ("100", "50", "2900", "80", "单吸", "1"))
                 self.assertEqual(page.conclusion.text(), "—")
-                self.assertEqual(page.summary.text(), SYSTEM_FAILURE_TEXT)
+                self.assertEqual(page.summary.text(), ANALYSIS_FAILED)
                 self.assertIsNone(page._last_result)
                 self.assertIsNone(page.last_saved_record_id)
                 self.assertEqual(service.list_records(), before)
@@ -681,6 +683,8 @@ class QtBatchDisplayWiringTests(unittest.TestCase):
             workbook = openpyxl.load_workbook(destination, data_only=True)
             self.addCleanup(workbook.close)
             self.assertEqual(workbook[PUMP_SHEET]["X4"].value, "执行失败")
+            self.assertIn("软件处理该行时出现异常", workbook[PUMP_SHEET]["AA4"].value)
+            self.assertNotIn("RuntimeError", workbook[PUMP_SHEET]["AA4"].value)
 
 
 if __name__ == "__main__":

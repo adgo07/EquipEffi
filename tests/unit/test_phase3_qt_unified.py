@@ -154,7 +154,8 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
         self.assertIn("设备类别：单级单吸清水离心泵", self.page.summary.text())
         # Owner Phase 8 R1 / UI02：普通结果区不再展示「标准依据」，
         # 只保留关键计算参数。
-        self.assertIn("关键计算参数", self.page.basis.text())
+        self.assertIn("关键计算参数", self.page.calculation_details.toggle_button.text())
+        self.assertEqual(self.page.basis.text().count("比转速 ns"), 1)
         self.assertNotIn("标准依据", self.page.basis.text())
         self.assertEqual(self.page.last_record_status, "RECORDED")
         self.assertNotIn("pump_water", self.page.basis.text())
@@ -215,7 +216,7 @@ class UnifiedAnalysisPageTests(unittest.TestCase):
 
     def test_missing_category_is_reported_before_any_calculation(self):
         self.assertIsNone(self.page.evaluate())
-        self.assertIn("请先选择产品类别", self.page.summary.text())
+        self.assertIn("请先选择设备类别", self.page.summary.text())
         self.assertNotEqual(self.page.last_record_status, "RECORDED")
 
     def test_new_analysis_uses_local_current_date_automatically(self):

@@ -153,7 +153,9 @@ class UiFamilyStage2Tests(unittest.TestCase):
         self.assertEqual(page.detail.textFormat(), Qt.TextFormat.RichText)
         from PySide6.QtWidgets import QLabel
         self.assertIn("&lt;img src=x&gt;", QLabel.text(page.detail))
-        self.assertIn("未保存逐行完整输入", page.inputs_detail.text())
+        self.assertEqual(page.detail_tabs.tabText(1), "汇总与问题明细")
+        self.assertIn("逐行数据请打开结果工作簿或输入工作簿", page.inputs_detail.text())
+        self.assertIn("该记录未保存逐行问题明细", page.inputs_detail.text())
         page.back_button.click()
         self.assertEqual(page.lists.currentIndex(), 1)
         self.assertEqual(page.batch_search.text(), "<img src=x>")
@@ -296,7 +298,6 @@ class UiFamilyStage2Tests(unittest.TestCase):
         self.assertGreaterEqual(table.viewport().height(), table.rowHeight(0))
 
     def test_transformer_special_category_note_visible_and_regular_return(self):
-        from PySide6.QtWidgets import QLabel
         self.window.open_analysis(standard_code="GB 20052-2024")
         page = self.window.transformer_analysis_page
         for label in ("其他类别", "不确定类别"):
@@ -304,10 +305,9 @@ class UiFamilyStage2Tests(unittest.TestCase):
             self.assertGreaterEqual(index, 0)
             page.category.setCurrentIndex(index)
             self.app.processEvents()
-            notes = [w for w in page.fields_group.findChildren(QLabel) if "没有可填写" in w.text()]
-            self.assertEqual(len(notes), 1)
-            self.assertTrue(notes[0].isVisibleTo(page))
-            self.assertTrue(page.fields_group.isVisibleTo(page))
+            self.assertTrue(page.category_help.isVisibleTo(page))
+            self.assertEqual(page.category_help.text(), "所选类别无需填写额定参数，本次不判级。")
+            self.assertFalse(page.fields_group.isVisibleTo(page))
             self.assertFalse(page.field_inputs)
             result = page.evaluate()
             self.assertIsNotNone(result)
@@ -320,7 +320,9 @@ class UiFamilyStage2Tests(unittest.TestCase):
                 self.assertIsNone(page.last_saved_record_id)
             page.category.setCurrentIndex(page.category.findData("GB20052-T03"))
             self.assertIn("capacity_kva", page.field_inputs)
-            self.assertFalse(any("没有可填写" in w.text() for w in page.fields_group.findChildren(QLabel)))
+            self.assertTrue(page.fields_group.isVisibleTo(page))
+            self.assertTrue(page.field_inputs["capacity_kva"].isVisibleTo(page))
+            self.assertIn("额定频率 50 Hz", page.category_help.text())
 
     def test_names_search_entire_history_with_consistent_count(self):
         record = self._pump_record()

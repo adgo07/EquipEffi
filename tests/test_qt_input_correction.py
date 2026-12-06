@@ -170,7 +170,8 @@ class QtInputCorrectionTests(unittest.TestCase):
         self.assertIsNotNone(self.extended.records.load_record(page.record_id))
         with patch.object(self.extended, "evaluate", side_effect=RuntimeError("calculation failed")):
             page.button.click()
-        self.assertIn("评价失败", page.result.text())
+        self.assertIn("分析未能完成", page.result.text())
+        self.assertIn("本次未形成记录", page.result.text())
         self.assertNotIn("无法判定", page.result.text())
         self.assertIsNone(page.record_id)
 
@@ -274,7 +275,8 @@ class QtInputCorrectionTests(unittest.TestCase):
         first = page.last_result
         self.assertIsNotNone(first)
         self.assertEqual(first.summary.input_error_rows, 2)
-        self.assertIn("问题共 2 条", page.issue_label.text())
+        self.assertIn("请按问题清单修改输入工作簿", page.issue_label.text())
+        self.assertIn("2 条", page.view_issues_button.text())
 
         def inspect_issues(dialog):
             model = dialog.findChild(QTableView).model()

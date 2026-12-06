@@ -171,7 +171,7 @@ def _dimension_text(trace: Mapping[str, Any], table: str | None) -> str | None:
     return None
 
 
-def _line(trace: Mapping[str, Any]) -> str | None:
+def _line(trace: Mapping[str, Any], *, include_source_rows: bool) -> str | None:
     table = _table_label(trace.get("table_id", trace.get("table_no", trace.get("table"))))
     if table is None:
         sources = trace.get("sources", trace.get("source_rows", ()))
@@ -206,7 +206,7 @@ def _line(trace: Mapping[str, Any]) -> str | None:
 
     dimension = _dimension_text(trace, table)
     parts = [part for part in (table, dimension, detail) if part]
-    sources = _sources(trace)
+    sources = _sources(trace) if include_source_rows else []
     if sources:
         parts.append("来源" + "、".join(sources))
     if not parts:
@@ -233,7 +233,7 @@ def _pmsm_line(trace: Mapping[str, Any]) -> tuple[str, ...]:
     return ("查表依据：" + "；".join(parts) + "。",)
 
 
-def format_motor_basis_lines(trace: Any) -> tuple[str, ...]:
+def format_motor_basis_lines(trace: Any, *, include_source_rows: bool = True) -> tuple[str, ...]:
     """Format only table, branch dimension, interpolation and source facts.
 
     Internal IDs, cell coordinates, profile details, and current-pack-derived
@@ -255,7 +255,7 @@ def format_motor_basis_lines(trace: Any) -> tuple[str, ...]:
     for candidate in candidates:
         if not isinstance(candidate, Mapping):
             continue
-        line = _line(candidate)
+        line = _line(candidate, include_source_rows=include_source_rows)
         if line and line not in lines:
             lines.append(line)
     return tuple(lines)
