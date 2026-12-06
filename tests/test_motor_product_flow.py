@@ -130,12 +130,14 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertEqual(result.summary.input_error_quantity, 5)
             row_issues = {issue.kind: issue for issue in result.summary.issues if issue.row_number == 7}
             self.assertEqual(row_issues["INPUT_ERROR"].field_label, "极数")
+            self.assertEqual(("K7",), row_issues["INPUT_ERROR"].cells)
+            self.assertEqual(("3",), row_issues["INPUT_ERROR"].current_values)
             self.assertIn("U7", row_issues["INPUT_WARNING"].reason)
             self.assertEqual(row_issues["INPUT_WARNING"].field_label, "")
             self.assertEqual(result.summary.conclusion_quantities, {"3级": 2, "不在范围": 7})
             output = load_workbook(result.result_workbook, data_only=True)
             self.assertEqual([output["电动机"][f"Q{r}"].value for r in range(4, 8)],
-                             ["3级", "不在范围", "不在范围", None])
+                             ["3级", "不在范围", "不在范围", "输入错误"])
             self.assertIn("输入错误", output["电动机"]["T7"].value)
             self.assertIn("正偶数", output["电动机"]["T7"].value)
             self.assertEqual(output["电动机"]["H5"].value, "5~120")

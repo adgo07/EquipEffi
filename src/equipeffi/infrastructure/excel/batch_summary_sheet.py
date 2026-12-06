@@ -64,9 +64,12 @@ def _sheet_xml(summary, notes_xml):
     row(["设备能效评价汇总"], "A1", span=7, height=36)
     for line in batch_balance_lines({**summary, "sheets": ()}):
         row([line], "B16", span=7, height=28)
-    zero = [s for s in sheets if not s.get("concluded_rows", s.get("evaluated_quantity"))]
+    zero = [s for s in sheets if s.get("concluded_rows", s.get("evaluated_quantity")) == 0]
     for item in zero:
-        idx = row([f"未产出结论 · {item['sheet_name']}（{item['data_row_count']} 行 / {item['total_quantity']} 台）"], span=7)
+        size = f"{item['data_row_count']} 行"
+        if "total_quantity" in item:
+            size += f" / {item['total_quantity']} 台"
+        idx = row([f"未产出结论 · {item['sheet_name']}（{size}）"], span=7)
         link(f"A{idx}", item["sheet_name"], "A1")
     for label, distribution in conclusion_group_rows(summary.get("conclusion_quantities") or {}):
         text = "　".join(f"{grade} {n} 台" for grade, n in distribution.items())
@@ -83,7 +86,7 @@ def _sheet_xml(summary, notes_xml):
     row(["设备表 · 点击查看", "数据（行）", "总数（台）", "形成结论（台）", "输入错误（台）",
          "未形成（台）", "执行失败（台）"], "A15")
     for s in sheets:
-        idx = row([s["sheet_name"], *(s.get(key, 0) for key in ("data_row_count", "total_quantity",
+        idx = row([s["sheet_name"], *(s.get(key, "未记录") for key in ("data_row_count", "total_quantity",
                    "evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity"))])
         link(f"A{idx}", s["sheet_name"], "A1")
     title("各标准结论分布（台）")

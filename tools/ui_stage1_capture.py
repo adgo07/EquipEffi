@@ -98,7 +98,7 @@ def perform(session):
                     "standard_code": standards.standard_code,
                     "detail_scroll": standards.detail_scroll.verticalScrollBar().value(),
                     "table_viewport_width": standards.table.viewport().width(),
-                    "column_widths": [standards.table.columnWidth(i) for i in range(5)],
+                    "column_widths": [standards.table.columnWidth(i) for i in range(standards.table.columnCount())],
                     "visible_feedback": standards.list_status.text() if standards.list_status.isVisible() else None,
                     "failure_injection": name == "standard-read-failure"})
                 if name == "standards" and width == 1440:

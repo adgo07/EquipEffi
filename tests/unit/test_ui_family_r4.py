@@ -331,7 +331,12 @@ class R4Tests(unittest.TestCase):
         for button in home.task_buttons:
             from PySide6.QtWidgets import QLabel
             labels = button.findChildren(QLabel)
-            lefts = [label.mapTo(button, QPoint()).x() for label in labels]
+            lefts = [label.mapTo(button, QPoint()).x() for label in labels
+                     if label.objectName() != "taskRecommendation"]
+            badge = button.findChild(QLabel, "taskRecommendation")
+            if badge is not None:
+                title = button.findChild(QLabel, "taskTitle")
+                self.assertGreater(badge.x(), title.geometry().right())
             self.assertEqual(set(lefts), {16})
             self.assertTrue(all(label.alignment() & Qt.AlignmentFlag.AlignLeft for label in labels))
         self.assertFalse(home.records.isVisible())
