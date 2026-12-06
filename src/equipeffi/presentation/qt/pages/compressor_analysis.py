@@ -7,7 +7,10 @@ from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.compressor_analysis_service import CompressorAnalysisRequest
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
-from ..widgets.form_fields import (EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, field_form, field_row,
+from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
+                                  CHOOSE_CATEGORY, REANALYZE_TIP, analysis_standard_row,
+                                  field_caption, form_hint, standard_title,
+                                  EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, field_form, field_row,
                                   selected_category, searchable_categories)
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields
 
@@ -23,14 +26,14 @@ class CompressorAnalysisPage(QWidget):
         self._last_outcome = None
         outer = QVBoxLayout(self)
         page_gutter(outer)
-        self.heading = QLabel("空压机分析")
-        self.heading.setObjectName("pageHeading")
-        outer.addWidget(self.heading)
         overview = service.standard_overview()
         state = STANDARD_SUPPORT_LABELS.get(overview.get("support_status"), "未开放")
-        title = QLabel(f"{overview['standard_code']}《{overview['name']}》 · {state}")
-        title.setWordWrap(True)
-        outer.addWidget(title)
+        title = QLabel(standard_title(overview["standard_code"], overview["name"], state))
+        outer.addLayout(analysis_standard_row(
+            title,
+            "比功率请照抄机组性能表或检测报告。不要用铭牌上的电机功率除以排气量。\n"
+            "容积流量可按铭牌或性能表登记，仅供记录。设备类别请按资料核对压缩方式与润滑方式。",
+        ))
         scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
@@ -59,9 +62,9 @@ class CompressorAnalysisPage(QWidget):
         self.explanation.setWordWrap(True)
         self.record_label = QLabel()
         self.record_label.setWordWrap(True)
-        self.stale_label = QLabel("输入已变更，请重新分析")
+        self.stale_label = QLabel(INPUT_CHANGED)
         self.stale_label.hide()
-        self.view_record_button = QPushButton("查看记录")
+        self.view_record_button = QPushButton(VIEW_RECORD)
         self.view_record_button.hide()
         self.view_record_button.clicked.connect(lambda: self.navigator.open_records(
             record_id=self.last_saved_record_id) if self.navigator and self.last_saved_record_id else None)
@@ -84,6 +87,8 @@ class CompressorAnalysisPage(QWidget):
         if self._last_result is not None:
             self.stale_label.show()
             self.view_record_button.hide()
+            self.evaluate_button.setText("分析")
+            self.evaluate_button.setToolTip("")
 
     def _category_changed(self, *_):
         retained = {k: w.text() for k, w in self.field_inputs.items() if k in {
@@ -93,7 +98,10 @@ class CompressorAnalysisPage(QWidget):
         self.field_inputs = {}
         self.field_errors = {}
         category = selected_category(self.category)
-        for f in self.service.input_contract.visible_fields(category):
+        fields = self.service.input_contract.visible_fields(category)
+        if fields:
+            self.form.addRow(form_hint("请从性能表或检测报告取同一额定排气压力下的比功率。"))
+        for f in fields:
             options = self.service.input_contract.options(category, f.field_id)
             if options:
                 widget = ChoiceComboBox()
@@ -105,17 +113,15 @@ class CompressorAnalysisPage(QWidget):
                 widget = QLineEdit()
                 widget.setText(retained.get(f.field_id, ""))
                 if f.field_id == "specific_power_kw_per_m3_min":
-                    hint = f"查性能表或检测报告中的「{f.label}」"
-                    widget.setPlaceholderText(hint)
-                    widget.setToolTip(hint + "。铭牌电机功率除以排气量不能代替此项。")
+                    widget.setPlaceholderText("填检测报告中的机组比功率")
                 elif f.field_id == "volume_flow_m3_min":
-                    widget.setPlaceholderText("选填，按铭牌或性能表登记")
+                    widget.setPlaceholderText("按铭牌或性能表登记")
                 if f.unit:
                     numeric_field(widget, f.label, "positive")
                 widget.textChanged.connect(self._mark_stale)
             widget.setObjectName("compressorField_" + f.field_id)
-            label = f.label + ("（必填）" if f.required else "") + \
-                (f"（{f.unit}）" if f.unit else "")
+            label = field_caption("安装位置" if f.field_id == "location" else f.label,
+                                  f.unit, "必填" if f.required else "选填")
             field_row(self.form, label, widget)
             self.field_inputs[f.field_id] = widget
             error = QLabel()
@@ -132,6 +138,11 @@ class CompressorAnalysisPage(QWidget):
         self.stale_label.hide()
         self.record_label.clear()
         self.explanation.clear()
+        self.evaluate_button.setText("分析")
+        self.evaluate_button.setToolTip("")
+        if selected_category(self.category) is None:
+            self.conclusion.setText(CHOOSE_CATEGORY)
+            return
         self.last_saved_record_id = None
         self._last_result = None
         self._last_outcome = None
@@ -139,7 +150,7 @@ class CompressorAnalysisPage(QWidget):
         for label in self.field_errors.values():
             label.hide()
         if not validate_numeric_fields(self.field_inputs.values()):
-            self.conclusion.setText("请修正标出的数值输入。此次未形成分析记录。")
+            self.conclusion.setText(CORRECT_NUMBERS)
             return None
         category = selected_category(self.category)
         values = {}
@@ -158,7 +169,7 @@ class CompressorAnalysisPage(QWidget):
                 CompressorAnalysisRequest(values, date.today()))
         except Exception:
             logging.getLogger(__name__).exception("空压机分析执行失败")
-            self.conclusion.setText("分析执行失败，请重试或查看诊断日志。此次未形成记录。")
+            self.conclusion.setText(ANALYSIS_FAILED)
             return None
         finally:
             self.evaluate_button.setEnabled(True)
@@ -179,7 +190,9 @@ class CompressorAnalysisPage(QWidget):
         if outcome.record_status == "SAVED":
             self.last_saved_record_id = outcome.record.record_id
             self.view_record_button.setVisible(self.navigator is not None)
-            self.record_label.setText("已自动保存为历史记录。")
+            self.record_label.setText(RECORD_SAVED)
+            self.evaluate_button.setText("再次分析")
+            self.evaluate_button.setToolTip(REANALYZE_TIP)
         elif outcome.record_status == "SAVE_FAILED":
-            self.record_label.setText("计算已完成，但记录保存失败，请重试。")
+            self.record_label.setText(RECORD_SAVE_FAILED)
         return result

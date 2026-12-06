@@ -204,22 +204,18 @@ class SettingsPage(QWidget):
     def _standard_lines(self) -> list[str]:
         if self.capabilities is not None:
             available = {item.display_code: item for item in self.capabilities if item.available}
-            profile_count = sum(item.profile_count for item in available.values())
             supported = sum(item.support_status == "SUPPORTED" for item in available.values())
             tested = sum(item.support_status == "IMPLEMENTED" for item in available.values())
-            return [f"已接入 {len(available)} 项标准 / {profile_count} 类设备",
-                    f"标准的软件支持：正式支持 {supported} 项，测试支持 {tested} 项"]
+            return [f"已接入 {len(available)} 项标准（正式支持 {supported} 项标准，测试支持 {tested} 项标准）"]
         overview = self.service.standard_overview() if self.service is not None else None
         lines = []
-        if overview is None:
-            lines.append("当前正式标准：—")
-        elif self.transformer_service is None:
+        if overview is not None and self.transformer_service is None:
             # 兼容未装配变压器服务的既有调用方。
             lines.extend((
                 f"当前正式标准：{overview['standard_code']}《{overview['standard_name']}》",
-                "适用产品：GB 19762—2025 离心泵（清水泵与石油化工泵使用同一分析流程）",
+                "适用产品：离心泵（清水泵与石油化工泵使用同一分析流程）",
             ))
-        else:
+        elif overview is not None:
             transformer = self.transformer_service.standard_overview()
             transformer_name = transformer.get(
                 "name", "电力变压器能效限定值及能效等级")
@@ -253,21 +249,22 @@ class SettingsPage(QWidget):
 
     def refresh(self) -> None:
         candidate = software_build_identity().get("candidate_build_id")
-        app_lines = [f"应用版本：{self.app_version or '—'}"]
-        if candidate:
-            app_lines.append(f"候选构建：{candidate}")
-        self.about.setText("\n".join([*app_lines, *self._standard_lines()]))
+        standard_lines = [line.replace("—", "-") for line in self._standard_lines()]
+        self.about.setText("\n".join([f"应用版本：{self.app_version or '—'}", *standard_lines]))
 
         # 普通用户不得看到内部机器键名（last.directory / window.geometry /
         # window.state / log.level 等）。只展示业务中文名称与真实路径。
         location = str(self.data_location) if self.data_location else "（未能确定，请检查安装）"
         self.data_location_label.setText(f"数据存储位置：{location}")
-        self.runtime.setText(f"运行日志位置：{self.data_location / 'logs'}"
-                             if self.data_location else "运行日志位置：未能确定，请检查安装。")
+        runtime_lines = [f"运行日志位置：{self.data_location / 'logs'}"
+                         if self.data_location else "运行日志位置：未能确定，请检查安装。"]
+        if candidate:
+            runtime_lines.append(f"候选构建：{candidate}")
+        self.runtime.setText("\n".join(runtime_lines))
 
         last = self.settings.get("last.directory", "")
         self.last_directory.setText(
-            f"上次选择文件的目录：{last}" if last else "上次选择文件的目录：（尚未使用）")
+            f"上次选择文件的目录：{last or '暂无'}")
         self._adjust_wrapped_label_heights()
 
     # -- 动作 ---------------------------------------------------------------

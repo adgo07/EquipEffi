@@ -50,7 +50,7 @@ class LocalPolishTests(unittest.TestCase):
         page = self.window.records_page
         page.batch_button.click()
         self.assertTrue(page.batch_empty_status.isVisible())
-        self.assertEqual(page.batch_empty_action.text(), "表格导入")
+        self.assertEqual(page.batch_empty_action.text(), "去批量评价")
         page.batch_search.setText("no match")
         self.assertEqual(page.batch_empty_action.text(), "清除筛选")
         page.batch_empty_action.click()
@@ -134,7 +134,7 @@ class LocalPolishTests(unittest.TestCase):
             self.window.open_analysis(standard_code=code)
             self.assertTrue(page.result_group.isHidden())
             self.assertFalse(page.record_notice.isHidden())
-            self.assertIn("每次完成分析", page.record_notice.text())
+            self.assertIn("可保存的分析结论", page.record_notice.text())
             self.assertIn("新增一条记录", page.record_notice.text())
             self.assertFalse(page.view_record_button.property("primary"))
             page.evaluate()
@@ -155,7 +155,7 @@ class LocalPolishTests(unittest.TestCase):
             (pump.stages, "级数"),
             (transformer.field_inputs["no_load_loss_w"], "空载损耗"),
             (batch.source_edit, "输入工作簿"),
-            (batch.target_edit, "结果文件路径"),
+            (batch.target_edit, "结果保存位置"),
         ):
             with self.subTest(field=expected):
                 interface = QAccessible.queryAccessibleInterface(editor)

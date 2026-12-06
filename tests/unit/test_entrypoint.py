@@ -87,13 +87,14 @@ class EntrypointTests(unittest.TestCase):
         self.assertTrue(status["resources_ready"])
         self.assertFalse(status["storage"]["available"])
         self.assertIn("已被文件占用", status["storage"]["data_directory"]["message"])
-        with patch("equipeffi.presentation.qt.app.show_startup_error") as show_error, redirect_stderr(StringIO()):
+        with patch("equipeffi.presentation.qt.app.show_startup_error") as show_error, redirect_stderr(StringIO()) as stderr:
             self.assertEqual(main(["--qt"]), 1)
-        message, details = show_error.call_args.args
+        message, = show_error.call_args.args
         self.assertIn("读取软件设置失败", message)
         self.assertIn(str(self.paths.root), message)
         self.assertIn("已被文件占用", message)
-        self.assertIn("FileExistsError", details)
+        self.assertNotIn("FileExistsError", message)
+        self.assertIn("FileExistsError", stderr.getvalue())
         self.assertEqual(self.paths.root.read_bytes(), b"keep me")
 
     def test_status_reports_read_only_records_file(self):
@@ -142,12 +143,13 @@ class EntrypointTests(unittest.TestCase):
         history = status["storage"]["databases"]["history"]
         self.assertFalse(history["available"])
         self.assertEqual(history["schema_version"], future_version)
-        with patch("equipeffi.presentation.qt.app.show_startup_error") as show_error, redirect_stderr(StringIO()):
+        with patch("equipeffi.presentation.qt.app.show_startup_error") as show_error, redirect_stderr(StringIO()) as stderr:
             self.assertEqual(main([]), 1)
-        message, details = show_error.call_args.args
+        message, = show_error.call_args.args
         self.assertIn("打开分析记录失败", message)
         self.assertIn("请使用支持此数据库版本的软件", message)
-        self.assertIn("RecordsMigrationError", details)
+        self.assertNotIn("RecordsMigrationError", message)
+        self.assertIn("RecordsMigrationError", stderr.getvalue())
         self.assertEqual(self.paths.records_db.read_bytes(), before)
 
     def test_no_arguments_launch_qt(self):

@@ -13,6 +13,7 @@ from ..lifecycle import BatchRecordSnapshot
 from ..standard_runtime import extended_support_status
 from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
 from ..ports.unified_workbook import UnifiedSourceWorkbook
+from .batch_summary_formatter import BATCH_RECORD_FAILURE_TEXT, BATCH_ROW_FAILURE_TEXT
 from .batch_workbook_service import (
     BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue, BatchWorkbookService,
     _sha256_of, parse_quantity, source_snapshot,
@@ -351,8 +352,9 @@ class WorkbookEvaluationService(BatchWorkbookService):
             try:
                 self._persist_workbook(result, workbook.template_identity, evidence.get("motor"),
                                        evidence.get("compressor"), extended_evidence)
-            except Exception as error:
-                result.batch_record_error = f"{type(error).__name__}: {error}"
+            except Exception:
+                logging.getLogger(__name__).exception("批次记录保存失败")
+                result.batch_record_error = BATCH_RECORD_FAILURE_TEXT
         return result
 
     @staticmethod
@@ -552,11 +554,11 @@ class WorkbookEvaluationService(BatchWorkbookService):
         summary.total_quantity += quantity
         try:
             result = service.evaluate(request_type(row.values, as_of))
-        except Exception as error:
+        except Exception:
             logging.getLogger(__name__).exception("设备批量评价执行失败，行%s", row.row_number)
             summary.execution_error_rows += 1
             summary.execution_error_quantity += quantity
-            reason = f"执行失败：{type(error).__name__}"
+            reason = BATCH_ROW_FAILURE_TEXT
             summary.issues.append(BatchRowIssue(row.row_number, "EXECUTION_ERROR", reason, quantity))
             return BatchRowOutcome(row.row_number, False, "执行失败", None, None,
                                    messages=(reason,), quantity=quantity, is_execution_error=True)

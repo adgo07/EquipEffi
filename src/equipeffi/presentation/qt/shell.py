@@ -98,7 +98,6 @@ class MainWindow(QMainWindow):
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.navigation.setIconSize(QSize(18, 18))
         self.navigation.addItems(PAGES)
-        self.navigation.item(PAGES.index("表格导入")).setText("批量评价")
         for index, name in enumerate(("home", "book", "plus", "excel", "records", "settings")):
             self.navigation.item(index).setIcon(icon(name))
         # 设置保持原导航索引契约，由独立底部按钮承载。
@@ -204,7 +203,7 @@ class MainWindow(QMainWindow):
             "首页": self.home_page,
             "标准库": self.standards_page,
             "新建分析": self.device_analysis_page or standalone_analysis,
-            "表格导入": self.batch_page,
+            "批量评价": self.batch_page,
             "分析记录": self.records_page,
             "设置": self.settings_page,
         }
@@ -258,7 +257,7 @@ class MainWindow(QMainWindow):
 
     def open_batch(self) -> None:
         if self.batch_page is not None:
-            self._show_page("表格导入")
+            self._show_page("批量评价")
 
     def open_home(self) -> None:
         self._show_page("首页")

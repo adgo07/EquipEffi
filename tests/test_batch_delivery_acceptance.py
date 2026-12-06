@@ -3,14 +3,21 @@ from contextlib import closing
 from dataclasses import replace
 from datetime import date
 from hashlib import sha256
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from openpyxl import load_workbook
 
-from equipeffi.composition import create_batch_evaluation_service
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+
+from equipeffi.composition import create_batch_evaluation_service, create_pump_analysis_service
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+from equipeffi.presentation.qt.pages.batch import BatchPage
+from equipeffi.presentation.qt.pages.records import RecordsPage
 
 
 FIXTURE = Path(__file__).resolve().parents[1] / "docs/trials/batch_delivery_review_20261206/nameplates-169.xlsx"
@@ -21,7 +28,8 @@ class BatchDeliveryAcceptance(unittest.TestCase):
         digest = sha256(FIXTURE.read_bytes()).hexdigest()
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            batch = create_batch_evaluation_service(paths=AppDataPaths(root / "history"))
+            paths = AppDataPaths(root / "history")
+            batch = create_batch_evaluation_service(paths=paths)
             source = batch.preflight_workbook(FIXTURE)
             counts = batch.preflight_counts(source)
             self.assertEqual(169, sum(item.known_quantity for item in counts.values()))
@@ -36,8 +44,33 @@ class BatchDeliveryAcceptance(unittest.TestCase):
             check = batch.preflight_counts(small)["离心泵"]
             self.assertEqual((check.known_quantity, check.invalid_quantity_rows, len(check.standards)), (0, 1, 1))
             report = batch.evaluate_workbook(FIXTURE, as_of=date(2026, 12, 6), destination=root / "交付.xlsx")
+            balance = "本批 169 台 = 形成正式结论 149 台 + 输入错误 19 台 + 未形成正式结论 1 台 + 执行失败 0 台"
+            unknown = "无法评价 1 台（未执行计算，计入未形成正式结论）"
+            app = QApplication.instance() or QApplication([])
+            page = BatchPage(batch)
+            self.addCleanup(page.deleteLater)
+            page._on_finished(report)
+            self.assertEqual(balance, page.coverage_label.text())
+            self.assertIn(unknown, page.summary_label.text().splitlines())
+            self.assertTrue(all(box.isHidden() for box in page.preparation_boxes))
+            history = RecordsPage(create_pump_analysis_service(paths=paths), batch=batch)
+            self.addCleanup(history.deleteLater)
+            self.assertEqual([balance, unknown], history.batch_list.item(0, 3).text().splitlines())
+            detail = history.show_batch_record(report.batch_record_id)
+            self.assertEqual([balance, unknown], detail.splitlines()[:2])
+            issue_text = next(line for line in history.inputs_detail.text().splitlines()
+                              if line.startswith("潜水电泵!D6（结构型式）"))
+            self.assertIn("当前值「QY」", issue_text)
+            self.assertIn("允许值「旋流式、轴流式、混流式、其他式、不确定类别」", issue_text)
+            app.processEvents()
             live = report.summary.as_dict()
             saved = batch.open_batch_record(report.batch_record_id).summary
+            uncertain_issues = [issue for issue in live["issues"] if issue["kind"] == "UNEVALUATED"]
+            self.assertEqual(1, len(uncertain_issues))
+            uncertain_issue = uncertain_issues[0]
+            self.assertEqual(("离心泵", 1), (uncertain_issue["sheet_name"], uncertain_issue["quantity"]))
+            self.assertIn("结论为「无法评价」", uncertain_issue["reason"])
+            self.assertIn("未执行计算", uncertain_issue["reason"])
             for summary in (live, saved):
                 self.assertEqual((169, 149, 19, 1, 0), tuple(summary[k] for k in (
                     "total_quantity", "evaluated_quantity", "input_error_quantity",
@@ -46,6 +79,8 @@ class BatchDeliveryAcceptance(unittest.TestCase):
                     "data_row_count", "concluded_rows", "input_error_rows", "unevaluated_rows", "execution_error_rows")))
                 self.assertEqual(149, sum(summary["conclusion_quantities"].values()))
                 self.assertEqual(32, summary["conclusion_quantities"]["无法判定"])
+                self.assertNotIn("无法评价", summary["conclusion_quantities"])
+                self.assertEqual(uncertain_issues, [issue for issue in summary["issues"] if issue["kind"] == "UNEVALUATED"])
                 self.assertTrue(any("GB 28381-2026" in text and "2027-04-01" in text
                                     for text in summary["lifecycle_warnings"]))
                 errors = [issue for issue in summary["issues"] if issue["kind"] == "INPUT_ERROR"]
@@ -78,7 +113,16 @@ class BatchDeliveryAcceptance(unittest.TestCase):
                 self.assertEqual("评价汇总", book.active.title)
                 self.assertEqual("评价汇总", book.sheetnames[0])
                 values = [cell for row in book.active.values for cell in row if isinstance(cell, str)]
-                self.assertTrue(any("169" in cell and "149" in cell and "19" in cell for cell in values))
+                self.assertEqual(balance, book.active["A2"].value)
+                self.assertEqual(unknown, book.active["A3"].value)
+                located = next(cell for cell in book.active["A"] if cell.value == "潜水电泵!D6")
+                self.assertEqual("'潜水电泵'!D6", located.hyperlink.location)
+                self.assertEqual("QY", book.active[f"C{located.row}"].value)
+                self.assertEqual("旋流式、轴流式、混流式、其他式、不确定类别", book.active[f"D{located.row}"].value)
                 self.assertTrue(any("未产出结论" in cell and "工业锅炉" in cell for cell in values))
                 self.assertEqual(["输入错误", "输入错误"], [book["变压器"][cell].value for cell in ("R8", "R13")])
+                pump = book["离心泵"]
+                row_number = uncertain_issue["row"]
+                self.assertEqual("无法评价", pump[f"X{row_number}"].value)
+                self.assertEqual(uncertain_issue["reason"], pump[f"AA{row_number}"].value)
         self.assertEqual(digest, sha256(FIXTURE.read_bytes()).hexdigest())

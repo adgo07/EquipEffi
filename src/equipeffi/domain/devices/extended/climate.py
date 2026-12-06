@@ -784,6 +784,41 @@ def _profile_fields(profile):
     )
 
 
+def _point_input_alternatives(profile, values):
+    """Describe when a visible indicator can be supplied by its rating-point inputs."""
+    if profile == "heat_pump_water_heater":
+        metric_fields = (("COP", "cop"),)
+        row = None
+    else:
+        category = values.get("category", "").strip()
+        try:
+            if profile == _CHILLER:
+                _, primary = _chiller_category(category)
+                if primary not in _tables(profile):
+                    return {}
+                rows = _chiller_rows(values, category)
+                row = rows[0]
+                if row["table"] == "表6":
+                    _check_table_six_condition(row, values)
+                metric_fields = ((metric, key) for metric, (key, _) in _chiller_metric_fields(rows, category))
+            else:
+                if category not in _tables(profile):
+                    return {}
+                row = _match_row(profile, values, category)
+                _water_cooled_single(profile, row, values)
+                metric_fields = ((metric, _METRIC_KEYS[metric]) for metric in row["metrics"])
+        except _InputProblem:
+            return {}
+    alternatives = {}
+    for metric, key in metric_fields:
+        point = _metric_point(profile, row, metric)
+        if point is not None:
+            capacity, power, _ = point
+            size = row["capacity"] if row else "heating_capacity_kw"
+            alternatives[key] = capacity, power, capacity == size
+    return alternatives
+
+
 def profile_for(profile):
     standard, label = STANDARDS[profile]
     additions = WORKBOOK_ADDITIONS[profile]
@@ -791,6 +826,7 @@ def profile_for(profile):
         "standard": standard, "label": label,
         "evaluate": evaluate_multi_split if profile == "multi_split_ac" else partial(_evaluate, profile),
         "visible_fields": partial(_visible_fields, profile),
+        "point_input_alternatives": partial(_point_input_alternatives, profile),
         "validation_fields": partial(_validation_fields, profile),
         "validate_number": _validate_number,
         "fields": (*_profile_fields(profile), *additions),

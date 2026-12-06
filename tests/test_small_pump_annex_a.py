@@ -412,7 +412,7 @@ class SmallPumpAnnexAApplicationTests(unittest.TestCase):
                     for key, value in record_values.items():
                         sheet[f"{fields[key]['column']}{row}"] = value
                 retired = fields["pump_large_specific_speed"]["column"]
-                self.assertTrue(sheet[f"{retired}3"].value.endswith("（保留）"))
+                self.assertNotIn("（保留）", sheet[f"{retired}3"].value)
                 sheet[f"{retired}4"] = "220"
                 workbook.save(source)
             run = batch.evaluate_workbook(source, destination=root / "result.xlsx", as_of=date(2026, 11, 25))

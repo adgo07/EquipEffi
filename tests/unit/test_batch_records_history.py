@@ -221,11 +221,11 @@ class BatchRecordHistoryPageTests(unittest.TestCase):
 
         self.assertEqual(
             [page.single_button.text(), page.batch_button.text()],
-            ["单台分析", "批量评价"])
+            ["单台记录", "批次记录"])
         self.assertEqual(page.batch_list.rowCount(), 50)
         self.assertIn("输入-060.xlsx", page.batch_list.item(0, 0).text())
         expected_time = datetime.fromisoformat("2026-10-21T00:01:00+00:00").astimezone().strftime("%Y-%m-%d %H:%M:%S")
-        self.assertEqual(expected_time, page.batch_list.item(0, 5).text())
+        self.assertEqual(expected_time, page.batch_list.item(0, 4).text())
         self.assertEqual(batch.opened, [], "列表只查询，不自动打开详情")
         self.assertTrue(page.batch_load_more_button.isEnabled())
         self.assertEqual(batch.requested_limits, [51])
@@ -245,8 +245,7 @@ class BatchRecordHistoryPageTests(unittest.TestCase):
         detail = page.batch_detail.text()
         self.assertEqual(batch.opened[-1], "BATCH-000")
         self.assertIn("数据行数：1", detail)
-        self.assertIn("设备数量总计：2 台", detail)
-        self.assertIn("完成正式评价数量：2 台", detail)
+        self.assertEqual("本批 2 台。已记录：形成正式结论 2 台", detail.splitlines()[0])
         self.assertIn("正式结论分布：1级 2 台", detail)
         self.assertEqual(page.batch_detail.textFormat().name, "RichText")
         self.assertIn("<img src=x>.xlsx", detail)

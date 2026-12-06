@@ -1,6 +1,8 @@
 """一次ZIP补丁写出泵、变压器和V6.2/V6.3电机结果，保留非目标部件。"""
 from __future__ import annotations
 
+from ...application.display_time import format_saved_time
+
 from bisect import bisect_right
 from dataclasses import replace
 from datetime import datetime
@@ -728,7 +730,7 @@ def _batch_summary_values(batch_summary: dict | None,
     return {
         27: "EquipEffi批量评价输出区；原始输入工作簿未覆盖。",
         28: template_version or "未知",
-        29: batch_summary.get("processed_at") or now,
+        29: format_saved_time(batch_summary.get("processed_at") or now),
         30: "、".join(evaluated_sheets) or "无",
         31: "、".join(unprocessed) or "无",
         32: statistic,
@@ -793,6 +795,9 @@ def _patch_batch_summary_xml(
         plan = plan_namespace(xml)
         edits: list[tuple[int, int, str]] = []
         for offset, number in enumerate(row_numbers):
+            hidden = patch.rows[number].element.attribute("hidden")
+            if hidden is not None:
+                edits.append((hidden.start, hidden.end, 'hidden="0"'))
             edits.extend(_row_edits(
                 patch, number,
                 {"A": ("s", BATCH_SUMMARY_LABELS[offset]),

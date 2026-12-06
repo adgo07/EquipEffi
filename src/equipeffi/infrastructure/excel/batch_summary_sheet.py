@@ -6,10 +6,12 @@ import re
 from xml.dom import minidom
 from xml.etree import ElementTree as ET
 
+from ...application.display_time import format_saved_time
 from ...application.services.batch_summary_formatter import (
     batch_balance_lines,
+    batch_issue_label,
+    batch_issue_reason,
     combine_standard_summaries,
-    conclusion_group_rows,
 )
 from .boiler_sheet_contract import column_letter
 
@@ -71,20 +73,17 @@ def _sheet_xml(summary, notes_xml):
             size += f" / {item['total_quantity']} 台"
         idx = row([f"未产出结论 · {item['sheet_name']}（{size}）"], span=7)
         link(f"A{idx}", item["sheet_name"], "A1")
-    for label, distribution in conclusion_group_rows(summary.get("conclusion_quantities") or {}):
-        text = "　".join(f"{grade} {n} 台" for grade, n in distribution.items())
-        idx = row([label, text], "B16")
-        merges.append(f"B{idx}:G{idx}")
     for label, key in (("输入文件", "source_file_name"), ("批次号", "batch_record_id"),
                        ("处理时间", "processed_at"), ("评价日期", "evaluation_date"),
                        ("软件版本", "app_version")):
-        idx = row([label, summary.get(key, "")])
+        value = summary.get(key, "")
+        idx = row([label, format_saved_time(value) if key == "processed_at" else value])
         merges.append(f"B{idx}:G{idx}")
     for warning in summary.get("lifecycle_warnings", ()):
         row([str(warning)], span=7)
     title("逐表完成情况")
-    row(["设备表 · 点击查看", "数据（行）", "总数（台）", "形成结论（台）", "输入错误（台）",
-         "未形成（台）", "执行失败（台）"], "A15")
+    row(["设备表 · 点击查看", "数据（行）", "总数（台）", "形成正式结论（台）", "输入错误（台）",
+         "未形成正式结论（台）", "执行失败（台）"], "A15", height=32)
     for s in sheets:
         idx = row([s["sheet_name"], *(s.get(key, "未记录") for key in ("data_row_count", "total_quantity",
                    "evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity"))])
@@ -114,7 +113,8 @@ def _sheet_xml(summary, notes_xml):
             merges.append(f"D{idx}:G{idx}")
             if name and number:
                 link(f"A{idx}", name, address or f"A{number}")
-        idx = row(["修改提示", issue.get("reason")], "B16", height=36)
+        label = batch_issue_label(issue["kind"]) if issue.get("kind") else "修改提示"
+        idx = row([label, batch_issue_reason(issue)], "B16", height=36)
         merges.append(f"B{idx}:G{idx}")
     if merges:
         group = ET.SubElement(sheet, "mergeCells", count=str(len(merges)))

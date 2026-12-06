@@ -261,7 +261,7 @@ class AppShellTests(ProductShellTestCase):
                 self.assertEqual(window.pages.currentIndex(), index)
                 widget = window.pages.currentWidget()
                 self.assertIsNotNone(widget)
-                expected = {"首页": "设备能效分析工具", "表格导入": "设备批量评价"}.get(title, title)
+                expected = {"首页": "设备能效分析工具", "批量评价": "设备批量评价"}.get(title, title)
                 self.assertIn(expected, _visible_text(widget))
 
     def test_registry_pages_are_the_real_page_classes(self):
@@ -269,7 +269,7 @@ class AppShellTests(ProductShellTestCase):
         self.assertIsInstance(window._page_widgets["首页"], HomePage)
         self.assertIsInstance(window._page_widgets["标准库"], StandardsPage)
         self.assertIsInstance(window._page_widgets["新建分析"], AnalysisPage)
-        self.assertIsInstance(window._page_widgets["表格导入"], BatchPage)
+        self.assertIsInstance(window._page_widgets["批量评价"], BatchPage)
         self.assertIsInstance(window._page_widgets["分析记录"], RecordsPage)
         self.assertIsInstance(window._page_widgets["设置"], SettingsPage)
 
@@ -297,8 +297,8 @@ class AppShellTests(ProductShellTestCase):
         """
 
         self.assertNotIn("参数库", " ".join(PAGES))
-        self.assertIn("表格导入", PAGES)
-        self.assertEqual(PAGES, ("首页", "标准库", "新建分析", "表格导入",
+        self.assertIn("批量评价", PAGES)
+        self.assertEqual(PAGES, ("首页", "标准库", "新建分析", "批量评价",
                                  "分析记录", "设置"))
 
     def test_navigation_contract_only_switches_pages_and_selects_objects(self):
@@ -350,9 +350,9 @@ class HomePageTests(ProductShellTestCase):
         home.task_buttons[0].click()
         page = window.standards_page
         codes = [page.table.item(row, 0).text() for row in range(page.table.rowCount())]
-        self.assertEqual(codes, [self.service.standard_overview()["standard_code"],
-                                 transformer.standard_overview()["standard_code"]])
-        self.assertEqual(page.table.item(1, 4).text(), "正式支持")
+        self.assertEqual(codes, [service.standard_overview()["standard_code"].replace("—", "-")
+                                 for service in (self.service, transformer)])
+        self.assertEqual(page.table.item(1, 4).text(), "可用")
         page.open_detail(1)
         page.start_button.click()
         self.assertEqual(window.device_analysis_page.device_selector.currentData(), "transformer")
@@ -423,7 +423,7 @@ class StandardsPageTests(ProductShellTestCase):
         self.assertEqual(page.detail_heading.text(), overview["standard_name"])
         self.assertNotIn(overview["standard_name"], text)
         for key in ("standard_code", "effective_date"):
-            self.assertIn(str(overview[key]), text)
+            self.assertIn(str(overview[key]).replace("—", "-"), text)
         self.assertEqual(page.table.columnCount(), 6)
 
     def test_standard_page_shows_supported_categories_and_support_status(self):
@@ -431,7 +431,7 @@ class StandardsPageTests(ProductShellTestCase):
         page.open_detail(0)
         for category in self.service.standard_overview()["supported_categories"]:
             self.assertIn(category, page.section_labels[1].text())
-        self.assertEqual(page.table.item(0, 4).text(), "正式支持")
+        self.assertEqual(page.table.item(0, 4).text(), "可用")
         self.assertNotIn("软件支持", page.section_labels[1].text())
 
     def test_standard_page_starts_an_analysis(self):
@@ -464,21 +464,23 @@ class StandardsPageTests(ProductShellTestCase):
                 page.refresh()
                 page.open_detail(0)
                 text = page.section_labels[2].text()
-                self.assertIn("未提供标准要求摘要", text)
-                self.assertNotIn("表1至表6", text)
-                self.assertNotIn("泵效率", text)
-                self.assertNotIn("空载损耗", text)
+                self.assertEqual(text, "")
+                self.assertTrue(page.section_labels[2].parentWidget().isHidden())
         with patch.object(page.service, "standard_overview", return_value=dict(original, standard_code="UNKNOWN", requirements_text="来自现有展示投影的摘要")):
             page.refresh()
             page.open_detail(0)
             self.assertEqual(page.section_labels[2].text(), "来自现有展示投影的摘要")
+            self.assertFalse(page.section_labels[2].parentWidget().isHidden())
 
-    def test_standard_page_reports_missing_original_truthfully(self):
+    def test_standard_page_only_offers_original_at_an_available_location(self):
         page = self.window().standards_page
         page.open_detail(0)
-        page.source_button.click()
-        self.assertIn("当前没有可打开的标准原文", page.feedback.text())
-        self.assertEqual(len(page.section_labels), 3)
+        self.assertTrue(page.source_button.isHidden())
+        original = page.service.standard_overview()
+        with patch.object(page.service, "standard_overview", return_value=dict(original, document_url="https://example.com/standard")):
+            page.refresh()
+            page.open_detail(0)
+        self.assertFalse(page.source_button.isHidden())
 
 
 
@@ -521,7 +523,8 @@ class AnalysisLayeringTests(ProductShellTestCase):
         self.assertEqual(page.conclusion.text(), result.ui_conclusion)
         self.assertIn("实际泵效率", page.values_label.text())
         self.assertIn("对应等级效率限值", page.values_label.text())
-        self.assertIn("关键计算参数", page.basis.text())
+        self.assertIn("关键计算参数", page.calculation_details.toggle_button.text())
+        self.assertIn("比转速", page.basis.text())
         ordinary = _visible_text(page.result_group)
         for text in ("判定说明", "为什么", "所选标准", "标准依据"):
             with self.subTest(text=text):
@@ -534,7 +537,8 @@ class AnalysisLayeringTests(ProductShellTestCase):
         self.assertIsNotNone(result)
         self.assertIn("实际泵效率", page.values_label.text())
         # UI02：不再展示"所选标准 / 标准依据"，只保留关键计算参数。
-        self.assertIn("关键计算参数", page.basis.text())
+        self.assertIn("关键计算参数", page.calculation_details.toggle_button.text())
+        self.assertIn("比转速", page.basis.text())
         self.assertNotIn("所选标准", page.basis.text())
 
     def test_ordinary_layers_do_not_leak_internal_identifiers(self):
@@ -1004,7 +1008,7 @@ class R1SecondRoundBlockerTests(ProductShellTestCase):
         self.assertNotIn("CATEGORY_UNCERTAIN", ordinary)
         self.assertNotIn("CATEGORY_", ordinary)
         # 应显示中文说明
-        self.assertIn("尚未确认产品类别", ordinary)
+        self.assertIn("未执行计算", ordinary)
 
     def test_raw_issue_code_remains_available_in_saved_result(self):
         """可归档的业务终态在结果快照中保留原始提示码。"""

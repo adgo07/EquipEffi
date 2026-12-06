@@ -1,19 +1,46 @@
-"""标准列表与独立三分区详情，仅投影已装配服务的权威元数据。"""
+"""标准目录及标准详情。"""
 from datetime import date
 import logging
 from pathlib import Path
-from PySide6.QtCore import Qt, QUrl, QEvent, QTimer
+from PySide6.QtCore import Qt, QUrl, QEvent, QSignalBlocker, QTimer
 from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QLineEdit, QComboBox, QPushButton, QTableWidgetItem,
     QAbstractItemView, QStackedWidget, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
+from ..labels import TESTING_SUPPORT_NOTICE
 from ..style import heading, icon
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
 
 LIFECYCLE_STATE_LABELS = {
     "EFFECTIVE": "已实施", "NOT_YET_EFFECTIVE": "尚未实施", "UNKNOWN": "状态未提供"}
+AVAILABILITY_LABELS = {"正式支持": "可用", "测试支持": "可用（测试）", "未开放": "未开放"}
+
+# 各标准的 STANDARD_MAPPING.md「适用范围、排除项与分类」和表格映射。
+# 目录只摘要已核对的设备型式和指标，具体取值及判级由所选分析页处理。
+SCOPE_SUMMARIES = {
+    "GB 19576-2019": (
+        "覆盖室内机静压为 0 Pa 的普通单元机，以及机房、基站和恒温恒湿专用机。"
+        "多联式、屋顶式和风管送风式机组不适用。按型式评价 SEER、APF、IPLV、AEER 或 COP。"
+    ),
+    "GB 37479-2019": (
+        "覆盖电机驱动且室内机静压大于 0 Pa 的风管送风式及全新风机组。"
+        "风管机组按型式评价 SEER、APF 或 IPLV，全新风机组评价 EER。"
+    ),
+    "GB 21454-2021": (
+        "覆盖风冷式、水冷式多联机组及低环境温度空气源多联式热泵。"
+        "按型式选用 SEER、APF、IPLV(C) 或 EER 等指标，部分型式还需核对最低能效指标。"
+    ),
+    "GB 29541-2013": (
+        "适用于电动机驱动、采用蒸气压缩循环的空气源热泵热水机，水源式不适用。"
+        "按机型和供水方式评价 COP，普通型与低温型的试验工况不同。"
+    ),
+    "GB 19577-2024": (
+        "适用于标准表 1 至表 8 列明的冷水机组和热泵型式。"
+        "按机组型式及工况选用对应指标，例如舒适型水冷机组采用 IPLV 和 COPc。"
+    ),
+}
 
 
 class StandardsPage(QWidget):
@@ -47,25 +74,26 @@ class StandardsPage(QWidget):
         self.status_filter.setAccessibleName("标准状态")
         self.status_filter.addItem("全部标准状态", "")
         for state, label in LIFECYCLE_STATE_LABELS.items():
+            if state == "UNKNOWN":
+                continue
             self.status_filter.addItem(label, state)
         self.support_filter = QComboBox()
-        self.support_filter.setAccessibleName("软件支持范围")
-        self.support_filter.addItem("全部支持状态", "")
-        for label in dict.fromkeys((*STANDARD_SUPPORT_LABELS.values(), "未开放")):
-            self.support_filter.addItem(label, label)
+        self.support_filter.setAccessibleName("软件内可用状态")
+        self.support_filter.addItem("全部可用状态", "")
+        for support, label in AVAILABILITY_LABELS.items():
+            self.support_filter.addItem(label, support)
         filters.addWidget(self.support_filter, 0, 2)
         filters.addWidget(self.search, 0, 0)
         filters.addWidget(self.status_filter, 0, 1)
         filters.setColumnStretch(0, 1)
         layout.addLayout(filters)
-        self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"],
+        self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件内可用", "设备工作表"],
                                   [155, 300, 105, 110, 100, 132], [110, 122, 66, 88, 78, 78])
         self.table.setAccessibleName("标准列表")
         self._column_timer = QTimer(self)
         self._column_timer.setSingleShot(True)
         self._column_timer.timeout.connect(self._resize_columns)
         self.table.viewport().installEventFilter(self)
-        self.table.setHorizontalHeaderLabels(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
@@ -102,6 +130,7 @@ class StandardsPage(QWidget):
         self.source_button = QPushButton("查看标准原文")
         self.source_button.setIcon(icon("book"))
         self.source_button.clicked.connect(self._open_source)
+        self.source_button.hide()
         self.start_button = QPushButton("按此标准分析")
         self.start_button.setProperty("primary", True)
         self.start_button.setEnabled(False)
@@ -147,12 +176,19 @@ class StandardsPage(QWidget):
             self._catalog = []
             self._load_error = True
             self.show_list()
-            self._filter()
-            self.retry_button.show()
-            return
-        self._catalog = catalog
-        self._load_error = False
-        self.retry_button.hide()
+        else:
+            self._catalog = catalog
+            self._load_error = False
+        unknown_index = self.status_filter.findData("UNKNOWN")
+        has_unknown = any(row["lifecycle_state"] == "UNKNOWN" for row in self._catalog)
+        with QSignalBlocker(self.status_filter):
+            if has_unknown and unknown_index < 0:
+                self.status_filter.addItem(LIFECYCLE_STATE_LABELS["UNKNOWN"], "UNKNOWN")
+            elif not has_unknown and unknown_index >= 0:
+                if self.status_filter.currentIndex() == unknown_index:
+                    self.status_filter.setCurrentIndex(0)
+                self.status_filter.removeItem(unknown_index)
+        self.retry_button.setVisible(self._load_error)
         self._filter()
 
     @property
@@ -182,7 +218,9 @@ class StandardsPage(QWidget):
     def _catalog_row(self, overview):
         row = dict(overview)
         row["name"] = overview.get("standard_name") or overview.get("name") or "未提供"
-        row["scope"] = overview.get("scope_text") or "、".join(overview.get("supported_categories", ()))
+        row["display_code"] = row["standard_code"].replace("—", "-")
+        row["scope"] = (overview.get("scope_text") or SCOPE_SUMMARIES.get(row["display_code"])
+                        or "、".join(overview.get("supported_categories", ())))
         special = overview.get("special_categories", ())
         if special:
             row["scope"] += "\n其他可选项（不表示正式支持类别）：" + "、".join(special)
@@ -194,7 +232,9 @@ class StandardsPage(QWidget):
             except (ValueError, TypeError):
                 state = "UNKNOWN"
         row["lifecycle_state"] = state
-        if overview.get("support_status") in STANDARD_SUPPORT_LABELS:
+        if not overview.get("analysis_enabled", True):
+            row["support"] = "未开放"
+        elif overview.get("support_status") in STANDARD_SUPPORT_LABELS:
             row["support"] = STANDARD_SUPPORT_LABELS[overview["support_status"]]
         else:
             statuses = [s.get("support_status") for s in overview.get("scopes", ())]
@@ -215,16 +255,17 @@ class StandardsPage(QWidget):
         state = self.status_filter.currentData()
         support = self.support_filter.currentData()
         selected = self.table.currentRow()
-        code = self.table.item(selected, 0).text() if selected >= 0 else None
+        selected_item = self.table.item(selected, 0)
+        code = selected_item.text() if selected_item is not None else None
         scroll = self.table.verticalScrollBar().value()
         self._visible = [row for row in self._catalog if
             (not state or row["lifecycle_state"] == state) and (not support or row["support"] == support) and
-            keyword in " ".join((row["standard_code"], row["name"], row["scope"])).casefold().replace("—", "-")]
+            keyword in " ".join((row["display_code"], row["name"], row["scope"])).casefold().replace("—", "-")]
         self.table.setRowCount(len(self._visible))
         for index, row in enumerate(self._visible):
-            values = (row["standard_code"], row["name"], LIFECYCLE_STATE_LABELS.get(row["lifecycle_state"], "未提供"),
-                      row.get("effective_date") or "未提供", row["support"],
-                      "、".join(self.standard_workbooks.get(row["standard_code"].replace("—", "-"), ())) or "—")
+            values = (row["display_code"], row["name"], LIFECYCLE_STATE_LABELS.get(row["lifecycle_state"], "未提供"),
+                      row.get("effective_date") or "未提供", AVAILABILITY_LABELS[row["support"]],
+                      "、".join(self.standard_workbooks.get(row["display_code"], ())) or "—")
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column in (0, 1):
@@ -233,7 +274,7 @@ class StandardsPage(QWidget):
                     font.setUnderline(True)
                     item.setFont(font)
                 self.table.setItem(index, column, item)
-            if row["standard_code"] == code:
+            if row["display_code"] == code:
                 self.table.selectRow(index)
         self.table.resizeRowsToContents()
         self.table.verticalScrollBar().setValue(scroll)
@@ -285,15 +326,24 @@ class StandardsPage(QWidget):
         self._selected = item
         self.detail_heading.setText(item["name"])
         self.feedback.clear()
-        self.section_labels[0].setText("\n".join((
-            f"标准编号：{item['standard_code']}",
-            f"版本：{item.get('edition') or item['standard_code'].rsplit('-', 1)[-1]}",
-            f"标准状态：{LIFECYCLE_STATE_LABELS.get(item['lifecycle_state'], '未提供')}",
-            f"软件支持：{item['support']}",
-            f"实施日期：{item.get('effective_date') or '未提供'}")))
-        self.section_labels[1].setText(item["scope"] or "当前元数据未提供适用范围，请查阅标准原文。")
+        state = item["lifecycle_state"]
+        availability = AVAILABILITY_LABELS[item["support"]]
+        facts = [
+            f"标准编号：{item['display_code']}",
+            f"标准状态：{LIFECYCLE_STATE_LABELS.get(state, '未提供')}",
+            f"实施日期：{item.get('effective_date') or '未提供'}",
+            f"软件内可用：{availability}",
+        ]
+        if item["support"] == "测试支持":
+            facts.append(TESTING_SUPPORT_NOTICE)
+        if state == "NOT_YET_EFFECTIVE" and item.get("analysis_enabled", True):
+            facts.append("实施前可按所选版本评价，结果供参考。")
+        self.section_labels[0].setText("\n".join(facts))
+        scope = item["scope"].strip()
+        self.section_labels[1].setText(scope)
+        self.section_labels[1].parentWidget().setVisible(bool(scope))
         # 这里只概述已有评价模型，不复制限值、公式或类别选表规则。
-        code = item["standard_code"].replace("—", "-")
+        code = item["display_code"]
         if item.get("requirements_text"):
             text = item["requirements_text"]
         elif code == "GB 19762-2025":
@@ -309,8 +359,10 @@ class StandardsPage(QWidget):
         elif code == "GB 30253-2024":
             text = "按永磁同步电动机的类别及额定参数查取表1至表29，以额定效率评价1至3级。变频调速和电梯用类别按额定转速查表。"
         else:
-            text = "当前元数据未提供标准要求摘要，请查阅标准原文。"
+            text = ""
+        text = text.strip()
         self.section_labels[2].setText(text)
+        self.section_labels[2].parentWidget().setVisible(bool(text))
         self.stack.setCurrentIndex(1)
         location = item.get("document_url") or item.get("document_path")
         has_source = bool(location and (str(location).startswith(("https://", "http://")) or Path(location).is_file()))
@@ -325,7 +377,6 @@ class StandardsPage(QWidget):
         # source_file 是来源证据，不等于可打开文件；不猜本机路径或打包原件。
         location = item.get("document_url") or item.get("document_path")
         if not location:
-            self.feedback.setText("当前没有可打开的标准原文。")
             return
         url = QUrl(location) if str(location).startswith(("https://", "http://")) else QUrl.fromLocalFile(str(Path(location).resolve()))
         if not url.isLocalFile() or Path(url.toLocalFile()).is_file():

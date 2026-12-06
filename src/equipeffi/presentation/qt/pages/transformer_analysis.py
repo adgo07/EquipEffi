@@ -13,8 +13,6 @@ from PySide6.QtWidgets import (
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.transformer_analysis_service import (
     TransformerAnalysisRequest,
-    TRANSFORMER_SCOPE_HINT,
-    format_transformer_basis_lines,
 )
 from ..labels import format_metric, user_grade_text
 from ..tokens import TOKENS
@@ -22,7 +20,10 @@ from ..widgets.page_layout import page_gutter
 from ..style import heading
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields, rejected_states, restore_rejection
-from ..widgets.form_fields import (EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, device_identity_fields,
+from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
+                                  CHOOSE_CATEGORY, REANALYZE_TIP,
+                                  analysis_standard_row, field_caption, standard_title,
+                                  EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, device_identity_fields,
                                   device_identity_values, searchable_categories, selected_category,
                                   field_form, field_row, responsive_forms, primary_action)
 
@@ -64,19 +65,19 @@ class TransformerAnalysisPage(QWidget):
         page_gutter(outer)
         outer.setSpacing(TOKENS.section_gap)
 
-        heading = QLabel("新建分析")
-        self.heading = heading
-        heading.setObjectName("pageHeading")
-        outer.addWidget(heading)
+        self.heading = QLabel("新建分析")
+        self.heading.setObjectName("pageHeading")
+        outer.addWidget(self.heading)
         standard = self.service.standard_overview()
-        standard_label = QLabel(
-            f"适用标准：{standard.get('standard_code', 'GB 20052-2024')}《"
-            f"{standard.get('name', '电力变压器能效限定值及能效等级')}》"
-        )
-        standard_label.setText(standard_label.text() + " · "
-                               + STANDARD_SUPPORT_LABELS.get(standard.get("support_status"), "未开放"))
-        standard_label.setWordWrap(True)
-        outer.addWidget(standard_label)
+        standard_label = QLabel(standard_title(
+            standard["standard_code"], standard["name"],
+            STANDARD_SUPPORT_LABELS.get(standard.get("support_status"), "未开放"),
+        ))
+        outer.addLayout(analysis_standard_row(
+            standard_label,
+            "额定阻抗：按铭牌或试验报告填写。需要阻抗的类别，仅额定容量为 630 kVA 时必填。\n"
+            "空载损耗和负载损耗应取自同一台变压器的产品资料，并使用页面标注的单位。",
+        ))
 
         scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -90,9 +91,9 @@ class TransformerAnalysisPage(QWidget):
         self.equipment_no = self.identity_inputs["equipment_no"]
         layout.addWidget(basic)
 
-        category_box = QGroupBox("产品类别")
+        category_box = QGroupBox("类别选择")
         category_layout = QVBoxLayout(category_box)
-        voltage_label = QLabel("按电压等级筛选")
+        voltage_label = QLabel("按电压等级筛选（选填）")
         self.voltage_filter = ChoiceComboBox()
         voltage_label.setBuddy(self.voltage_filter)
         category_layout.addWidget(voltage_label)
@@ -104,22 +105,25 @@ class TransformerAnalysisPage(QWidget):
         voltage_label.setVisible(self.voltage_filter.count() > 1)
         self.voltage_filter.setVisible(self.voltage_filter.count() > 1)
         self.category = ChoiceComboBox()
-        self.category.setAccessibleName("产品类别")
+        self.category.setAccessibleName("设备类别")
         self.category.setObjectName("transformerCategory")
         searchable_categories(self.category)
         self._populate_categories()
+        category_label = QLabel("设备类别")
+        category_label.setBuddy(self.category)
+        category_layout.addWidget(category_label)
         category_layout.addWidget(self.category)
         search_hint = QLabel("也可按资料中的型式搜索，例如油浸式、干式或新能源。")
         search_hint.setWordWrap(True)
         category_layout.addWidget(search_hint)
-        self.category_help = QLabel(TRANSFORMER_SCOPE_HINT)
+        self.category_help = QLabel()
         self.category_help.setWordWrap(True)
         category_layout.addWidget(self.category_help)
         layout.addWidget(category_box)
 
         self.fields_group = QGroupBox("额定参数")
         self.fields_form = field_form(self.fields_group)
-        self.conditions_group = QGroupBox("铁芯材质、联结组与绝缘等级")
+        self.conditions_group = QGroupBox("标准条件")
         self.conditions_form = field_form(self.conditions_group)
         layout.addWidget(self.conditions_group)
         layout.addWidget(self.fields_group)
@@ -133,7 +137,7 @@ class TransformerAnalysisPage(QWidget):
         self.evaluate_button.clicked.connect(self.evaluate)
         action_row = QHBoxLayout()
         action_row.addWidget(self.evaluate_button)
-        self.view_record_button = QPushButton("查看记录")
+        self.view_record_button = QPushButton(VIEW_RECORD)
         self.view_record_button.setProperty("role", "secondary")
         self.view_record_button.clicked.connect(lambda: self.navigator.open_records(record_id=self.last_saved_record_id) if self.navigator and self.last_saved_record_id else None)
         self.view_record_button.hide()
@@ -165,7 +169,7 @@ class TransformerAnalysisPage(QWidget):
         self.record_label = QLabel("")
         self.record_label.setWordWrap(True)
         result_layout.addWidget(self.record_label)
-        self.stale_label = QLabel("输入已变更，请重新分析")
+        self.stale_label = QLabel(INPUT_CHANGED)
         self.stale_label.setWordWrap(True)
         self.stale_label.setProperty("warning", True)
         self.stale_label.hide()
@@ -187,7 +191,7 @@ class TransformerAnalysisPage(QWidget):
         voltage = self.voltage_filter.currentData()
         with QSignalBlocker(self.category):
             self.category.clear()
-            self.category.addItem("请选择产品类别…", None)
+            self.category.addItem("请选择设备类别…", None)
             for option in self.category_options:
                 category_voltage = option.route_facts.get("voltage_class_kv")
                 if voltage is None or category_voltage in (None, voltage):
@@ -208,6 +212,7 @@ class TransformerAnalysisPage(QWidget):
             self.stale_label.show()
             self.view_record_button.hide()
             self.evaluate_button.setText("分析")
+            self.evaluate_button.setToolTip("")
             primary_action(self.evaluate_button, True)
 
     def _on_category_changed(self, *_args) -> None:
@@ -223,7 +228,10 @@ class TransformerAnalysisPage(QWidget):
         category_id = selected_category(self.category)
         self._editing_category = category_id
         self._mark_stale()
-        self.category_help.setText(TRANSFORMER_SCOPE_HINT)
+        self.category_help.setText(
+            "本标准适用于额定频率 50 Hz。确认超出适用范围时，选「其他类别」；"
+            "无法确认设备型式时，选「不确定类别」。"
+        )
         if not category_id:
             for group in (self.conditions_group, self.fields_group, self.loss_group):
                 group.hide()
@@ -232,19 +240,16 @@ class TransformerAnalysisPage(QWidget):
         options = tuple(self.contract.condition_options(category_id))
         fields = tuple(self.contract.visible_fields(category_id))
         for field in fields:
-            marker = "（必填）" if field.required else (
-                "（适用时必填）" if field.required_when else "")
-            label = field.label + marker
-            if field.field_id == "standard_conditions":
-                label = "适用条件组合" + marker
-            if field.unit:
-                label += f"（{field.unit}）"
+            requirement = ("额定容量为 630 kVA 时必填" if field.required_when else
+                           "必填" if field.required else "选填")
+            name = "标准条件" if field.field_id == "standard_conditions" else field.label
+            label = field_caption(name, field.unit, requirement)
             if field.field_id == "standard_conditions":
                 control = ChoiceComboBox()
                 control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
                 control.setMinimumContentsLength(10)
                 control.setObjectName("transformerStandardConditions")
-                control.addItem("请选择适用条件组合…", None)
+                control.addItem("请选择…", None)
                 for option in options:
                     control.addItem(option.label, option.condition_id)
             else:
@@ -255,9 +260,9 @@ class TransformerAnalysisPage(QWidget):
                 if field.required:
                     control.setPlaceholderText("请输入")
                 elif field.required_when:
-                    control.setPlaceholderText("适用时填写")
+                    control.setPlaceholderText("按铭牌或试验报告填写")
                 else:
-                    control.setPlaceholderText("可选")
+                    control.setPlaceholderText("选填")
             self.field_inputs[field.field_id] = control
             form = (self.conditions_form if field.field_id == "standard_conditions" else
                     self.loss_form if field.field_id in {"no_load_loss_w", "load_loss_w"} else self.fields_form)
@@ -271,16 +276,14 @@ class TransformerAnalysisPage(QWidget):
             restore_rejection(control, self._category_rejections.get(category_id, {}).get(field.field_id, False))
             (control.currentIndexChanged if isinstance(control, QComboBox) else control.textChanged).connect(self._mark_stale)
         if not fields:
-            note = QLabel("此类别没有可填写的额定参数。")
-            note.setWordWrap(True)
-            self.fields_form.addRow(note)
+            self.category_help.setText("所选类别无需填写额定参数，本次不判级。")
         for group, form in ((self.conditions_group, self.conditions_form), (self.fields_group, self.fields_form), (self.loss_group, self.loss_form)):
             group.setVisible(form.rowCount() > 0)
 
     def _collect_values(self) -> dict:
         category_id = selected_category(self.category)
         if not category_id:
-            raise ValueError("请先选择产品类别。")
+            raise ValueError(CHOOSE_CATEGORY)
         category = self._category_by_id[category_id]
         values = {}
         for field_id, control in self.field_inputs.items():
@@ -308,13 +311,14 @@ class TransformerAnalysisPage(QWidget):
         self.view_record_button.hide()
         self.stale_label.hide()
         self.evaluate_button.setText("分析")
+        self.evaluate_button.setToolTip("")
         primary_action(self.evaluate_button, True)
         self.record_label.setText("")
         self.thresholds_label.setText("")
         self.explanation.setText("")
         try:
             if not validate_numeric_fields(self.field_inputs.values()):
-                self._show_error("请修正标出的数值输入。此次未形成分析记录。")
+                self._show_error(CORRECT_NUMBERS)
                 return None
             values = self._collect_values()
         except ValueError as error:
@@ -327,7 +331,7 @@ class TransformerAnalysisPage(QWidget):
         except Exception:  # noqa: BLE001 - 执行异常不能伪装为业务结论
             _LOGGER.exception("变压器分析执行失败（系统异常）")
             self.last_record_status = "SAVE_FAILED"
-            self._show_error("分析未能完成，请检查输入或联系技术人员。")
+            self._show_error(ANALYSIS_FAILED)
             return None
 
         self._last_outcome = outcome
@@ -339,6 +343,7 @@ class TransformerAnalysisPage(QWidget):
             self.last_saved_record_id = outcome.record.record_id
             self.view_record_button.setVisible(self.navigator is not None)
             self.evaluate_button.setText("再次分析")
+            self.evaluate_button.setToolTip(REANALYZE_TIP)
             primary_action(self.evaluate_button, False)
         return outcome.result
 
@@ -361,8 +366,6 @@ class TransformerAnalysisPage(QWidget):
         missing = self._missing_field_labels(result)
         if missing:
             lines.append("缺失信息：" + "、".join(missing))
-        if getattr(result, "support_status", None) == "IMPLEMENTED":
-            lines.append("软件状态：测试支持")
         self.summary.setText("\n".join(lines))
 
         threshold_lines = []
@@ -373,8 +376,6 @@ class TransformerAnalysisPage(QWidget):
         self.thresholds_label.setText("\n".join(threshold_lines))
         explanation = str(result.explanation or "").strip()
         explanation_lines = ([f"判定说明：{explanation}"] if explanation else [])
-        explanation_lines.extend(format_transformer_basis_lines(
-            getattr(result, "trace", ())))
         self.explanation.setText("\n".join(explanation_lines))
 
     def _missing_field_labels(self, result) -> list[str]:
@@ -389,10 +390,10 @@ class TransformerAnalysisPage(QWidget):
     def _render_record_status(self, outcome) -> None:
         status = outcome.record_status
         if status == "SAVED":
-            text = "已自动保存为历史记录。"
+            text = RECORD_SAVED
             color = "#168268"
         elif status == "SAVE_FAILED":
-            text = "计算结果已产生，但历史记录保存失败，本次结果未被记录。"
+            text = RECORD_SAVE_FAILED
             color = "#B9484A"
         else:
             text = "本次未形成可保存的正式结论。"
@@ -452,8 +453,12 @@ class DeviceAnalysisPage(QWidget):
                 self.device_selector.model().item(self.device_selector.count() - 1).setEnabled(False)
                 continue
             self._device_pages[selector_id] = page
-            if hasattr(page, "heading"):
+            if getattr(page, "heading", None) is not None:
+                page.layout().removeWidget(page.heading)
                 page.heading.hide()
+                page.heading.deleteLater()
+                page.heading = None
+            if hasattr(page, "_page_gutter"):
                 page.layout().setContentsMargins(0, 0, 0, 0)
                 page.removeEventFilter(page._page_gutter)
             if self.pages.indexOf(page) == -1:

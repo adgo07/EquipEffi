@@ -5,7 +5,7 @@
 - 输出结果是**新** Workbook，不覆盖输入；其他设备 Sheet 不丢
 - 结果写回只写结果列；旧计算结果不作为业务输入
 - 数量必须正整数 > 0（Excel 验证 + 软件验证都在）
-- 「不确定类别」→「无法判定」，且 Qt 与 Excel 结论一致
+- 「不确定类别」→「无法评价」，且 Qt 与 Excel 结论一致
 - 逐设备详细结果保存在结果 Workbook
 - 批次汇总含结论分布与需要关注的行
 - 系统异常不伪装成业务结论
@@ -300,7 +300,7 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         result = self.run_batch([self.water_row(F="不确定类别")])
         self.assertEqual(result.summary.data_row_count, 1, "不确定类别行不得被静默跳过")
         self.assertEqual(result.summary.unevaluated_rows, 1)
-        self.assertNotIn("无法判定", result.summary.conclusion_quantities)
+        self.assertNotIn("无法评价", result.summary.conclusion_quantities)
         self.assertEqual(result.summary.unevaluated_quantity, 1)
 
     def test_other_category_is_out_of_scope(self):
@@ -338,15 +338,26 @@ class BatchEvaluationSemanticsTests(BatchTestCase):
         self.assertEqual(target[f"X{FIRST_DATA_ROW}"].value, "输入错误")
 
     def test_system_failure_is_not_disguised_as_a_business_conclusion(self):
-        with patch.object(self.analysis, "evaluate",
-                          side_effect=RuntimeError("模拟内部错误")):
+        with (patch.object(self.analysis, "evaluate", side_effect=RuntimeError("模拟内部错误")),
+              self.assertLogs("equipeffi.application.services.pump_batch_evaluation_service",
+                              level="ERROR") as logs):
             result = self.run_batch([self.water_row()])
+        self.assertIn("RuntimeError: 模拟内部错误", "\n".join(logs.output))
         self.assertEqual(result.summary.execution_error_rows, 1)
         self.assertEqual(result.summary.input_error_rows, 0)
         outcome = result.outcomes[0]
         self.assertEqual(outcome.conclusion, "执行失败")
         self.assertTrue(outcome.is_execution_error)
-        self.assertTrue(any("系统执行失败" in message for message in outcome.messages))
+        saved = self.batch.open_batch_record(result.batch_record_id).summary
+        self.assertEqual("EXECUTION_ERROR", saved["issues"][0]["kind"])
+        workbook = openpyxl.load_workbook(result.result_workbook)
+        self.addCleanup(workbook.close)
+        remark = workbook[PUMP_SHEET][f"AA{FIRST_DATA_ROW}"].value
+        self.assertEqual(outcome.messages, (remark,))
+        self.assertEqual(remark, saved["issues"][0]["reason"])
+        self.assertIn("软件处理该行时出现异常", remark)
+        self.assertNotIn("RuntimeError", remark)
+        self.assertNotIn("模拟内部错误", remark)
 
     def test_system_failure_on_one_row_does_not_abort_the_batch(self):
         calls = {"n": 0}
@@ -508,13 +519,19 @@ class ConclusionConsistencyTests(BatchTestCase):
 
         self.assertIs(labels.user_conclusion_text, user_conclusion_text)
 
-    def test_uncertain_category_is_unable_to_determine_in_excel(self):
+    def test_uncertain_category_is_not_evaluated_in_excel(self):
         result = self.run_batch([self.water_row(F="不确定类别")])
-        self.assertEqual(result.outcomes[0].conclusion, "无法判定")
-        sheet = openpyxl.load_workbook(result.result_workbook)[PUMP_SHEET]
-        self.assertEqual(sheet[f"X{FIRST_DATA_ROW}"].value, "无法判定")
+        self.assertEqual(result.outcomes[0].conclusion, "无法评价")
+        workbook = openpyxl.load_workbook(result.result_workbook)
+        self.addCleanup(workbook.close)
+        sheet = workbook[PUMP_SHEET]
+        self.assertEqual(sheet[f"X{FIRST_DATA_ROW}"].value, "无法评价")
+        remark = sheet[f"AA{FIRST_DATA_ROW}"].value
+        self.assertIn("未执行计算", remark)
+        self.assertIn("对照铭牌", remark)
+        self.assertEqual(result.summary.issues[0].reason, remark)
 
-    def test_uncertain_category_is_unable_to_determine_in_qt(self):
+    def test_uncertain_category_is_not_evaluated_in_qt(self):
         from equipeffi.presentation.qt.pages.analysis import AnalysisPage
 
         page = AnalysisPage(self.analysis, as_of=date.today())
@@ -524,7 +541,9 @@ class ConclusionConsistencyTests(BatchTestCase):
                            ("speed", "2900"), ("efficiency", "80")):
             page.point_inputs[key].setText(value)
         page.evaluate()
-        self.assertEqual(page.conclusion.text(), "无法判定")
+        self.assertEqual(page.conclusion.text(), "无法评价")
+        self.assertIn("未执行计算", page.summary.text())
+        self.assertIn("对照铭牌", page.summary.text())
 
     def test_qt_and_excel_agree_for_every_conclusion_shape(self):
         from equipeffi.presentation.qt.pages.analysis import AnalysisPage
@@ -532,7 +551,7 @@ class ConclusionConsistencyTests(BatchTestCase):
         cases = (
             ("单级单吸清水离心泵", "1级"),
             ("其他类别", "不在范围"),
-            ("不确定类别", "无法判定"),
+            ("不确定类别", "无法评价"),
         )
         for index, (category, expected) in enumerate(cases):
             with self.subTest(category=category):
@@ -604,8 +623,8 @@ class BatchPageTests(BatchTestCase):
         page.set_source(self.source)
         result = page.run()
         self.assertIsNotNone(result)
-        self.assertIn("数据 1 行", page.summary_label.text())
-        self.assertIn("批次总结记录均已保存", page.check_label.text())
+        self.assertIn("本批 1 台 = 形成正式结论 1 台", page.coverage_label.text())
+        self.assertIn("批次记录已保存", page.summary_label.text())
         self.assertTrue(Path(result.result_workbook).is_file())
 
     def test_default_target_never_overwrites_the_source(self):

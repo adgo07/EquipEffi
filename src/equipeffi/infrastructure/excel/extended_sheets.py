@@ -29,6 +29,15 @@ _DOWNLOAD_CHILLER_LABELS = {
     "labelled_metric": "能效指标", "labelled_secondary_metric": "附加指标1",
     "labelled_tertiary_metric": "附加指标2",
 }
+_FURNACE_DOWNLOAD_HEADERS = {
+    "C": "评价项目",
+    "H": "统计期总耗电量（kW·h，按标准边界统计）",
+    "I": "合格工件总折合重量（t）",
+    "P": "实际单位产品能耗（与基准值同口径、同单位）",
+    "Q": "综合工艺能耗基准值",
+    "W": "空炉损耗功率比（%，与空炉损耗功率二选一）",
+}
+_CURRENT_DOWNLOAD_LAYOUT = "v6.10-guided.v6"
 
 STANDARD_SHEETS = {"GB 28381-2026": "鼓风机", "GB 32030-2022": "潜水电泵",
                    "GB/T 36561-2018": "热处理设备", "GB 19577-2024": "热泵和冷水机组",
@@ -76,11 +85,13 @@ def input_fields(contract):
                  if field["role"] == "input" and not field.get("retired") and not is_retained_chiller_field(contract, field))
 
 
-def download_header(contract, field):
-    if is_retained_field(contract, field):
+def download_header(contract, field, *, legacy=False):
+    if legacy and is_retained_field(contract, field):
         return header(field) + "（保留）"
     if contract["sheet_id"] == "heat_pump_chiller" and field["field_id"] in _DOWNLOAD_CHILLER_LABELS:
         return _DOWNLOAD_CHILLER_LABELS[field["field_id"]]
+    if not legacy and contract["sheet_id"] == "heat_treatment":
+        return _FURNACE_DOWNLOAD_HEADERS.get(field["column"], header(field))
     return header(field)
 
 
@@ -171,6 +182,9 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
     def matches(expected):
         return actual[:len(expected)] == expected
 
+    def matches_download(candidate, *, legacy):
+        return matches([download_header(candidate, field, legacy=legacy) for field in candidate["fields"]])
+
     if identity["template_version"] == "V6.10":
         current = current_download_contract(contract, profiles, include_identity=False)
         download = _with_device_identity(current)
@@ -198,13 +212,13 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
                     raise OOXMLReadError(f"{name}新增列与声明的旧版模板布局不一致。")
                 current = old_guided_pump
             basic_inputs = current != previous
-            if layout in {"v6.10-guided.v4", "v6.10-guided.v5"}:
+            if layout in {"v6.10-guided.v4", "v6.10-guided.v5", _CURRENT_DOWNLOAD_LAYOUT}:
                 current = download
             elif any(value in identity_labels
                      for value in actual[len(current["fields"]):] if isinstance(value, str)):
                 raise OOXMLReadError(f"{name}设备身份列与声明的旧版模板布局不一致。")
             fields = current["fields"]
-            if not matches([download_header(current, field) for field in fields]):
+            if not matches_download(current, legacy=layout != _CURRENT_DOWNLOAD_LAYOUT):
                 raise OOXMLReadError(f"{name}表头与声明的模板布局不一致。请下载新模板并复制填报数据。")
             return dict(current, basic_inputs=basic_inputs, fields=[
                 dict(field, retired=True) if is_retained_field(current, field) else field for field in fields])
@@ -220,7 +234,9 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
                 field for field in earlier["fields"] if field["field_id"] != "fan_peak_input_power_kw"]))
         for candidate in basic_layouts:
             fields = candidate["fields"]
-            if matches([download_header(candidate, field) for field in fields]):
+            if matches_download(candidate, legacy=True) or (
+                candidate is download and matches_download(candidate, legacy=False)
+            ):
                 if candidate is not download and len(fields) < len(download["fields"]):
                     late_labels = {f["label"] for f in download["fields"][len(fields):]}
                     if any(isinstance(v, str) and (v in late_labels or v.rsplit("（", 1)[0] in late_labels)
@@ -236,7 +252,7 @@ def resolve_extended_contract(grid, contract, identity, profiles=None):
             raise OOXMLReadError(f"{name}基础参数列名、单位或顺序与模板不一致")
         for candidate in (previous, contract):
             fields = candidate["fields"]
-            if matches([download_header(candidate, field) for field in fields]):
+            if matches_download(candidate, legacy=True):
                 return dict(candidate, fields=[
                     dict(field, retired=True) if is_retained_field(candidate, field) else field for field in fields])
         if matches([header(field) + ("（保留）" if is_retained_chiller_field(contract, field) else "")

@@ -193,7 +193,9 @@ class ExtendedProductFlowTests(unittest.TestCase):
                 if key == "heat_pump_water_heater":
                     self.assertIn("COP超出本工况录入核对区间", page.result.text())
                     self.assertIn(record.result_snapshot["details"]["warnings"][0], page.result.text())
-                    self.assertEqual(page.result.text().split("\n", 1)[1], record.result_snapshot["explanation"])
+                    self.assertTrue(page.result.text().endswith("已自动保存为历史记录。"))
+                    self.assertIn("依据 D", record.result_snapshot["explanation"])
+                    self.assertNotIn("依据 D", page.result.text())
         self.assertEqual((len(CASES), 0), self.record_counts())
 
     def test_qt_axial_ratios_and_centrifugal_peak_efficiency(self):
@@ -228,14 +230,14 @@ class ExtendedProductFlowTests(unittest.TestCase):
 
         fill("centrifugal_fan", BASIC_CENTRIFUGAL_FAN | {"fan_efficiency": "", "fan_peak_input_power_kw": "2.97"})
         power_row = page.field_rows["fan_peak_input_power_kw"]
-        self.assertEqual("最高效率点叶轮输入功率（kW）", page.form.labelForField(power_row).text())
+        self.assertEqual("最高效率点叶轮输入功率（kW，按辅助计算需要填写）", page.form.labelForField(power_row).text())
         page.evaluate()
         record = self.service.records.load_record(page.record_id)
         self.assertEqual("2级", record.ui_conclusion)
         self.assertEqual("80", record.result_snapshot["details"]["parameter_derivation"]["efficiency"]["value"])
         page.category.setCurrentIndex(page.category.findData("centrifugal_fan_external_rotor"))
         power_row = page.field_rows["fan_peak_input_power_kw"]
-        self.assertEqual("最高效率点电动机输入功率（kW）", page.form.labelForField(power_row).text())
+        self.assertEqual("最高效率点电动机输入功率（kW，按辅助计算需要填写）", page.form.labelForField(power_row).text())
 
         page.select_standard("GB 28381-2026")
         fill("blower_screw", dict(medium_use="一般用途空气", standard_flow="9.5", pressure_rise="124.11",
@@ -257,9 +259,14 @@ class ExtendedProductFlowTests(unittest.TestCase):
         page.select_standard("GB 19761-2020")
         app.processEvents()
         page.evaluate()
+        self.assertIn("请先选择设备类别", page.result.text())
+        self.assertEqual(self.record_counts(), (0, 0))
+        self.assertIsNone(page.category.currentData())
+
+        page.category.setCurrentIndex(page.category.findData("centrifugal_fan"))
+        page.evaluate()
         self.assertIn("请先填写设备资料", page.result.text())
         self.assertEqual(self.record_counts(), (0, 0))
-
         page.fan_report.set_expanded(True)
         inputs = BASIC_CENTRIFUGAL_FAN | {"fan_total_pressure_pa": "",
                           "fan_inlet_stagnation_pressure_pa": "100000",
