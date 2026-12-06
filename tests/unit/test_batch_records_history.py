@@ -181,6 +181,7 @@ class BatchRecordHistoryShellTests(unittest.TestCase):
         batch = _BatchServiceStub([_snapshot(1)])
         launch_context = object()
         class StandardsStub(_BarePage):
+            supported_count = 0
             testing_standards = ("批量历史测试用标准",)
 
         with patch.multiple(
