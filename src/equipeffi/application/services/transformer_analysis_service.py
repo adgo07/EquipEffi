@@ -2,15 +2,13 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import asdict, dataclass, field, fields, is_dataclass
-from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
-from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
 from ...domain.devices.transformer.input_contract import TRANSFORMER_SCOPE_HINT
-from ..lifecycle import RecordSnapshot, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
 from .transformer_basis_formatter import format_transformer_basis_lines
 
 
@@ -22,19 +20,6 @@ def get_transformer_input_contract():
     """只读字段名称与单位，供无当前计算服务的历史页面使用。"""
     from ...domain.devices.transformer.input_contract import TRANSFORMER_INPUT_CONTRACT
     return TRANSFORMER_INPUT_CONTRACT
-
-
-def snapshot_value(value: Any) -> Any:
-    """精确快照，不通过float，不依赖UI展示格式。"""
-    if isinstance(value, Decimal):
-        return str(value)
-    if is_dataclass(value):
-        return {item.name: snapshot_value(getattr(value, item.name)) for item in fields(value)}
-    if isinstance(value, Mapping):
-        return {str(key): snapshot_value(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [snapshot_value(item) for item in value]
-    return value
 
 
 @dataclass(frozen=True)

@@ -41,7 +41,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import openpyxl
 
 from equipeffi.infrastructure.excel.pump_result_writer import (
-    PumpResultWorkbookWriter,
     ResultWorkbookWriteError,
     assert_main_namespace_semantics,
     default_namespace_uri,
@@ -53,7 +52,7 @@ from equipeffi.infrastructure.excel.pump_workbook_reader import (
     PUMP_SHEET,
     V6PumpWorkbookReader,
 )
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 OTHER_NS = "urn:equipeffi:not-spreadsheetml"
@@ -217,7 +216,7 @@ class R3NamespaceTestCase(unittest.TestCase):
 
     def make(self, name: str) -> Path:
         path = self.root / name
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for column, value in self.water().items():

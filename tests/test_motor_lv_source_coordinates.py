@@ -14,9 +14,9 @@ from openpyxl.utils.cell import coordinate_to_tuple
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs/governance"
-STAGE_A = DOCS / "standard_archive_20261024/gb18613_2020"
-ACCEPTANCE = DOCS / "gb18613_acceptance_20261024"
+EVIDENCE = Path(__file__).resolve().parent / "fixtures/source_evidence"
+STAGE_A = EVIDENCE / "standard_archive_20261024/gb18613_2020"
+ACCEPTANCE = EVIDENCE / "gb18613_acceptance_20261024"
 PACK = ROOT / "src/equipeffi/resources/standards/gb18613_2020.json"
 ACCEPTANCE_CSV = "evidence/cell_compare.csv"
 LOCATION_CSV = "evidence/source_cell_audit.csv"
@@ -63,7 +63,8 @@ class LowVoltageMotorSourceCoordinatesTests(unittest.TestCase):
         pack = read_json(PACK)
         source_files = read_json(ACCEPTANCE / "source_manifest.json")["files"]
         workbook_source = pack["source_files"]["source_workbook"]
-        workbook_path = ROOT / workbook_source["path"]
+        workbook_path = (ROOT / "specs/equipment_efficiency/source_standards"
+                         / Path(workbook_source["path"]).relative_to("docs/standards"))
         self.assertEqual(workbook_source["sha256"], source_files["workbook"]["sha256"])
         self.assertEqual(workbook_source["sha256"], file_hash(workbook_path))
 

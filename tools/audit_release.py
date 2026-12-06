@@ -38,23 +38,10 @@ from equipeffi.domain.evaluation.elimination import EliminationMatcher
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
 from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 from equipeffi.infrastructure.excel.template_resource import (
-    DEFAULT_V6_TEMPLATE,
-    DEFAULT_V61_TEMPLATE,
-    DEFAULT_V62_TEMPLATE,
-    DEFAULT_V63_TEMPLATE,
-    DEFAULT_V64_TEMPLATE,
-    DEFAULT_V65_TEMPLATE,
-    DEFAULT_V66_TEMPLATE,
-    DEFAULT_V67_TEMPLATE,
-    DEFAULT_V68_TEMPLATE,
     DEFAULT_V69_TEMPLATE,
     DEFAULT_V610_TEMPLATE,
-    V6_TEMPLATE_IDENTITY,
     V610_TEMPLATE_IDENTITY,
-    V6TemplateResource,
-    V61TransformerTemplateResource,
     V610ExtendedTemplateResource,
-    V62MotorTemplateResource,
 )
 from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 from equipeffi.infrastructure.standards.transformer_repository import load_transformer_pack
@@ -106,14 +93,6 @@ _V610_SHEETS = _V67_SHEETS | {
     "风管送风式空调", "多联式空调", "热泵热水机", "热泵和冷水机组", "热处理设备",
 }
 _LEGACY_SHEETS = {
-    "V6.1": (DEFAULT_V61_TEMPLATE, frozenset({"离心泵", "变压器"})),
-    "V6.2": (DEFAULT_V62_TEMPLATE, _V67_SHEETS - {"空压机", "工业锅炉"}),
-    "V6.3": (DEFAULT_V63_TEMPLATE, _V67_SHEETS - {"空压机", "工业锅炉"}),
-    "V6.4": (DEFAULT_V64_TEMPLATE, _V67_SHEETS - {"空压机", "工业锅炉"}),
-    "V6.5": (DEFAULT_V65_TEMPLATE, _V67_SHEETS - {"空压机", "工业锅炉"}),
-    "V6.6": (DEFAULT_V66_TEMPLATE, _V67_SHEETS - {"工业锅炉"}),
-    "V6.7": (DEFAULT_V67_TEMPLATE, _V67_SHEETS),
-    "V6.8": (DEFAULT_V68_TEMPLATE, _V610_SHEETS),
     "V6.9": (DEFAULT_V69_TEMPLATE, _V610_SHEETS),
 }
 _WHEEL_SMOKE = "headless-v6.10-all-device-sheets-ok"
@@ -540,12 +519,10 @@ def _audit_workbooks(
 
     legacy_checks: dict[str, Any] = {}
     checks["legacy_unified_templates"] = legacy_checks
-    legacy_reader = UnifiedWorkbookReader()
     legacy_dir = legacy_dir or (SRC / "equipeffi" / "resources" / "templates")
     for version, (filename, expected_sheets) in _LEGACY_SHEETS.items():
         try:
-            if version in {"V6.8", "V6.9"}:
-                legacy_reader = UnifiedWorkbookReader(extended_profiles=create_extended_analysis_service(with_persistence=False).profiles)
+            legacy_reader = UnifiedWorkbookReader(extended_profiles=create_extended_analysis_service(with_persistence=False).profiles)
             workbook = legacy_reader.read(legacy_dir / filename)
             sheets = set(workbook.sheets)
             valid = workbook.template_identity.get("template_version") == version and sheets == expected_sheets
@@ -556,43 +533,7 @@ def _audit_workbooks(
             legacy_checks[version] = {"is_valid": False}
             errors.append(f"旧{version}模板兼容检查异常: {type(exc).__name__}: {exc}")
 
-    try:
-        legacy_v61 = V61TransformerTemplateResource()
-        legacy_validation = legacy_v61.validate()
-        checks["legacy_v61_transformer_template"] = asdict(legacy_validation)
-        if not legacy_validation.is_valid:
-            errors.append("旧V6.1变压器模板契约校验失败")
-    except Exception as exc:
-        errors.append(f"旧V6.1变压器模板兼容检查异常: {type(exc).__name__}: {exc}")
 
-    try:
-        legacy_v62 = V62MotorTemplateResource().validate()
-        checks["legacy_v62_motor_template"] = asdict(legacy_v62)
-        if not legacy_v62.is_valid:
-            errors.append("旧V6.2电动机模板契约校验失败")
-    except Exception as exc:
-        errors.append(f"旧V6.2电动机模板兼容检查异常: {type(exc).__name__}: {exc}")
-    # The previously published pump-only workbook remains a readable input.
-    # Keep this check separate from the current mixed-device template contract.
-    try:
-        legacy_resource = V6TemplateResource()
-        legacy_result = legacy_resource.validate()
-        legacy_workbook = V6PumpWorkbookReader().read(legacy_resource.template_path)
-        checks["legacy_v6_pump_template"] = {
-            "identity": legacy_result.identity,
-            "is_valid": legacy_result.is_valid,
-            "empty_pump_rows": len(legacy_workbook.rows),
-        }
-        if (
-            not legacy_result.is_valid
-            or any(legacy_result.identity.get(key) != V6_TEMPLATE_IDENTITY.get(key)
-                   for key in identity_keys)
-        ):
-            errors.append("旧V6泵模板身份或原有契约校验失败")
-        if legacy_workbook.rows:
-            errors.append("旧V6空白泵模板的输入区不应预载数据行")
-    except Exception as exc:
-        errors.append(f"旧V6泵模板兼容检查异常: {type(exc).__name__}: {exc}")
 
 
 def _audit_transformer_pack(errors: list[str], checks: dict[str, Any]) -> None:
@@ -686,17 +627,8 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
         "equipeffi/domain/devices/extended/air_water.py",
         "equipeffi/domain/devices/extended/climate.py",
         "equipeffi/domain/devices/extended/furnace.py",
-        f"equipeffi/resources/templates/{DEFAULT_V68_TEMPLATE}",
         f"equipeffi/resources/templates/{DEFAULT_V69_TEMPLATE}",
         f"equipeffi/resources/templates/{DEFAULT_V610_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V67_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V66_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V65_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V64_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V63_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V62_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V61_TEMPLATE}",
-        f"equipeffi/resources/templates/{DEFAULT_V6_TEMPLATE}",
         "equipeffi/resources/standards/pump.json",
         "equipeffi/resources/standards/gb20052_2024_v21.json",
         "equipeffi/resources/standards/gb24500_2020_candidate.json",
@@ -760,7 +692,6 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
     expectations = (
         f"expected_extended = set({sorted(_EXTENDED_STANDARDS)!r})\n"
         f"expected_sheets = set({sorted(_V610_SHEETS)!r})\n"
-        f"previous_sheets = set({sorted(_V67_SHEETS)!r})\n"
         f"expected_output = {_WHEEL_SMOKE!r}\n"
     )
     headless_code = expectations + """
@@ -770,7 +701,7 @@ from equipeffi.application.services.transformer_analysis_service import Transfor
 from equipeffi.composition import create_pump_analysis_service
 from equipeffi.composition import create_transformer_analysis_service
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource, V67BoilerTemplateResource, V610ExtendedTemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_workbook_reader import UnifiedWorkbookReader
 from equipeffi.infrastructure.standards.transformer_repository import load_transformer_pack
 service = create_pump_analysis_service(with_persistence=False)
@@ -797,13 +728,12 @@ assert current.validate().is_valid and current.identity['template_version'] == '
 reader = UnifiedWorkbookReader(extended_profiles=extended.profiles)
 unified = reader.read(current.template_path)
 assert set(unified.sheets) == expected_sheets and not any(sheet.rows for sheet in unified.sheets.values())
-legacy_v67_resource = V67BoilerTemplateResource()
-legacy_v67 = reader.read(legacy_v67_resource.template_path)
-assert legacy_v67.template_identity['template_version'] == 'V6.7' and set(legacy_v67.sheets) == previous_sheets
+previous = V69ExtendedTemplateResource()
+assert previous.validate().is_valid
+previous_workbook = reader.read(previous.template_path)
+assert previous_workbook.template_identity['template_version'] == 'V6.9'
+assert set(previous_workbook.sheets) == expected_sheets
 assert not V6PumpWorkbookReader().read(current.template_path).rows
-legacy = V6TemplateResource()
-assert legacy.validate().is_valid and legacy.identity['template_version'] == 'V6-20261005'
-assert not V6PumpWorkbookReader().read(legacy.template_path).rows
 pack, digest = load_transformer_pack()
 assert pack['pack_id'] == 'GB20052-2024-TRANSFORMER-V2.1'
 assert pack['mapping_revision'] == 'V2.1' and len(pack['tables']) == 35

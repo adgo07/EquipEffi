@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service, create_transformer_analysis_service
 from equipeffi.application.services.transformer_analysis_service import TransformerAnalysisRequest
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
 
@@ -54,11 +54,12 @@ class TransformerProductFlowTests(unittest.TestCase):
             self.assertEqual(transformer_summary["evaluation_provenance"][0]["calculator_version"],
                              expected.references["calculator_version"])
 
-    def test_old_v6_pump_only_stays_readable_and_transformer_is_untouched(self):
+    def test_pump_only_selection_preserves_transformer_input(self):
         with tempfile.TemporaryDirectory() as directory:
-            batch = create_batch_evaluation_service(paths=AppDataPaths(Path(directory) / "data"))
+            batch = create_batch_evaluation_service(paths=AppDataPaths(Path(directory) / "data"),
+                                                    standards=("GB 19762-2025",))
             source = Path(directory) / "old.xlsx"
-            V6TemplateResource().download_to(source)
+            V69ExtendedTemplateResource().download_to(source)
             workbook = load_workbook(source)
             workbook["离心泵"]["D4"] = 1
             workbook["离心泵"]["F4"] = "其他类别"

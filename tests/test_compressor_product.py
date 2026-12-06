@@ -1,8 +1,7 @@
 """候选产品验证：真实SQLite、同核Excel和Qt薄表单。"""
-from equipeffi.infrastructure.excel.template_resource import V65MotorTemplateResource, V66CompressorTemplateResource, validate_v6_template
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource, validate_v6_template
 from equipeffi.composition import create_compressor_analysis_service, create_pump_analysis_service, create_batch_evaluation_service
 from PySide6.QtWidgets import QApplication, QComboBox, QWidget
-from equipeffi.infrastructure.excel.unified_workbook_reader import CompressorWorkbookReader, UnifiedWorkbookReader
 from tests.unit.test_motor_qt import _dispose_widget
 from equipeffi.presentation.qt.pages.transformer_analysis import DeviceAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
@@ -11,7 +10,6 @@ from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.application.services.compressor_analysis_service import CompressorAnalysisRequest
 from openpyxl import load_workbook
-from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from unittest.mock import patch
 import unittest
@@ -21,7 +19,6 @@ from pathlib import Path
 import json
 from hashlib import sha256
 from datetime import date
-from copy import deepcopy
 from contextlib import closing
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -75,31 +72,12 @@ class CompressorProductTests(unittest.TestCase):
             self.assertEqual([(row.record_id, row.display_name) for row in results.records],
                              [(record.record_id, "巡检空压机X37")])
 
-    def test_template_preservation_and_gate(self):
-        old, new = V65MotorTemplateResource(), V66CompressorTemplateResource()
-        self.assertTrue(new.validate().is_valid)
-        with OOXMLWorkbook(old.template_path) as a, OOXMLWorkbook(new.template_path) as b:
-            self.assertEqual(a.sheet_names, b.sheet_names)
-            self.assertEqual(len(b.sheet_names), 18)
-            allowed = {a._sheets["空压机"], a._sheets["配置"], "xl/workbook.xml", "xl/styles.xml"}
-            changed = {name for name in a.archive.namelist() if a.archive.read(name) != b.archive.read(name)}
-            self.assertTrue(changed <= allowed | {
-                            name for name in a.archive.namelist() if name == "xl/tables/table3.xml"})
-        with tempfile.TemporaryDirectory() as d:
-            source = Path(d)/"坏配置.xlsx"
-            book = load_workbook(new.template_path)
-            book["配置"]["FG2"] = "改错类别"
-            book.save(source)
-            self.assertFalse(validate_v6_template(source).is_valid)
-            with self.assertRaises(ValueError):
-                CompressorWorkbookReader().read(old.template_path)
-
     def test_protected_capacity_defaults_far_rows_and_existing_xfs(self):
         from equipeffi.infrastructure.excel.template_resource import _compressor_capacity_issues
-        template = V66CompressorTemplateResource().template_path
+        template = V610ExtendedTemplateResource().template_path
         self.assertEqual(_compressor_capacity_issues(template), [])
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-        with OOXMLWorkbook(V65MotorTemplateResource().template_path) as before, OOXMLWorkbook(template) as after:
+        with OOXMLWorkbook(V69ExtendedTemplateResource().template_path) as before, OOXMLWorkbook(template) as after:
             old = ET.fromstring(before.archive.read("xl/styles.xml")).find(f"{ns}cellXfs")
             new = ET.fromstring(after.archive.read("xl/styles.xml")).find(f"{ns}cellXfs")
             self.assertGreaterEqual(len(new), len(old))
@@ -118,7 +96,7 @@ class CompressorProductTests(unittest.TestCase):
         from equipeffi.infrastructure.excel.template_resource import _compressor_capacity_issues
         with tempfile.TemporaryDirectory() as d:
             source=Path(d)/"远行.xlsx"
-            book=load_workbook(V66CompressorTemplateResource().template_path)
+            book=load_workbook(V610ExtendedTemplateResource().template_path)
             sheet=book["空压机"]
             for row in (14,10003):
                 for col,value in {"B":"远行设备","D":1,"F":"一般用喷油回转空气压缩机","G":"1.5","I":"0.3","J":"风冷","K":"5.8"}.items():
@@ -137,32 +115,13 @@ class CompressorProductTests(unittest.TestCase):
                     self.assertTrue(out["空压机"][f"{col}{row}"].protection.locked)
             self.assertEqual(out["空压机"]["Q1"].value,"=SUM(D4:D1048576)")
 
-    def test_old_compressor_upgrade_message_without_blocking_existing_devices(self):
-        with tempfile.TemporaryDirectory() as d:
-            source = Path(d)/"旧模板.xlsx"
-            book = load_workbook(V65MotorTemplateResource().template_path)
-            book["空压机"]["B4"] = "旧空压机"
-            book["空压机"]["D4"] = 1
-            book.save(source)
-            paths = AppDataPaths(Path(d)/"数据")
-            batch = create_batch_evaluation_service(paths=paths)
-            with self.assertRaisesRegex(ValueError, "V6.6"):
-                batch.evaluate_workbook(source)
-            book["离心泵"]["F4"] = "其他类别"
-            book["离心泵"]["D4"] = 1
-            book.save(source)
-            result = batch.evaluate_workbook(source, destination=Path(d)/"结果.xlsx")
-            self.assertIn("V6.6", result.summary.compatibility_messages[0])
-            self.assertEqual(result.summary.data_row_count, 1)
-            self.assertEqual(result.summary.conclusion_rows, {"不在范围": 1})
-
     def test_batch_same_kernel_evidence_and_input_protection(self):
         with tempfile.TemporaryDirectory() as d:
             paths = AppDataPaths(Path(d)/"数据")
             batch = create_batch_evaluation_service(paths=paths)
             source = Path(d)/"中文输入.xlsx"
             out = Path(d)/"中文结果.xlsx"
-            book = load_workbook(V66CompressorTemplateResource().template_path)
+            book = load_workbook(V610ExtendedTemplateResource().template_path)
             for n, changes in enumerate(({}, {"J": "液冷"}, {"F": "不确定类别", "G": "", "I": "", "J": "", "K": ""}, {"D": "0"}, {"K": "5.800000000000000000000001"}), 4):
                 vals = {"D": 2, "F": "一般用喷油回转空气压缩机", "G": "1.5", "I": "0.3", "J": "风冷", "K": "5.8"} | changes
                 for col, value in vals.items():

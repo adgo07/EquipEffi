@@ -53,7 +53,7 @@ class ArchitectureBoundaryTests(unittest.TestCase):
 
         Phase 3 起允许 Qt 导入统一离心泵分析契约
         (`centrifugal_pump_analysis_service`) 与设置服务 (`settings_service`)；
-        Phase 8 起追加允许**批量评价契约** (`pump_batch_evaluation_service`)——
+        Phase 8 起追加允许**批量评价契约** (`workbook_evaluation_service`)——
         「批量评价」是正式一级页面，它必须调用该 Application 契约，且该契约
         自身只依赖 Protocol 端口（不 import Infrastructure），因此不破坏
         "Qt 不得触碰 Infrastructure / Domain" 的边界。
@@ -67,7 +67,6 @@ class ArchitectureBoundaryTests(unittest.TestCase):
             "equipeffi.application.standard_runtime",
             "equipeffi.application.services.settings_service",
             "equipeffi.application.services.centrifugal_pump_analysis_service",
-            "equipeffi.application.services.pump_batch_evaluation_service",
             "equipeffi.application.services.batch_workbook_service.BatchCancelled",
             "equipeffi.application.services.batch_workbook_service.BatchProgress",
             "equipeffi.application.services.batch_workbook_service.publish_batch_file",
@@ -105,16 +104,8 @@ class ArchitectureBoundaryTests(unittest.TestCase):
         self.assertEqual(tuple(PUBLIC_DEVICE_NAMES[code] for code in PUBLIC_DEVICE_TYPES),
                          tuple(PUBLIC_DEVICE_NAMES.values()))
 
-    def test_registry_contains_exact_internal_profiles(self):
-        # Transformer evaluation has its own Application/Calculator path and is
-        # intentionally absent from the retired generic compatibility registry.
-        self.assertEqual(len(EVALUATOR_FACTORIES), 16)
-        self.assertEqual(set(EVALUATOR_FACTORIES), {
-            "motor_lv", "motor_hv", "motor_pmsm", "compressor",
-            "pump_water", "pump_chemical", "fan", "blower", "submersible",
-            "boiler", "heat_treatment", "heat_pump_chiller",
-            "heat_pump_water_heater", "duct_ac", "unitary_ac", "multi_split_ac",
-        })
+    def test_evaluator_registry_is_limited_to_gb19762_pumps(self):
+        self.assertEqual(set(EVALUATOR_FACTORIES), {"pump_water", "pump_chemical"})
 
     def test_presentation_does_not_construct_json_standard_repository(self):
         """标准仓库只由应用装配层构造，避免GUI形成第二套装配路径。"""

@@ -32,10 +32,12 @@ import hashlib
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import openpyxl
+from openpyxl.utils.cell import range_boundaries
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
@@ -45,28 +47,28 @@ from equipeffi.application.result_projection import (
     PUMP_RESULT_METRIC_DEFINITIONS,
 )
 from equipeffi.infrastructure.excel.template_resource import (
-    V6_TEMPLATE_ENTRY,
-    V6_TEMPLATE_IDENTITY,
-    V6TemplateResource,
+    V610_TEMPLATE_ENTRY,
+    V610_TEMPLATE_IDENTITY,
+    V610ExtendedTemplateResource,
     pump_header_issues,
 )
 
 TEMPLATE = (REPO_ROOT / "src" / "equipeffi" / "resources" / "templates"
-            / V6_TEMPLATE_IDENTITY["filename"])
+            / V610_TEMPLATE_IDENTITY["filename"])
 MANIFEST = REPO_ROOT / "src" / "equipeffi" / "resources" / "TEMPLATE_MANIFEST.json"
-PUMP_CONTRACT = next(sheet for sheet in V6_TEMPLATE_ENTRY["sheets"]
+PUMP_CONTRACT = next(sheet for sheet in V610_TEMPLATE_ENTRY["sheets"]
                      if sheet["sheet_id"] == "centrifugal_pump")
 PUMP_SHEET = PUMP_CONTRACT["sheet_name"]
-CONFIG_SHEET = next(sheet["sheet_name"] for sheet in V6_TEMPLATE_ENTRY["sheets"]
+CONFIG_SHEET = next(sheet["sheet_name"] for sheet in V610_TEMPLATE_ENTRY["sheets"]
                     if sheet["sheet_id"] == "configuration")
-CONFIGURATION_CONTRACT = V6_TEMPLATE_ENTRY["configuration_contract"]
+CONFIGURATION_CONTRACT = V610_TEMPLATE_ENTRY["configuration_contract"]
 TABLE_NAME = PUMP_CONTRACT["table"]["name"]
 FIRST_DATA_ROW = int(PUMP_CONTRACT["header_row"]) + 1
 LAST_DATA_ROW = int(re.search(r"\d+$", PUMP_CONTRACT["table"]["ref"]).group())
 EXPECTED_COLUMNS = len(PUMP_CONTRACT["fields"])
 CATEGORY_COLUMN = CONFIGURATION_CONTRACT["pump_category_enum"]["column"]
 CATEGORY_FIRST_ROW = int(CONFIGURATION_CONTRACT["pump_category_enum"]["first_row"])
-EXPECTED_SHEETS = tuple(sheet["sheet_name"] for sheet in V6_TEMPLATE_ENTRY["sheets"])
+EXPECTED_SHEETS = tuple(sheet["sheet_name"] for sheet in V610_TEMPLATE_ENTRY["sheets"])
 
 #: 结果列：本阶段必须**不含业务公式**，由软件批量评价后写入。
 BUSINESS_FORMULA_COLUMNS: tuple[str, ...] = tuple(
@@ -135,33 +137,32 @@ def _application_contract():
     from equipeffi.application.services.centrifugal_pump_analysis_service import (
         CATEGORY_FIELD_CONSTRAINTS,
         PUMP_CATEGORIES,
+        PUMP_SUCTION_OPTIONS,
         category_field_constraints,
     )
 
     return {
         "categories": tuple(item.visible_name for item in PUMP_CATEGORIES),
+        "suction_options": PUMP_SUCTION_OPTIONS,
         "constraints": CATEGORY_FIELD_CONSTRAINTS,
         "resolver": category_field_constraints,
     }
 
 
 def input_field_application_issues(fields) -> tuple[str, ...]:
-    """校验 manifest 输入字段 ID / 单位与正式离心泵 Application 元数据一致。"""
+    """校验清单输入字段与实际离心泵批量和单台请求契约。"""
 
-    from equipeffi.domain.evaluation.metadata import get_device_profile
+    from equipeffi.application.services.pump_batch_evaluation_service import (
+        pump_batch_input_field_units,
+    )
 
-    profile = get_device_profile("centrifugal_pump")
-    application_fields = {
-        str(field.v4_field_id): field
-        for field in profile.input_fields
-        if field.v4_field_id
-    }
+    application_fields = pump_batch_input_field_units()
     input_fields = [field for field in fields if field.get("role") == "input"]
     field_ids = [str(field.get("field_id") or "").strip()
                  for field in input_fields]
     issues: list[str] = []
-    duplicates = sorted({field_id for field_id in field_ids
-                         if field_id and field_ids.count(field_id) > 1})
+    duplicates = sorted(field_id for field_id, count in Counter(field_ids).items()
+                        if field_id and count > 1)
     if duplicates:
         issues.append(f"重复 field_id={duplicates}")
 
@@ -174,16 +175,36 @@ def input_field_application_issues(fields) -> tuple[str, ...]:
 
     for field in input_fields:
         field_id = str(field.get("field_id") or "").strip()
-        application_field = application_fields.get(field_id)
-        if application_field is None:
+        expected_unit = application_fields.get(field_id)
+        if expected_unit is None:
             continue
         actual_unit = str(field.get("unit") or "-").strip()
-        expected_unit = str(application_field.unit or "-").strip()
         if actual_unit != expected_unit:
             issues.append(
                 f"{field.get('column')}:{field_id} unit {actual_unit!r} "
                 f"!= Application {expected_unit!r}")
     return tuple(issues)
+
+
+def _named_range_values(workbook, name: str, expected_count: int) -> tuple[str, ...]:
+    defined = workbook.defined_names.get(name)
+    if defined is None or defined.type != "RANGE":
+        return ()
+    values = []
+    for sheet_name, ref in defined.destinations:
+        if sheet_name not in workbook.sheetnames:
+            return ()
+        min_col, min_row, max_col, max_row = range_boundaries(ref)
+        if None in (min_col, min_row, max_col, max_row):
+            return ()
+        size = (max_col - min_col + 1) * (max_row - min_row + 1)
+        if len(values) + size > expected_count:
+            return ()
+        sheet = workbook[sheet_name]
+        for row in sheet.iter_rows(min_row=min_row, max_row=max_row,
+                                   min_col=min_col, max_col=max_col, values_only=True):
+            values.extend(str(value or "").strip() for value in row)
+    return tuple(values)
 
 
 def _config_category_values(workbook) -> tuple[str, ...]:
@@ -209,11 +230,11 @@ def _validations(sheet) -> dict[str, list]:
 
 def run_checks(template: Path = TEMPLATE) -> Report:
     template = Path(template)
-    report = Report(template=str(template),
-                    sha256=hashlib.sha256(template.read_bytes()).hexdigest().upper())
+    report = Report(template=str(template), sha256="")
     if not template.exists():
         report.add("template_exists", False, f"模板资产不存在：{template}")
         return report
+    report.sha256 = hashlib.sha256(template.read_bytes()).hexdigest().upper()
     report.add("template_exists", True, template.name)
 
     contract = _application_contract()
@@ -221,13 +242,12 @@ def run_checks(template: Path = TEMPLATE) -> Report:
 
     # --- A. 资产身份 -------------------------------------------------------
     # 资产 hash 只用于检查空白发布资产；Reader 对用户填写后的 Workbook
-    # 按声明身份/legacy 结构和字段/单位契约校验，不拿填写后文件 hash 与空白资产比较。
+    # 按声明身份和字段/单位契约校验，不拿填写后文件 hash 与空白资产比较。
     if MANIFEST.is_file():
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         entry = next((t for t in manifest["templates"]
-                      if t.get("template_id") == manifest.get("formal_windows_v1_template")
-                      and t.get("status") == "FORMAL"), None)
-        report.add("manifest_formal_entry_present", entry is not None)
+                      if t.get("template_id") == manifest.get("default_download_template")), None)
+        report.add("manifest_download_entry_present", entry is not None)
         if entry is not None:
             report.add("manifest_asset_sha_matches_file",
                        entry.get("asset_sha256") == report.sha256,
@@ -242,8 +262,6 @@ def run_checks(template: Path = TEMPLATE) -> Report:
             report.add("manifest_sheet_order_matches",
                        manifest_sheets == EXPECTED_SHEETS,
                        "清单 Sheet 顺序与模板契约一致")
-            report.add("manifest_declares_authorized_sheet",
-                       (entry.get("authorized_modification") or {}).get("sheet") == PUMP_SHEET)
             sheet_ids = [sheet.get("sheet_id") for sheet in entry.get("sheets", ())]
             report.add("manifest_sheet_machine_ids_unique",
                        len(sheet_ids) == len(set(sheet_ids)) and all(sheet_ids),
@@ -264,7 +282,7 @@ def run_checks(template: Path = TEMPLATE) -> Report:
                 not input_issues,
                 "; ".join(input_issues) or
                 f"{sum(field.get('role') == 'input' for field in PUMP_CONTRACT['fields'])} "
-                "个输入字段 ID / 单位均匹配 Application 元数据")
+                "个输入字段 ID / 单位均匹配正式输入契约")
 
             metric_definitions = {
                 item.metric_id: item for item in PUMP_RESULT_METRIC_DEFINITIONS
@@ -309,11 +327,11 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     else:
         report.add("manifest_present", False, str(MANIFEST))
 
-    resource_validation = V6TemplateResource().validate(template)
+    resource_validation = V610ExtendedTemplateResource().validate(template)
     report.add("runtime_template_identity_and_structure_valid",
                resource_validation.is_valid, resource_validation.message)
-    report.add("legacy_identity_uses_strict_structure_path",
-               resource_validation.identity_source == "legacy-structure",
+    report.add("template_declares_version_identity",
+               resource_validation.identity_source == "declared",
                resource_validation.identity_source)
     report.add("sheet_order_matches_manifest",
                tuple(workbook.sheetnames) == EXPECTED_SHEETS,
@@ -383,6 +401,8 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     # --- D. 吸入方式 / 级数约束与 Application 一致 -------------------------
     suction_dv = _validations(sheet).get("K", [])
     suction_formula = " ".join(str(dv.formula1) for dv in suction_dv)
+    suction_options = contract["suction_options"]
+    suction_values = _named_range_values(workbook, "EV_SUCTION", len(suction_options))
     # 石化的单级/多级不代表吸入方式 → 不得出现"由石化类别推导单吸"的规则
     chemical_lock_violation = [
         name for name in contract["categories"]
@@ -391,8 +411,10 @@ def run_checks(template: Path = TEMPLATE) -> Report:
     report.add("chemical_suction_not_category_locked", not chemical_lock_violation,
                "；".join(chemical_lock_violation))
     report.add("suction_validation_is_enum",
-               "EV_SUCTION" in suction_formula,
-               suction_formula[:120])
+               any(dv.type == "list" and str(dv.formula1).lstrip("=") == "EV_SUCTION"
+                   for dv in suction_dv)
+               and suction_values == suction_options,
+               f"Excel {suction_values} / Application {suction_options}")
     report.add("suction_validation_has_no_category_offset",
                "OFFSET" not in suction_formula,
                "吸入方式不再由类别推导")

@@ -20,7 +20,7 @@ from equipeffi.presentation.qt.pages.batch import BatchPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
 
 
-FIXTURE = Path(__file__).resolve().parents[1] / "docs/trials/batch_delivery_review_20261206/nameplates-169.xlsx"
+FIXTURE = Path(__file__).resolve().parent / "fixtures/source_evidence/nameplates-169.xlsx"
 
 
 class BatchDeliveryAcceptance(unittest.TestCase):

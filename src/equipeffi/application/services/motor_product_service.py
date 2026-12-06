@@ -1,10 +1,11 @@
 """Explicit standard routing for the shared Qt/Excel motor product flow."""
 from dataclasses import replace
 from copy import deepcopy
+from ..lifecycle import snapshot_value
 from .motor_analysis_service import (
     motor_efficiency_warnings,
     HV_STANDARD, PMSM_STANDARD, STANDARD_CODE, MotorAnalysisService, MotorAnalysisResult,
-    is_pmsm_category, motor_correction_hint, motor_power_efficiency_message, snapshot_value,
+    is_pmsm_category, motor_correction_hint, motor_power_efficiency_message,
 )
 from ...domain.devices.motor.product_input_contract import (
     MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION, MotorProductInputContract, RATED_ACTIVE_INPUT_FIELD,

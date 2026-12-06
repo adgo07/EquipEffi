@@ -30,12 +30,8 @@ from equipeffi.application.services.centrifugal_pump_analysis_service import (
     PumpAnalysisRequest,
     user_conclusion_text,
 )
-from equipeffi.application.services.pump_batch_evaluation_service import (
-    PumpBatchEvaluationService,
-)
-from equipeffi.infrastructure.excel.pump_result_writer import PumpResultWorkbookWriter
-from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET, V6PumpWorkbookReader
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_ROOT = ROOT / "specs" / "equipment_efficiency" / "golden"
@@ -47,6 +43,10 @@ _GOLDEN_TO_COLUMN: tuple[tuple[str, str], ...] = (
     ("product_type", "F"), ("suction", "K"), ("stages", "L"), ("QBEP", "G"),
     ("HBEP", "H"), ("speed", "I"), ("efficiency", "M"),
 )
+
+
+def pump_outcomes(result):
+    return [item["outcome"] for item in result.outcomes if item["sheet_name"] == PUMP_SHEET]
 
 
 def _approved_goldens() -> list[tuple[str, Path, dict]]:
@@ -70,7 +70,7 @@ class GoldenExcelReplayTests(unittest.TestCase):
         cls.cases = _approved_goldens()
 
     def setUp(self):
-        from equipeffi.composition import create_pump_analysis_service
+        from equipeffi.composition import create_batch_evaluation_service
         from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
         from equipeffi.infrastructure.persistence.records_migrations import (
             migrate_records_database,
@@ -80,11 +80,9 @@ class GoldenExcelReplayTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.paths = AppDataPaths(self.root / "app")
         migrate_records_database(self.paths.records_db, app_version="test")
-        self.analysis = create_pump_analysis_service(paths=self.paths)
-        self.batch = PumpBatchEvaluationService(
-            self.analysis,
-            reader=V6PumpWorkbookReader(),
-            writer=PumpResultWorkbookWriter())
+        self.batch = create_batch_evaluation_service(
+            paths=self.paths, standards="GB 19762-2025")
+        self.analysis = self.batch.analysis
         self.addCleanup(self.tmp.cleanup)
 
     def test_the_approved_golden_set_is_complete(self):
@@ -98,7 +96,7 @@ class GoldenExcelReplayTests(unittest.TestCase):
         """把 29 条 Golden 的原输入写进**真实 V6 工作簿**，经 Batch 回放。"""
 
         source = self.root / "golden_replay.xlsx"
-        V6TemplateResource().download_to(source)
+        WorkbookTemplateResource().download_to(source)
         workbook = openpyxl.load_workbook(source)
         sheet = workbook[PUMP_SHEET]
         for offset, (_profile, _path, data) in enumerate(self.cases):
@@ -125,7 +123,7 @@ class GoldenExcelReplayTests(unittest.TestCase):
                          == "INVALID_INPUT"]
         self.assertEqual(result.summary.input_error_rows, len(invalid_cases))
 
-        by_row = {outcome.row_number: outcome for outcome in result.outcomes}
+        by_row = {outcome.row_number: outcome for outcome in pump_outcomes(result)}
         for offset, (profile, path, data) in enumerate(self.cases):
             expected = data["expected_result"]
             status = expected.get("evaluation_status")
@@ -164,7 +162,7 @@ class GoldenExcelReplayTests(unittest.TestCase):
                 single = self.analysis.evaluate(request)
 
                 source = self.root / f"one_{data['case_id']}.xlsx"
-                V6TemplateResource().download_to(source)
+                WorkbookTemplateResource().download_to(source)
                 workbook = openpyxl.load_workbook(source)
                 sheet = workbook[PUMP_SHEET]
                 for key, column in _GOLDEN_TO_COLUMN:
@@ -178,7 +176,7 @@ class GoldenExcelReplayTests(unittest.TestCase):
                 batch = self.batch.evaluate_workbook(
                     source, destination=self.root / f"out_{data['case_id']}.xlsx",
                     as_of=AS_OF, persist=False)
-                outcome = batch.outcomes[0]
+                outcome = batch.outcomes[0]["outcome"]
 
                 self.assertEqual(outcome.evaluation_status, single.evaluation_status)
                 if single.evaluation_status == "INVALID_INPUT":
@@ -223,7 +221,7 @@ class ConclusionCoverageTests(unittest.TestCase):
         cls.app = None
 
     def setUp(self):
-        from equipeffi.composition import create_pump_analysis_service
+        from equipeffi.composition import create_batch_evaluation_service
         from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
         from equipeffi.infrastructure.persistence.records_migrations import (
             migrate_records_database,
@@ -233,15 +231,14 @@ class ConclusionCoverageTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.paths = AppDataPaths(self.root / "app")
         migrate_records_database(self.paths.records_db, app_version="test")
-        self.analysis = create_pump_analysis_service(paths=self.paths)
-        self.batch = PumpBatchEvaluationService(
-            self.analysis, reader=V6PumpWorkbookReader(),
-            writer=PumpResultWorkbookWriter())
+        self.batch = create_batch_evaluation_service(
+            paths=self.paths, standards="GB 19762-2025")
+        self.analysis = self.batch.analysis
         self.addCleanup(self.tmp.cleanup)
 
     def _run(self, rows: list[dict], name: str = "c.xlsx"):
         source = self.root / name
-        V6TemplateResource().download_to(source)
+        WorkbookTemplateResource().download_to(source)
         workbook = openpyxl.load_workbook(source)
         sheet = workbook[PUMP_SHEET]
         for offset, values in enumerate(rows):
@@ -277,7 +274,7 @@ class ConclusionCoverageTests(unittest.TestCase):
                      "G": 100, "H": 50, "I": 2900, "J": 45, "K": "单吸", "L": 1, "M": 80})
 
         result = self._run(rows, "conclusions.xlsx")
-        conclusions = [outcome.conclusion for outcome in result.outcomes]
+        conclusions = [outcome.conclusion for outcome in pump_outcomes(result)]
         for expected in list(wanted.values()) + ["无法评价"]:
             with self.subTest(conclusion=expected):
                 self.assertIn(expected, conclusions)
@@ -288,7 +285,7 @@ class ConclusionCoverageTests(unittest.TestCase):
              "J": 45, "K": "单吸", "L": 1, "M": 80},
         ]
         result = self._run(rows, "errors.xlsx")
-        outcome = result.outcomes[0]
+        outcome = result.outcomes[0]["outcome"]
         self.assertTrue(outcome.is_input_error)
         self.assertEqual(outcome.conclusion, "输入错误")
         self.assertNotIn(outcome.conclusion,
@@ -300,7 +297,7 @@ class BoundaryAndShapeTests(unittest.TestCase):
     """范围边界、数量>1、单级/多级、单吸/双吸、空行形态。"""
 
     def setUp(self):
-        from equipeffi.composition import create_pump_analysis_service
+        from equipeffi.composition import create_batch_evaluation_service
         from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
         from equipeffi.infrastructure.persistence.records_migrations import (
             migrate_records_database,
@@ -310,15 +307,14 @@ class BoundaryAndShapeTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.paths = AppDataPaths(self.root / "app")
         migrate_records_database(self.paths.records_db, app_version="test")
-        self.analysis = create_pump_analysis_service(paths=self.paths)
-        self.batch = PumpBatchEvaluationService(
-            self.analysis, reader=V6PumpWorkbookReader(),
-            writer=PumpResultWorkbookWriter())
+        self.batch = create_batch_evaluation_service(
+            paths=self.paths, standards="GB 19762-2025")
+        self.analysis = self.batch.analysis
         self.addCleanup(self.tmp.cleanup)
 
     def _run(self, rows: list[dict], name: str = "s.xlsx"):
         source = self.root / name
-        V6TemplateResource().download_to(source)
+        WorkbookTemplateResource().download_to(source)
         workbook = openpyxl.load_workbook(source)
         sheet = workbook[PUMP_SHEET]
         for offset, values in enumerate(rows):
@@ -345,7 +341,7 @@ class BoundaryAndShapeTests(unittest.TestCase):
         """大量空行 + 中间空行不得导致丢行或错位。"""
 
         source = self.root / "gaps.xlsx"
-        V6TemplateResource().download_to(source)
+        WorkbookTemplateResource().download_to(source)
         workbook = openpyxl.load_workbook(source)
         sheet = workbook[PUMP_SHEET]
         # 第 4 行留空，第 5 行有数据，第 6~8 行留空，第 9 行有数据
@@ -366,7 +362,7 @@ class BoundaryAndShapeTests(unittest.TestCase):
         result = self.batch.evaluate_workbook(
             source, destination=self.root / "gaps_out.xlsx", as_of=AS_OF, persist=False)
         self.assertEqual(result.summary.data_row_count, 2)
-        self.assertEqual([o.row_number for o in result.outcomes], [5, 9],
+        self.assertEqual([o.row_number for o in pump_outcomes(result)], [5, 9],
                          "原行号映射不得错位")
         self.assertEqual(result.summary.total_quantity, 6)
 
@@ -383,7 +379,7 @@ class BoundaryAndShapeTests(unittest.TestCase):
         ], "variants.xlsx")
         self.assertEqual(result.summary.input_error_rows, 0)
         self.assertEqual(result.summary.execution_error_rows, 0)
-        for outcome in result.outcomes:
+        for outcome in pump_outcomes(result):
             with self.subTest(row=outcome.row_number):
                 self.assertIsNotNone(outcome.evaluation_status)
 
@@ -397,16 +393,16 @@ class BoundaryAndShapeTests(unittest.TestCase):
              "J": 45, "K": "单吸", "L": 1, "M": 78},
         ], "bounds.xlsx")
         self.assertEqual(result.summary.execution_error_rows, 0)
-        for outcome in result.outcomes:
+        for outcome in pump_outcomes(result):
             with self.subTest(row=outcome.row_number):
                 self.assertIsNotNone(outcome.evaluation_status)
 
 
 class LargeVolumeTests(unittest.TestCase):
-    """100 / 1000 / 10000 行真实运行（报告耗时、峰值内存、文件大小）。"""
+    """100 / 1000 / 10000 行真实运行（报告耗时和文件大小）。"""
 
     def setUp(self):
-        from equipeffi.composition import create_pump_analysis_service
+        from equipeffi.composition import create_batch_evaluation_service
         from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
         from equipeffi.infrastructure.persistence.records_migrations import (
             migrate_records_database,
@@ -416,20 +412,17 @@ class LargeVolumeTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.paths = AppDataPaths(self.root / "app")
         migrate_records_database(self.paths.records_db, app_version="test")
-        self.analysis = create_pump_analysis_service(paths=self.paths)
-        self.batch = PumpBatchEvaluationService(
-            self.analysis, reader=V6PumpWorkbookReader(),
-            writer=PumpResultWorkbookWriter())
+        self.batch = create_batch_evaluation_service(
+            paths=self.paths, standards="GB 19762-2025")
+        self.analysis = self.batch.analysis
         self.addCleanup(self.tmp.cleanup)
 
     def test_large_volumes_run_without_truncation_or_hang(self):
-        import tracemalloc
-
         report = []
         for count in (100, 1000, 10000):
             with self.subTest(rows=count):
                 source = self.root / f"bulk_{count}.xlsx"
-                V6TemplateResource().download_to(source)
+                WorkbookTemplateResource().download_to(source)
                 workbook = openpyxl.load_workbook(source)
                 sheet = workbook[PUMP_SHEET]
                 for index in range(count):
@@ -449,16 +442,11 @@ class LargeVolumeTests(unittest.TestCase):
                 workbook.save(source)
                 workbook.close()
 
-                # 只对**批处理本身**计时与采样：tracemalloc 有明显开销，
-                # 若把"构建输入工作簿"也纳入采样，会同时污染耗时与内存两个数字。
-                tracemalloc.start()
                 started = time.perf_counter()
                 result = self.batch.evaluate_workbook(
                     source, destination=self.root / f"out_{count}.xlsx",
                     as_of=AS_OF, persist=False)
                 elapsed = time.perf_counter() - started
-                _, peak = tracemalloc.get_traced_memory()
-                tracemalloc.stop()
 
                 self.assertEqual(result.summary.data_row_count, count,
                                  "不得静默丢行/截断")
@@ -466,12 +454,10 @@ class LargeVolumeTests(unittest.TestCase):
                 self.assertEqual(result.summary.input_error_rows, 0)
                 self.assertEqual(result.summary.execution_error_rows, 0)
                 out_size = Path(result.result_workbook).stat().st_size
-                report.append((count, source.stat().st_size, out_size,
-                               round(elapsed, 3), peak))
-        print("\n  rows   in_bytes  out_bytes  seconds   peak_MB")
-        for count, in_size, out_size, elapsed, peak in report:
-            print(f"  {count:<6} {in_size:<10} {out_size:<10} "
-                  f"{elapsed:<9} {peak / 1024 / 1024:.1f}")
+                report.append((count, source.stat().st_size, out_size, elapsed))
+        print("\n  rows   in_bytes   out_bytes  seconds")
+        for count, in_size, out_size, elapsed in report:
+            print(f"  {count:<6} {in_size:<10} {out_size:<10} {elapsed:.3f}")
 
 
 if __name__ == "__main__":

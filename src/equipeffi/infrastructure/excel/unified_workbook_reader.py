@@ -1,4 +1,4 @@
-"""Unified V6 through V6.5 workbook input adapter."""
+"""Input adapter for the unified V6.9 and V6.10 workbooks."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -16,9 +16,6 @@ from ...domain.devices.transformer.input_contract import (
     TRANSFORMER_CATEGORIES,
     condition_options,
 )
-from ...domain.devices.motor.input_contract import (
-    MOTOR_CATEGORIES,
-)
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES
@@ -26,9 +23,6 @@ from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
 from .pump_workbook_reader import V6PumpWorkbookReader
 from .template_resource import (
     MOTOR_SHEET_CONTRACT,
-    MOTOR_V63_SHEET_CONTRACT,
-    MOTOR_V64_SHEET_CONTRACT,
-    MOTOR_V65_SHEET_CONTRACT,
     MOTOR_POWER_FIELD,
     has_motor_power_column,
     TEMPLATE_MANIFEST,
@@ -39,8 +33,7 @@ from .template_resource import (
 TRANSFORMER_SHEET = str(TRANSFORMER_SHEET_CONTRACT["sheet_name"])
 _CATEGORY_BY_LABEL = {item.label: item for item in TRANSFORMER_CATEGORIES}
 _CATEGORY_BY_ID = {item.category_id: item for item in TRANSFORMER_CATEGORIES}
-_MOTOR_CATEGORY_BY_LABEL = {item.label: item for item in MOTOR_CATEGORIES}
-_MOTOR_V65_CATEGORY_IDS = {value: category.category_id for category in MOTOR_PRODUCT_INPUT_CONTRACT.categories
+_MOTOR_CATEGORY_IDS = {value: category.category_id for category in MOTOR_PRODUCT_INPUT_CONTRACT.categories
                            for value in (category.category_id, category.label)}
 _PMSM_CATEGORY_INPUTS = {"H": "rated_frequency_hz", "I": "cooling_method", "K": "poles",
                          "L": "rated_speed_rpm"}
@@ -53,11 +46,6 @@ _TRANSFORMER_INPUT_FIELDS = {
 _MOTOR_INPUT_FIELDS = {
     str(field["column"]): field
     for field in MOTOR_SHEET_CONTRACT["fields"]
-    if field.get("role") == "input"
-}
-_MOTOR_V63_INPUT_FIELDS = {
-    str(field["column"]): field
-    for field in MOTOR_V63_SHEET_CONTRACT["fields"]
     if field.get("role") == "input"
 }
 _DATE_SENSITIVE_INPUT_COLUMNS = frozenset({
@@ -176,48 +164,18 @@ def _source_input_errors_by_row(cell_metadata) -> dict[int, tuple[tuple[str, str
 
 def _motor_values(row: list[Any]) -> dict[str, Any]:
     raw_category = _cell(row, "F")
-    category = _MOTOR_CATEGORY_BY_LABEL.get(str(raw_category)) if raw_category else None
-    category_id = category.category_id if category else raw_category
-
-    raw_basis = _cell(row, "I")
-
-    return {
+    category = _MOTOR_CATEGORY_IDS.get(raw_category, raw_category)
+    values = {
         "device_name": _cell(row, "B"),
         "model": _cell(row, "C"),
         "quantity": _cell(row, "D"),
         "location": _cell(row, "E"),
-        "category_id": category_id,
-        "rated_voltage_kv": _cell(row, "G"),
-        "rated_frequency_hz": _cell(row, "H"),
-        # Preserve the selected display label; Domain input_contract performs
-        # the controlled-label to stable-status conversion and records the raw.
-        "efficiency_basis_status": raw_basis,
-        "efficiency_basis_raw": raw_basis,
-        "rated_output_power_kw": _cell(row, "J"),
-        # H and K are passed through unchanged. The Application contract owns
-        # frequency scope and positive-even pole validation/table coverage.
-        "poles": _cell(row, "K"),
-        "max_nameplate_speed_rpm": _cell(row, "L"),
-        "measured_efficiency_pct": _cell(row, "M"),
-        "photo": _cell(row, "R"),
-        "user_note": _cell(row, "S"),
-    }
-
-
-def _motor_v63_values(row: list[Any]) -> dict[str, Any]:
-    raw_category = _cell(row, "F")
-    category = _MOTOR_CATEGORY_BY_LABEL.get(str(raw_category)) if raw_category else None
-    category_id = category.category_id if category else raw_category
-    return {
-        "device_name": _cell(row, "B"),
-        "model": _cell(row, "C"),
-        "quantity": _cell(row, "D"),
-        "location": _cell(row, "E"),
-        "category_id": category_id,
+        "category_id": category,
+        "cooling_method": _cell(row, "I"),
         "rated_voltage_v": _cell(row, "G"),
         "rated_frequency_hz": _cell(row, "H"),
         "efficiency_basis_status": "RATED_NAMEPLATE",
-        "input_contract_revision": "motor-input.v3",
+        "input_contract_revision": MOTOR_V5_REVISION,
         "rated_output_power_kw": _cell(row, "J"),
         "poles": _cell(row, "K"),
         "max_nameplate_speed_rpm": _cell(row, "L"),
@@ -225,25 +183,6 @@ def _motor_v63_values(row: list[Any]) -> dict[str, Any]:
         "photo": _cell(row, "R"),
         "user_note": _cell(row, "S"),
     }
-
-
-def _motor_v64_values(row):
-    from ...domain.devices.motor_hv.input_contract import MOTOR_PRODUCT_INPUT_CONTRACT
-    result = _motor_v63_values(row)
-    raw = _cell(row, "F")
-    option = next((c for c in MOTOR_PRODUCT_INPUT_CONTRACT.categories if raw in (c.category_id, c.label)), None)
-    result["category_id"] = option.category_id if option else raw
-    result["cooling_method"] = _cell(row, "I")
-    result["input_contract_revision"] = "motor-input.v4"
-    return result
-
-
-def _motor_v65_values(row):
-    values = _motor_v63_values(row)
-    raw_category = _cell(row, "F")
-    category = _MOTOR_V65_CATEGORY_IDS.get(raw_category, raw_category)
-    values.update(category_id=category, cooling_method=_cell(row, "I"),
-                  input_contract_revision=MOTOR_V5_REVISION)
     branch = BRANCHES.get(category)
     if branch:
         values["category_raw"] = raw_category
@@ -258,16 +197,6 @@ def _motor_v65_values(row):
     return values
 
 
-def _motor_v64_source_input_errors_by_row(metadata):
-    ordinary = {key: value for key, value in metadata.items() if not key.startswith("I")}
-    grouped = _motor_v63_source_input_errors_by_row(ordinary)
-    for ref, value in metadata.items():
-        if re.fullmatch(r"I[1-9][0-9]*", ref) and (value.has_formula or value.cell_type == "e" or value.is_date):
-            row = int(ref[1:])
-            grouped[row] = grouped.get(row, ()) + (("I", f"{ref}（冷却方式）请填写固定IC代码，不接受公式、错误或日期。"),)
-    return grouped
-
-
 def _motor_source_input_errors_by_row(cell_metadata) -> dict[int, tuple[tuple[str, str], ...]]:
     grouped: dict[int, list[tuple[str, str]]] = {}
     for reference, metadata in cell_metadata.items():
@@ -276,6 +205,11 @@ def _motor_source_input_errors_by_row(cell_metadata) -> dict[int, tuple[tuple[st
             continue
         column = match.group(1)
         row_number = int(match.group(2))
+        if column == "I":
+            if metadata.has_formula or metadata.cell_type == "e" or metadata.is_date:
+                grouped.setdefault(row_number, []).append(
+                    (column, f"{reference}（冷却方式）请填写固定IC代码，不接受公式、错误或日期。"))
+            continue
         field = _MOTOR_INPUT_FIELDS.get(column)
         if field is None:
             continue
@@ -301,64 +235,11 @@ def _motor_source_input_errors_by_row(cell_metadata) -> dict[int, tuple[tuple[st
     return {row: tuple(errors) for row, errors in grouped.items()}
 
 
-def _motor_v63_source_input_errors_by_row(
-        cell_metadata) -> dict[int, tuple[tuple[str, str], ...]]:
-    grouped: dict[int, list[tuple[str, str]]] = {}
-    for reference, metadata in cell_metadata.items():
-        match = re.fullmatch(r"([A-Z]+)([1-9][0-9]*)", reference)
-        if match is None:
-            continue
-        column = match.group(1)
-        row_number = int(match.group(2))
-        if column == "I":
-            if metadata.has_formula or metadata.cell_type == "e":
-                grouped.setdefault(row_number, []).append((
-                    column,
-                    f"I{row_number}（已停用字段）在V6.3中必须留空；"
-                    "若该值是旧版效率口径信息，请改用V6.2模板导入后再整理。"))
-            continue
-        field = _MOTOR_V63_INPUT_FIELDS.get(column)
-        if field is None:
-            continue
-        label = str(field.get("label") or column)
-        address = f"{column}{row_number}（{label}）"
-        if metadata.has_formula:
-            grouped.setdefault(row_number, []).append(
-                (column, f"{address}含有公式，请填写固定输入值后重试。"))
-        if metadata.cell_type == "e":
-            detail = f"（{metadata.raw_value}）" if metadata.raw_value else ""
-            grouped.setdefault(row_number, []).append(
-                (column, f"{address}含有Excel错误值{detail}，请修正后重试。"))
-        if (metadata.is_date and column in _MOTOR_DATE_SENSITIVE_INPUT_COLUMNS
-                and metadata.raw_value != ""):
-            grouped.setdefault(row_number, []).append(
-                (column, f"{address}被识别为日期或时间格式，请填写固定业务值后重试。"))
-        if (column == "M" and metadata.is_percentage
-                and metadata.raw_value != ""):
-            grouped.setdefault(row_number, []).append((
-                column,
-                f"{address}使用了百分比单元格格式，请取消该格式并按普通数值填写"
-                "（例如90，不要输入90%）。"))
-    return {row: tuple(errors) for row, errors in grouped.items()}
-
-
-def _motor_value_key_for_column(column: str) -> tuple[str, ...]:
+def _motor_value_keys(column: str) -> tuple[str, ...]:
+    if column == "L":
+        return ("max_nameplate_speed_rpm", "rated_speed_rpm")
     field = _MOTOR_INPUT_FIELDS.get(column)
-    if field is None:
-        return ()
-    key = str(field.get("field_id") or "")
-    if not key:
-        return ()
-    if column == "I":
-        return ("efficiency_basis_status", "efficiency_basis_raw")
-    return (key,)
-
-
-def _motor_v63_value_key_for_column(column: str) -> tuple[str, ...]:
-    field = _MOTOR_V63_INPUT_FIELDS.get(column)
-    if field is None:
-        return ()
-    key = str(field.get("field_id") or "")
+    key = field.get("field_id") if field else ""
     return (key,) if key else ()
 
 
@@ -371,10 +252,6 @@ class TransformerWorkbookReader:
         validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
-        if validation.identity.get("template_version") not in {"V6.1", "V6.2", "V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-            raise OOXMLReadError(
-                "当前工作簿的变压器Sheet尚未接入；请使用V6.1至V6.10模板")
-
         contract = TRANSFORMER_SHEET_CONTRACT
         input_columns = set(_TRANSFORMER_INPUT_FIELDS)
         with OOXMLWorkbook(source) as workbook:
@@ -385,7 +262,6 @@ class TransformerWorkbookReader:
         header_index = int(contract["header_row"]) - 1
         if header_index < 0 or header_index >= len(grid):
             raise OOXMLReadError("「变压器」Sheet缺少正式表头行")
-        # V61TransformerTemplateResource已对整行表头按Manifest逐列核对。
 
         rows: list[BatchSourceRow] = []
         blank = 0
@@ -417,7 +293,7 @@ class TransformerWorkbookReader:
 
 
 class MotorWorkbookReader:
-    """读取V6.2旧口径、V6.3铭牌额定、V6.4高压及V6.5永磁候选电动机输入。"""
+    """读取统一工作簿的电动机铭牌输入。"""
 
     def read(self, source: Path, *, template_identity: dict[str, str] | None = None
              ) -> BatchSourceWorkbook:
@@ -426,32 +302,8 @@ class MotorWorkbookReader:
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         version = (validation.identity or {}).get("template_version")
-        if version == "V6.2":
-            contract = MOTOR_SHEET_CONTRACT
-            values_from_row = _motor_values
-            errors_from_cells = _motor_source_input_errors_by_row
-            key_for_column = _motor_value_key_for_column
-        elif version == "V6.4":
-            contract = MOTOR_V64_SHEET_CONTRACT
-            values_from_row = _motor_v64_values
-            errors_from_cells = _motor_v64_source_input_errors_by_row
-            key_for_column = lambda col: ("cooling_method",) if col == "I" else _motor_v63_value_key_for_column(col)
-        elif version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-            contract = MOTOR_V65_SHEET_CONTRACT
-            values_from_row = _motor_v65_values
-            errors_from_cells = _motor_v64_source_input_errors_by_row
-            key_for_column = lambda col: (("cooling_method",) if col == "I" else
-                ("max_nameplate_speed_rpm", "rated_speed_rpm") if col == "L" else _motor_v63_value_key_for_column(col))
-        elif version == "V6.3":
-            contract = MOTOR_V63_SHEET_CONTRACT
-            values_from_row = _motor_v63_values
-            errors_from_cells = _motor_v63_source_input_errors_by_row
-            key_for_column = _motor_v63_value_key_for_column
-        else:
-            raise OOXMLReadError("电动机Sheet仅在V6.2至V6.5模板中接通")
-
-        input_columns = set(_MOTOR_INPUT_FIELDS if version == "V6.2"
-                            else _MOTOR_V63_INPUT_FIELDS) | {"I"}
+        contract = MOTOR_SHEET_CONTRACT
+        input_columns = set(_MOTOR_INPUT_FIELDS)
         with OOXMLWorkbook(source) as workbook:
             grid = workbook.rows(str(contract["sheet_name"]))
             has_input_power = len(grid) >= 3 and has_motor_power_column(version, grid[2])
@@ -459,7 +311,7 @@ class MotorWorkbookReader:
                 input_columns.add("U")
             cell_metadata = workbook.cell_metadata(
                 str(contract["sheet_name"]), columns=input_columns)
-        source_errors_by_row = errors_from_cells(cell_metadata)
+        source_errors_by_row = _motor_source_input_errors_by_row(cell_metadata)
         header_index = int(contract["header_row"]) - 1
         if header_index < 0 or header_index >= len(grid):
             raise OOXMLReadError("「电动机」Sheet缺少正式表头行")
@@ -468,7 +320,7 @@ class MotorWorkbookReader:
         blank = 0
         for row_number, raw in enumerate(grid[header_index + 1:],
                                          start=header_index + 2):
-            values = values_from_row(raw)
+            values = _motor_values(raw)
             source_errors = list(source_errors_by_row.get(row_number, ()))
             input_warnings = ()
             if has_input_power:
@@ -482,27 +334,16 @@ class MotorWorkbookReader:
                 elif invalid_power_cell:
                     source_errors.append(("U", f"U{row_number}（同工况额定有功输入功率）须填写固定的kW数值。"))
             category = values.get("category_id")
-            source_values = dict(values) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category in BRANCHES else None
+            source_values = dict(values) if category in BRANCHES else None
             if input_warnings:
                 values.pop(MOTOR_POWER_FIELD["field_id"])
             supplied_category = _cell(raw, "F")
-            if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and _MOTOR_V65_CATEGORY_IDS.get(supplied_category) in BRANCHES:
-                source_errors.append(("F", f"F{row_number}永磁电动机类别需要V6.5模板。"))
-            elif version in {"V6.2", "V6.3"} and category not in (None, "") and category not in {c.category_id for c in MOTOR_CATEGORIES}:
-                source_errors.append(("F", f"F{row_number}类别不属于该模板契约；高压电动机请使用V6.4明确选择。"))
-            elif version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and category not in (None, "") and supplied_category not in _MOTOR_V65_CATEGORY_IDS:
-                source_errors.append(("F", f"F{row_number}类别不属于V6.5模板契约，请从类别列表选择。"))
-            branch = BRANCHES.get(category) if version in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} else None
+            if category not in (None, "") and supplied_category not in _MOTOR_CATEGORY_IDS:
+                source_errors.append(("F", f"F{row_number}类别不属于模板契约，请从类别列表选择。"))
+            branch = BRANCHES.get(category)
             cooling_allowed = category == HV_CATEGORY_ID or branch is not None and branch.high_voltage
-            if (version in {"V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and not cooling_allowed
-                    and _cell(raw, "I") not in (None, "")):
+            if not cooling_allowed and _cell(raw, "I") not in (None, ""):
                 source_errors.append(("I", f"I{row_number}冷却方式仅用于明确高压类别；低压类别请留空。"))
-            if (version == "V6.3" and _cell(raw, "I") not in (None, "")
-                    and not any(column == "I" for column, _message in source_errors)):
-                source_errors.append((
-                    "I",
-                    f"I{row_number}（已停用字段）在V6.3中必须留空；"
-                    "若该值是旧版效率口径信息，请改用V6.2模板导入后再整理。"))
             if (category not in {"OTHER_CATEGORY", "UNCERTAIN_CATEGORY"}
                     and not any(column == "J" for column, _message in source_errors)):
                 problem = _power_input_error(values["rated_output_power_kw"], f"J{row_number}", "额定输出功率")
@@ -514,15 +355,11 @@ class MotorWorkbookReader:
                 if column == "U":
                     values[MOTOR_POWER_FIELD["field_id"]] = ""
                     continue
-                for key in key_for_column(column):
-                    if version not in {"V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} or key in values:
+                for key in _motor_value_keys(column):
+                    if key in values:
                         values[key] = ""
-            blank_values = values
-            if version in {"V6.3", "V6.4", "V6.5", "V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-                blank_values = {
-                    key: value for key, value in values.items()
-                    if key not in {"efficiency_basis_status", "input_contract_revision"}
-                }
+            blank_values = {key: value for key, value in values.items()
+                            if key not in {"efficiency_basis_status", "input_contract_revision"}}
             if _is_blank(blank_values) and not source_errors:
                 blank += 1
                 continue
@@ -706,21 +543,9 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 unprocessed.append(name)
         if not sheets and selected is None:
             raise OOXMLReadError("工作簿没有可评价的已接通Sheet")
-        messages = ()
-        if version not in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"} and "空压机" in unprocessed:
-            with OOXMLWorkbook(source) as book:
-                rows = book.rows("空压机")
-                active = any(any(_cell(row, col) not in (None, "") for col in ("B","C","D","E","F","G","H","I","J","K","P","Q")) for row in rows[3:])
-            if active:
-                messages = ("空压机尚未评价，请使用V6.6模板填写空压机数据。",)
-        if version not in {"V6.7", "V6.8", "V6.9", "V6.10"} and "工业锅炉" in unprocessed:
-            with OOXMLWorkbook(source) as book:
-                active = any(any(_cell(row, col) not in (None, "") for col in "BCDEFGHIJKLQR") for row in book.rows("工业锅炉")[3:])
-            if active:
-                messages += ("旧锅炉字段语义不同，工业锅炉尚未评价，请使用V6.7模板重新填写。",)
         return UnifiedSourceWorkbook(
             path=str(source), sheets=sheets, template_identity=identity,
-            unprocessed_sheets=tuple(unprocessed), compatibility_messages=messages,
+            unprocessed_sheets=tuple(unprocessed),
             unprocessed_rows=unprocessed_rows)
 
 
@@ -730,8 +555,6 @@ class CompressorWorkbookReader:
         validation = validate_template_for_io(source)
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
-        if validation.identity.get("template_version") not in {"V6.6", "V6.7", "V6.8", "V6.9", "V6.10"}:
-            raise OOXMLReadError("空压机批量评价请使用V6.6模板")
         with OOXMLWorkbook(source) as book:
             grid = book.rows("空压机")
             metadata = book.cell_metadata("空压机", columns={"B","C","D","E","F","G","H","I","J","K","P","Q"})

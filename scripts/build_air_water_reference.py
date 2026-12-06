@@ -7,12 +7,12 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "docs/governance/standard_archive_20261024"
+SOURCE = ROOT / "specs/equipment_efficiency/source_standards"
 TARGET = ROOT / "src/equipeffi/resources/standards/air_water_candidate.json"
 
 
 def read_source(relative_path, hashes):
-    data = (ARCHIVE / relative_path).read_bytes().replace(b"\r\n", b"\n")
+    data = (SOURCE / relative_path).read_bytes().replace(b"\r\n", b"\n")
     hashes[relative_path] = sha256(data).hexdigest()
     return json.loads(data.decode("utf-8"), parse_float=str)
 

@@ -15,7 +15,8 @@ from tools.build_gb18613_motor_pack import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-MAPPING = Path("docs/standards/gb30253_2024/STANDARD_MAPPING.md")
+SOURCE_STANDARDS = Path("specs/equipment_efficiency/source_standards")
+MAPPING = SOURCE_STANDARDS / "gb30253_2024/STANDARD_MAPPING.md"
 WORKBOOK = MAPPING.parent / "data/GB30253_2024_TABLE_VALUES.xlsx"
 OUTPUT = Path("src/equipeffi/resources/standards/gb30253_2024_candidate.json")
 MAPPING_SHA = "3118f05a4fe784e56db36e52ffd25941f2eafadd0a6995e10061541b241c3748"
@@ -92,8 +93,8 @@ def build_pack(root: Path = ROOT) -> dict:
     pack = {
         "schema_version": SCHEMA, "standard_id": "GB30253-2024", "numeric_profile_id": PROFILE_ID,
         "source_files": {
-            "mapping": {"path": MAPPING.as_posix(), "sha256": MAPPING_SHA, "line_endings": "LF"},
-            "workbook": {"path": WORKBOOK.as_posix(), "sha256": WORKBOOK_SHA},
+            "mapping": {"path": f"docs/standards/{MAPPING.relative_to(SOURCE_STANDARDS).as_posix()}", "sha256": MAPPING_SHA, "line_endings": "LF"},
+            "workbook": {"path": f"docs/standards/{WORKBOOK.relative_to(SOURCE_STANDARDS).as_posix()}", "sha256": WORKBOOK_SHA},
         },
         "counts": {"tables": len(tables), "rows": 707, "numeric": numeric, "horizontal_dash": dashes},
         "excluded_cells": {"表01!N23": "EQP-STD-GB30253-001"},

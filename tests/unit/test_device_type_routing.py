@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 import unittest
-from pathlib import Path
 
-from equipeffi.domain.common.enums import Conclusion
+from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
+from equipeffi.composition import create_motor_analysis_service
 from equipeffi.domain.evaluation.device_types import (
     PUBLIC_DEVICE_NAMES, PUBLIC_DEVICE_TYPES, profiles_for_public_type, resolve_device_type,
 )
-from equipeffi.domain.evaluation.evaluator_registry import EVALUATOR_FACTORIES
-from equipeffi.domain.evaluation.evaluators.motor import MotorEvaluator
-from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
-
-ROOT = Path(__file__).resolve().parents[2]
 
 
 class DeviceTypeRoutingTests(unittest.TestCase):
@@ -55,26 +50,17 @@ class DeviceTypeRoutingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_device_type("axial_fan", {"category": "离心通风机"})
 
-    def test_motor_registry_adapter_uses_new_calculator_and_pack(self):
-        repository = JsonStandardRepository(ROOT)
-        pack = repository.get_pack("motor_lv")
-        result = EVALUATOR_FACTORIES["motor_lv"]().evaluate({
-            "record_id": "MOTOR-CANDIDATE", "category_id": "three_phase_induction",
-            "rated_voltage_kv": "0.38", "rated_frequency_hz": "50",
-            "rated_output_power_kw": "0.14", "poles": "4",
+    def test_gb18613_interpolation_compares_full_precision_and_names_the_source(self):
+        service = create_motor_analysis_service(with_persistence=False)
+        result = service.evaluate(MotorAnalysisRequest({
+            "category_id": "three_phase_induction", "rated_voltage_kv": "0.38",
+            "rated_frequency_hz": "50", "rated_output_power_kw": "0.14", "poles": "4",
             "measured_efficiency_pct": "71.43",
-        }, pack)
-        self.assertEqual(result.conclusion, Conclusion.LEVEL_3)
-        self.assertEqual(result.grade, "3")
-        self.assertEqual(result.standard_reference["pack_id"], "gb18613_2020_v2")
-        self.assertTrue(result.lookups)
-        self.assertEqual(result.lookups[0]["table_id"], "GB18613-T01")
-
-    def test_retired_legacy_motor_evaluator_rejects_gb18613(self):
-        repository = JsonStandardRepository(ROOT)
-        with self.assertRaisesRegex(RuntimeError, "Gb18613MotorCalculator"):
-            MotorEvaluator("motor_lv").evaluate({"category": "三相异步电动机"},
-                                                  repository.get_pack("motor_lv"))
+        }))
+        self.assertEqual((result.evaluation_status, result.grade), ("SUCCESS", "3"))
+        self.assertEqual(result.references["pack_id"], "gb18613_2020_v2")
+        self.assertEqual(result.thresholds["grade_2"]["display_text"], "71.43")
+        self.assertEqual(result.trace[0]["table_id"], "GB18613-T01")
 
 
 if __name__ == "__main__":

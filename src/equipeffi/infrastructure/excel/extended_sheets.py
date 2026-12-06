@@ -6,10 +6,7 @@ from ...domain.devices.extended.air_water import AXIAL_FLOW_AT_SPECIFIED_HEAD
 from .boiler_sheet_contract import column_letter
 from .ooxml_reader import OOXMLReadError
 
-_LEGACY_PUMP_FIELDS = (
-    ("head_at_rated_flow", "额定流量下扬程", "m"),
-    ("grade3_efficiency_allowance", "产品标准规定的三级效率扣减值", "百分点"),
-)
+
 _RETAINED_CHILLER_FIELDS = frozenset({
     "measured_metric", "measured_secondary_metric", "measured_tertiary_metric",
 })
@@ -280,11 +277,9 @@ def _excel_numeric_input(raw):
 def read_extended(book, name, contract, profiles, identity):
     applicable = {k: p for k,p in profiles.items() if profile_sheet(k,p) == name}
     version = identity.get("template_version")
-    legacy = version == "V6.8"
-    if version in {"V6.8", "V6.9"}:
-        from .template_resource import V68_TEMPLATE_ENTRY, V69_TEMPLATE_ENTRY
-        frozen = V68_TEMPLATE_ENTRY if legacy else V69_TEMPLATE_ENTRY
-        old_contract = next(sheet for sheet in frozen["sheets"] if sheet["sheet_name"] == name)
+    if version == "V6.9":
+        from .template_resource import V69_TEMPLATE_ENTRY
+        old_contract = next(sheet for sheet in V69_TEMPLATE_ENTRY["sheets"] if sheet["sheet_name"] == name)
         expected_fields = old_contract["fields"]
     else:
         expected_fields = sheet_fields({
@@ -311,8 +306,6 @@ def read_extended(book, name, contract, profiles, identity):
                 if is_retained_chiller_field(contract, f) or f.get("retired")]
     inputs = [(i, f) for i, f in enumerate(fields) if f["role"] == "input" and (i, f) not in retained]
     identity_fields = [(f["field_id"], f["label"], f["unit"]) for _, f in inputs if f.get("identity_metadata")]
-    legacy_columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs
-                      if legacy and (f["field_id"], f["label"], f["unit"]) in _LEGACY_PUMP_FIELDS}
     columns = {(f["field_id"], f["label"], f["unit"]): f["column"] for _, f in inputs}
     metadata = book.cell_metadata(name, columns={f["column"] for _,f in inputs})
     by_label = {profiles[k]["label"]: k for k in contract["profiles"]}
@@ -358,13 +351,9 @@ def read_extended(book, name, contract, profiles, identity):
             errors.append(f"{columns['category_id', '类别', '']}{number}（类别）请从本表下拉列表选择设备类别。")
         source_values = dict(values)
         legacy_cells = [
-            dict(cell=f"{legacy_columns[field]}{number}", label=field[1], unit=field[2], value=entries[field])
-            for field in _LEGACY_PUMP_FIELDS if field in legacy_columns and field in entries
-        ]
-        legacy_cells.extend(
             dict(cell=f"{field['column']}{number}", label=field["label"], unit=field["unit"], value=raw[i])
             for i, field in retained if i < len(raw) and raw[i] not in (None, "")
-        )
+        ]
         legacy_cells.extend(
             dict(cell=f"{columns[field]}{number}", label=field[1], unit=field[2], value=value)
             for field, value in entries.items() if field[0] in excluded_profile_fields

@@ -1,6 +1,6 @@
 # 标准问题与解释台账
 
-本轮按 QA-BASIC-INPUT-001 复核 16 项标准，已给出的设备指标可直接填写，适用的同点换算记录输入来源。D01～D19 的既有解释沿用。适用表号、排除的功率边界及引用文件见[逐标准复核](docs/governance/basic_parameter_review/README.md)。
+本轮按 QA-BASIC-INPUT-001 复核 16 项标准，已给出的设备指标可直接填写，适用的同点换算记录输入来源。D01～D19 的既有解释沿用。适用表号、排除的功率边界及引用文件见[逐标准复核](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/basic_parameter_review/README.md)。
 
 ## 本轮基础参数输入方式
 
@@ -14,12 +14,12 @@ Owner 批准把有明确标准依据的派生量改为软件计算。适用工�
 
 ### PR #52 后 Owner 已批准的 D01～D19 软件决定
 
-Owner 已逐项批准 [D01～D19 明细及原页](docs/governance/GRADING_DECISIONS_20261128.md) 的建议和适用边界。本次先冻结 D01～D06，再分别冻结 D07～D13、D14～D19。各条作为项目软件解释，原文疑点仍保留；既有临时批准口径、已批准修约和产品范围继续有效。旧条目的待确认描述为此前状态。单元式专用机非零静压适用性、3000 m³/h 图表冲突均维持现有证据边界。
+Owner 已逐项批准 [D01～D19 明细及原页](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md) 的建议和适用边界。本次先冻结 D01～D06，再分别冻结 D07～D13、D14～D19。各条作为项目软件解释，原文疑点仍保留；既有临时批准口径、已批准修约和产品范围继续有效。旧条目的待确认描述为此前状态。单元式专用机非零静压适用性、3000 m³/h 图表冲突均维持现有证据边界。
 
 ### 2026-11-29 已确认的软件评价口径
 
-- **EQP-STD-GB30254-003（RESOLVED，软件适用范围提示）**。GB 30254—2024 §1 的原文范围包含连续工作制。A.3 的 C22 涵盖非连续工作制，此前验收把它作为软件必须拦截的条件。Owner 于 11 月 29 日明确：工作制只在 Qt 与 Excel 提示，由使用者核对；软件不增加输入，不解析备注，也不把工作制作为判级门禁。六表输入采用额定效率，继续执行 MOTOR-009 和 GB30254-001/002。相同额定参数在空白、S1 或 S2 备注下得到相同指标等级。[高压电机决定说明](docs/standards/gb30254_2024/OWNER_INTERPRETATION_20261129.md)。报告应区分软件给出的指标等级与标准本身的适用范围。
-- **EQP-STD-GB19577-002 本次变更**。Owner 于 11 月 29 日明确冷水机组也只看额定（标称）值，替换 11 月 25 日“标称和实测共同判定”的取值约定。GB 19577 的试验和符合性要求仍按原文；软件按每个指标的额定资料评价。实测列空缺、不同或含旧备注均不参与判级，单有实测值不能代替缺失的额定指标。各通道的全部三级底线、自动择优和已处理报告精度要求继续适用，蒸汽耗量方向仍待决定。水冷 300 kW、标称 IPLV 6.00、COPc 5.30、实测 IPLV 5.19 时，新口径为一级，旧口径未达三级。已有历史按原快照展示。[冷水机组决定说明与历史复核](docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。
+- **EQP-STD-GB30254-003（RESOLVED，软件适用范围提示）**。GB 30254—2024 §1 的原文范围包含连续工作制。A.3 的 C22 涵盖非连续工作制，此前验收把它作为软件必须拦截的条件。Owner 于 11 月 29 日明确：工作制只在 Qt 与 Excel 提示，由使用者核对；软件不增加输入，不解析备注，也不把工作制作为判级门禁。六表输入采用额定效率，继续执行 MOTOR-009 和 GB30254-001/002。相同额定参数在空白、S1 或 S2 备注下得到相同指标等级。[高压电机决定说明](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb30254_2024/OWNER_INTERPRETATION_20261129.md)。报告应区分软件给出的指标等级与标准本身的适用范围。
+- **EQP-STD-GB19577-002 本次变更**。Owner 于 11 月 29 日明确冷水机组也只看额定（标称）值，替换 11 月 25 日“标称和实测共同判定”的取值约定。GB 19577 的试验和符合性要求仍按原文；软件按每个指标的额定资料评价。实测列空缺、不同或含旧备注均不参与判级，单有实测值不能代替缺失的额定指标。各通道的全部三级底线、自动择优和已处理报告精度要求继续适用，蒸汽耗量方向仍待决定。水冷 300 kW、标称 IPLV 6.00、COPc 5.30、实测 IPLV 5.19 时，新口径为一级，旧口径未达三级。已有历史按原快照展示。[冷水机组决定说明与历史复核](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19577_2024/OWNER_INTERPRETATION_20261129.md)。
 
 ### 2026-11-29 填写规范与核对提示
 
@@ -350,7 +350,7 @@ EQP-STD-GB19762-001
 稳定追踪链：`Standard Issue → Owner批准的Software Decision → Transformer Rule/Calculator → Test/Golden Case`。001～005和007软件口径已由Owner明确决定，其中D-02/03/07仅为暂用软件±10%默认，**不是国标统一法定允差**；D-06温度换算仍OPEN但DEFERRED，不阻断正常判级；D-08经Owner确认全部35表无误并批准冻结，RESOLVED。**本轮未修改Calculator、JSON或Approved Golden**，解释档及纠错证据见`docs/standards/gb20052_v21/GB20052_STANDARD_INTERPRETATIONS.md`。不得因PR合并自动关闭其余OPEN问题或声称数值全部验证。
 
 
-> 长期记录入口：`docs/standards/README.md`。本根台账继续保持**稳定ID、正式问题状态的唯一权威**；标准专属解释档存标准原文依据、工程补充、Owner决定和失效解释的历史。未来新标准按模板记录，不新增重复台账或额外发布门禁。
+> 长期记录入口：`specs/equipment_efficiency/source_standards/README.md`。本根台账继续保持**稳定ID、正式问题状态的唯一权威**；标准专属解释档存标准原文依据、工程补充、Owner决定和失效解释的历史。未来新标准按模板记录，不新增重复台账或额外发布门禁。
 
 ### EQP-STD-GB32030-001 — 潜水电泵相关外部资料真实性与引用适用性待核验
 
@@ -358,7 +358,7 @@ EQP-STD-GB19762-001
 |---|---|
 |问题编号|`EQP-STD-GB32030-001`|
 |标准编号及版本|GB 32030—2022；相关7份资料已按本地正文和官方登记核对版本，全文一致性与部分引用解释仍待证|
-|条款/来源定位|用户提供的`标准原文/10.潜水电泵相关/`目录；原页、引用条款及候选实现范围见[逐族核查](docs/standards/gb32030_2022/REFERENCE_INPUT_AUDIT_20261125.md)|
+|条款/来源定位|用户提供的`标准原文/10.潜水电泵相关/`目录；原页、引用条款及候选实现范围见[逐族核查](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb32030_2022/REFERENCE_INPUT_AUDIT_20261125.md)|
 |标准原文事实|初次登记（2026-10-13）仅确认存在标称GB/T 12785—2014、24674—2021、25409—2010、2816—2014、24489—2025及JB/T 11916—2014、JB 10608—2017的7份PDF；文件名不证明正文真实、完整或引用适用。|
 |问题类型|`REFERENCE`|
 |问题说明及支持证据|Owner于2026-10-13明确指出该目录真实性尚待核验；文件清单见续批协调记录，原文件只读保留。|
@@ -366,8 +366,8 @@ EQP-STD-GB19762-001
 |软件当前处理方式|2026-11-25候选按已核原页接入五族可定位的规定点与明确公式，并区分原表冲突、各族保证点条件与被评机组效率。井用电机保证值由资料提供；井用与混流三级符号未确认，大中型轴流三级工况另见002。|
 |登记时确认程度|七份本地副本已复核指纹、封面及适用关键页，全文与官方出版物的一致性尚待核验。当前目录内不含 GB/T 2818—2014 电机保证效率原表。|
 |业务影响|未经证实的试验/产品标准可能影响试验工况、适用范围及能效计算依据。|
-|关联Rule/Calculator及测试|候选规则、阈值来源和专项测试参见[五族用例及证据](docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md#潜水电泵引用标准用例)。|
-|已批准的软件判据|[D02](docs/governance/GRADING_DECISIONS_20261128.md#D02) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|关联Rule/Calculator及测试|候选规则、阈值来源和专项测试参见[五族用例及证据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/ALL_STANDARDS_TEST_MATRIX_20261125.md#潜水电泵引用标准用例)。|
+|已批准的软件判据|[D02](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D02) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-11-25|
 
@@ -450,7 +450,7 @@ EQP-STD-GB19762-001
 |支持证据|`docs/governance/standard_archive_20261024/gb28381_2026/ISSUE_REGISTRATION_REQUEST.md`之R2026-05；原PDF SHA256 `64a8ef7934933eff49874c5f121db5a1f32f69ff1a16295cd1abe4d740b80d35`，执行会话已报告对应原页图像核对。|
 |登记时确认程度|执行者原页核对记录；未获发布机构解释或Owner软件决定，总协调不将本登记冒称独立数值验收。|
 |关联Rule/Calculator/案例|本标准Stage A主映射及边界候选；后续具体实现待设计，生产代码及Golden未改。|
-|已批准的软件判据|[D08](docs/governance/GRADING_DECISIONS_20261128.md#D08) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D08](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D08) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -483,7 +483,7 @@ EQP-STD-GB19762-001
 |软件当前处理方式|只登记需确认问题，保留原文，不实施建议、不批准解释；可继续无依赖阈值转录。生产Calculator/Canonical/Golden未改。|
 |支持证据|`docs/governance/standard_archive_20261024/gb19577_2024/ISSUE_REGISTRATION_REQUEST.md`之REQ-2024-01；PDF SHA256 `809170a5c226d35c29a34dc73299c1589e6dc2acfdcb7b0241d0cbb00bfa58d9`，执行会话报告相关原页已看。|
 |登记时确认程度|执行者原页核对记录；待所需外部来源/Owner软件决定，不冒称发布机构解释或独立验收。|
-|已批准的软件判据|[D03](docs/governance/GRADING_DECISIONS_20261128.md#D03) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D03](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D03) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -532,7 +532,7 @@ EQP-STD-GB19762-001
 |软件当前处理方式|只登记需确认问题，保留原文，不实施建议、不批准解释；可继续无依赖阈值转录。生产Calculator/Canonical/Golden未改。|
 |支持证据|`docs/governance/standard_archive_20261024/gb19577_2024/ISSUE_REGISTRATION_REQUEST.md`之REQ-2024-04；PDF SHA256 `809170a5c226d35c29a34dc73299c1589e6dc2acfdcb7b0241d0cbb00bfa58d9`，执行会话报告相关原页已看。|
 |登记时确认程度|执行者原页核对记录；待所需外部来源/Owner软件决定，不冒称发布机构解释或独立验收。|
-|已批准的软件判据|[D09](docs/governance/GRADING_DECISIONS_20261128.md#D09) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D09](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D09) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -549,7 +549,7 @@ EQP-STD-GB19762-001
 |软件当前处理方式|只登记需确认问题，保留原文，不实施建议、不批准解释；可继续无依赖阈值转录。生产Calculator/Canonical/Golden未改。|
 |支持证据|`docs/governance/standard_archive_20261024/gb19577_2024/ISSUE_REGISTRATION_REQUEST.md`之REQ-2024-05；PDF SHA256 `809170a5c226d35c29a34dc73299c1589e6dc2acfdcb7b0241d0cbb00bfa58d9`，执行会话报告相关原页已看。|
 |登记时确认程度|执行者原页核对记录；待所需外部来源/Owner软件决定，不冒称发布机构解释或独立验收。|
-|已批准的软件判据|[D03](docs/governance/GRADING_DECISIONS_20261128.md#D03) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D03](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D03) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -583,11 +583,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表3，印刷第3页／PDF物理第5页，2200 W行，1级2极=85.9%，1级4极为空白，1级6极为横杠；2级、3级4极均为横杠。PDF原页图像与矢量网格确认4极空白格具有独立边界，并非与2极合并。|
 |原技术判断（回复前记录）|空白不能视为85.9、零、横杠或上行值；原文未说明该空白的含义。不能据相邻表补值，也不能由1500 W外推。|
 |软件当前处理方式|【实现约定】Owner于2026-10-24再次确认：表3 2200 W、4极、1级的有效指标为“—”，与该行6极及4极2/3级同为无指标；不评价该组合。工作簿表3!C14仍保留源格空白，不填0或85.9；需要此端点的插值不能构造数值。仅更新映射，生产实现未变。|
-|支持证据|[`R01`](docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R01`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-24|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb18613_2020/STANDARD_MAPPING.md`的选表、缺值、判级及边界案例；Approved Golden和历史记录未改。|
 
@@ -602,11 +602,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表6表头（印刷5～6页／PDF7～8页）依次为≤500、500～700、700～1000、1000～1300、>1300 r/min，区间波浪线未给出开闭端点；第6章要求空调器风扇用电机取铭牌标称最高转速。|
 |原技术判断（回复前记录）|500、700、1000的共用端点可能使分支不唯一；1300受到>1300的明确排除约束。不能由连续性推断端点，因为相邻列值不同。|
 |软件当前处理方式|【实现约定】表6以铭牌最高转速r分段：r≤500、500<r≤700、700<r≤1000、1000<r≤1300、r>1300（r/min）。等于500/700/1000/1300分别归第1/2/3/4组，不按转速插值。原表头标签保留。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R02`](docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R02`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb18613_2020/STANDARD_MAPPING.md`的选表、缺值、判级及边界案例；Approved Golden和历史记录未改。|
 
@@ -621,11 +621,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章（印刷1页／PDF3页）规定额定输出功率下实测效率不低于表1～6，并规定实测效率容差符合GB/T 755—2019表21、GB/T 5171.1—2014表18及相应产品标准。第5.2条（印刷6页／PDF8页）给出3级最低效率。|
 |原技术判断（回复前记录）|只取得本PDF，不能完整确定各产品容差口径；不能任意将容差当作降低等级阈值的业务epsilon，也不能无视该引用。|
 |软件当前处理方式|【实现约定】容差不是能效判定输入或阈值折扣，不加业务epsilon；按原表/合法插值阈值直接比较。Owner已查阅GB/T 755—2019表21和GB/T 5171.1—2014表18；容差是检测值与铭牌/样本参数允许偏差，仅作知识记录，本轮未独立复核该外部全文。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R03`](docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R03`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb18613_2020/STANDARD_MAPPING.md`的选表、缺值、判级及边界案例；Approved Golden和历史记录未改。|
 
@@ -640,11 +640,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表6印刷5页／PDF7页，75 W行，1000～1300 r/min的3级值为72.8%，>1300 r/min的3级值为72.0%。同一行两分支的1级与2级分别同为78.8%、75.8%。已查看原图，72.0并非OCR错读。|
 |原技术判断（回复前记录）|该处与两列在邻近功率行的相同值模式不同，但模式差异不能证明标准错误，也不能据此改成72.8%。|
 |软件当前处理方式|【实现约定】记录疑似笔误，但表6!P15保持72.0%，继续按原标准数值评价，不改成相邻分支72.8%；关闭的是项目改值选择，不宣称已证明发布机构笔误。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R04`](docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R04`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb18613_2020/STANDARD_MAPPING.md`的选表、缺值、判级及边界案例；Approved Golden和历史记录未改。|
 
@@ -661,7 +661,7 @@ EQP-STD-GB19762-001
 |Owner软件决定|2026-10-24确认暂时严格按“以下”作 `U<1000 V`，`U=1000 V` 排除在本分支适用范围之外；`999.9 V` 在电压边界内，`1000.1 V` 在边界外，其他适用条件仍须独立满足。|
 |状态|`RESOLVED`（项目当前解释；非官方释义）|
 |首次发现日期/最后更新日期|2026-10-24 / 2026-10-24|
-|证据与影响链|Owner本轮明确决定 → [主映射](docs/standards/gb18613_2020/STANDARD_MAPPING.md)适用范围与边界候选；本轮仅文档，无生产实现、Golden或历史记录改动。|
+|证据与影响链|Owner本轮明确决定 → [主映射](specs/equipment_efficiency/source_standards/gb18613_2020/STANDARD_MAPPING.md)适用范围与边界候选；本轮仅文档，无生产实现、Golden或历史记录改动。|
 
 ### EQP-STD-GB18613-006 — 表5、表6供电约束对象待核
 
@@ -675,7 +675,7 @@ EQP-STD-GB19762-001
 |Owner软件决定|2026-10-24批准由填报者所选设备类型确认表5/6适用分支；选“空调器风扇用电容运转电动机”即按表5，选空调器风扇用无刷直流电动机即按表6。供电对象问题继续核查，但不阻断已选定类型、且功率/极数或转速/实测效率等判级资料齐备时的评价。|
 |状态|`PROVISIONAL`（供电约束的来源待核，评价口径已获Owner批准）|
 |首次发现日期/最后更新日期|2026-10-24 / 2026-10-24|
-|待验证条件与影响链|后续核对标准原页及适用产品/试验规范中的供电对象，再评估是否需要调整项目解释；当前按[主映射](docs/standards/gb18613_2020/STANDARD_MAPPING.md)的类型路由和边界候选执行，不能宣称标准无限制。本轮仅文档，无生产实现、Golden或历史记录改动。|
+|待验证条件与影响链|后续核对标准原页及适用产品/试验规范中的供电对象，再评估是否需要调整项目解释；当前按[主映射](specs/equipment_efficiency/source_standards/gb18613_2020/STANDARD_MAPPING.md)的类型路由和边界候选执行，不能宣称标准无限制。本轮仅文档，无生产实现、Golden或历史记录改动。|
 
 ### EQP-STD-MOTOR-009 — 额定效率评价与输入单位（2026-10-29）
 
@@ -687,7 +687,7 @@ EQP-STD-GB19762-001
 |技术判断|软件比较输入效率与标准限值，不实施或验证效率试验。额定值与实测值的来源必须在新旧输入及快照中区分，不能把旧kV数值直接当V，不能将旧Record追溯改写。|
 |Owner软件决定|2026-10-29明确：GB18613新建评价默认采用额定效率，删除“实测效率与口径”输入组，效率放入额定参数；额定电压输入V；Excel同步。GB30254高压、GB30253永磁同步接入设计沿用同一效率口径。效率1～100百分数点值防呆保留，85%填85。|
 |状态|`RESOLVED`（明确软件输入决定，不是标准勘误或试验认证）|
-|影响链|QA-MOTOR-004 → motor-input.v3 / V6.3 / Qt → 同一精确比较内核 → 新旧单位、阈值边界及历史快照回归。旧V6.2仍按原实测口径解析，额定入口不要求试验说明。GB18613-007/008及映射中的历史试验要求留作来源，不作为新额定入口的试验门禁。详见[2026-10-29 Owner批准快照](docs/governance/owner_response_20261029/OWNER_DECISIONS_20261029.md#eqp-std-motor-009)。|
+|影响链|QA-MOTOR-004 → motor-input.v3 / V6.3 / Qt → 同一精确比较内核 → 新旧单位、阈值边界及历史快照回归。旧V6.2仍按原实测口径解析，额定入口不要求试验说明。GB18613-007/008及映射中的历史试验要求留作来源，不作为新额定入口的试验门禁。详见[2026-10-29 Owner批准快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261029/OWNER_DECISIONS_20261029.md#eqp-std-motor-009)。|
 
 ### EQP-STD-GB18613-007 — 插值阈值比较与显示修约分离
 
@@ -701,7 +701,7 @@ EQP-STD-GB19762-001
 |Owner软件决定|2026-10-24确认：合法功率插值的阈值不先修约到显示精度；按计算值与实测效率比较，显示值不回流改变等级。具体工作精度和舍入模式留Stage B按Motor证据确定。今后取得适用的强制修约依据时先登记、核查其适用性并评估对本口径的影响。|
 |状态|`RESOLVED`（现行项目比较口径；并非声称已核验全部外部试验规范）|
 |首次发现日期/最后更新日期|2026-10-24 / 2026-10-24|
-|影响链|Owner本轮决定及locked Numeric Contract默认规则 → [主映射](docs/standards/gb18613_2020/STANDARD_MAPPING.md)插值／判级与边界候选；仅文档修订，生产实现、Golden与锁文件不变。|
+|影响链|Owner本轮决定及locked Numeric Contract默认规则 → [主映射](specs/equipment_efficiency/source_standards/gb18613_2020/STANDARD_MAPPING.md)插值／判级与边界候选；仅文档修订，生产实现、Golden与锁文件不变。|
 
 ### EQP-STD-GB18613-008 — 表5与表6转速输入的不同用途
 
@@ -715,7 +715,7 @@ EQP-STD-GB19762-001
 |Owner软件决定|2026-10-24确认：表5转速不参与选列，不要求另填转速数值才可判级；表6必须有有效铭牌标称最高转速以选列。两表的已知试验工况不符均不得用该实测效率直接判级，缺少独立转速字段本身不构成工况不符。|
 |状态|`RESOLVED`（项目输入与判级口径）|
 |首次发现日期/最后更新日期|2026-10-24 / 2026-10-24|
-|影响链|Owner本轮决定 → [主映射](docs/standards/gb18613_2020/STANDARD_MAPPING.md)输入、异常及边界候选；仅文档修订，生产实现与Golden不变。|
+|影响链|Owner本轮决定 → [主映射](specs/equipment_efficiency/source_standards/gb18613_2020/STANDARD_MAPPING.md)输入、异常及边界候选；仅文档修订，生产实现与Golden不变。|
 
 ### EQP-STD-GB30254-001 — GB/T 755 容差的判定语义（建议前缀 EQP-STD-GB30254-）
 
@@ -727,15 +727,15 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章（PDF物理页5 / 印刷页1）规定额定输出功率下实测效率不低于表1～6，容差符合 GB/T 755；第5章（PDF6 / 印刷2）规定实测效率不低于对应表3级。第2章中 GB/T 755 为不注日期引用。未在本标准给出容差数值或如何改变等级阈值的算式。|
 |原技术判断（回复前记录）|“表值”与“允许容差后的符合性界限”须区分。不能从旧版代码或常见效率允差公式直接推定新版本适用规则，更不能自行给3级下调阈值。|
 |软件当前处理方式|【实现约定】Owner已查阅GB/T 755—2025表22，电机效率容差为检测值与铭牌/样本值允许偏差；仅作知识，不作为能效评价输入，不下调各等级阈值，不加epsilon。外部全文本轮未独立复核。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 1`](docs/governance/standard_archive_20261024/gb30254_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 1`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30254_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-29|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb30254_2024/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
-2026-10-29：Owner明确批准高压电机标准映射及配套6表，既有项目口径继续有效；本次补“按表分支判定”的说明，问题状态不变，不冒称官方解释或软件已SUPPORTED。 详见[2026-10-29复核与修订](docs/governance/motor_mapping_confirmation_20261029.md)。
+2026-10-29：Owner明确批准高压电机标准映射及配套6表，既有项目口径继续有效；本次补“按表分支判定”的说明，问题状态不变，不冒称官方解释或软件已SUPPORTED。 详见[2026-10-29复核与修订](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/motor_mapping_confirmation_20261029.md)。
 
 ### EQP-STD-GB30254-002 — 总范围与极数分支表值范围的差异
 
@@ -747,15 +747,15 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第1章规定极数2～12及六类总功率范围（PDF5 / 印刷1）；表1～3部分大功率极数分支有明确“—”，表5～6仅列2/4/6/8极，没有10/12极列。第4章允许规定范围内“表中未列出额定功率值”的电动机线性插值。|
 |原技术判断（回复前记录）|无上端点的缺值与相邻有效点之间的未列功率不同；不同极数不能混用。第1章总范围不能直接提供缺失分支的阈值，插值不能自动变成外推。|
 |软件当前处理方式|【实现约定】具体表/极数分支决定可评价区间；超过该分支首末有效功率、无极数列或落在无表值组合，按超出评价范围处理，不借其他分支、不外推。相邻有效点内部的未列功率仍按§4线性插值；总范围不能替代分支表值范围。设备身份条件仍按原标准核对。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 2`](docs/governance/standard_archive_20261024/gb30254_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 2`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30254_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-29|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb30254_2024/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
-2026-10-29：Owner明确批准高压电机标准映射及配套6表，既有项目口径继续有效；本次补“按表分支判定”的说明，问题状态不变，不冒称官方解释或软件已SUPPORTED。 详见[2026-10-29复核与修订](docs/governance/motor_mapping_confirmation_20261029.md)。
+2026-10-29：Owner明确批准高压电机标准映射及配套6表，既有项目口径继续有效；本次补“按表分支判定”的说明，问题状态不变，不冒称官方解释或软件已SUPPORTED。 详见[2026-10-29复核与修订](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/motor_mapping_confirmation_20261029.md)。
 
 ### EQP-STD-GB30253-001 — 表1的55 kW、12极、2级为0.0
 
@@ -767,15 +767,15 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|印刷页3 / PDF物理页7，表1，55 kW行、2级12极列清楚印为 **0.0**。同一行1级和3级12极为短横线；45 kW该列为94.1。已看原页图像，不是OCR推测。|
 |原技术判断（回复前记录）|0.0与相邻效率及其他等级的表结构不协调，疑似笔误，但没有证据可替换为某个值或短横线。|
 |软件当前处理方式|【实现约定】表1 55 kW、12极、2级按“—”处理，与1、3级一致，不形成0%阈值，不作为数值插值端点。原文与源值工作簿表01!N23的0.0仍保留用于追溯，后续接入必须同时应用本解释覆盖。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R1`](docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R1`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-29|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb30253_2024/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
-2026-10-29：补明表1低压异步起动12极分支的有效功率上限为45 kW；>45 kW无合法上端点，不能使用被排除的55 kW原0.0作阈值。此为既有001的边界展开，不改变全标准范围或原表值。 详见[2026-10-29复核与修订](docs/governance/motor_mapping_confirmation_20261029.md)。
+2026-10-29：补明表1低压异步起动12极分支的有效功率上限为45 kW；>45 kW无合法上端点，不能使用被排除的55 kW原0.0作阈值。此为既有001的边界展开，不改变全标准范围或原表值。 详见[2026-10-29复核与修订](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/motor_mapping_confirmation_20261029.md)。
 
 ### EQP-STD-GB30253-002 — 实测效率容差引用GB/T 755，当前未取得引用原文
 
@@ -787,11 +787,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章，印刷页2 / PDF物理页6：实测效率不应低于表1～29；同时规定实测效率容差符合GB/T 755。第2章对该引用不注日期，适用最新版本及修改单。|
 |原技术判断（回复前记录）|不能仅凭本PDF决定容差公式、适用方式及其与等级/限定值比较的关系；也不能把标准容差当作任意计算epsilon。|
 |软件当前处理方式|【实现约定】Owner已查阅GB/T 755—2025表22，效率容差仅作知识，不作为本软件能效评价输入或阈值折扣；直接按表值/合法插值限值比较，不加epsilon。本轮未独立复核外部全文。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R2`](docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R2`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb30253_2024/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -806,7 +806,7 @@ EQP-STD-GB19762-001
 |Owner软件决定|2026-10-29本会话明确批准“采用精确双线性插值，缺端点不计算”。适用于003限定区域以外，功率和转速同时未列、处于四个有效数值端点围成范围内的情况。按设计§4.3公式精确计算，中间不舍入；所需四角缺任一、不适用或被Issue排除时不生成该次插值结论，不补值、不外推。|
 |状态 / 确认程度|RESOLVED；Owner已批准的软件实现解释，不是发布机构官方解释。|
 |发现 / 更新日期|2026-10-29 / 2026-10-29|
-|影响与追溯|GB30253 Stage B设计§4.3、未来Calculator与Conformance/边界候选；实施时覆盖逐轴顺序等价、阈值等号、任一缺角、跨分支及区间行拒绝。当前未实现生产功能，未改Approved Golden或历史记录。详见[2026-10-29 Owner批准快照](docs/governance/owner_response_20261029/OWNER_DECISIONS_20261029.md#eqp-std-gb30253-004)。|
+|影响与追溯|GB30253 Stage B设计§4.3、未来Calculator与Conformance/边界候选；实施时覆盖逐轴顺序等价、阈值等号、任一缺角、跨分支及区间行拒绝。当前未实现生产功能，未改Approved Golden或历史记录。详见[2026-10-29 Owner批准快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261029/OWNER_DECISIONS_20261029.md#eqp-std-gb30253-004)。|
 |保护边界|003的600锚口径仍为PROVISIONAL，本决定不升级003；不更改已批准主映射与源表工作簿。|
 
 ### EQP-STD-GB30253-003 — 区间转速列与线性插值衔接
@@ -819,15 +819,15 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章规定范围内未列额定功率/额定转速用线性插值。表8～10（PDF15～20，印刷11～16）列为45、60…500 r/min点，以及“>600～900”“>900～1200”“>1200～1800”“>1800～6000”区间。没有600 r/min独立点。表29使用速度区间（如≤100、>100～140），没有给区间插值锚点。|
 |原技术判断（回复前记录）|明确落在区间内可查该列；但500<n≤600时，不能无说明将“>600～900”当成600端点。跨区间插值也不能把整列任意改为中心点。|
 |软件当前处理方式|【实现约定·临时】仅表8～10的500<n≤600 r/min衔接区：把同功率、同等级“>600～900”列值作为600点的解释锚值，与500点线性插值。T(n)=T500+(T区间−T500)×(n−500)/100。n=500仍取500点，n=600取该解释锚值；600<n≤900直接取区间值；其他既有区间不变，不推广到表29。两端必须均有数值。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R3`](docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R3`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-29|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|待最终确认区间衔接解释；当前可临时使用，不因c级标签阻断有合法端点的评价。|
 |映射/候选联动|`docs/standards/gb30253_2024/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
-2026-10-29：按Owner授权综合判断后沿用600锚值临时口径，保持PROVISIONAL。未列功率的600边两角分别取相邻两行区间列值；同一四角的逐轴插值在精确算术下等价，中间不作业务修约，具体有限精度留Stage B。查表用额定550而非试验495；仅500/600衔接连续，不平滑900边界。84行差值统计只作相容性证据，不证明唯一解释或真实曲线误差界。 详见[2026-10-29复核与修订](docs/governance/motor_mapping_confirmation_20261029.md)。
+2026-10-29：按Owner授权综合判断后沿用600锚值临时口径，保持PROVISIONAL。未列功率的600边两角分别取相邻两行区间列值；同一四角的逐轴插值在精确算术下等价，中间不作业务修约，具体有限精度留Stage B。查表用额定550而非试验495；仅500/600衔接连续，不平滑900边界。84行差值统计只作相容性证据，不证明唯一解释或真实曲线误差界。 详见[2026-10-29复核与修订](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/motor_mapping_confirmation_20261029.md)。
 
 ### EQP-STD-GB19153-001 — R01
 
@@ -839,14 +839,14 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|§1范围为连续功率/压力区间；§4.3要求按额定功率栏，§6.1d要求压力按表1～6选取；全篇未规定非表列点插值。PDF3/4/16、印刷1/2/14|
 |原技术判断（回复前记录）|范围内不保证存在相应表格指标；不得擅自插值或取最近档|
 |软件当前处理方式|【实现约定】在所选表的范围内，未列功率向上取首个不小于输入的档位，未列排气表压向下取首个不大于输入的档位；精确表列点取自身。先统一kW、MPa，保留冷却和等级分支，不插值、不跨“—”借值。3.5 kW按4 kW；2026-10-23补充确认压力示例为0.75 MPa按0.7 MPa（7.5 bar按7 bar）；实际7.5 MPa按超范围，不当0.75 MPa处理。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R01`](docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R01`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a（功率）/b（压力）；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|表3液冷、表4未列液冷及横杠仍无标准指标，不借值。2026-11-12 Owner D02=A批准无指标时INSUFFICIENT_DATA / 无法判定；表1/2总范围内表轴外压力同理。此软件输出决定不补造标准指标，001保持PROVISIONAL。|
 |映射/候选联动|`docs/standards/gb19153_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
-|本轮补充答复|[2026-10-23补充确认](docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
+|本轮补充答复|[2026-10-23补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
 
 
 ### EQP-STD-GB19153-002 — R02
@@ -859,11 +859,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|§4.3a：回转机组功率试验值应小于驱动电动机额定功率大一挡的值；表1最大630 kW、表2最大315 kW；未在此处指定完整电机档序列。PDF4、7、10，印刷2/5/8|
 |原技术判断（回复前记录）|不能未经依据将“大一挡”等同于本表下一行；末档缺少下一档值|
 |软件当前处理方式|【实现约定】选表功率低于表首或高于表末均按不在评价范围；区间内未列功率按001向上取档，不作外推。§4.3a“严格小于大一档”原文单独保留，不与查表的向上取档混成一项。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R02`](docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R02`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|回复解决了未列功率和范围边界，尚未明确额定功率恰等于表末时§4.3a所需大一档值来源；不凭空生成表外档位或跳过符合性核查。|
 |映射/候选联动|`docs/standards/gb19153_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -878,11 +878,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|§6.3.3 eVC为100/70/40%工况加权值；§6.5.2对回转及变转速回转给出PC=eVC×qV,corr，但未在此式明确变转速所配流量/比功率工况。PDF16/17，印刷14/15|
 |原技术判断（回复前记录）|加权eVC与满负荷eVC不同，会改变§4.3a功率门槛比较|
 |软件当前处理方式|【实现约定·临时】若解释功率试验，100%、70%、40%各工况分别以自身e_i×q_i得到P_i，不以加权eVC统一乘满负荷流量。软件不作为测试依据，第6章及以后仅作原文参考，不要求用户填实验数据，不在本轮实现功率试验/加权试验重算。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R03`](docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R03`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|配对解释仍待最终确认；不会阻断已有设备资料中有效比功率的表值评价。|
 |映射/候选联动|`docs/standards/gb19153_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -897,11 +897,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表7后文字：100%、70%和40%满负荷机组容积流量工况试验时，实测机组容积流量与满负荷机组容积流量偏差应不大于±5%。PDF17、印刷15|
 |原技术判断（回复前记录）|字面将部分负荷与满负荷比较存在歧义；按目标工况的相对偏差还是满负荷百分点偏差亦不同|
 |软件当前处理方式|【实现约定】偏差归一分母采用满负荷容积流量，记录为Owner解释；第6章及以后不纳入软件试验功能，不新增±5%测试门禁。原句保留，不将此解释冒称官方勘误。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R04`](docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R04`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb19153_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -915,7 +915,7 @@ EQP-STD-GB19762-001
 |标准原文事实|第4.1、5章给出比功率限值和等级；第4.3另有输入功率、轴功率及直联便携式机组实际输入功率条件。六张比功率表本身不能证明这些附加条件均满足。|
 |技术判断|比功率等级对照与整机全部条件符合性必须区分；本项不改变已核验表值。|
 |软件当前处理方式|2026-11-12 Owner批准仅评价比功率，用户直接显示等级，不附加范围解释；内部保存SPECIFIC_POWER_GRADE_ONLY，不宣称整机附加条件合规。Stage C按此执行。|
-|证据 / 决策入口|[主映射](docs/standards/gb19153_2019/STANDARD_MAPPING.md)、[集中决策D01](docs/standards/gb19153_2019/OWNER_DECISIONS.md)、[接入设计](docs/standards/gb19153_2019/INTEGRATION_DESIGN.md)|
+|证据 / 决策入口|[主映射](specs/equipment_efficiency/source_standards/gb19153_2019/STANDARD_MAPPING.md)、[集中决策D01](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/OWNER_DECISIONS.md)、[接入设计](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/INTEGRATION_DESIGN.md)|
 |置信度 / 待确认|标准事实沿用既有核验；Owner已明确批准产品范围，不是官方解释。第4.3附加条件本轮不评价，002/003保留原状态。|
 |影响 / 追踪|影响必填字段、结果标签和附加条件状态；拟追踪compressor-grade-rule.v1及GC-COMP-01—06、BC-COMP-05。关联002、003，不替代其状态。|
 |状态 / 日期|RESOLVED / 2026-11-12|
@@ -930,16 +930,16 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|低位发热量 <8374 kJ/kg 的生物质锅炉限定值不低于设计热效率，其他等级仍按表3；仅为有机热载体锅炉换热时热效率不低于设计值。第4章另列三级等级制度，第5.1要求水介质和采用余热回收的有机热载体锅炉不低于表1～4三级。|
 |原技术判断（回复前记录）|设计值可能高于二级或一级门槛，造成“达到表列等级门槛但未达到设计限定值”；低热值生物质与有机热载体余热回收条件交叉时也须明确限定值优先关系。不能自行把三级限值固定为表列值，也不能静默修改一级/二级阈值。|
 |软件当前处理方式|【实现约定】低热值生物质限定值按设计热效率作为3级下限，1/2级仍按表3，不新增等级之外的特殊门槛：η≥T1给1级，否则η≥T2给2级，否则η≥ηdesign给3级。另如实记录是否达到设计限定值；若η达到T1却低于设计值，仍为1级指标，同时记录未满足设计限定值，不抹去任一结论。等号按原“不低于”通过。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 A`](docs/governance/standard_archive_20261024/gb24500_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 A`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb24500_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|回复未明确仅有机热载体换热以及低热值生物质与余热回收有机热载体交叉的优先关系；这些子项保留待确认。征求意见稿仅是Owner说明的论据，不替换2020版原文。|
 |映射/候选联动|`docs/standards/gb24500_2020/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
 
-2026-11-17接入设计范围决定：Owner明确“本轮先保留待定，仅设计已确认分支”。001的低热值生物质已答口径继续使用；仅有机热载体换热及交叉优先关系继续待定，状态仍PROVISIONAL。水介质已确认分支的方案见[锅炉接入设计](docs/standards/gb24500_2020/INTEGRATION_DESIGN.md)。本次暂缓不是新的标准解释，未改变主映射业务正文、源表或生产结果。
+2026-11-17接入设计范围决定：Owner明确“本轮先保留待定，仅设计已确认分支”。001的低热值生物质已答口径继续使用；仅有机热载体换热及交叉优先关系继续待定，状态仍PROVISIONAL。水介质已确认分支的方案见[锅炉接入设计](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb24500_2020/INTEGRATION_DESIGN.md)。本次暂缓不是新的标准解释，未改变主映射业务正文、源表或生产结果。
 
 ### EQP-STD-GB24500-002 — 初始排放浓度前提的证据口径
 
@@ -951,11 +951,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|等级评价以满足工业锅炉初始排放浓度要求为前提；本标准未给排放污染物限值、适用排放标准及地区/工况路由。|
 |原技术判断（回复前记录）|仅有热效率不能证明完整前提成立；也不能从本标准凭空生成排放阈值或自动默认满足。|
 |软件当前处理方式|【实现约定】本软件不把初始排放浓度纳入能效评价输入或前置门禁；能效按效率指标判级。原第4章排放前提作为原文保留；软件结论不等同完整环境排放或产品符合性认证。Owner所引征求意见稿不作为已生效替代标准。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 B`](docs/governance/standard_archive_20261024/gb24500_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 B`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb24500_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb24500_2020/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -970,14 +970,14 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表1的静态加热行位于 `H<10`、普通型组；`H≥10` 组只有一次与循环加热。4.2写“制热量大于10 kW”的静态加热参照“10 kW以下”的静态加热指标。|
 |原技术判断（回复前记录）|表1与4.2没有明确覆盖恰好10 kW静态加热，不可静默把“大于”改成“大于或等于”；“以下”亦不能覆盖表1明确的小于边界。|
 |软件当前处理方式|【实现约定】2026-10-23补充确认：普通型静态加热H≥10 kW也参照小容量静态指标R02（表1_能效限值!F7:J7）；H<10仍直接选R02。包括恰好10 kW；只适用于普通型，低温型按002不在评价范围。原4.2“大于10 kW”不改写，扩展等号是Owner批准解释。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 001`](docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 001`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项已按Owner补充回复明确；不表示生产实现或独立验收完成。|
 |映射/候选联动|`docs/standards/gb29541_2013/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
-|本轮补充答复|[2026-10-23补充确认](docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
+|本轮补充答复|[2026-10-23补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
 
 
 ### EQP-STD-GB29541-002 — 低温型静态加热的适用指标未明确
@@ -990,11 +990,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表1 `H<10` 低温型仅列一次加热、循环加热式；唯一静态加热行归于普通型；4.2对大于10 kW静态加热作参照，但未写型式。|
 |原技术判断（回复前记录）|不得把普通型静态阈值直接扩展到所有低温型静态产品，也不得仅因无行即宣布产品超出第1章标准适用范围。H>10时4.2是否跨型式适用需确认。|
 |软件当前处理方式|【实现约定】低温型静态加热按不在本软件该标准评价范围处理，不借用普通型R02；适用于H<10、H=10和H>10。这是Owner项目处置，不把行业“基本不存在”写成标准范围原句。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 002`](docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 002`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级a；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb29541_2013/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1009,11 +1009,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第7章末句为“性能系数实测值保留两位小数。”本PDF没有指定舍入模式，规范性引用为GB/T 21362—2008及GB/T 23137—2008；本轮未取得、核验两份引用标准全文。|
 |原技术判断（回复前记录）|不能把两位小数仅当显示格式，也不能直接继承Pump Decimal50/ROUND_HALF_EVEN；多于两位的原始值如何形成用于判定的报告值尚无确认依据。|
 |软件当前处理方式|【实现约定·临时】设备资料的COP若多于两位小数，按十进制四舍五入（正值ROUND_HALF_UP）到0.01，形成等级比较值；已为两位的资料值不二次改变。保留原输入与比较值，不修约表限值，不先修约中间试验数据，不作为显示舍入反向反馈。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 003`](docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 003`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|修约依据待最终确认；暂行规则可用于评价，非平台默认Numeric Profile。|
 |映射/候选联动|`docs/standards/gb29541_2013/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1028,11 +1028,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第2、3、7章引用GB/T 21362—2008及GB/T 23137—2008；第7章按是否带标配水箱选择方法，且要求计入规定的水泵能耗及满足储热性能要求。|
 |原技术判断（回复前记录）|本PDF没有完整给出普通型/低温型的试验温度、进出水条件、COP测定公式和加热型式定义。不能凭名称猜测工况、仅凭制热量决定引用方法，或用简单功率比替代完整测试法。|
 |软件当前处理方式|【实现约定·临时】依据设备随机出厂资料中可识别的型式、容量及COP评价，不要求重建试验方法；缺外部测试全文本身不阻断现有指标查表，资料缺必要分类/指标仍不能猜测。试验、批检及全项符合性不由等级推断。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 004`](docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 004`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|外部工况、测试方法和术语全文尚待核验；暂行数据使用口径不表示测试链已被验证。|
 |映射/候选联动|`docs/standards/gb29541_2013/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1047,11 +1047,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表1列名“制热量/kW”，分H<10及H≥10；4.3要求产品标注的额定制热量和其实测值均在“其额定能源效率等级对应的额定制热量范围”内，同时实测量不小于标注量95%。定位PDF物理4／印刷2，表1及4.3第二段。|
 |原技术判断（回复前记录）|表头本身未单独写明H采用额定或实测；等级在两个容量组均存在，不能仅以等级唯一反推容量组。可能按标注额定量先选组后查实测同组，也可能读成需先以实测量选组后查标注一致性。跨组时两者可能选择不同限值。静态4.2参照又须保留特殊性。|
 |软件当前处理方式|【实现约定·临时】按额定制热量H选容量组，不以实测制热量重选行。原4.3标注一致性要求保留为独立核查，不能用实测跨档改变已按额定值选择的等级表。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 005`](docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 005`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|额定值选组为暂行解释；不声称全部4.3核查或试验已完成。|
 |映射/候选联动|`docs/standards/gb29541_2013/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1066,14 +1066,14 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|指定PDF封面（物理页1）显示2020-05-01实施，SHA见SOURCE_EVIDENCE；两处官方登记均显示2020-11-01|
 |原技术判断（回复前记录）|初建时仅推测调整；验收后已补国标委发〔2020〕15号官方机构PDF索引正文及附件第1行证据，明确由2020-05-01延期至2020-11-01，见ACCEPTANCE_RESPONSE.md|
 |软件当前处理方式|【有源事实及Owner更正】2026-10-23 Owner确认国标委发〔2020〕15号延期文件正确，撤回此前2020-05-01的当前实施日期答复；当前采用延期后实施日期2020-11-01。封面原印刷日期2020-05-01作为历史字段保留，不称官方填写错误；不引入日期评价门禁。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R01`](docs/governance/standard_archive_20261024/gb19576_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R01`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项已按Owner补充回复明确；不表示生产实现或独立验收完成。|
 |映射/候选联动|`docs/standards/gb19576_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
-|本轮补充答复|[2026-10-23补充确认](docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
+|本轮补充答复|[2026-10-23补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
 
 
 ### EQP-STD-GB19576-002 — 注日期测试依赖及恒温恒湿AEER取得路径待补证（2019版本）
@@ -1086,11 +1086,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第2章（印刷1/PDF3）引用GB/T17758—2010、GB/T19413—2010、JB/T11968—2014。第6章（印刷2/PDF4）分别规定测试依据；6.4将恒温恒湿型指向GB/T17758—2010，表1该型指标为AEER|
 |原技术判断（回复前记录）|不能凭常识把AEER等同单工况COP，不能用较新引用版本替换注日期版本，也不能擅自把6.4改引GB/T19413—2010|
 |软件当前处理方式|【实现约定·临时】仅依据设备随机出厂资料的对应SEER/APF/IPLV/AEER/COP进行分支评价；试验方法不在软件范围，不从35℃读数重算季节指标，不以COP替代AEER。资料已有正确指标时，引用试验全文缺失不作额外阻断。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`R02`](docs/governance/standard_archive_20261024/gb19576_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R02`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|外部试验及恒温恒湿AEER生成路径仍待核验；不宣称本软件能复现测试或完整产品符合性。|
 |映射/候选联动|`docs/standards/gb19576_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1105,11 +1105,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章按表1和表2分等级；表1为风管送风式空调（热泵），表2为直接蒸发式全新风空气处理机组。5.1同时列出这两类机组，却仅指向“表1”3级指标。已核对原页图像，非文本抽取错误。|
 |原技术判断（回复前记录）|疑似漏引表2；不能由执行者擅自修成“相应表的3级”。表2等级值本身明确，限定值引用仍需确认。|
 |软件当前处理方式|【实现约定】5.1的最低限定值在项目中解释为对应表1或表2的3级值；全新风按表2三级进行限定值比较，等号满足。原5.1仅写表1的事实保留，不称官方已发布勘误。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 A`](docs/governance/standard_archive_20261024/gb37479_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 A`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项项目处理口径已明确；不表示官方勘误或软件已经实现。|
 |映射/候选联动|`docs/standards/gb37479_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1122,16 +1122,16 @@ EQP-STD-GB19762-001
 |标准编号及版本|GB 37479—2019|
 |问题类型|REFERENCE|
 |标准原文事实/定位|用户指定PDF封面为2020-05-01；官方详情为2020-11-01，状态现行。官方2019年全文公开通知仍列2020-05-01。|
-|原技术判断（回复前记录）|已取得国标委发〔2020〕15号公开附件，物理页3/印刷页3序号4明确由2020-05-01延期至2020-11-01。原印刷日期与延期日期应分字段保留，无需Owner选择公开事实。来源/SHA见[反馈回应](docs/governance/standard_archive_20261024/gb37479_2019/evidence/ACCEPTANCE_RESPONSE_20261013.md)。|
+|原技术判断（回复前记录）|已取得国标委发〔2020〕15号公开附件，物理页3/印刷页3序号4明确由2020-05-01延期至2020-11-01。原印刷日期与延期日期应分字段保留，无需Owner选择公开事实。来源/SHA见[反馈回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/evidence/ACCEPTANCE_RESPONSE_20261013.md)。|
 |软件当前处理方式|【有源事实及Owner更正】2026-10-23 Owner确认国标委发〔2020〕15号延期文件正确，撤回此前2020-05-01的当前实施日期答复；当前采用延期后2020-11-01，原印刷2020-05-01另行保留；不称官方填写错误，不引入日期评价门禁。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 C`](docs/governance/standard_archive_20261024/gb37479_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 C`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级b；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`RESOLVED`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|本项已按Owner补充回复明确；不表示生产实现或独立验收完成。|
 |映射/候选联动|`docs/standards/gb37479_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
-|本轮补充答复|[2026-10-23补充确认](docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
+|本轮补充答复|[2026-10-23补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)|
 
 
 ### EQP-STD-GB37479-003 — 引用试验标准未齐，实测值两位小数的舍入规则需补证
@@ -1144,11 +1144,11 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|6.1与6.3要求实测值保留两位小数，但本文件未写舍入模式；6.1/6.3把完整测试和静压修正分别指向GB/T 18836、GB/T 17758—2010、GB/T 25128—2010；GB/T 18836、GB 21455未注年份。|
 |原技术判断（回复前记录）|本PDF足以转录表值，不足以独立重建SEER/APF/IPLV、静压修正及精确半分位的测试取舍。不得把Pump Decimal50/ROUND_HALF_EVEN移植为本标准事实。|
 |软件当前处理方式|【实现约定·临时】对供评价的指标原值按十进制四舍五入（正值ROUND_HALF_UP）保留两位，作为比较值，保留原输入；已为两位者不改变。试验方法不纳入软件范围，不重建SEER/APF/IPLV或静压修正；有效指标齐备时不因未取得试验全文而阻断查表。 本轮仅更新映射，生产实现未变。|
-|支持证据|[`请求 B`](docs/governance/standard_archive_20261024/gb37479_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`请求 B`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|Owner回复等级c；批准依据为用户指定回复文件及本轮授权，不冒称本轮独立核验外部资料或官方解释。|
 |状态|`PROVISIONAL`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-10-23|
-|Owner回复及落实依据|[2026-10-14回复快照](docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
+|Owner回复及落实依据|[2026-10-14回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)，原编号对应条目；2026-10-23授权落实。|
 |未决边界|修约及外部试验依据仍待最终确认；临时规则不等于发布机构解释，不照搬Pump Numeric Profile。|
 |映射/候选联动|`docs/standards/gb37479_2019/STANDARD_MAPPING.md`的“2026-10-23 Owner回复落实”；同目录边界候选同步，Approved Golden和历史记录未改。|
 
@@ -1164,9 +1164,9 @@ EQP-STD-GB19762-001
 |当前技术判断|3.1与表1小容量附加指标存在表面冲突；表3水冷单冷分支的指标适用关系仍不明确。|
 |Owner软件决定|2026-11-25确认风冷单冷且CC≤14 000 W按表1以SEER及EERmin共同判级，取两指标分别可达到的较低能效等级。缺任一指标为资料不足，完整数据中任一指标低于三级阈值为低于能效限定值。CC>14 000 W的表1行仍只用SEER。水冷单冷判法继续待确认。|
 |规则和回归|扩展评价 `multi_split_ac` 表1首行逐级同时比较两指标。独立回归覆盖14 000 W、不同等级、缺值、略超14 000 W、Qt与V6.9批量，以及表3水冷单冷待决。|
-|支持证据|[`R1`](docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R1`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|Owner确认了风冷单冷的软件解释；水冷单冷部分仍待确认。|
-|已批准的软件判据|[D06](docs/governance/GRADING_DECISIONS_20261128.md#D06) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D06](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D06) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`（仅水冷单冷部分）|
 |首次发现日期/最后更新日期|2026-10-13／2026-11-25|
 
@@ -1180,9 +1180,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|5.6b规定0.01整倍数、6.1.2及6.1.3要求实测值保留两位小数（印刷4/PDF6）；4.2～4.5要求不小于相应限值，5.6b另有实测≥标注95%|
 |当前技术判断|本文件未说明原始高精度值转两位的舍入模式、比较时点；95%标注允差不能擅自变成等级阈值的95%。可能改变临界结果|
 |批准前的软件处理与建议|Stage B明确接收已按试验标准处理的数据或补齐规范性引用的修约证据，不复制Pump Decimal50；未批准任何业务epsilon或修约方法；B10～B12；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R2`](docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R2`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D09](docs/governance/GRADING_DECISIONS_20261128.md#D09) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D09](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D09) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1196,7 +1196,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|A.3.3式A.5在t_j＜−12℃且负荷大于φ_ful(t_j)时计算辅助电热功率；φ_ful(t_j)定义为各温度实测制热量。表A.1/A.2只有A～E五点，表A.3/A.4为逐温度bin。A.6明确给COP分段计算，未同时给φ_ful各bin插值式（印刷7～8、11/PDF9～10、13）|
 |当前技术判断|若仅提供五点数据，尚不足以证明逐bin容量如何取得。不能把COP插值式无依据复制给容量，也不能默认所有bin辅助电热为0|
 |软件当前处理方式/待决建议|补齐GB/T18837—2015、GB/T25857—2010相关原文并确认容量获得方法。无依赖的阈值映射继续；HSPF原始数据计算接口保持需确认；B17；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R3`](docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R3`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1211,7 +1211,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第2章、表1/2/4表注、6.1～6.4、A.3.1.1a、A.3.3引用GB/T18836—2017、GB/T18837—2015、GB/T25857—2010|
 |当前技术判断|本次只提供GB21454—2021，未核验三份规范性引用全文；静压修正、SEER/APF/IPLV试验计算与循环衰减试验细节不能仅凭本文件补齐|
 |软件当前处理方式/待决建议|总协调登记引用证据缺口。后续取得指定年份原文后补证，不以新版或历史JSON替代。当前只完成本文件内映射，不声称独立计算链已齐备；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R4`](docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R4`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1226,9 +1226,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章a)3)～5)、b)3)～6)，印刷2/PDF4；5.3，印刷5～6/PDF7～8。分别列双吸入、暖通、进气箱、可逆转等效率修正，未明文给出同时满足时的叠加或互斥算法。|
 |当前技术判断|多个条件并存时直接累计、只取一个或按物理结构分组，可能形成不同等级。标准的单项百分点不得误变为相对百分比。|
 |批准前的软件处理与建议|需确认；仅完整记录单项，不生成组合正式阈值。关联候选C14；未来fan修正路由，无新Approved Golden。；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`REQ-GB19761-2020-01`](docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`REQ-GB19761-2020-01`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D04](docs/governance/GRADING_DECISIONS_20261128.md#D04)、[D07](docs/governance/GRADING_DECISIONS_20261128.md#D07) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D04](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D04)、[D07](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D07) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1242,9 +1242,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第4章b)1)、4)、5)与5.3 b)，印刷2/PDF4及印刷6/PDF8。带扩散筒指向表3的0.55≤γ<0.75、机号≥No10；无扩散筒比表3提高2个百分点；动叶可调且无进气箱/无扩散筒为89.5/87/82。|
 |当前技术判断|带扩散筒指定行是全轴流替代路由还是特定结构基准，无扩散筒的“表3”指自身行还是前句固定行，以及专用阈值与可逆转/其它修正优先关系，需确定，不能自行把普通表3无条件加2或固定到末行。|
 |批准前的软件处理与建议|需确认；保留每个原文条目及固定行值，不实施优先级。关联C15、C16；未来fan轴流路由。；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`REQ-GB19761-2020-02`](docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`REQ-GB19761-2020-02`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D04](docs/governance/GRADING_DECISIONS_20261128.md#D04) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D04](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D04) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1258,9 +1258,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|5.3总句（印刷5/PDF7）写最高“机组效率”作考核值；第4章a)1)、b)1)、表1～3和5.3各分项使用通风机效率ηr，表4使用ηe；5.2区分叶轮功率与电动机输入功率。|
 |当前技术判断|若将5.3总句机械统一为ηe，会与表1～3标签及普通直联式(4)冲突，改变正式等级。|
 |批准前的软件处理与建议|需确认；建议按具体表指标区分ηr/ηe仅为技术建议，不冒充已批准解释。关联C13；未来fan效率口径。；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`REQ-GB19761-2020-03`](docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`REQ-GB19761-2020-03`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D01](docs/governance/GRADING_DECISIONS_20261128.md#D01) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D01](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D01) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1274,7 +1274,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表1～8直径列为 `<300`、`301～400`、`401～600`、`601～800`、`>801`；比值首尾 `<0.020`、`>0.091`，中间如 `0.021～0.030`、`0.031～0.040`（2～6/4～8）|
 |当前技术判断|300、801及连续量分档间隙无明确归属；原文未给取整或插值方法。不得把 `<` 改 `≤` 或把301改300|
 |软件当前处理方式/待决建议|待确认缺口路由；建议不擅自插值/取整，条件不足时无法确定阈值。影响 table_route → future calculator → 边界候选 B03～B06；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R12-01`](docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R12-01`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1289,7 +1289,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|5.3.2、5.4.2：三元流动叶轮“提高5%”；悬臂相关结构在指定表值“增加1%”；多级“取各级的平均值”（2/4、4/6）|
 |当前技术判断|百分比相对增加或百分点增加未展开为公式；两修正并用顺序、各级修正后平均或平均后修正、异构各级取表口径未明确|
 |软件当前处理方式/待决建议|保留原文，不预设 ×1.05 或 +5；影响 threshold_adjustment → B07、B08；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R12-02`](docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R12-02`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1304,7 +1304,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第1章列单级双支撑及多级；第4章又列单级悬臂；5.3.2/5.4.2出现“悬臂式单级双支撑”组合用语（1/3、2/4、4/6）|
 |当前技术判断|悬臂和双支撑的对象对应需核实，不能默默删去双支撑或把所有悬臂默认纳入范围|
 |软件当前处理方式/待决建议|待确认 applicability / structure_route；影响 B09。未批准范围扩展；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R12-03`](docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R12-03`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1319,7 +1319,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|第2章引用未注年份的 JB/T2977、JB/T3165、JB/T7258；第4章用低速/高速但未给转速界线；第6章试验按JB/T3165（1/3、末页/9）|
 |当前技术判断|需取得引用标准适用版本核实转速分类、标准测试条件、压力基准及最高多变效率确定方法；不能自造rpm界线或把任意工况效率当最高值|
 |软件当前处理方式/待决建议|外部引用未取得全文；有效报告已明确分类/最高效率时不为纯追溯缺口额外阻断。影响 input_basis → B10、B11；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R12-04`](docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R12-04`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1334,7 +1334,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|5.2 的 Wpol、Wtot 单位均印“千焦每千瓦(kJ/kW)”（2/4）|
 |当前技术判断|量纲疑似笔误，原页已核实；不改写为kJ/kg等候选单位|
 |软件当前处理方式/待决建议|保留原文并注明需确认，直接功比路径不得混合不同基准；影响 formula_input → B12；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R12-05`](docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R12-05`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1349,7 +1349,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表2/4等数值并非各相邻档或对应节能表固定差值，例如表2 r10 c1=70.0、表4 r16 c1=68.0、表3 r2 c2=68.0（3/5、4/6）|
 |当前技术判断|视觉确认这些印数。不能凭单调性或“节能值统一+4”改表；是否为原标准印误尚无勘误证据|
 |软件当前处理方式/待决建议|按原值整理，不提出数值修正。后续若改值需正式标准证据/Owner决定；影响 table_data → B13；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R12-06`](docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R12-06`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1364,9 +1364,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|7.2写“除表9所列炉型外”，表9标题和内容却是燃料系数；炉型可比单耗在表8（10；13，另8～9；11～12）|
 |当前技术判断|疑似表号引用错误，影响可比单耗与单位产品能耗路径|
 |批准前的软件处理与建议|不静默改为表8；未来 energy_route，B01；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R01`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R01`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D10](docs/governance/GRADING_DECISIONS_20261128.md#D10) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D10](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D10) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1380,9 +1380,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表9第二个发生炉煤气分支热值586～9211 kJ/m³，对应1400～2200 kcal/m³，α=1.00；前一分支5234～5652，α=0.95；燃料油列亦印kJ/m³（9；12）|
 |当前技术判断|586与括号单位换算不一致，且与前分支重叠；燃料油量纲不能自动改为kg|
 |批准前的软件处理与建议|原样保留586和体积单位，不据推测替换5862/5861等；fuel_factor，B02；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R02`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R02`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D11](docs/governance/GRADING_DECISIONS_20261128.md#D11) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D11](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D11) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1396,7 +1396,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表15给能耗40/20/10/0与温升、损耗比30/20/10/0；9.2.3～9.2.4同时要求Soi/Sxi与Ki加权（14、16；17、19）|
 |当前技术判断|Soi取哪一等级/哪一限值、Ki取满分还是达等级分值、单位产品能耗无三等时如何计分、壳与门多值如何合并，原文未形成唯一可执行口径|
 |软件当前处理方式/待决建议|不新造完整评分算法；quantitative_score，B03、B04；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R03`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R03`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1411,9 +1411,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表A.5退火时间依次<10 h、≥10 h、≥20 h，对应1.0/1.3/1.7（20；23）|
 |当前技术判断|≥20 h同时满足后两列；需确认优先级或中间上限，不能默加<20|
 |批准前的软件处理与建议|K1_anneal，B05；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R04`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R04`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D14](docs/governance/GRADING_DECISIONS_20261128.md#D14) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D14](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D14) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1427,9 +1427,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表A.8与A.11中低温回火/时效<500℃，高温回火/去应力退火>500℃（21、23；24、26）|
 |当前技术判断|500℃未被两条件覆盖；不得从A.10的≥500借规则|
 |批准前的软件处理与建议|K1_tempering，B06；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R05`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R05`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D15](docs/governance/GRADING_DECISIONS_20261128.md#D15) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D15](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D15) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1443,9 +1443,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|7.1.4式(3)将K1～K12相乘；A.7式(A.9)用(K1+K4)再乘K5、K10；表A.12小尺寸K4=0.0；A.3将气氛发生装置计入总能量，7.1.2注3又明确供炉气氛发生装置耗电不计入（9、18～23；12、21～26，注3在9；12）|
 |当前技术判断|通式与专用式以及统计边界不能机械混用；附录为资料性，需要明确采用路径。K2/K3也没有本附录可直接查表的通用值|
 |批准前的软件处理与建议|保留各公式原貌，不用默认1补齐，也不选定优先规则；equivalent_mass / energy_boundary，B07、B08；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R06`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R06`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D12](docs/governance/GRADING_DECISIONS_20261128.md#D12) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D12](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D12) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1459,7 +1459,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表16序号6重复；激光热处理/激光器跨8、9共用一组评价文字和2分；其废气行增引GB/T27946，未列第2章；固废行印GB/T15735而第2章为GB15735。9.2.6缺项权重调整未说明完全无定量/定性项时零分母（15～17；18～20）|
 |当前技术判断|编号保留物理行，激光合并分值不可重复计分；引用版本与零分母场景需明确|
 |软件当前处理方式/待决建议|不修改引用前缀或私定业务状态；qualitative_score / missing_items，B09、B10；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R07`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R07`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1474,9 +1474,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表11容积≤0.2、0.2～1.0、1.0～2.5等相邻范围没有统一写出开闭端点；表A.4中间区间印≤0.2～0.07（11、19；14、22）|
 |当前技术判断|原有符号可转录，但精确命中共享端点/逆序范围不能依赖通用解析器擅自解释|
 |批准前的软件处理与建议|保留原区间文本；endpoint_route，B11、B12；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R08`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R08`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D16](docs/governance/GRADING_DECISIONS_20261128.md#D16) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D16](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D16) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1490,9 +1490,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表12注1：额定温度<800℃空炉损失比乘0.9、>1050℃乘1.15（12；15）|
 |当前技术判断|未明确是修正实测比还是表列指标，影响比较结果|
 |批准前的软件处理与建议|不自行选目标；loss_ratio_temperature，B13；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R09`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R09`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D13](docs/governance/GRADING_DECISIONS_20261128.md#D13) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D13](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D13) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1506,9 +1506,9 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|式(A.2)含K8，表A.2含光亮淬火，但表A.3仅给渗碳/碳氮共渗系数（18～19；21～22）|
 |当前技术判断|无相应渗层的光亮淬火如何取K8未明示|
 |批准前的软件处理与建议|不自动补1；multi_purpose_furnace_mass，B14；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R10`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R10`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |登记时确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
-|已批准的软件判据|[D17](docs/governance/GRADING_DECISIONS_20261128.md#D17) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D17](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D17) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
 
@@ -1522,7 +1522,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|表15的“表面温升”和“空炉功率损耗比”两行均印GB/T 30829.4（14；17）；第2章、7.3、7.5则引GB/T 30839.4（1、10～11；4、13～14）|
 |当前技术判断|同一标准内引用号不一致；无法仅凭猜测确定正式引用。先恢复表15原文转录，不把30839.4静默代入表格事实|
 |软件当前处理方式/待决建议|未来正式评价引用待Owner依据原文/引用标准核实后决定；表15条件字段注明差异；本轮不改业务算法；建议内容未获批准，正式实现仍待有源决定。|
-|支持证据|[`R11`](docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
+|支持证据|[`R11`](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)；具体PDF原页、原件SHA与候选见该请求及其配套证据。|
 |确认程度|原文事实或疑点按专属请求的来源记录；无本项发布机构勘误或Owner软件决定，不将技术判断写成标准明文。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13|
@@ -1552,14 +1552,14 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|附录A.2.1与A.2.2，印刷6/PDF物理12：条件给转速2950 r/min，代入式写2960 r/min，列出的ns结果178.92。|
 |当前技术判断|按式(1)和本例Q=54.86、H=72.48、N=5核算，2950对应约178.91856，2960对应约179.52506。2950与示例条件及给定结果相符；2960不符。Owner已据此确认A.2.2代入转速为误写，批准项目按2950修正并注明。|
 |软件当前处理方式|项目示例说明将A.2.2代入转速修正为2950 r/min，同时注明原文2960、修正位置、Owner确认及日期。原标准PDF与历史证据保留原样。仅限该示例，不把用户实际输入2960改为2950；生产公式、Canonical、Approved Golden和既有支持状态不变。|
-|支持证据|[泵标准独立验收报告](docs/governance/device_full_acceptance_20261013/pump/PUMP_ACCEPTANCE.md) PUMP-A04；[查漏补缺候选](docs/governance/device_full_acceptance_20261013/pump/查漏补缺候选_20261013/README.md)。泵原定稿已恢复本轮补录前字节，不以候选改变原确认状态。原PDF SHA256 `7f515d8b9d6b4d2ab97ffa7becb78520ba0579cfbd6d5eca10c7e7cc77895fec`。|
+|支持证据|[泵标准独立验收报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/pump/PUMP_ACCEPTANCE.md) PUMP-A04；[查漏补缺候选](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/pump/%E6%9F%A5%E6%BC%8F%E8%A1%A5%E7%BC%BA%E5%80%99%E9%80%89_20261013/README.md)。泵原定稿已恢复本轮补录前字节，不以候选改变原确认状态。原PDF SHA256 `7f515d8b9d6b4d2ab97ffa7becb78520ba0579cfbd6d5eca10c7e7cc77895fec`。|
 |确认程度|独立原页与算术核对；2026-10-27 Owner明确确认并批准修正。属于项目已批准的示例纠错，不宣称发布机构已发布勘误。|
 |状态|`RESOLVED`（Owner确认示例误写，已按批准口径修正项目说明）|
 |首次发现日期/最后更新日期|2026-10-13／2026-10-27|
 
 2026-10-27批准前收口核对（历史过程，当前状态以上表及下方批准为准）：重新查看原页图像（印刷6／PDF12），A.2.1为2950，A.2.2代入为2960且结果178.92，三个数确实并存。独立Decimal算术复核：2950→178.918560938…（显示178.92），2960→179.525064534…（显示179.53）。因此技术判断为示例代入数字疑似笔误，不是已确认公式错误；本次官方目录及“GB 19762-2025 勘误”检索未发现针对本项的勘误，不据搜索无结果宣称不存在勘误。软件按实际输入转速计算，不把2950/2960互相替换；本轮不改Approved Golden、标准原件、映射或生产实现。问题继续OPEN，资料性示例疑点不撤销既有泵支持。官方目录：https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=71D054118B5AD7FDAF8F83BCEDA0DA81 。
 
-2026-10-27 Owner后续原话：“离心泵的2960确认为误写，允许对其进行修正，并注明”。批准仅针对附录A.2.2该示例；项目修正式为 `ns = 3.65 × 2950 × sqrt(54.86/3600) ÷ (72.48/5)^(3/4) = 178.918560938… ≈ 178.92`。已同步[当前主映射说明](docs/standards/gb19762_2025/STANDARD_MAPPING.md)及标准入口，原标准和历史报告不重写。
+2026-10-27 Owner后续原话：“离心泵的2960确认为误写，允许对其进行修正，并注明”。批准仅针对附录A.2.2该示例；项目修正式为 `ns = 3.65 × 2950 × sqrt(54.86/3600) ÷ (72.48/5)^(3/4) = 178.918560938… ≈ 178.92`。已同步[当前主映射说明](specs/equipment_efficiency/source_standards/gb19762_2025/STANDARD_MAPPING.md)及标准入口，原标准和历史报告不重写。
 
 ### EQP-STD-GB20052-009 — 冻结二件套辅助阻抗参数覆盖缺口
 
@@ -1571,7 +1571,7 @@ EQP-STD-GB19762-001
 |标准原文事实/定位|独立验收逐表查看原PDF，24表有辅助阻抗数值或容量分段，V2.1冻结二件套未完整转录。2026-11-25复核PDF物理第9页（印刷第5页）最右短路阻抗列。表3无励磁调压的印表容量行按3150—5000 kVA为7%、6300—20000 kVA为8%、25000—31500 kVA为10%分组。表4有载调压分别为3150—5000 kVA为7%、6300—10000 kVA为7.5%、12500—20000 kVA为8%、25000—31500 kVA为10%。冻结工作簿表03、表04的P4:P14均为空。|
 |当前技术判断|表3右栏7%与8%的分界线在5000与6300 kVA两行之间。旧逐表覆盖CSV、冻结补全候选和逐格草稿将表03!P7（容量B7=6300，记录GB20052-R000174）列为7%，应以原页8%为准。表04!P7对应7.5%。两表22条草稿记录中仅表03!P7与原页不一致；获批补录前须依原页纠正这处草稿并独立复核其余拟补表。辅助阻抗遗漏影响映射完整性，既有4712项容量、损耗与单位通过证据仍有效。|
 |软件当前处理方式|V2.1冻结二件套保持原样。拟成套新版本仅补辅助参数及定位，待Owner针对具体冻结资产改动批准；已批准插值、阻抗选组、多组同阈值、表外状态、D-06及Golden不变。|
-|支持证据|[PDF物理第9页原页影像](docs/governance/device_full_acceptance_20261013/transformer/page_09.png)（上半页表3、下半页表4，核对最右合并格横线）；[本轮分段复核表](docs/governance/ALL_STANDARDS_REVIEW_20261125.md#变压器冻结补录定位)；[独立验收](docs/governance/device_full_acceptance_20261013/transformer/ACCEPTANCE_REPORT.md) TR-F01；[旧逐格候选](docs/governance/device_full_acceptance_20261013/transformer/查漏补缺候选_未完成/V2.2_辅助阻抗补录坐标.json#L716-L724)。原PDF SHA256 `862d32069301bb76bcf1477e38befdcc32dfb219a409032c41ff374e88863a3f`。|
+|支持证据|[PDF物理第9页原页影像](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/transformer/page_09.png)（上半页表3、下半页表4，核对最右合并格横线）；[本轮分段复核表](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/ALL_STANDARDS_REVIEW_20261125.md#变压器冻结补录定位)；[独立验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/transformer/ACCEPTANCE_REPORT.md) TR-F01；[旧逐格候选](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/transformer/%E6%9F%A5%E6%BC%8F%E8%A1%A5%E7%BC%BA%E5%80%99%E9%80%89_%E6%9C%AA%E5%AE%8C%E6%88%90/V2.2_%E8%BE%85%E5%8A%A9%E9%98%BB%E6%8A%97%E8%A1%A5%E5%BD%95%E5%9D%90%E6%A0%87.json#L716-L724)。原PDF SHA256 `862d32069301bb76bcf1477e38befdcc32dfb219a409032c41ff374e88863a3f`。|
 |确认程度|表3、4的22个印表容量行已按合并格影像逐行复核，冻结工作簿坐标已只读回看。其余拟补录坐标仍属历史候选，成套变更待Owner具体批准。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-10-13 / 2026-11-25|
@@ -1590,9 +1590,9 @@ Owner本轮明确：低热值生物质设计限定值必须大于0。作为输�
 |标准原文事实/定位|表8印刷第8页/PDF第11页：台车炉额定功率>65 kW；辊底炉电加热一等<300 kW·h/t、二等>300～400 kW·h/t；燃料加热一等<60 kgce/t、二等>60～100 kgce/t。表12独立指标的台车炉额定功率≥65 kW。|
 |当前技术判断|旧表值转录把表8的三个严格符号写成含等号；表8没有给恰300/60的等级；恰65 kW的台车炉不在表8明示功率分支。|
 |软件当前处理方式|候选规则保留影像上的严格符号。辊底炉恰300/60返回无法判定，台车炉恰65 kW不从表8取限值。表12按其自身的≥65条件处理。历史转录保留并在映射入口注明差异。|
-|支持证据|[标准原页影像](docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)、[表12原页影像](docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-14.png)。|
+|支持证据|[标准原页影像](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)、[表12原页影像](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-14.png)。|
 |登记时确认程度|图像复核确认原文符号；未发现填补边界缺口的已批准解释。|
-|已批准的软件判据|[D18](docs/governance/GRADING_DECISIONS_20261128.md#D18) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D18](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D18) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-11-25|
 
@@ -1606,9 +1606,9 @@ Owner本轮明确：低热值生物质设计限定值必须大于0。作为输�
 |标准原文事实/定位|表A.11印刷第23页/PDF第26页：等温退火、球化退火的高碳钢系数为1.2；原页可见贯通表格线，下一行合金钢系数格独立且空白。表A.8对不同炉型写明高碳钢、合金钢共同为1.2。|
 |当前技术判断|既有转录把表A.11两行当作合并值；不能从高碳钢或表A.8借值填充。|
 |软件当前处理方式|罩式炉附录式(A.9)的合金钢等温退火、球化退火分支返回无法判定；其余材质及表A.8按各自原表。|
-|支持证据|[表A.11原页影像](docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-26.png)、[表A.8原页影像](docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-24.png)。|
+|支持证据|[表A.11原页影像](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-26.png)、[表A.8原页影像](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-24.png)。|
 |登记时确认程度|确认源格独立及空白；未发现补值的已批准解释。|
-|已批准的软件判据|[D19](docs/governance/GRADING_DECISIONS_20261128.md#D19) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|已批准的软件判据|[D19](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D19) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-11-25|
 
@@ -1622,8 +1622,8 @@ Owner本轮明确：低热值生物质设计限定值必须大于0。作为输�
 |标准原文事实/定位|GB 32030—2022 §5.2.4（印刷3／本地PDF5）要求3级在规定流量下的扬程符合JB/T 11916。JB/T 11916—2025 §5.2.2（本地PDF6）对离心和混流分别给出规定流量下扬程94%和90%的下限；对轴流给出规定扬程下流量92%的下限。主标准第2章对JB/T 11916不注日期。|
 |技术判断|轴流条文采用两个不同的规定点截面。单凭规定流量下实测扬程，无法判断规定扬程下流量，亦无法反向判定主标准的三级工况。已有一级、二级96%条件及三级效率扣减值可分别确定。|
 |软件当前处理方式|满足大中型轴流三级效率而需要核对三级工况时返回无法判定，保留限值和来源；达到一、二级完整条件时按主标准正常判级。若实测已低于三级效率限值，则效率一项已判不足。|
-|支持证据|[七份资料输入核查](docs/standards/gb32030_2022/REFERENCE_INPUT_AUDIT_20261125.md)；主标准与本地产品标准只读。|
-|已批准的软件判据|[D05](docs/governance/GRADING_DECISIONS_20261128.md#D05) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
+|支持证据|[七份资料输入核查](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb32030_2022/REFERENCE_INPUT_AUDIT_20261125.md)；主标准与本地产品标准只读。|
+|已批准的软件判据|[D05](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/GRADING_DECISIONS_20261128.md#D05) 所列情形已按 Owner 决定冻结。其余原文和引用疑点沿用本条记录。|
 |状态|`OPEN`|
 |首次发现日期/最后更新日期|2026-11-25|
 

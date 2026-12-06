@@ -34,7 +34,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import openpyxl
 
 from equipeffi.infrastructure.excel.pump_result_writer import (
-    PumpResultWorkbookWriter,
     ResultWorkbookWriteError,
     default_namespace_uri,
 )
@@ -49,7 +48,7 @@ from equipeffi.infrastructure.excel.result_invariants import (
     assert_unique_references,
     parse_cells_with_expat,
 )
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 from equipeffi.infrastructure.excel.xml_model import MAIN_NS, parse_elements
 
 FIRST_DATA_ROW = 4
@@ -117,7 +116,7 @@ class R4TestCase(unittest.TestCase):
 
     def make_source(self) -> Path:
         path = self.root / "输入.xlsx"
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for column, value in self.water().items():

@@ -29,7 +29,7 @@ import openpyxl
 
 from equipeffi.application.lifecycle import RecordQuery
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.presentation.qt.pages.records import PAGE_SIZE
 
 AS_OF = date(2026, 8, 23)
@@ -145,7 +145,7 @@ class M2TestCase(unittest.TestCase):
 
     def make_input(self, rows: int = 2) -> Path:
         path = self.root / "输入.xlsx"
-        V6TemplateResource().download_to(path)
+        V69ExtendedTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for offset in range(rows):

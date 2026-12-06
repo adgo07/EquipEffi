@@ -11,11 +11,8 @@ from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
-from equipeffi.domain.common.enums import Conclusion
-from equipeffi.domain.evaluation.evaluators.hvac import HvacEvaluator
 from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
 
 
 AS_OF = date(2026, 11, 25)
@@ -65,58 +62,39 @@ class AirCooledCoolingOnlyTests(unittest.TestCase):
         self.assertIn("D06", result.explanation)
         self.assertIn("EQP-STD-GB21454-001", str(result.references))
 
-    def test_compatibility_evaluator_uses_current_precision_and_full_table(self):
-        packs = JsonStandardRepository(Path(__file__).resolve().parents[1])
-        evaluator = HvacEvaluator(PROFILE)
-        pack = packs.get_pack(PROFILE)
-        # Removing the old thresholds does not affect the current source.
-        pack.pop("devices")
-        for fields, expected in (
-            ({"seer": "5.495", "eer_min": "3.60"}, Conclusion.UNABLE_TO_JUDGE),
-            ({"seer": "5.500", "eer": "3.600"}, Conclusion.LEVEL_1),
-            ({"seer": "5.50", "eer_min": "3.60", "eer": "2.09"}, Conclusion.LEVEL_1),
-            ({"category": "风冷热泵", "cooling_capacity_w": "50000", "apf": "4.50"}, Conclusion.LEVEL_1),
+    def test_precision_gate_and_other_table_routes_retain_sources(self):
+        for fields, status, grade, source in (
+            ({"seer": "5.495", "eer_min": "3.60"},
+             "INSUFFICIENT_DATA", None, "GB 21454-2021 表1 第1源行"),
+            ({"seer": "5.50", "eer_min": "3.60", "eer": "2.09"},
+             "SUCCESS", "1级", "GB 21454-2021 表1 第1源行"),
+            ({"category": "风冷热泵", "cooling_capacity_w": "50000", "apf": "4.50"},
+             "SUCCESS", "1级", "GB 21454-2021 表2 第3源行"),
             ({"category": "水冷 / 地埋管式", "water_cooling_mode": "单冷型",
-              "cooling_capacity_w": "46000", "cooling_input_w": "10000"}, Conclusion.LEVEL_1),
+              "cooling_capacity_w": "46000", "cooling_input_w": "10000"},
+             "SUCCESS", "1级", "GB 21454-2021 表3 第3源行"),
         ):
             with self.subTest(fields=fields):
-                current_fields = dict(fields)
-                if fields.get("category", "风冷单冷") == "风冷单冷" and "eer" in fields:
-                    current_fields.setdefault("eer_min", fields["eer"])
-                current = self.evaluate(**current_fields)
-                legacy = evaluator.evaluate(CASE | fields, pack)
-                self.assertEqual(legacy.conclusion, expected)
-                self.assertEqual(legacy.evaluation_status, current.evaluation_status)
-                self.assertEqual(legacy.grade, current.grade)
-                self.assertEqual(legacy.standard_reference["pack_sha256"], current.references["pack_sha256"])
-                if expected == Conclusion.UNABLE_TO_JUDGE:
-                    self.assertFalse(legacy.comparisons)
+                result = self.evaluate(**fields)
+                self.assertEqual((result.evaluation_status, result.grade), (status, grade))
+                self.assertIn(source, result.references["sources"])
+                self.assertTrue(result.references["pack_sha256"])
 
-    def test_compatibility_early_exits_share_the_current_decision_and_keep_evidence(self):
-        evaluator = HvacEvaluator(PROFILE)
-        pack = JsonStandardRepository(Path(__file__).resolve().parents[1]).get_pack(PROFILE)
-        for fields, expected, matched_id in (
-            ({"category": "其他类别"}, "OUT_OF_STANDARD_SCOPE", None),
-            ({"category": "不存在"}, "INVALID_INPUT", None),
-            ({"cooling_capacity_w": ""}, "INSUFFICIENT_DATA", None),
-            ({"cooling_capacity_w": "错误"}, "INVALID_INPUT", None),
-            ({"seer": "", "eer_min": "3.60"}, "INSUFFICIENT_DATA", "GB21454-T1-01"),
-            ({"seer": "0", "eer_min": "3.60"}, "INVALID_INPUT", "GB21454-T1-01"),
-            ({"seer": "5.50", "eer_min": "错误"}, "INVALID_INPUT", "GB21454-T1-01"),
-            ({"category": "水冷 / 地埋管式", "eer": "4.60"}, "INSUFFICIENT_DATA", "GB21454-T3-03"),
+    def test_early_exits_preserve_available_standard_evidence(self):
+        for fields, expected, source in (
+            ({"category": "其他类别"}, "OUT_OF_STANDARD_SCOPE", "GB 21454-2021"),
+            ({"category": "不存在"}, "INVALID_INPUT", "GB 21454-2021"),
+            ({"cooling_capacity_w": ""}, "INSUFFICIENT_DATA", "GB 21454-2021"),
+            ({"cooling_capacity_w": "错误"}, "INVALID_INPUT", "GB 21454-2021"),
+            ({"seer": "", "eer_min": "3.60"}, "INSUFFICIENT_DATA", "GB 21454-2021 表1 第1源行"),
+            ({"seer": "0", "eer_min": "3.60"}, "INVALID_INPUT", "GB 21454-2021 表1 第1源行"),
+            ({"seer": "5.50", "eer_min": "错误"}, "INVALID_INPUT", "GB 21454-2021 表1 第1源行"),
+            ({"category": "水冷 / 地埋管式", "eer": "4.60"}, "INSUFFICIENT_DATA", "GB 21454-2021 表3 第3源行"),
         ):
             with self.subTest(fields=fields):
-                current = self.evaluate(**fields)
-                legacy = evaluator.evaluate(CASE | fields, pack)
-                self.assertEqual(current.evaluation_status, expected)
-                self.assertEqual((legacy.evaluation_status, legacy.grade), (expected, None))
-                self.assertEqual(legacy.standard_reference["sources"], current.references["sources"])
-                if matched_id:
-                    self.assertEqual(legacy.lookups[0]["data_id"], matched_id)
-                else:
-                    self.assertTrue(legacy.lookups[0]["candidate_data_ids"])
-                if expected == "OUT_OF_STANDARD_SCOPE":
-                    self.assertEqual(legacy.conclusion, Conclusion.OUT_OF_SCOPE)
+                result = self.evaluate(**fields)
+                self.assertEqual((result.evaluation_status, result.grade), (expected, None))
+                self.assertIn(source, result.references["sources"])
 
     def test_qt_shows_and_uses_only_the_applicable_metrics(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

@@ -1,7 +1,8 @@
 """Application projection of the GB 30253 candidate evaluation and snapshots."""
 from copy import deepcopy
 
-from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, motor_efficiency_warnings, motor_power_efficiency_message, snapshot_value
+from ..lifecycle import snapshot_value
+from .motor_analysis_service import MotorAnalysisResult, MotorAnalysisService, RESULT_CONTRACT_VERSION, motor_correction_hint, motor_efficiency_warnings, motor_power_efficiency_message
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION, RATED_ACTIVE_INPUT_FIELD
 from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT
 from ...domain.devices.motor_pmsm.calculator import Gb30253MotorCalculator, ISSUE_003, RULE_VERSION

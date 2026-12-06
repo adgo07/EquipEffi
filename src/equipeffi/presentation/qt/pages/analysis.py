@@ -51,6 +51,7 @@ from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_ANALYSIS_DETAIL_METRIC_IDS,
     PUMP_LEVEL_LIMIT_METRIC_IDS,
     PUMP_METRIC_IDS,
+    PUMP_SUCTION_OPTIONS,
     OTHER_CATEGORY_VALUES,
     THRESHOLD_DISPLAY_NAMES,
     UNCERTAIN_CATEGORY,
@@ -58,6 +59,7 @@ from ....application.services.centrifugal_pump_analysis_service import (
     PumpAnalysisRequest,
     PumpAnalysisResult,
     category_field_constraints,
+    pump_request_field_units,
 )
 from ..tokens import TOKENS
 from ..widgets.page_layout import page_gutter
@@ -80,20 +82,17 @@ from ..widgets.numeric_input import numeric_field, numeric_container, validate_n
 
 SYSTEM_FAILURE_TEXT = ANALYSIS_FAILED
 
-#: 设备参数字段（用户可见标签 + 内部字段名 + 单位）。
+#: 设备参数字段的用户可见标签，单位取自 Application 请求。
 #:
 #: Owner Phase 8 R1 / UI01：普通界面不用「规定点」这类术语，也不显示
 #: `Q_BEP` / `H_BEP` / `η_BEP` 等复杂符号。**只改 Presentation 文案**：
 #: 内部字段名（`QBEP` / `HBEP` / `speed` / `efficiency`）与业务计算契约不变。
-POINT_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("QBEP", "流量 Q", "m³/h"),
-    ("HBEP", "扬程 H", "m"),
-    ("speed", "转速 n", "r/min"),
-    ("efficiency", "泵效率 η", "%"),
+POINT_FIELDS: tuple[tuple[str, str], ...] = (
+    ("QBEP", "流量 Q"),
+    ("HBEP", "扬程 H"),
+    ("speed", "转速 n"),
+    ("efficiency", "泵效率 η"),
 )
-
-#: 吸入方式选项（沿用已批准业务枚举，不在 UI 新造值）。
-SUCTION_OPTIONS: tuple[str, ...] = ("单吸", "双吸")
 
 #: 系统执行失败的统一用户文案（真实原因只进日志）。
 
@@ -271,7 +270,9 @@ class AnalysisPage(QWidget):
         group = QGroupBox("设备参数")
         self.point_inputs: dict[str, QLineEdit] = {}
         fields = []
-        for key, label, unit in POINT_FIELDS:
+        units = pump_request_field_units()
+        for key, label in POINT_FIELDS:
+            unit = units[key]
             edit = QLineEdit()
             numeric_field(edit, label, "pump_percent" if key == "efficiency" else "positive")
             fields.append((field_caption(label, unit, "必填"), edit))
@@ -289,14 +290,14 @@ class AnalysisPage(QWidget):
         grid.addWidget(self.suction_label, 0, 0)
         self.suction = QComboBox(self)
         self.suction.addItem("请选择", None)
-        for option in SUCTION_OPTIONS:
+        for option in PUMP_SUCTION_OPTIONS:
             self.suction.addItem(option, option)
         self.suction.hide()
         radios = QWidget()
         radio_layout = QHBoxLayout(radios)
         radio_layout.setContentsMargins(0, 0, 0, 0)
         self.suction_buttons = []
-        for option in SUCTION_OPTIONS:
+        for option in PUMP_SUCTION_OPTIONS:
             radio = QRadioButton(option)
             radio.setAccessibleName(f"吸入方式：{option}")
             radio.toggled.connect(lambda checked, value=option: self.suction.setCurrentIndex(self.suction.findData(value)) if checked else None)

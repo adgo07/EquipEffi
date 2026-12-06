@@ -1,9 +1,12 @@
-"""Small R4 native evidence set; reuse R3 isolation and failure lifecycle."""
+"""生成当前桌面入口的隔离截图及运行证据。"""
 from ui_capture_runtime import CaptureSession, arguments, require
 from PySide6.QtWidgets import QScrollArea
 from openpyxl import load_workbook
-from equipeffi.composition import (create_settings_runtime, create_pump_analysis_service,
-    create_transformer_analysis_service, create_batch_evaluation_service)
+from equipeffi.composition import (
+    create_batch_evaluation_service,
+    create_settings_runtime,
+    create_standard_runtime,
+)
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.presentation.qt.shell import MainWindow
 
@@ -11,10 +14,9 @@ from equipeffi.presentation.qt.shell import MainWindow
 def perform(session, *, home_only=False):
     paths = AppDataPaths(session.args.data_root)
     settings, session.logger = create_settings_runtime(paths=paths)
-    pump = create_pump_analysis_service(paths=paths)
-    transformer = create_transformer_analysis_service(paths=paths)
-    batch = create_batch_evaluation_service(paths=paths)
-    window = MainWindow(settings, pump, transformer=transformer, batch=batch, data_location=paths.root)
+    runtime = create_standard_runtime(paths=paths)
+    batch = create_batch_evaluation_service(paths=paths, runtime=runtime)
+    window = MainWindow(settings, runtime=runtime, batch=batch, data_location=paths.root)
     session.attach(window)
     window.resize(1000, 700)
     window.show()

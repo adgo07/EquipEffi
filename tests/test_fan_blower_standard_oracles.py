@@ -17,7 +17,7 @@ from equipeffi.domain.devices.extended.air_water import _fan_row
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
-STANDARDS = Path(__file__).resolve().parents[1] / "docs/standards"
+STANDARDS = Path(__file__).resolve().parents[1] / "specs/equipment_efficiency/source_standards"
 FAN_WORKBOOK = STANDARDS / "gb19761_2020/data/GB19761_2020_表1-4核对工作簿.xlsx"
 BLOWER_WORKBOOK = STANDARDS / "gb28381_2026/GB28381_2026_TABLE_VALUES.xlsx"
 FAN = {"fan_use": "一般用途", "double_suction": "否", "inlet_box": "否"}
@@ -279,6 +279,32 @@ class FanBlowerStandardOracles(unittest.TestCase):
             self.assertEqual(evidence["reported_value"], "1.3")
             self.assertIn("整机压比 约", snapshot.result_snapshot["explanation"])
             self.assertIn("范围核对采用计算值", snapshot.result_snapshot["explanation"])
+
+    def test_centrifugal_pressure_endpoints_keep_the_published_table_intervals(self):
+        for pressure, speed, cells, thresholds in (
+            ("0.95", "10", "表1!E21:G21", ("75", "70", "62")),
+            ("0.949999", "10", "表2!E7:G7", ("81", "78", "69")),
+            ("0.25", "70", "表2!E53:G53", ("86", "81", "72")),
+        ):
+            with self.subTest(pressure=pressure):
+                result = self.evaluate("centrifugal_fan", **FAN, pressure_coefficient=pressure,
+                                       specific_speed=speed, size_number="10", fan_efficiency="90")
+                self.assertEqual(result.thresholds, thresholds)
+                self.assertTrue(result.references["sources"][0].startswith(cells))
+        below = self.evaluate("centrifugal_fan", **FAN, pressure_coefficient="0.249999",
+                              specific_speed="70", size_number="10", fan_efficiency="90")
+        self.assertEqual((below.grade, below.thresholds), (None, {}))
+
+    def test_axial_hub_ratio_point_three_starts_the_next_table_band(self):
+        for hub_ratio, cells, thresholds in (
+            ("0.299999", "表3!E6:G6", ("74.00", "71.00", "60.00")),
+            ("0.30", "表3!E9:G9", ("76.00", "73.00", "63.00")),
+        ):
+            with self.subTest(hub_ratio=hub_ratio):
+                result = self.evaluate("axial_fan", **AXIAL, hub_ratio=hub_ratio, size_number="5",
+                                       fan_efficiency="90")
+                self.assertEqual(result.thresholds, thresholds)
+                self.assertTrue(result.references["sources"][0].startswith(cells))
 
     def test_scope_endpoints_and_pending_branches(self):
         mechanical = MEDIUM | {"inlet_flow": "500", "polytropic_efficiency": "82.1"}

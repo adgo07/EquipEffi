@@ -13,21 +13,21 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from openpyxl import load_workbook
 
 from equipeffi.application.ports.batch_workbook import BatchRowOutcome
-from equipeffi.application.services.pump_batch_evaluation_service import BatchEvaluationSummary
+from equipeffi.application.services.batch_workbook_service import BatchEvaluationSummary
 from equipeffi.application.services.workbook_evaluation_service import WorkbookEvaluationService
 from equipeffi.domain.devices.transformer.input_contract import (
     TRANSFORMER_CATEGORIES,
     condition_options,
 )
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
-from equipeffi.infrastructure.excel.pump_result_writer import _sheet_target
+from equipeffi.infrastructure.excel.pump_result_writer import ResultWorkbookWriteError, _sheet_target
 from equipeffi.infrastructure.excel.pump_workbook_reader import V6PumpWorkbookReader
 from equipeffi.infrastructure.excel.template_resource import (
-    DEFAULT_V6_TEMPLATE,
-    DEFAULT_V61_TEMPLATE,
+    DEFAULT_V610_TEMPLATE,
+    DEFAULT_V69_TEMPLATE,
     TEMPLATE_MANIFEST,
-    V6TemplateResource,
-    V61TransformerTemplateResource,
+    WorkbookTemplateResource,
+    V69ExtendedTemplateResource,
 )
 from equipeffi.infrastructure.excel.unified_result_writer import (
     TRANSFORMER_RESULT_COLUMNS,
@@ -46,9 +46,9 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         self.addCleanup(self._temporary.cleanup)
         self.temp_dir = Path(self._temporary.name)
 
-    def _filled_v61(self, name: str = "source.xlsx") -> Path:
+    def _filled_v69(self, name: str = "source.xlsx") -> Path:
         source = self.temp_dir / name
-        source.write_bytes((TEMPLATE_DIR / DEFAULT_V61_TEMPLATE).read_bytes())
+        source.write_bytes((TEMPLATE_DIR / DEFAULT_V69_TEMPLATE).read_bytes())
         workbook = load_workbook(source)
         sheet = workbook["变压器"]
         first = TRANSFORMER_CATEGORIES[0]
@@ -161,25 +161,25 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
                     target.writestr(info, data)
         return patched
 
-    def test_v61_resource_has_candidate_identity_and_25_column_contract(self):
-        validation = V61TransformerTemplateResource().validate()
+    def test_v69_resource_has_candidate_identity_and_25_column_contract(self):
+        validation = V69ExtendedTemplateResource().validate()
         self.assertTrue(validation.is_valid, validation.message)
-        self.assertEqual(validation.identity["template_version"], "V6.1")
+        self.assertEqual(validation.identity["template_version"], "V6.9")
         entry = next(item for item in TEMPLATE_MANIFEST["templates"]
-                     if item["filename"] == DEFAULT_V61_TEMPLATE)
+                     if item["filename"] == DEFAULT_V69_TEMPLATE)
         self.assertEqual(entry["status"], "CANDIDATE")
         contract = next(sheet for sheet in entry["sheets"]
                         if sheet["sheet_id"] == "transformer")
         self.assertEqual(contract["contract_revision"], "transformer-input.v1")
         self.assertEqual(len(contract["fields"]), 25)
         self.assertEqual(contract["table"]["ref"], "A3:Y103")
-        self.assertEqual(V6TemplateResource().identity["filename"], DEFAULT_V6_TEMPLATE)
-        self.assertEqual(V6TemplateResource().identity["template_version"], "V6-20261005")
+        self.assertEqual(WorkbookTemplateResource().identity["filename"], DEFAULT_V610_TEMPLATE)
+        self.assertEqual(WorkbookTemplateResource().identity["template_version"], "V6.10")
 
     def test_unified_reader_reads_transformer_and_keeps_v6_pump_reader_compatible(self):
-        source = self._filled_v61()
+        source = self._filled_v69()
         reader = UnifiedWorkbookReader()
-        workbook = reader.read(source)
+        workbook = reader.read_selected(source, {"离心泵", "变压器"})
         self.assertEqual(set(workbook.sheets), {"离心泵", "变压器"})
         self.assertEqual(len(workbook.sheets["离心泵"].rows), 0)
         self.assertIn("电动机", workbook.unprocessed_sheets)
@@ -214,21 +214,12 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         self.assertEqual(table_28["uk_hm_rated_percent"], Decimal("13.1"))
         self.assertNotIn("uk_rated_percent", table_28)
 
-        # The established pump reader continues to accept the pump sheet in V6.1.
+        # The established pump reader continues to accept the pump sheet in V6.9.
         pump_source = V6PumpWorkbookReader().read(source)
         self.assertEqual(pump_source.rows, ())
 
-        # V6 stays readable as a pump-only source and does not acquire transformer support.
-        legacy = self.temp_dir / "legacy-v6.xlsx"
-        legacy.write_bytes((TEMPLATE_DIR / DEFAULT_V6_TEMPLATE).read_bytes())
-        legacy_result = reader.read(legacy)
-        self.assertEqual(tuple(legacy_result.sheets), ("离心泵",))
-        self.assertIn("变压器", legacy_result.unprocessed_sheets)
-        self.assertEqual(legacy_result.template_identity["template_version"],
-                         V6TemplateResource().identity["template_version"])
-
     def test_reader_rejects_unknown_template_contract_revision(self):
-        source = self._filled_v61()
+        source = self._filled_v69()
         corrupted = self.temp_dir / "unknown-revision.xlsx"
         with ZipFile(source) as original, ZipFile(corrupted, "w", ZIP_DEFLATED) as target:
             for info in original.infolist():
@@ -245,7 +236,7 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
             UnifiedWorkbookReader().read(corrupted)
 
     def test_transformer_reader_rejects_formula_cache_date_and_excel_error_inputs(self):
-        source = self._filled_v61()
+        source = self._filled_v69()
         condition_label = condition_options("GB20052-T01")[0].label
         formula_source = self._patch_transformer_cells(source, {
             "F4": ("str", "\"配电变压器\"", "配电变压器"),
@@ -258,7 +249,7 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         self.assertEqual(cached[7], condition_label)
         self.assertEqual(cached[9], Decimal("999.25"))
 
-        formula_row = UnifiedWorkbookReader().read(formula_source).sheets[
+        formula_row = UnifiedWorkbookReader().read_selected(formula_source, {"变压器"}).sheets[
             "变压器"].rows[0]
         for reference in ("F4", "H4", "J4"):
             self.assertTrue(any(reference in error and "公式" in error
@@ -277,7 +268,7 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         self.assertEqual(summary.input_error_rows, 1)
 
         date_source = self.temp_dir / "date-input.xlsx"
-        date_source.write_bytes((TEMPLATE_DIR / DEFAULT_V61_TEMPLATE).read_bytes())
+        date_source.write_bytes((TEMPLATE_DIR / DEFAULT_V69_TEMPLATE).read_bytes())
         date_workbook = load_workbook(date_source)
         date_sheet = date_workbook["变压器"]
         date_sheet["B4"] = "日期误填损耗"
@@ -286,52 +277,52 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         date_sheet["J4"] = datetime(2026, 10, 23)
         date_sheet["J4"].number_format = "yyyy-mm-dd"
         date_workbook.save(date_source)
-        date_row = UnifiedWorkbookReader().read(date_source).sheets[
+        date_row = UnifiedWorkbookReader().read_selected(date_source, {"变压器"}).sheets[
             "变压器"].rows[0]
         self.assertTrue(any("日期或时间格式" in error for error in date_row.input_errors))
         self.assertEqual(date_row.values["no_load_loss_w"], "")
 
         blank_date_source = self.temp_dir / "blank-date-style.xlsx"
-        blank_date_source.write_bytes((TEMPLATE_DIR / DEFAULT_V61_TEMPLATE).read_bytes())
+        blank_date_source.write_bytes((TEMPLATE_DIR / DEFAULT_V69_TEMPLATE).read_bytes())
         blank_date_workbook = load_workbook(blank_date_source)
         blank_date_workbook["变压器"]["J4"].number_format = "yyyy-mm-dd"
         blank_date_workbook.save(blank_date_source)
-        blank_date_result = UnifiedWorkbookReader().read(blank_date_source).sheets[
+        blank_date_result = UnifiedWorkbookReader().read_selected(blank_date_source, {"变压器"}).sheets[
             "变压器"]
         self.assertFalse(any(row.row_number == 4 for row in blank_date_result.rows))
 
         dated_note_source = self.temp_dir / "dated-note.xlsx"
-        dated_note_source.write_bytes((TEMPLATE_DIR / DEFAULT_V61_TEMPLATE).read_bytes())
+        dated_note_source.write_bytes((TEMPLATE_DIR / DEFAULT_V69_TEMPLATE).read_bytes())
         dated_note_workbook = load_workbook(dated_note_source)
         dated_note_sheet = dated_note_workbook["变压器"]
         dated_note_sheet["B4"] = "报告日期记录"
         dated_note_sheet["T4"] = datetime(2026, 10, 23)
         dated_note_sheet["T4"].number_format = "yyyy-mm-dd"
         dated_note_workbook.save(dated_note_source)
-        dated_note_row = UnifiedWorkbookReader().read(dated_note_source).sheets[
+        dated_note_row = UnifiedWorkbookReader().read_selected(dated_note_source, {"变压器"}).sheets[
             "变压器"].rows[0]
         self.assertEqual(dated_note_row.input_errors, ())
 
         error_source = self._patch_transformer_cells(source, {
             "J4": ("e", None, "#DIV/0!"),
         })
-        error_row = UnifiedWorkbookReader().read(error_source).sheets[
+        error_row = UnifiedWorkbookReader().read_selected(error_source, {"变压器"}).sheets[
             "变压器"].rows[0]
         self.assertTrue(any("Excel错误值（#DIV/0!）" in error
                             for error in error_row.input_errors))
         self.assertEqual(error_row.values["no_load_loss_w"], "")
 
         empty_formula_base = self.temp_dir / "empty-formula-base.xlsx"
-        empty_formula_base.write_bytes((TEMPLATE_DIR / DEFAULT_V61_TEMPLATE).read_bytes())
+        empty_formula_base.write_bytes((TEMPLATE_DIR / DEFAULT_V69_TEMPLATE).read_bytes())
         empty_formula_source = self._patch_transformer_cells(
             empty_formula_base, {"F4": ("str", '""', None)})
-        empty_formula_row = UnifiedWorkbookReader().read(empty_formula_source).sheets[
+        empty_formula_row = UnifiedWorkbookReader().read_selected(empty_formula_source, {"变压器"}).sheets[
             "变压器"].rows[0]
         self.assertTrue(any("F4" in error and "公式" in error
                             for error in empty_formula_row.input_errors))
 
     def test_writer_patches_both_sheets_and_preserves_non_target_parts(self):
-        source = self._filled_v61()
+        source = self._filled_v69()
         workbook = load_workbook(source)
         transformer = workbook["变压器"]
         transformer["L4"] = 999  # stale result must be cleared when unavailable.
@@ -406,23 +397,20 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
         self.assertIn("请补充必要字段", transformer_rows[4][20])
         self.assertEqual(transformer_rows[5][20], "执行失败：ValueError")
 
-    def test_writer_keeps_legacy_v6_pump_only_operation(self):
-        source = self.temp_dir / "legacy-v6.xlsx"
-        source.write_bytes((TEMPLATE_DIR / DEFAULT_V6_TEMPLATE).read_bytes())
+    def test_unmarked_legacy_v6_is_rejected_without_writing_a_result(self):
+        source = ROOT / "specs" / "equipment_efficiency" / "templates" / "设备能效分析空白模板_重构版V6_变压器.xlsx"
         destination = self.temp_dir / "legacy-result.xlsx"
-        outcome = BatchRowOutcome(4, True, "泵结论", "SUCCESS", "2级")
-        UnifiedResultWorkbookWriter().write(
-            source, {"离心泵": {4: outcome}}, destination)
-        with ZipFile(source) as before, ZipFile(destination) as after:
-            pump = _sheet_target(before, "离心泵")
-            transformer = _sheet_target(before, "变压器")
-            self.assertIsNotNone(pump)
-            self.assertIsNotNone(transformer)
-            self.assertEqual(before.read(transformer), after.read(transformer))
+        before = source.read_bytes()
+        with self.assertRaisesRegex(OOXMLReadError, "缺少模板版本标记"):
+            UnifiedWorkbookReader().read(source)
+        with self.assertRaisesRegex(ResultWorkbookWriteError, "缺少模板版本标记"):
+            UnifiedResultWorkbookWriter().write(source, {}, destination)
+        self.assertFalse(destination.exists())
+        self.assertEqual(source.read_bytes(), before)
 
     def test_reader_and_writer_support_100_1000_and_10000_rows(self):
         source = self.temp_dir / "ten-thousand-rows.xlsx"
-        source.write_bytes((TEMPLATE_DIR / DEFAULT_V61_TEMPLATE).read_bytes())
+        source.write_bytes((TEMPLATE_DIR / DEFAULT_V69_TEMPLATE).read_bytes())
         workbook = load_workbook(source)
         sheet = workbook["变压器"]
         category = TRANSFORMER_CATEGORIES[0]
@@ -439,7 +427,7 @@ class UnifiedWorkbookAdapterTests(unittest.TestCase):
             sheet.cell(row, 11, 345.67)
         workbook.save(source)
 
-        read_result = UnifiedWorkbookReader().read(source)
+        read_result = UnifiedWorkbookReader().read_selected(source, {"变压器"})
         rows = read_result.sheets["变压器"].rows
         self.assertEqual(len(rows), 10_000)
         self.assertEqual(

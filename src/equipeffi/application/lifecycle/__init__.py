@@ -41,6 +41,7 @@ from .models import (
     business_key_names,
     business_keys_metadata,
     normalize_fingerprint_value,
+    snapshot_value,
     stable_fingerprint,
 )
 from .ports import BatchRecordRepository, RecordRepository, WorkspaceRepository
@@ -63,5 +64,6 @@ __all__ = (
     "business_key_names",
     "business_keys_metadata",
     "normalize_fingerprint_value",
+    "snapshot_value",
     "stable_fingerprint",
 )

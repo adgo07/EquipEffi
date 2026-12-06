@@ -14,8 +14,9 @@ from tools.build_gb18613_motor_pack import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-MAPPING = Path("docs/standards/gb30254_2024/STANDARD_MAPPING.md")
-WORKBOOK = Path("docs/standards/gb30254_2024/data/GB30254_2024_标准表值.xlsx")
+SOURCE_STANDARDS = Path("specs/equipment_efficiency/source_standards")
+MAPPING = SOURCE_STANDARDS / "gb30254_2024/STANDARD_MAPPING.md"
+WORKBOOK = SOURCE_STANDARDS / "gb30254_2024/data/GB30254_2024_标准表值.xlsx"
 OUTPUT = Path("specs/equipment_efficiency/standards/gb30254_2024_candidate.json")
 MAPPING_SHA = "6d208c61176461f32a5076dbf8d367b1afd0efab315bf1aad8a8e48e6e5819ba"
 WORKBOOK_SHA = "b3755111a4f20a7f4cf1a6e37e48a4e17d4e0dcb8cea2ab88211fc67cf822912"
@@ -27,7 +28,7 @@ def build_pack(root: Path = ROOT) -> dict:
         digest = hashlib.sha256((root / path).read_bytes()).hexdigest()
         if digest != expected:
             raise ValueError(f"批准源资产哈希不一致：{path}")
-        sources[label] = {"path": path.as_posix(), "sha256": digest}
+        sources[label] = {"path": f"docs/standards/{path.relative_to(SOURCE_STANDARDS).as_posix()}", "sha256": digest}
     tables = []
     numeric, dashes = 0, 0
     with zipfile.ZipFile(root / WORKBOOK) as archive:

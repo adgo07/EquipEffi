@@ -57,6 +57,15 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                 for table in ("表1", "表2"):
                     self.assertIn(f"GB 19577-2024 {table} 第1源行", result.references["sources"])
 
+    def test_water_capacity_above_300_kw_selects_the_next_source_rows(self):
+        for capacity, row, full_load_limit in (("300", 1, "5.30"), ("300.01", 2, "5.80")):
+            with self.subTest(capacity=capacity):
+                result = self.evaluate_report("5.70", "5.80", capacity=capacity)
+                self.assertEqual(result.grade, "1级")
+                self.assertEqual(result.thresholds["表2"]["COPc"][0], full_load_limit)
+                for table in ("表1", "表2"):
+                    self.assertIn(f"GB 19577-2024 {table} 第{row}源行", result.references["sources"])
+
     def test_wind_capacity_controls_applicability_without_selecting_a_channel(self):
         lower = self.evaluate_report("3.50", "3.40", category=AIR, capacity="50")
         self.assertEqual("3级", lower.grade)
@@ -197,17 +206,18 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                 (V69ExtendedTemplateResource(), OLD_WATER_FULL_LOAD, "5.30", "无法判定"),
                 (V610ExtendedTemplateResource(), WATER, "5.20", "1级"),
             ):
-                with self.subTest(version=template.version):
+                version = template.identity["template_version"]
+                with self.subTest(version=version):
                     sheet_name = "热泵和冷水机组"
                     entry = next(item for item in template.entry["sheets"] if item["sheet_name"] == sheet_name)
                     columns = {item["field_id"]: item["column"] for item in entry["fields"]}
-                    source, output = root / f"{template.version}-input.xlsx", root / f"{template.version}-result.xlsx"
+                    source, output = root / f"{version}-input.xlsx", root / f"{version}-result.xlsx"
                     inputs = {
                         "device_name": "空调样例", "quantity": 2, "category_id": sheet_name,
                         "category": category, "cooling_capacity_kw": "300",
                         "labelled_metric": primary, "measured_metric": primary,
                     }
-                    if template.version == "V6.10":
+                    if version == "V6.10":
                         inputs |= {"labelled_secondary_metric": "5.30", "measured_secondary_metric": "5.30"}
                     with closing(load_workbook(template.template_path)) as workbook:
                         for key, value in inputs.items():
@@ -217,7 +227,7 @@ class ChillerAutomaticChannelTests(unittest.TestCase):
                     self.assertEqual("", run.batch_record_error)
                     self.assertEqual({expected: 2}, run.summary.conclusion_quantities)
                     stored = batch.open_batch_record(run.batch_record_id)
-                    self.assertEqual(template.version, stored.template_version)
+                    self.assertEqual(version, stored.template_version)
                     row, = stored.summary["extended_row_evidence"][sheet_name]
                     self.assertIn("GB 19577-2024 表1 第1源行", row["sources"])
                     self.assertIn("GB 19577-2024 表2 第1源行", row["sources"])

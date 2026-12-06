@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import asdict, dataclass, field, fields, is_dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
@@ -16,7 +16,7 @@ from ...domain.devices.motor.product_input_contract import MOTOR_V5_REVISION
 from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT as RATED_ACTIVE_INPUT
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE as PMSM_STANDARD
-from ..lifecycle import RecordSnapshot, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
 
 
 STANDARD_CODE = "GB 18613-2020"
@@ -112,19 +112,6 @@ NUMERIC_PROFILE = "EQUIPEFFI_MOTOR_EXACT_LINEAR_V1"
 RESULT_CONTRACT_VERSION = "motor-result.v1"
 RULE_PROFILE = "motor_lv"
 _THRESHOLD_KEYS = ("grade_1", "grade_2", "grade_3")
-
-
-def snapshot_value(value: Any) -> Any:
-    """Convert exact numeric values to JSON-safe text without float coercion."""
-    if isinstance(value, Decimal):
-        return str(value)
-    if is_dataclass(value):
-        return {item.name: snapshot_value(getattr(value, item.name)) for item in fields(value)}
-    if isinstance(value, Mapping):
-        return {str(key): snapshot_value(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [snapshot_value(item) for item in value]
-    return value
 
 
 def _threshold_display_projection(thresholds: Mapping[str, Any]) -> dict[str, str | None]:

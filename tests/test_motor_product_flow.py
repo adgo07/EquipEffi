@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from openpyxl import load_workbook
 from equipeffi.composition import (create_batch_evaluation_service,
-    create_motor_analysis_service, create_template_resource, motor_candidate_enabled)
+    create_motor_analysis_service, motor_candidate_enabled)
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
@@ -58,7 +58,7 @@ class MotorProductFlowTests(unittest.TestCase):
                              ("rated_active_input_power_kw",))
 
     def test_environment_disabled_batch_keeps_pump_transformer_and_rejects_motor(self):
-        from equipeffi.infrastructure.excel.template_resource import V62MotorTemplateResource
+        from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 
         with tempfile.TemporaryDirectory() as directory, patch.dict(
                 os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "0"}):
@@ -66,8 +66,9 @@ class MotorProductFlowTests(unittest.TestCase):
             batch = create_batch_evaluation_service(paths=paths)
             source = Path(directory) / "legacy.xlsx"
             self.assertEqual(batch.template_identity["template_version"], "V6.10")
-            identity, legacy_template = create_template_resource(legacy=True)
-            self.assertEqual(identity["template_version"], "V6.1")
+            legacy_template = V69ExtendedTemplateResource()
+            identity = legacy_template.identity
+            self.assertEqual(identity["template_version"], "V6.9")
             legacy_template.download_to(source)
             workbook = load_workbook(source)
             for sheet, quantity in (("离心泵", 2), ("变压器", 3)):
@@ -87,10 +88,10 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertEqual(len(saved), 1)
             record = batch.batch_repository.load_batch_record(result.batch_record_id)
             self.assertEqual(record.summary["total_quantity"], 5)
-            self.assertEqual(record.template_version, "V6.1")
+            self.assertEqual(record.template_version, "V6.9")
 
             motor_source = Path(directory) / "motor.xlsx"
-            V62MotorTemplateResource().download_to(motor_source)
+            legacy_template.download_to(motor_source)
             workbook = load_workbook(motor_source)
             workbook["电动机"]["D4"] = 1
             workbook["电动机"]["F4"] = "其他类别"
@@ -160,25 +161,6 @@ class MotorProductFlowTests(unittest.TestCase):
             self.assertFalse(motor_candidate_enabled())
         with patch.dict(os.environ, {"EQUIPEFFI_ENABLE_MOTOR_CANDIDATE": "1"}):
             self.assertTrue(motor_candidate_enabled())
-
-    def test_only_unconnected_legacy_sheet_does_not_create_successful_batch(self):
-        from equipeffi.infrastructure.excel.template_resource import V67BoilerTemplateResource
-
-        with tempfile.TemporaryDirectory() as directory:
-            paths = AppDataPaths(Path(directory) / "data")
-            batch = create_batch_evaluation_service(paths=paths)
-            source = Path(directory) / "unsupported.xlsx"
-            destination = Path(directory) / "result.xlsx"
-            V67BoilerTemplateResource().download_to(source)
-            workbook = load_workbook(source)
-            workbook["热处理设备"]["B4"] = "保留未接通设备"
-            workbook["热处理设备"]["D4"] = 1
-            workbook.save(source)
-            workbook.close()
-            with self.assertRaisesRegex(ValueError, "没有可评价数据"):
-                batch.evaluate_workbook(source, destination=destination)
-            self.assertFalse(destination.exists())
-            self.assertEqual(batch.batch_repository.list_batch_records(), [])
 
     def test_three_device_batch_and_reimport_preserve_exact_result(self):
         with tempfile.TemporaryDirectory() as directory:

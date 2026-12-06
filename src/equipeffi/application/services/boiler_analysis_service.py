@@ -1,30 +1,15 @@
 """锅炉同核Application及不可变历史；不新增持久化结构。"""
 from copy import deepcopy
-from collections.abc import Mapping
-from dataclasses import asdict, dataclass, field, fields, is_dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
-from decimal import Decimal
 from typing import Any
 from uuid import uuid4
-from ..lifecycle import RecordSnapshot, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
 from ...domain.devices.boiler.input_contract import (
     BY_ID, CONDENSING_HEATS, CONDENSING_EFFICIENCY_WARNING_PCT, CONTRACT, REVISION, STANDARD_CODE,
 )
 from ...domain.devices.boiler.calculator import exact_decimal, PROFILE_ID
 RESULT_CONTRACT_VERSION = "boiler-result.v1"
-
-
-def snapshot_value(value):
-    if isinstance(value, Decimal):
-        return str(value)
-    if is_dataclass(value):
-        return {item.name: snapshot_value(
-            getattr(value, item.name)) for item in fields(value)}
-    if isinstance(value, Mapping):
-        return {str(key): snapshot_value(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [snapshot_value(item) for item in value]
-    return value
 
 
 def _threshold_display_projection(thresholds):
@@ -83,7 +68,7 @@ class BoilerAnalysisOutcome:
     record_error: str = ""
 
 
-REASONS = {"CATEGORY_INVALID": "请选择锅炉类别。", "CONTRACT_INVALID": "锅炉输入请使用V6.7模板。",
+REASONS = {"CATEGORY_INVALID": "请选择锅炉类别。", "CONTRACT_INVALID": "输入模板版本不支持，请下载最新模板并复制填报数据。",
            "INPUT_INVALID": "请补充或修正必要参数。", "OTHER_CATEGORY": "所选类别不在本标准范围。",
            "CATEGORY_UNCERTAIN": "设备类别不确定，无法判定。", "NOT_OPEN": "有机热载体锅炉尚未开放。",
            "RANGE_EXCLUDED": "已知额定参数不在本标准范围。", "MIXED_FUEL": "混烧或燃料不能唯一归类，无法判定；请向维护者提供具体燃料和工况资料。",

@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QApplication
 import openpyxl
 
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import V6TemplateResource
+from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 
 AS_OF = date(2026, 8, 23)
 
@@ -55,7 +55,7 @@ class QtBatchBackgroundTests(unittest.TestCase):
 
     def make_input(self, *, rows: int) -> Path:
         path = self.root / "输入.xlsx"
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for offset in range(rows):

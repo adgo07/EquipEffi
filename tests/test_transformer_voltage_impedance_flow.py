@@ -1,4 +1,4 @@
-"""V6.1 Excel 与单项 Application 入口的变压器电压/阻抗交叉验收。"""
+"""V6.9 Excel 与单项 Application 入口的变压器电压/阻抗交叉验收。"""
 from __future__ import annotations
 
 from datetime import date
@@ -22,7 +22,7 @@ from equipeffi.domain.devices.transformer.input_contract import (
 )
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLWorkbook
 from equipeffi.infrastructure.excel.template_resource import (
-    DEFAULT_V61_TEMPLATE,
+    DEFAULT_V69_TEMPLATE,
     TRANSFORMER_SHEET_CONTRACT,
 )
 from equipeffi.infrastructure.excel.unified_workbook_reader import (
@@ -33,7 +33,7 @@ from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_PATH = (ROOT / "src" / "equipeffi" / "resources" / "templates"
-                 / DEFAULT_V61_TEMPLATE)
+                 / DEFAULT_V69_TEMPLATE)
 AS_OF = date(2026, 10, 23)
 
 
@@ -63,7 +63,7 @@ def _column_index(column: str) -> int:
 
 
 class TransformerVoltageImpedanceFlowTests(unittest.TestCase):
-    def test_v61_batch_and_application_agree_on_voltage_and_impedance_cases(self):
+    def test_v69_batch_and_application_agree_on_voltage_and_impedance_cases(self):
         # Expected results below are fixed independently from each Application
         # execution. The loss limits are the selected frozen table values in W.
         cases = [
@@ -215,8 +215,8 @@ class TransformerVoltageImpedanceFlowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="transformer-voltage-impedance-") as directory:
             root = Path(directory)
             paths = AppDataPaths(root / "app-data")
-            source = root / "V6.1-cross-entry-input.xlsx"
-            destination = root / "V6.1-cross-entry-output.xlsx"
+            source = root / "V6.9-cross-entry-input.xlsx"
+            destination = root / "V6.9-cross-entry-output.xlsx"
             source.write_bytes(TEMPLATE_PATH.read_bytes())
 
             workbook = load_workbook(source)
@@ -243,7 +243,8 @@ class TransformerVoltageImpedanceFlowTests(unittest.TestCase):
 
             # The direct Application request is made from the exact values read
             # from each Excel row, then checked against explicit per-case truth.
-            input_workbook = UnifiedWorkbookReader().read(source)
+            input_workbook = UnifiedWorkbookReader().read_selected(
+                source, frozenset({"变压器"}))
             rows = {row.row_number: row for row in input_workbook.sheets["变压器"].rows}
             self.assertEqual(len(rows), len(cases))
             application = create_transformer_analysis_service(with_persistence=False)

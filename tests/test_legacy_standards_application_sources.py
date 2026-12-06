@@ -16,7 +16,7 @@ from tests.unit.test_transformer_v21_pack import read_source_cells
 
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPRESSOR_SOURCE = ROOT / "docs/standards/gb19153_2019/data/GB19153_2019_标准表值.xlsx"
+COMPRESSOR_SOURCE = ROOT / "specs/equipment_efficiency/source_standards/gb19153_2019/data/GB19153_2019_标准表值.xlsx"
 COMPRESSOR_CATEGORIES = (
     "oil_injected_rotary", "variable_speed_oil_injected_rotary", "reciprocating",
     "oil_free_reciprocating", "portable_lubricated", "portable_oil_free",

@@ -9,7 +9,7 @@ from openpyxl import load_workbook
 from openpyxl.workbook.defined_name import DefinedName
 
 from equipeffi.infrastructure.excel.batch_summary_sheet import SUMMARY_MARKER
-from equipeffi.infrastructure.excel.template_resource import V61TransformerTemplateResource, validate_template_for_io
+from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, validate_template_for_io
 from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
 
 
@@ -17,7 +17,7 @@ class BatchSummaryWorkbookTests(unittest.TestCase):
     def test_older_workbook_with_local_names_and_repeat_evaluation(self):
         with TemporaryDirectory() as temp:
             source = Path(temp) / "旧模板.xlsx"
-            source.write_bytes(V61TransformerTemplateResource().template_path.read_bytes())
+            source.write_bytes(V69ExtendedTemplateResource().template_path.read_bytes())
             with closing(load_workbook(source)) as book:
                 device = book["变压器"]
                 device.defined_names.add(DefinedName("原始局部名", attr_text="'变压器'!$J$4"))

@@ -57,14 +57,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import openpyxl
 
 from equipeffi.application.ports.batch_workbook import BatchRowOutcome
+from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
 from equipeffi.infrastructure.excel.pump_result_writer import (
-    PumpResultWorkbookWriter,
     ResultWorkbookWriteError,
     cell_references,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
 from equipeffi.infrastructure.excel.template_resource import (
-    V6TemplateResource,
+    WorkbookTemplateResource,
 )
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import (
     SqliteBatchRecordRepository,
@@ -204,7 +204,7 @@ class PrefixedWriterTestCase(unittest.TestCase):
         """创建真实输入工作簿（模板 + 用户输入）。"""
 
         path = self.root / name
-        V6TemplateResource().download_to(path)
+        WorkbookTemplateResource().download_to(path)
         workbook = openpyxl.load_workbook(path)
         sheet = workbook[PUMP_SHEET]
         for offset, values in enumerate(rows):
@@ -545,8 +545,8 @@ class DuplicateCoordinateFailClosedTests(PrefixedWriterTestCase):
                         "3级能效效率限值（%）": "78.5"})
 
         with self.assertRaises(ResultWorkbookWriteError):
-            PumpResultWorkbookWriter().write(
-                source, {FIRST_DATA_ROW: outcome}, destination)
+            UnifiedResultWorkbookWriter().write(
+                source, {PUMP_SHEET: {FIRST_DATA_ROW: outcome}}, destination)
         self.assertFalse(destination.exists())
 
     def test_G3_duplicate_target_on_a_later_row_also_fails_closed(self):
