@@ -143,6 +143,9 @@ class BatchRowIssue:
     quantity: int | None = None
     sheet_name: str = ""
     field_label: str = ""
+    cells: tuple[str, ...] = ()
+    current_values: tuple[str, ...] = ()
+    allowed_values: tuple[str, ...] = ()
 
     def as_dict(self) -> dict:
         result = {"row": self.row_number, "kind": self.kind,
@@ -151,6 +154,9 @@ class BatchRowIssue:
             result["sheet_name"] = self.sheet_name
         if self.field_label:
             result["field_label"] = self.field_label
+        for key in ("cells", "current_values", "allowed_values"):
+            if values := getattr(self, key):
+                result[key] = list(values)
         return result
 
 
@@ -179,6 +185,8 @@ class BatchEvaluationSummary:
     conclusion_rows: dict[str, int] = field(default_factory=dict)
     #: 输入错误行的合法数量（**辅助信息**，不计入正式评价数量）。
     input_error_quantity: int = 0
+    execution_error_quantity: int = 0
+    unevaluated_quantity: int = 0
     issues: list[BatchRowIssue] = field(default_factory=list)
     testing_standards: set[str] = field(default_factory=set)
     location_quantities: dict[str, int] = field(default_factory=dict)
@@ -199,14 +207,16 @@ class BatchEvaluationSummary:
         if counts is None:
             counts = standards[standard_code] = {
                 "total_quantity": 0, "input_error_quantity": 0,
-                "execution_error_quantity": 0, "conclusion_quantities": {},
+                "execution_error_quantity": 0, "unevaluated_quantity": 0, "conclusion_quantities": {},
             }
         counts["total_quantity"] += quantity
         if outcome.is_input_error:
             counts["input_error_quantity"] += quantity
         elif outcome.is_execution_error:
             counts["execution_error_quantity"] += quantity
-        elif standard_code:
+        elif not outcome.evaluated:
+            counts["unevaluated_quantity"] += quantity
+        else:
             conclusions = counts["conclusion_quantities"]
             conclusions[outcome.conclusion] = conclusions.get(outcome.conclusion, 0) + quantity
 
@@ -222,6 +232,8 @@ class BatchEvaluationSummary:
             "conclusion_quantities": dict(sorted(self.conclusion_quantities.items())),
             "conclusion_rows": dict(sorted(self.conclusion_rows.items())),
             "input_error_quantity": self.input_error_quantity,
+            "execution_error_quantity": self.execution_error_quantity,
+            "unevaluated_quantity": self.unevaluated_quantity,
             "issues": [issue.as_dict() for issue in self.issues],
             **({"testing_standards": sorted(self.testing_standards)} if self.testing_standards else {}),
             **({"location_quantities": dict(sorted(self.location_quantities.items()))}

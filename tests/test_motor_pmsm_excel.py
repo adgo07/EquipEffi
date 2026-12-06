@@ -166,7 +166,7 @@ class PmsmExcelTests(unittest.TestCase):
                 self.assertEqual(output["电动机"]["N4"].value, 82.13)
                 self.assertEqual(output["电动机"]["M4"].value, "82.125")
                 self.assertEqual(output["电动机"]["Q5"].value, "2级")
-                self.assertIn(output["电动机"]["Q11"].value, (None, ""))
+                self.assertEqual("输入错误", output["电动机"]["Q11"].value)
                 self.assertIn("输入错误", output["电动机"]["T11"].value)
                 self.assertIn("临时解释", output["电动机"]["T4"].value)
             finally:
@@ -226,7 +226,7 @@ class PmsmExcelTests(unittest.TestCase):
                         if expected == "INVALID_INPUT":
                             self.assertTrue(outcome.is_input_error)
                             self.assertTrue(any(f"I{row}" in message for message in parsed[row].input_errors))
-                            self.assertIn(output["电动机"][f"Q{row}"].value, (None, ""))
+                            self.assertEqual("输入错误", output["电动机"][f"Q{row}"].value)
                             self.assertIn(f"I{row}", output["电动机"][f"T{row}"].value)
                             self.assertFalse(outcome.thresholds)
                             if row in evidence:

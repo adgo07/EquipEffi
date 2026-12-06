@@ -117,6 +117,7 @@ class QtBatchFeedbackTests(unittest.TestCase):
         with destination.open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
         self.assertEqual(len(rows), 10000)
+        self.assertTrue({"单元格", "当前值", "允许值"}.issubset(rows[0]))
         self.assertEqual((rows[-1]["工作表"], rows[-1]["行号"], rows[-1]["字段"]),
                          (PUMP_SHEET, "10003", "数量"))
         self.assertEqual([row["原因"] for row in rows[:len(examples)]],
@@ -176,8 +177,8 @@ class QtBatchFeedbackTests(unittest.TestCase):
         ]
         self.page._render_result_table(SimpleNamespace(sheets=fan_sheets))
         self.assertEqual(table.rowCount(), 1)
-        self.assertEqual([table.item(0, column).text() for column in (1, 2, 6, 7)],
-                         ["GB 19761—2020", "11", "4", "7"])
+        self.assertEqual([table.item(0, column).text() for column in (1, 2, 3, 5)],
+                         ["GB 19761—2020", "11", "11", "1级 4　2级 7"])
         self.page.sheet_filter.setCurrentText("离心通风机")
         self.assertEqual(table.item(0, 2).text(), "4")
 
@@ -233,6 +234,13 @@ class QtBatchFeedbackTests(unittest.TestCase):
         records = SqliteBatchRecordRepository(self.paths.records_db).list_batch_records()
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0].batch_record_id, result.batch_record_id)
+        self.assertTrue(all(box.isHidden() for box in self.page.preparation_boxes))
+        self.page.retry_button.click()
+        self._finish_run()
+        self.assertTrue(self.page.result_box.isHidden())
+        self.assertTrue(all(not box.isHidden() for box in self.page.preparation_boxes))
+        records = SqliteBatchRecordRepository(self.paths.records_db).list_batch_records()
+        self.assertEqual(len(records), 1)
 
     def test_new_run_waits_until_previous_thread_finishes(self):
         self.page.set_source(self.source)

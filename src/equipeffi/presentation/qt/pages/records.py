@@ -466,10 +466,16 @@ class RecordsPage(QWidget):
             summary = record.summary or {}
             standards = _batch_standard_label(record.standard_code, summary)
             compact_standard = f"{len(standards.split('、'))} 项标准" if "、" in standards else standards
+            sheets = [sheet["sheet_name"] for sheet in summary.get("sheets", ())
+                      if sheet.get("sheet_name") and sheet.get("data_row_count")]
+            display = "、".join(sheets[:2]) + (f" 等 {len(sheets)} 张表" if len(sheets) > 2 else "")
+            coverage = f"已评价 {record.evaluated_count} 行；未形成结论 {record.unevaluated_count} 行"
+            if "input_error_quantity" in summary and "unevaluated_quantity" in summary:
+                coverage = f"形成结论 {record.evaluated_quantity} 台 · 输入错误 {summary['input_error_quantity']} 台"
             values = (record.source_file_name or "未记录文件名",
-                      compact_standard,
+                      display or compact_standard,
                       str(record.data_row_count), str(record.total_quantity),
-                      f"已评价 {record.evaluated_count} 行；未形成结论 {record.unevaluated_count} 行",
+                      coverage,
                       format_saved_time(record.created_at_utc, include_zone=False))
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
@@ -524,8 +530,15 @@ class RecordsPage(QWidget):
             f"未形成正式结论行数：{snapshot.unevaluated_count} 行",
         ]
         from ....application.services.batch_summary_formatter import (
-            combine_standard_summaries, format_device_summary_lines, format_location_summary_lines,
+            batch_balance_lines, combine_standard_summaries, format_device_summary_lines, format_location_summary_lines,
         )
+        has_balance = all(key in summary for key in ("total_quantity", "data_row_count", "concluded_rows"))
+        if has_balance:
+            lines = batch_balance_lines(summary)
+        elif (isinstance(summary.get("conclusion_quantities"), dict)
+              and sum(summary["conclusion_quantities"].values()) != snapshot.evaluated_quantity):
+            lines.append("历史快照的结论分布合计与已评价台数不同。")
+        lines.extend(summary.get("lifecycle_warnings", ()))
         sheets = summary.get("sheets", ())
         totals = combine_standard_summaries(sheets)
         if totals:
@@ -534,18 +547,26 @@ class RecordsPage(QWidget):
                 lines.append("保存时为测试支持：" + "、".join(testing))
             for code, counts in totals.items():
                 grades = "；".join(f"{name} {n} 台" for name, n in counts["conclusion_quantities"].items())
-                lines.append(f"{code or '标准未确定'}：共 {counts['total_quantity']} 台" + (f"（{grades}）" if grades else ""))
+                if counts.get("input_error_rows"):
+                    errors = f"输入错误 {counts['input_error_rows']} 行"
+                    if "input_error_quantity" in counts:
+                        errors += f" / {counts['input_error_quantity']} 台"
+                    grades = "；".join(filter(None, (grades, errors)))
+                names = [sheet.get("sheet_name") for sheet in sheets if code in sheet.get("standard_summaries", {})]
+                device = "、".join(filter(None, names))
+                prefix = f"{device}　" if device else ""
+                lines.append(f"{prefix}{code or '标准未确定'}：共 {counts['total_quantity']} 台" + (f"（{grades}）" if grades else ""))
         else:
             lines.extend(format_device_summary_lines(sheets))
         unprocessed = summary.get("unprocessed_sheets") or ()
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
-        if "input_error_rows" in summary or "execution_error_rows" in summary:
+        if not has_balance and ("input_error_rows" in summary or "execution_error_rows" in summary):
             lines.extend((
                 f"输入错误行数：{summary.get('input_error_rows', 0)} 行",
                 f"执行失败行数：{summary.get('execution_error_rows', 0)} 行",
             ))
-        else:
+        elif not has_balance:
             lines.append(f"输入错误或执行失败行数：{snapshot.invalid_count} 行")
         conclusion_quantities = summary.get("conclusion_quantities")
         if (not totals and snapshot.standard_code not in ("MULTI", "", None)
@@ -1197,8 +1218,12 @@ class RecordsPage(QWidget):
                  "EXECUTION_ERROR": "执行失败", "UNEVALUATED": "未形成正式结论"}
         for issue in summary.get("issues", ()):
             if isinstance(issue, dict):
-                lines.append(f"{issue.get('sheet_name') or '工作表'} · 第{issue.get('row', '未记录')}行 · "
-                             f"{kinds.get(issue.get('kind'), '问题')}：{issue.get('reason') or '该记录未保存此信息'}")
+                sheet = issue.get("sheet_name") or "工作表"
+                address = "、".join(f"{sheet}!{cell}" for cell in issue.get("cells", ()))
+                position = address or f"{sheet} · 第{issue.get('row', '未记录')}行"
+                reason = ("请重试。如仍失败，请联系技术人员。" if issue.get("kind") == "EXECUTION_ERROR"
+                          else issue.get("reason") or "该记录未保存此信息")
+                lines.append(f"{position} · {kinds.get(issue.get('kind'), '问题')}：{reason}")
         if not summary.get("issues"):
             lines.append("本批次未记录需关注的行。" if "issues" in summary else
                          "该记录未保存逐行问题明细；不补造缺失信息。")

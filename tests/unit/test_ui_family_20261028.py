@@ -212,7 +212,7 @@ class UiFamily20261028Tests(unittest.TestCase):
         for card in home.task_buttons:
             self.assertEqual(card.text(), card.accessibleName())
             self.assertEqual([label.text() for label in card.findChildren(QLabel) if label.text()],
-                             [card.text()])
+                             [card.text(), *(["推荐"] if card.property("recommendedAction") else []), card.accessibleDescription()])
         recommended = [card for card in home.task_buttons if card.property("recommendedAction")]
         self.assertEqual([card.text() for card in recommended], ["批量评价"])
         title = recommended[0].findChild(QLabel, "taskTitle")

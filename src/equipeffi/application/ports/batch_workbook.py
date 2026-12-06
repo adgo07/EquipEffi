@@ -49,6 +49,8 @@ class BatchSourceWorkbook:
     # The Application persists it with the batch and does not interpret Excel.
     template_identity: dict[str, str] = field(default_factory=dict)
     field_labels: dict[str, str] = field(default_factory=dict)
+    # Actual input columns after resolving the workbook layout and selected profile.
+    input_fields: tuple[dict, ...] = ()
 
 
 @dataclass

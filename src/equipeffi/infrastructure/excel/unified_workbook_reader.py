@@ -592,6 +592,65 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
         from .boiler_workbook_reader import BoilerWorkbookReader
         return BoilerWorkbookReader().read(source, template_identity=identity)
 
+    def locate_input_issues(self, source, name, sheet, outcomes, issues):
+        """Resolve diagnostics against the physical layout of this input snapshot."""
+        pending = [issue for issue in issues if issue.kind == "INPUT_ERROR"]
+        if not pending:
+            return
+        rows = {row.row_number: row for row in sheet.rows}
+        by_column = {f["column"]: f for f in sheet.input_fields if f.get("field_id")}
+        if name == "电动机":
+            by_column.setdefault("U", MOTOR_POWER_FIELD)
+        aliases = {
+            "变压器": {"uk_hm_rated_percent": "uk_rated_percent"},
+            "空压机": {"rated_input_power_kw": "rated_power_by_category",
+                     "rated_motor_output_power_kw": "rated_power_by_category"},
+        }.get(name, {})
+        with OOXMLWorkbook(source) as book:
+            grid = book.rows(name)
+            metadata = book.cell_metadata(name, columns=set(by_column))
+        for issue in pending:
+            row = rows[issue.row_number]
+            outcome = outcomes[issue.row_number]
+            fields = outcome.derived.get("invalid_fields", ())
+            if not fields and issue.field_label == "数量":
+                fields = ("quantity",)
+            profile = self.extended_profiles.get(row.values.get("category_id"), {})
+            profile_fields = {key: (label, unit) for key, label, unit, _ in profile.get("fields", ())}
+            columns = []
+            for field_id in fields:
+                key = aliases.get(field_id, field_id)
+                candidates = [c for c, f in by_column.items() if f["field_id"] == key]
+                if len(candidates) > 1:
+                    candidates = [col for col in candidates
+                                  if (by_column[col]["label"], by_column[col].get("unit", "")) == profile_fields.get(key)]
+                if len(candidates) == 1:
+                    columns.extend(candidates)
+            # Source-ingress errors carry their exact address before the explanation.
+            for message in row.input_errors:
+                match = re.match(r"^([A-Z]+)([1-9][0-9]*)", message)
+                if match and int(match[2]) == row.row_number:
+                    columns.append(match[1])
+            columns = list(dict.fromkeys(columns))
+            if not columns:
+                continue
+            issue.cells = tuple(f"{col}{row.row_number}" for col in columns)
+            issue.field_label = "、".join(by_column[col]["label"] for col in columns if col in by_column)
+            values = []
+            for col, cell in zip(columns, issue.cells):
+                meta = metadata.get(cell)
+                value = _cell(grid[row.row_number - 1], col)
+                if meta and meta.has_formula:
+                    value = f"={meta.formula}" if meta.formula else "公式"
+                values.append(str(value))
+            issue.current_values = tuple(values)
+            if (row.input_errors and not profile and not issue.allowed_values
+                    and len(columns) == 1 and by_column.get(columns[0], {}).get("field_id") == "category_id"):
+                from .extended_sheets import profile_sheet
+                issue.allowed_values = tuple(p["label"] for key, p in self.extended_profiles.items()
+                                             if profile_sheet(key, p) == name)
+            outcome.derived["input_issue"] = issue.as_dict()
+
     def read(self, source: Path) -> UnifiedSourceWorkbook:
         return self._read(source, selected=None)
 
@@ -639,7 +698,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                     sheets[name] = read_extended(book, name, sheet, self.extended_profiles, identity)
             elif reader := self._sheet_readers.get(sheet_id):
                 workbook = reader(source, identity)
-                sheets[name] = replace(workbook, field_labels={
+                sheets[name] = replace(workbook, input_fields=tuple(sheet["fields"]), field_labels={
                     field["field_id"]: field["label"] for field in sheet["fields"]
                     if field.get("role") == "input" and field.get("label")
                 })

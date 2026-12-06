@@ -62,7 +62,7 @@ class ExcelInputCorrectionTest(unittest.TestCase):
             self.assertEqual((run.summary.concluded_rows, run.summary.evaluated_quantity), (3, 6))
             self.assertEqual((run.summary.execution_error_rows, run.summary.input_error_quantity), (0, 12))
             issues = {
-                (issue.sheet_name, issue.row_number): issue.reason for issue in run.summary.issues
+                (issue.sheet_name, issue.row_number): issue for issue in run.summary.issues
                 if issue.kind == "INPUT_ERROR"
             }
             result_columns = {"电动机": ("Q", "T"), "空压机": ("O", "R"),
@@ -76,8 +76,11 @@ class ExcelInputCorrectionTest(unittest.TestCase):
                     with self.subTest(sheet=sheet, address=address):
                         self.assertEqual(result[sheet][address].value, original)
                         self.assertEqual(result[sheet][f"{result_columns[sheet][0]}{row}"].value,
-                                         None if sheet == "电动机" else "输入错误")
-                        issue = issues[sheet, row]
+                                         "输入错误")
+                        diagnostic = issues[sheet, row]
+                        self.assertEqual((address,), diagnostic.cells)
+                        self.assertEqual((str(original),), diagnostic.current_values)
+                        issue = diagnostic.reason
                         self.assertIn(requirement, issue)
                         self.assertIn(field, issue)
                         description = result[sheet][f"{result_columns[sheet][1]}{row}"].value

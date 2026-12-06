@@ -65,8 +65,8 @@ class UiFamilyStage1Tests(unittest.TestCase):
     def test_search_ime_filter_keyboard_and_back_preserve_context(self):
         self.window.open_standards()
         page = self.window.standards_page
-        self.assertEqual([page.table.horizontalHeaderItem(i).text() for i in range(5)],
-            ["标准编号", "标准名称", "标准状态", "实施日期", "软件支持"])
+        self.assertEqual([page.table.horizontalHeaderItem(i).text() for i in range(page.table.columnCount())],
+            ["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"])
         for keyword in ("19762", "能效限定值", "清水"):
             page.search.setText(keyword)
             self.assertGreater(page.table.rowCount(), 0)
@@ -251,7 +251,7 @@ class UiFamilyStage1Tests(unittest.TestCase):
             previous = None
             while monotonic() < deadline:
                 QTest.qWait(5)
-                geometry = (table.viewport().width(), tuple(table.columnWidth(i) for i in range(5)))
+                geometry = (table.viewport().width(), tuple(table.columnWidth(i) for i in range(table.columnCount())))
                 stable = stable + 1 if predicate() and geometry == previous else 0
                 if stable >= 3:
                     return
@@ -263,17 +263,17 @@ class UiFamilyStage1Tests(unittest.TestCase):
         self.window.open_standards()
         page = self.window.standards_page
         table = page.table
-        wait_for_layout(lambda: sum(table.columnWidth(i) for i in range(5)) == table.viewport().width())
-        self.assertEqual(sum(table.columnWidth(i) for i in range(5)), table.viewport().width())
+        wait_for_layout(lambda: sum(table.columnWidth(i) for i in range(table.columnCount())) == table.viewport().width())
+        self.assertEqual(sum(table.columnWidth(i) for i in range(table.columnCount())), table.viewport().width())
         self.assertGreater(table.columnWidth(1), 300)
         table.setFixedWidth(table.width() - 90)
-        wait_for_layout(lambda: sum(table.columnWidth(i) for i in range(5)) == table.viewport().width())
-        self.assertEqual(sum(table.columnWidth(i) for i in range(5)), table.viewport().width())
+        wait_for_layout(lambda: sum(table.columnWidth(i) for i in range(table.columnCount())) == table.viewport().width())
+        self.assertEqual(sum(table.columnWidth(i) for i in range(table.columnCount())), table.viewport().width())
         table.setMinimumWidth(0)
         table.setMaximumWidth(16777215)
         self.window.resize(560, 420)
-        wait_for_layout(lambda: sum(table.columnWidth(i) for i in range(5)) > table.viewport().width()
+        wait_for_layout(lambda: sum(table.columnWidth(i) for i in range(table.columnCount())) > table.viewport().width()
                         and table.horizontalScrollBar().maximum() > 0)
         self.assertGreaterEqual(table.columnWidth(1), 300)
-        self.assertGreater(sum(table.columnWidth(i) for i in range(5)), table.viewport().width())
+        self.assertGreater(sum(table.columnWidth(i) for i in range(table.columnCount())), table.viewport().width())
         self.assertGreater(table.horizontalScrollBar().maximum(), 0)

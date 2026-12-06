@@ -39,6 +39,16 @@ class AllStandardBatchMatrix(unittest.TestCase):
         self.extended = create_extended_analysis_service(paths=paths)
         self.batch = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=self.extended)
 
+    def test_historical_snapshot_keeps_known_counts_without_inventing_missing_quantities(self):
+        from equipeffi.application.services.batch_summary_formatter import batch_balance_lines
+        snapshot = {"data_row_count": 3, "total_quantity": 9, "evaluated_quantity": 5,
+                    "input_error_quantity": 3, "conclusion_quantities": {"1级": 5, "无法判定": 1},
+                    "sheets": [{"sheet_name": "工业锅炉", "data_row_count": 1, "concluded_rows": 0}]}
+        lines = batch_balance_lines(snapshot)
+        self.assertNotIn("=", lines[0])
+        self.assertTrue(any("历史批次" in line for line in lines))
+        self.assertTrue(any("工业锅炉（1 行）" in line for line in lines))
+
     def test_point_data_matches_single_history_and_the_exported_workbook(self):
         cases = (
             ("centrifugal_fan", "2级", BASIC_CENTRIFUGAL_FAN | {"fan_efficiency": "", "fan_peak_input_power_kw": "2.97"}),
@@ -193,12 +203,20 @@ class AllStandardBatchMatrix(unittest.TestCase):
         with patch.object(self.batch.analysis, "evaluate", side_effect=evaluate_or_fail):
             result = self.batch.evaluate_workbook(path)
         saved = self.batch.open_batch_record(result.batch_record_id).summary
+        for entry in [saved, *saved["sheets"], *(counts for sheet in saved["sheets"]
+                      for counts in sheet["standard_summaries"].values())]:
+            self.assertEqual(entry["evaluated_quantity"], sum(entry["conclusion_quantities"].values()))
+            self.assertEqual(entry["total_quantity"], sum(entry[k] for k in (
+                "evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity")))
+        self.assertEqual(saved["execution_error_quantity"], 6)
+        self.assertEqual(saved["batch_record_id"], result.batch_record_id)
+        self.assertEqual(saved["source_file_name"], path.name)
         groups = saved["location_standard_summaries"]
         self.assertEqual(saved["location_quantities"], {"一号车间": 35, "二号车间": 13})
         self.assertEqual(saved["location_unspecified_quantity"], 3)
         self.assertEqual(groups["一号车间"]["GB 19762-2025"], {
             "total_quantity": 9, "input_error_quantity": 4, "execution_error_quantity": 0,
-            "conclusion_quantities": {"1级": 5},
+            "unevaluated_quantity": 0, "conclusion_quantities": {"1级": 5},
         })
         self.assertEqual(groups["二号车间"]["GB 19762-2025"]["execution_error_quantity"], 6)
         self.assertEqual(groups["二号车间"]["GB 19762-2025"]["conclusion_quantities"], {"1级": 7})

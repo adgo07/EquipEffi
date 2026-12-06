@@ -22,6 +22,10 @@ TRANSFORMER_SCOPE_HINT = (
 class TransformerInputError(ValueError):
     """The transformer input uses an unknown or contradictory contract value."""
 
+    def __init__(self, message: str, field: str = "standard_conditions"):
+        super().__init__(message)
+        self.field = field
+
 
 @dataclass(frozen=True)
 class TransformerCategoryOption:
@@ -261,10 +265,10 @@ TRANSFORMER_INPUT_CONTRACT = TransformerInputContract()
 
 def _resolve_category(value: Any) -> TransformerCategoryOption:
     if not isinstance(value, str):
-        raise TransformerInputError("category_id must be a category ID or exact display label")
+        raise TransformerInputError("category_id must be a category ID or exact display label", "category_id")
     category = _CATEGORY_BY_ID.get(value) or _CATEGORY_BY_LABEL.get(value)
     if category is None:
-        raise TransformerInputError(f"unknown transformer category: {value!r}")
+        raise TransformerInputError(f"unknown transformer category: {value!r}", "category_id")
     return category
 
 
@@ -315,7 +319,7 @@ def normalize_transformer_input(values: Mapping[str, Any]) -> dict[str, Any]:
     handling by the Calculator.
     """
     if not isinstance(values, Mapping):
-        raise TransformerInputError("transformer input must be a mapping")
+        raise TransformerInputError("transformer input must be a mapping", "")
     normalized = dict(values)
     raw_category_id = values.get("category_id")
     raw_category = values.get("category")
@@ -328,7 +332,7 @@ def normalize_transformer_input(values: Mapping[str, Any]) -> dict[str, Any]:
     if raw_category not in (None, ""):
         category_from_label = _resolve_category(raw_category)
         if category_from_label.category_id != category.category_id:
-            raise TransformerInputError("category and category_id identify different categories")
+            raise TransformerInputError("category and category_id identify different categories", "category_id")
     normalized["category_id"] = category.category_id
     normalized["category_label"] = category.label
 
@@ -336,7 +340,7 @@ def normalize_transformer_input(values: Mapping[str, Any]) -> dict[str, Any]:
     for alias in aliases:
         if alias in values and values[alias] not in (None, ""):
             if normalized.get("capacity_kva") not in (None, "") and str(normalized["capacity_kva"]) != str(values[alias]):
-                raise TransformerInputError(f"{alias} conflicts with capacity_kva")
+                raise TransformerInputError(f"{alias} conflicts with capacity_kva", "capacity_kva")
             normalized["capacity_kva"] = values[alias]
 
     h_values = _as_condition_values(category, values.get("standard_conditions"))

@@ -774,7 +774,11 @@ class V6TemplateResource:
         ) or REQUIRED_V6_SHEETS
         missing = tuple(sheet for sheet in expected_sheets if sheet not in sheet_names)
         issues = list(identity_issues)
-        if sheet_names != expected_sheets:
+        from .batch_summary_sheet import SUMMARY_MARKER, SUMMARY_TITLE
+        signed_output = sheet_names == (SUMMARY_TITLE, *expected_sheets) and (
+            _workbook_defined_names(candidate).get(SUMMARY_MARKER)
+            in ((f"'{SUMMARY_TITLE}'!$A$1",), (f"{SUMMARY_TITLE}!$A$1",)))
+        if sheet_names != expected_sheets and not signed_output:
             issues.append(
                 "Sheet 集合或顺序与模板契约不符："
                 f"实际 {sheet_names!r}，期望 {expected_sheets!r}")

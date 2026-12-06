@@ -90,6 +90,7 @@ class OOXMLCellMetadata:
     raw_value: str
     is_date: bool
     is_percentage: bool = False
+    formula: str = ""
 
 
 _BUILTIN_DATE_FORMAT_IDS = frozenset({
@@ -277,10 +278,12 @@ class OOXMLWorkbook:
             style_index = int(raw_style) if raw_style.isdigit() else None
             raw_value = cell.find(_tag(_MAIN_NS, "v"))
             cell_type = cell.attrib.get("t", "")
+            formula = cell.find(_tag(_MAIN_NS, "f"))
             result[reference] = OOXMLCellMetadata(
                 cell_type=cell_type,
                 style_index=style_index,
-                has_formula=cell.find(_tag(_MAIN_NS, "f")) is not None,
+                has_formula=formula is not None,
+                formula=(formula.text or "") if formula is not None else "",
                 raw_value=(raw_value.text or "") if raw_value is not None else "",
                 is_date=(cell_type == "d" or
                          (style_index is not None and style_index in date_styles)),

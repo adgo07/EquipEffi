@@ -174,7 +174,7 @@ class MainWindow(QMainWindow):
         self.standards_page = StandardsPage(
             services["pump"], self, transformer=services["transformer"], motor=services["motor"],
             compressor=services["compressor"], boiler=services["boiler"], extended=extended,
-            capabilities=capabilities,
+            capabilities=capabilities, standard_workbooks=getattr(batch, "standard_workbooks", {}),
         )
         # Phase 8：批量评价页只在装配了批量服务时构建（Excel 仍是 adapter 表面）。
         self.batch_page = (

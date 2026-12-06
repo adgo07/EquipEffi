@@ -51,6 +51,12 @@ def _pmsm_lookup_snapshot(lookup):
 
 @dataclass
 class WorkbookEvaluationSummary(BatchEvaluationSummary):
+    batch_record_id: str = ""
+    app_version: str = ""
+    source_file_name: str = ""
+    processed_at: str = ""
+    evaluation_date: str = ""
+    lifecycle_warnings: tuple[str, ...] = ()
     sheets: list[dict[str, Any]] = field(default_factory=list)
     unprocessed_sheets: tuple[str, ...] = ()
     compatibility_messages: tuple[str, ...] = ()
@@ -58,10 +64,14 @@ class WorkbookEvaluationSummary(BatchEvaluationSummary):
 
     def as_dict(self):
         return super().as_dict() | {
+            "batch_record_id": self.batch_record_id, "app_version": self.app_version,
+            "source_file_name": self.source_file_name, "processed_at": self.processed_at,
+            "evaluation_date": self.evaluation_date,
             "schema_version": 2, "sheets": snapshot_value(self.sheets),
             "boiler_minimum_limit": getattr(self, "boiler_minimum_limit", {}),
             "unprocessed_sheets": list(self.unprocessed_sheets),
             "compatibility_messages": list(self.compatibility_messages),
+            "lifecycle_warnings": list(self.lifecycle_warnings),
             "unprocessed_rows": {name: list(rows) for name, rows in self.unprocessed_rows.items()}}
 
 
@@ -101,10 +111,11 @@ class WorkbookEvaluationService(BatchWorkbookService):
 
     def __init__(self, analysis=None, transformer=None, *, motor=None, compressor=None,
                  boiler=None, extended=None, extended_sheets=None,
-                 selected_standard_codes=None, available_standard_codes=None,
+                 selected_standard_codes=None, available_standard_codes=None, effective_dates=None,
                  reject_disabled_motor: bool = False, workbook_scope=nullcontext, **kwargs):
         super().__init__(**kwargs)
         self._workbook_scope = workbook_scope
+        self._effective_dates = effective_dates or {}
         self.analysis = analysis
         self.transformer = transformer
         self.motor = motor
@@ -136,6 +147,31 @@ class WorkbookEvaluationService(BatchWorkbookService):
         self._available_codes = self._selected_codes.intersection(service_codes)
         if available_standard_codes is not None:
             self._available_codes = self._available_codes.intersection(available_standard_codes)
+
+    @property
+    def standard_workbooks(self) -> dict[str, tuple[str, ...]]:
+        return {
+            code: tuple(name for name, route in self._routes.items() if code in route.standard_devices)
+            for code in self._available_codes
+        }
+
+    def preflight_counts(self, workbook: UnifiedSourceWorkbook) -> tuple[int, int, int]:
+        """核对本次已读取的输入行，不执行评价或新增记录。"""
+        known_quantity = 0
+        invalid_rows = 0
+        standards = set()
+        for name, sheet in workbook.sheets.items():
+            route = self._routes[name]
+            for row in sheet.rows:
+                quantity, error = parse_quantity(row.values.get("quantity"))
+                if error:
+                    invalid_rows += 1
+                else:
+                    known_quantity += int(quantity)
+                code = route.row_standard(row) if route.row_standard else next(iter(route.standard_devices))
+                if code:
+                    standards.add(code)
+        return known_quantity, invalid_rows, len(standards)
 
     def preflight_workbook(self, source: Path) -> UnifiedSourceWorkbook:
         source = Path(source)
@@ -264,6 +300,9 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     self._count_by_standard(standard_summaries, code, outcome)
                     if progress is not None:
                         progress.row_completed()
+                locate_issues = getattr(self.reader, "locate_input_issues", None)
+                if locate_issues and batch.summary.issues:
+                    locate_issues(snapshot, name, sheet, outcomes, batch.summary.issues)
                 for issue in batch.summary.issues:
                     issue.sheet_name = name
                 self._add_summary(total, batch.summary)
@@ -274,13 +313,24 @@ class WorkbookEvaluationService(BatchWorkbookService):
                     "standard_summaries": standard_summaries,
                     "evaluation_provenance": batch.references or self._pump_references(batch.pump_provenance),
                 } | self._standard_summary(route, sheet.rows))
+            used_codes = {code for sheet_summary in total.sheets for code in sheet_summary["standard_summaries"]}
+            total.lifecycle_warnings = tuple(
+                f"{code} 尚未实施（实施日期 {effective}）"
+                for code, effective in sorted(self._effective_dates.items())
+                if code in used_codes and effective and as_of.isoformat() < effective
+            )
             total.boiler_row_evidence = boiler_evidence
             total.boiler_minimum_limit = self._boiler_summary(boiler_evidence)
             if progress is not None:
                 progress.begin_save()
+            total.batch_record_id = self._record_id_factory()
+            total.app_version = self.app_version
+            total.source_file_name = source.name
+            total.processed_at = datetime.now(timezone.utc).isoformat()
+            total.evaluation_date = as_of.isoformat()
             result_path = self.writer.write(snapshot, by_sheet, destination, batch_summary=total.as_dict())
         result = BatchEvaluationResult(
-            batch_record_id=self._record_id_factory(), source_workbook=str(source),
+            batch_record_id=total.batch_record_id, source_workbook=str(source),
             source_workbook_sha256=source_sha, result_workbook=str(result_path),
             result_workbook_sha256=_sha256_of(result_path), summary=total,
             evaluation_date=as_of.isoformat(),
@@ -300,17 +350,24 @@ class WorkbookEvaluationService(BatchWorkbookService):
         if stats is None:
             stats = groups[code] = {
                 "data_row_count": 0, "total_quantity": 0, "evaluated_quantity": 0,
-                "input_error_rows": 0, "execution_error_rows": 0, "conclusion_quantities": {},
+                "concluded_rows": 0, "unevaluated_rows": 0, "unevaluated_quantity": 0,
+                "input_error_rows": 0, "input_error_quantity": 0,
+                "execution_error_rows": 0, "execution_error_quantity": 0, "conclusion_quantities": {},
             }
         stats["data_row_count"] += 1
         stats["total_quantity"] += outcome.quantity
         if outcome.is_input_error:
             stats["input_error_rows"] += 1
+            stats["input_error_quantity"] += outcome.quantity
         elif outcome.is_execution_error:
             stats["execution_error_rows"] += 1
-        elif code:
-            if outcome.evaluated:
-                stats["evaluated_quantity"] += outcome.quantity
+            stats["execution_error_quantity"] += outcome.quantity
+        elif not outcome.evaluated:
+            stats["unevaluated_rows"] += 1
+            stats["unevaluated_quantity"] += outcome.quantity
+        else:
+            stats["concluded_rows"] += 1
+            stats["evaluated_quantity"] += outcome.quantity
             distribution = stats["conclusion_quantities"]
             distribution[outcome.conclusion] = distribution.get(outcome.conclusion, 0) + outcome.quantity
 
@@ -318,7 +375,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
     def _add_summary(total, summary):
         for key in ("data_row_count", "total_quantity", "evaluated_quantity",
                     "concluded_rows", "unevaluated_rows", "input_error_rows",
-                    "execution_error_rows", "input_error_quantity"):
+                    "execution_error_rows", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity"):
             setattr(total, key, getattr(total, key) + getattr(summary, key))
         for key in ("conclusion_quantities", "conclusion_rows"):
             target = getattr(total, key)
@@ -487,6 +544,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
         except Exception as error:
             logging.getLogger(__name__).exception("设备批量评价执行失败，行%s", row.row_number)
             summary.execution_error_rows += 1
+            summary.execution_error_quantity += quantity
             reason = f"执行失败：{type(error).__name__}"
             summary.issues.append(BatchRowIssue(row.row_number, "EXECUTION_ERROR", reason, quantity))
             return BatchRowOutcome(row.row_number, False, "执行失败", None, None,
@@ -504,24 +562,35 @@ class WorkbookEvaluationService(BatchWorkbookService):
                 row.row_number, "INPUT_ERROR", result.explanation, quantity))
             invalid_field = result.details.get("invalid_field") if extended else None
             invalid_fields = getattr(result, "invalid_fields", ())
-            if invalid_field is None and len(invalid_fields) == 1:
-                invalid_field = invalid_fields[0]
+            if invalid_field:
+                invalid_fields = (invalid_field,)
+            options = result.details.get("allowed_values", ()) if extended else ()
+            contract = getattr(service, "input_contract", None)
+            if invalid_fields == ("category_id",) and contract:
+                options = tuple(item.label for item in contract.categories)
+            elif invalid_fields == ("standard_conditions",) and service is self.transformer:
+                options = tuple(item.label for item in contract.condition_options(row.values["category_id"]))
+            elif len(invalid_fields) == 1 and service in (self.boiler, self.compressor):
+                options = tuple(label for _, label in contract.options(row.values.get("category_id"), invalid_fields[0]))
+            summary.issues[-1].allowed_values = tuple(options)
             return BatchRowOutcome(row.row_number, False, "输入错误", status, None,
                                    messages=(result.explanation,), quantity=quantity,
-                                   derived={"invalid_field": invalid_field} if invalid_field else {},
+                                   derived={"invalid_fields": invalid_fields,
+                                            "invalid_field": invalid_fields[0] if len(invalid_fields) == 1 else ""},
                                    is_input_error=True)
+        conclusion = result.ui_conclusion
         if status:
+            summary.conclusion_rows[conclusion] = summary.conclusion_rows.get(conclusion, 0) + 1
+            summary.conclusion_quantities[conclusion] = summary.conclusion_quantities.get(conclusion, 0) + quantity
             summary.concluded_rows += 1
             summary.evaluated_quantity += quantity
         else:
             summary.unevaluated_rows += 1
+            summary.unevaluated_quantity += quantity
             summary.issues.append(BatchRowIssue(
                 row.row_number, "UNEVALUATED", result.explanation, quantity))
         if warnings := getattr(result, "input_warnings", ()):
             summary.issues.append(BatchRowIssue(row.row_number, "INPUT_WARNING", " ".join(warnings), quantity))
-        conclusion = result.ui_conclusion
-        summary.conclusion_rows[conclusion] = summary.conclusion_rows.get(conclusion, 0) + 1
-        summary.conclusion_quantities[conclusion] = summary.conclusion_quantities.get(conclusion, 0) + quantity
         # A legal terminal result can carry standard/package provenance even
         # when it needed no table lookup and therefore has no trace.
         finalizable = getattr(
@@ -643,4 +712,4 @@ class WorkbookEvaluationService(BatchWorkbookService):
             app_version=self.app_version,
             canonical_version="MULTI" if mixed_standards else canonical_version,
             numeric_profile_id="MULTI" if mixed_standards else numeric_profile,
-            schema_version=4, created_at_utc=datetime.now(timezone.utc).isoformat()))
+            schema_version=4, created_at_utc=summary.processed_at))

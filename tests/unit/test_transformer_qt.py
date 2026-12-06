@@ -375,8 +375,8 @@ class TransformerQtTests(unittest.TestCase):
         self.assertEqual(table.item(0, 0).text(), "变压器")
         self.assertEqual(table.item(0, 1).text(), "GB 20052—2024")
         self.assertEqual(table.item(0, 2).text(), "6")
-        self.assertEqual(table.horizontalHeaderItem(6).text(), "2级")
-        self.assertEqual(table.item(0, 6).text(), "6")
+        self.assertEqual(table.horizontalHeaderItem(5).text(), "标准结论分布（台）")
+        self.assertEqual(table.item(0, 5).text(), "2级 6")
         self.assertNotIn("transformer", text)
         self.assertNotIn("MULTI", text)
 

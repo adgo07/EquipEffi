@@ -116,7 +116,7 @@ class MotorExcelReviewRegressionTests(unittest.TestCase):
                 and item["outcome"].row_number == 5)
             self.assertEqual(plain_outcome.evaluation_status, "SUCCESS")
             output = load_workbook(result.result_workbook, data_only=True)
-            self.assertIsNone(output["电动机"]["Q4"].value)
+            self.assertEqual("输入错误", output["电动机"]["Q4"].value)
             self.assertIn("百分比", output["电动机"]["T4"].value)
             self.assertIn("普通数值", output["电动机"]["T4"].value)
             self.assertIn(output["电动机"]["Q5"].value,

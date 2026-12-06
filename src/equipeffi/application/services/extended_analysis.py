@@ -70,11 +70,11 @@ def _invalid_supplied_value(profile, inputs):
             continue
         if choices:
             if inputs[key] not in choices and inputs[key] not in accepted_aliases.get(key, ()):
-                return key, f"{label}的选项无效。"
+                return key, f"{label}的选项无效。", tuple(choices)
         else:
             problem = validate_number(inputs, field_definition)
             if problem:
-                return key, problem
+                return key, problem, ()
     return None
 
 
@@ -145,9 +145,9 @@ class ExtendedAnalysisService:
         if status in ("SUCCESS", "INSUFFICIENT_DATA", "INVALID_INPUT"):
             problem = _invalid_supplied_value(profile, inputs)
             if problem:
-                key, reason = problem
+                key, reason, options = problem
                 status = "INVALID_INPUT"
-                result = {"reason": reason, "references": result.get("references"), "invalid_field": key}
+                result = {"reason": reason, "references": result.get("references"), "invalid_field": key, "allowed_values": options}
         code = profile["standard"]
         conclusion = _user_conclusion(code, status, conclusion)
         source = result.get("references") or {}

@@ -18,11 +18,12 @@ LIFECYCLE_STATE_LABELS = {
 
 class StandardsPage(QWidget):
     def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
-                 compressor=None, boiler=None, extended=None, capabilities=None):
+                 compressor=None, boiler=None, extended=None, capabilities=None, standard_workbooks=None):
         super().__init__(parent)
         self.service, self.navigator = service, navigator
         self.services = [s for s in (service, transformer, motor, compressor, boiler, extended) if s is not None]
         self.motor_service = motor
+        self.standard_workbooks = standard_workbooks or {}
         self.capabilities = capabilities
         self.standard_code = None
         self._catalog = []
@@ -51,14 +52,14 @@ class StandardsPage(QWidget):
         filters.addWidget(self.status_filter, 0, 1)
         filters.setColumnStretch(0, 1)
         layout.addLayout(filters)
-        self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持"],
-                                  [160, 300, 115, 120, 220], [122, 200, 78, 92, 148])
+        self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"],
+                                  [155, 300, 105, 110, 100, 132], [110, 122, 66, 88, 78, 78])
         self.table.setAccessibleName("标准列表")
         self._column_timer = QTimer(self)
         self._column_timer.setSingleShot(True)
         self._column_timer.timeout.connect(self._resize_columns)
         self.table.viewport().installEventFilter(self)
-        self.table.setHorizontalHeaderLabels(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持"])
+        self.table.setHorizontalHeaderLabels(["标准编号", "标准名称", "标准状态", "实施日期", "软件支持", "设备工作表"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
@@ -214,7 +215,8 @@ class StandardsPage(QWidget):
         self.table.setRowCount(len(self._visible))
         for index, row in enumerate(self._visible):
             values = (row["standard_code"], row["name"], LIFECYCLE_STATE_LABELS.get(row["lifecycle_state"], "未提供"),
-                      row.get("effective_date") or "未提供", row["support"])
+                      row.get("effective_date") or "未提供", row["support"],
+                      "、".join(self.standard_workbooks.get(row["standard_code"].replace("—", "-"), ())) or "—")
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column in (0, 1):
