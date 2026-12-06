@@ -79,6 +79,9 @@ class BatchRowOutcome:
     quantity: int = 0
     is_input_error: bool = False
     is_execution_error: bool = False
+    # Source diagnostics stay separate from values derived by the calculator.
+    invalid_fields: tuple[str, ...] = ()
+    input_issue: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict:
         return {"row": self.row_number, "evaluated": self.evaluated,

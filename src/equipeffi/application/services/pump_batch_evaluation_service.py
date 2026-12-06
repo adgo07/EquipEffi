@@ -361,12 +361,11 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
         }
         fields = tuple(dict.fromkeys(issue_fields[code] for code in snapshot.get("issue_codes", ())
                                      if code in issue_fields))
-        outcome.derived["invalid_fields"] = fields
         summary.issues.append(BatchRowIssue(
             row.row_number, "INPUT_ERROR", reason, int(quantity),
             allowed_values=formal_category_names() if fields == ("category",) else ()))
         return replace(
-            outcome, conclusion=INVALID_CONCLUSION, is_input_error=True,
+            outcome, conclusion=INVALID_CONCLUSION, is_input_error=True, invalid_fields=fields,
             messages=tuple(dict.fromkeys((*outcome.messages, reason))))
 
     conclusion = user_conclusion_text(evaluated)

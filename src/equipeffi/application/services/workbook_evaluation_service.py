@@ -299,7 +299,8 @@ class WorkbookEvaluationService(BatchWorkbookService):
                 for row in sheet.rows:
                     first_issue = len(batch.summary.issues)
                     outcome = outcomes[row.row_number] = route.handler(row, as_of, batch, row_evidence)
-                    if field := outcome.derived.get("invalid_field"):
+                    if len(outcome.invalid_fields) == 1:
+                        field = outcome.invalid_fields[0]
                         for issue in batch.summary.issues[first_issue:]:
                             if issue.kind == "INPUT_ERROR":
                                 issue.field_label = sheet.field_labels.get(field, "")
@@ -585,8 +586,7 @@ class WorkbookEvaluationService(BatchWorkbookService):
             summary.issues[-1].allowed_values = tuple(options)
             return BatchRowOutcome(row.row_number, False, "输入错误", status, None,
                                    messages=(result.explanation,), quantity=quantity,
-                                   derived={"invalid_fields": invalid_fields,
-                                            "invalid_field": invalid_fields[0] if len(invalid_fields) == 1 else ""},
+                                   invalid_fields=tuple(invalid_fields),
                                    is_input_error=True)
         conclusion = result.ui_conclusion
         if status:

@@ -286,6 +286,7 @@ class QtInputCorrectionTests(unittest.TestCase):
 
         with patch.object(QDialog, "exec", inspect_issues):
             page.view_issues_button.click()
+        QTest.mouseClick(page.extra_toggle, Qt.MouseButton.LeftButton)
         self.assertTrue(page.open_source_button.isVisible())
         with patch.object(page, "_try_open_path", return_value=True) as open_path:
             QTest.mouseClick(page.open_source_button, Qt.MouseButton.LeftButton)
@@ -297,6 +298,7 @@ class QtInputCorrectionTests(unittest.TestCase):
             sheet["J4"], sheet["J5"] = 11, 11
             workbook.save(source)
         corrected_bytes = source.read_bytes()
+        QTest.mouseClick(page.retry_button, Qt.MouseButton.LeftButton)
         page.target_edit.setText(str(self.root / "修正结果.xlsx"))
         QTest.mouseClick(page.run_button, Qt.MouseButton.LeftButton)
         self.assertTrue(page.wait_for_run(120000))

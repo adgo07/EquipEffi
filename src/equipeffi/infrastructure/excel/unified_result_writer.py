@@ -620,15 +620,15 @@ def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: di
     if not outcome.is_input_error and outcome.evaluation_status != "INVALID_INPUT":
         return outcome
     row = outcome.row_number
-    field_id = outcome.derived.get("invalid_field")
+    issue = outcome.input_issue
     location = f"「{sheet_name}」第{row}行"
-    if field_id and not outcome.derived.get("input_issue"):
+    if len(outcome.invalid_fields) == 1 and not issue:
+        field_id = outcome.invalid_fields[0]
         candidates = [field for field in contract.get("fields", ()) if field.get("field_id") == field_id]
         if len(candidates) == 1:
             from .extended_sheets import header
             field = {"unit": "", **candidates[0]}
             location += f" {field['column']}{row}（{header(field)}）"
-    issue = outcome.derived.get("input_issue") or {}
     if cells := issue.get("cells"):
         location = f"「{sheet_name}」第{row}行 " + "、".join(f"{sheet_name}!{cell}" for cell in cells)
         fields = {f["column"]: f for f in contract.get("fields", ())}

@@ -612,7 +612,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
         for issue in pending:
             row = rows[issue.row_number]
             outcome = outcomes[issue.row_number]
-            fields = outcome.derived.get("invalid_fields", ())
+            fields = outcome.invalid_fields
             if not fields and issue.field_label == "数量":
                 fields = ("quantity",)
             profile = self.extended_profiles.get(row.values.get("category_id"), {})
@@ -649,7 +649,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 from .extended_sheets import profile_sheet
                 issue.allowed_values = tuple(p["label"] for key, p in self.extended_profiles.items()
                                              if profile_sheet(key, p) == name)
-            outcome.derived["input_issue"] = issue.as_dict()
+            outcome.input_issue = issue.as_dict()
 
     def read(self, source: Path) -> UnifiedSourceWorkbook:
         return self._read(source, selected=None)
