@@ -196,13 +196,14 @@ class BatchPage(QWidget):
     LAST_DIR_SETTING = "last.directory"
 
     def __init__(self, batch, navigator=None,
-                 settings=None, external_launch_context=None, testing_standards=()):
+                 settings=None, external_launch_context=None, testing_standards=(), supported_count=None):
         super().__init__()
         self.batch = batch
         self.navigator = navigator
         #: 可选的设置服务：只用于记住上次选择的目录
         self.settings = settings
         self.testing_standards = testing_standards
+        self.supported_count = supported_count
         self._external_launch_context = external_launch_context or nullcontext
         self.last_result = None
         #: 后台执行状态（None 表示空闲）
@@ -222,8 +223,8 @@ class BatchPage(QWidget):
         layout = QVBoxLayout(body)
         page_gutter(layout, scroll.viewport())
         layout.setSpacing(TOKENS.section_gap)
-        layout.addWidget(heading("表格导入"))
-        template_box = QGroupBox("模板与说明")
+        layout.addWidget(heading("设备批量评价"))
+        template_box = QGroupBox("1　准备设备清单")
         template_layout = QVBoxLayout(template_box)
         identity = getattr(self.batch, "template_identity", {})
         version = identity.get("template_version", "")
@@ -237,9 +238,10 @@ class BatchPage(QWidget):
                 title_parts.append(generation)
         self.template_title = " ".join(title_parts)
         sheet_count = getattr(self.batch, "template_device_sheet_count", None)
-        instructions = "填写方法见工作簿的「注意事项」工作表。"
+        instructions = "用 WPS 打开模板，按设备类型分表填写。填写方法见「注意事项」。"
         description = f"含 {sheet_count} 张设备表。{instructions}" if sheet_count else instructions
-        self.template_label = QLabel(f"{self.template_title}\n{description}")
+        coverage = "" if self.supported_count is None else f"正式支持 {self.supported_count} 项，测试支持 {len(self.testing_standards)} 项　·　"
+        self.template_label = QLabel(f"{self.template_title}\n{coverage}{description}")
         self.template_label.setWordWrap(True)
         template_layout.addWidget(self.template_label)
         self.testing_info = SupplementaryInfo("查看测试支持的标准", "\n".join(self.testing_standards))
@@ -255,7 +257,7 @@ class BatchPage(QWidget):
         self.template_status.hide()
         template_layout.addWidget(self.template_status)
         layout.addWidget(template_box)
-        picker = QGroupBox("文件选择")
+        picker = QGroupBox("2　选择已填工作簿")
         picker_layout = QVBoxLayout(picker)
         source_label = QLabel("输入工作簿")
         picker_layout.addWidget(source_label)
@@ -264,10 +266,12 @@ class BatchPage(QWidget):
         self.source_edit.setReadOnly(True)
         self.source_edit.setPlaceholderText("未选择文件（.xlsx）")
         self.source_edit.textChanged.connect(self._invalidate_source)
-        picker_layout.addWidget(self.source_edit)
+        file_row = QHBoxLayout()
+        file_row.addWidget(self.source_edit, 1)
         self.source_button = QPushButton("选择工作簿…")
         self.source_button.clicked.connect(self._pick_source)
-        picker_layout.addWidget(self.source_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        file_row.addWidget(self.source_button)
+        picker_layout.addLayout(file_row)
         self.target_toggle = QPushButton("更改输出位置…")
         self.target_toggle.setCheckable(True)
         self.target_toggle.toggled.connect(self._toggle_target_row)
@@ -287,10 +291,11 @@ class BatchPage(QWidget):
         self.target_row_widget.hide()
         picker_layout.addWidget(self.target_row_widget)
         layout.addWidget(picker)
-        check = QGroupBox("数据预览与检查")
+        check = QGroupBox("3　核对行数并评价")
         check_layout = QVBoxLayout(check)
         self.check_label = QLabel()
         self.check_label.setWordWrap(True)
+        self.check_label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         self.check_label.setTextFormat(Qt.TextFormat.PlainText)
         self.check_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         check_layout.addWidget(self.check_label)
@@ -321,7 +326,7 @@ class BatchPage(QWidget):
         run_actions.addStretch()
         check_layout.addLayout(run_actions)
         layout.addWidget(check)
-        self.result_box = result_box = QGroupBox("处理结果")
+        self.result_box = result_box = QGroupBox("本批评价结果")
         self.result_box.hide()
         result_layout = QVBoxLayout(result_box)
         self.summary_label = QLabel()
@@ -373,18 +378,20 @@ class BatchPage(QWidget):
         self.issue_export_status.setTextFormat(Qt.TextFormat.PlainText)
         self.issue_export_status.hide()
         result_layout.addWidget(self.issue_export_status)
-        actions = QGridLayout()
-        self.open_result_button = QPushButton("打开结果")
+        actions = QHBoxLayout()
+        self.open_result_button = QPushButton("打开结果工作簿")
+        self.open_result_button.setProperty("primary", True)
         self.open_result_button.clicked.connect(self.open_result)
         self.open_folder_button = QPushButton("打开所在文件夹")
         self.open_folder_button.clicked.connect(self.open_result_folder)
         self.open_record_button = QPushButton("查看批次记录")
         self.open_record_button.clicked.connect(self.open_batch_record)
-        for row, button in enumerate((self.open_result_button, self.open_folder_button, self.open_record_button)):
+        for button in (self.open_result_button, self.open_folder_button, self.open_record_button):
             button.setEnabled(False)
-            actions.addWidget(button, row, 0, alignment=Qt.AlignmentFlag.AlignLeft)
-        result_layout.addLayout(actions)
-        layout.addWidget(result_box)
+            actions.addWidget(button)
+        actions.addStretch()
+        result_layout.insertLayout(1, actions)
+        layout.insertWidget(1, result_box)
         layout.addStretch()
         scroll.setWidget(body)
         outer.addWidget(scroll)
@@ -398,6 +405,7 @@ class BatchPage(QWidget):
         had_previous = self.last_result is not None or self.last_check is not None
         self.last_result = None
         self.last_check = None
+        self.check_label.setMinimumHeight(0)
         self.unprocessed_info.set_content("")
         self.template_help_button.hide()
         self._reset_quick_actions()
@@ -546,6 +554,7 @@ class BatchPage(QWidget):
         """
 
         self.last_check = None
+        self.check_label.setMinimumHeight(0)
         self.unprocessed_info.set_content("")
         source = self.source_edit.text().strip()
         if not source:
@@ -581,12 +590,16 @@ class BatchPage(QWidget):
             row_count = sum(count for _, count in sheet_counts)
         lines = [f"待评价 {row_count} 行"]
         if sheet_counts:
-            lines.append("、".join(f"{name} {count} 行" for name, count in sheet_counts))
+            if len(sheet_counts) > 1:
+                lines[0] += f"　·　{len(sheet_counts)} 张设备表"
+            for start in range(0, len(sheet_counts), 4):
+                lines.append("　".join(f"{name} {count} 行" for name, count in sheet_counts[start:start + 4]))
         unprocessed = getattr(workbook, "unprocessed_sheets", ())
         self.unprocessed_info.set_content(
             "以下工作表原样保留：" + "、".join(unprocessed) if unprocessed else "")
         lines.extend(getattr(workbook, "compatibility_messages", ()))
         self.check_label.setText("\n".join(lines))
+        self.check_label.setMinimumHeight(self.check_label.sizeHint().height())
 
     def _view_issues(self) -> None:
         if self.last_result is None:
@@ -978,7 +991,7 @@ class BatchPage(QWidget):
         self.open_source_button.setVisible(bool(summary.input_error_rows))
         lines = [
             f"设备数量总计 {summary.total_quantity} 台；"
-            f"完成正式评价 {summary.evaluated_quantity} 台"
+            f"已形成评价结论 {summary.evaluated_quantity} 台"
             f"（数据行数 {summary.data_row_count} 行）。",
             f"输入错误 {summary.input_error_rows} 行；"
             f"执行失败 {summary.execution_error_rows} 行；"
@@ -986,6 +999,8 @@ class BatchPage(QWidget):
             f"结果工作簿：{result.result_workbook or '（未输出）'}",
         ]
         self._render_result_table(summary)
+        if distribution := getattr(summary, "conclusion_quantities", {}):
+            lines.insert(1, "　".join(f"{label} {quantity} 台" for label, quantity in distribution.items()))
         unprocessed = getattr(summary, "unprocessed_sheets", ()) or ()
         if unprocessed:
             lines.append("未处理工作表：" + "、".join(str(name) for name in unprocessed))
@@ -1006,7 +1021,7 @@ class BatchPage(QWidget):
         self.issue_label.setText(f"需要关注的问题共 {len(summary.issues)} 条{correction}。"
                                  if summary.issues else "")
         self.issue_export_status.hide()
-        self.scroll.ensureWidgetVisible(self.summary_label, 0, TOKENS.section_gap)
+        QTimer.singleShot(0, lambda: self.scroll.verticalScrollBar().setValue(0))
 
     def _render_result_table(self, summary) -> None:
         sheets = getattr(summary, "sheets", None)
@@ -1087,4 +1102,4 @@ class BatchPage(QWidget):
         self.result_box.show()
         self.summary_label.setText(message)
         self._clear_result_details()
-        self.scroll.ensureWidgetVisible(self.summary_label, 0, TOKENS.section_gap)
+        QTimer.singleShot(0, lambda: self.scroll.verticalScrollBar().setValue(0))

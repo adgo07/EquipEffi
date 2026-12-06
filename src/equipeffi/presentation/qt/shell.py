@@ -180,6 +180,7 @@ class MainWindow(QMainWindow):
             BatchPage(
                 batch, navigator=self, settings=settings,
                 testing_standards=self.standards_page.testing_standards,
+                supported_count=self.standards_page.supported_count,
                 external_launch_context=external_launch_context,
             )
             if batch is not None else None)
