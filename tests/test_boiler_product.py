@@ -168,6 +168,8 @@ class BoilerProductTests(unittest.TestCase):
             with ZipFile(f) as a,ZipFile(d/"out.xlsx") as b:
                 with OOXMLWorkbook(f) as book:
                     targets={book._sheets[n] for n in ("工业锅炉","模板说明","配置","离心泵","变压器","电动机","空压机")}
+                targets.update(("xl/workbook.xml", "xl/_rels/workbook.xml.rels", "[Content_Types].xml"))
+                self.assertEqual(out.sheetnames[0], "评价汇总")
                 for name in a.namelist():
                     if name not in targets:self.assertEqual(a.read(name),b.read(name),name)
             with closing(sqlite3.connect(paths.records_db)) as c:
