@@ -148,6 +148,10 @@ class StandardsPage(QWidget):
         self._filter()
 
     @property
+    def supported_count(self):
+        return sum(row["support"] == "正式支持" and row.get("analysis_enabled", True) for row in self._catalog)
+
+    @property
     def testing_standards(self):
         return tuple(
             f"{item['standard_code']} {item['name']}" for item in self._catalog

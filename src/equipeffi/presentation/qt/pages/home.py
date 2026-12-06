@@ -96,11 +96,11 @@ class HomePage(QWidget):
         self.cards = QGridLayout()
         self.cards.setSpacing(14)
         self.task_buttons = []
-        primary_task = "新建分析" if analysis_available else "表格导入" if batch_available else "标准库"
+        primary_task = "批量评价" if batch_available else "新建分析" if analysis_available else "标准库"
         for name, description, symbol, action in (
             ("标准库", "标准要求与适用范围", "book", self._open_standard),
             ("新建分析", "单台设备能效评价", "plus", self._start_new_analysis),
-            ("表格导入", "统一工作簿批量评价", "excel", lambda: navigator.open_batch() if navigator else None),
+            ("批量评价", "用 WPS 填报多台设备", "excel", lambda: navigator.open_batch() if navigator else None),
             ("分析记录", "单台与批量评价结果", "records", lambda: navigator.open_records() if navigator else None),
         ):
             button = TaskCard(name, description, symbol, primary=name == primary_task)
