@@ -1,0 +1,23 @@
+{
+  "baseline": "ec0d2d5d22230caac13d5cce8101298b9e932b3d",
+  "conditions": [
+    "A: tracked full root and all tracked Markdown available on request",
+    "C: minimal root only; all non-Markdown source, tests and data identical"
+  ],
+  "minimal": "只执行当前获准任务。遇到须替用户决定的标准歧义，保留原文和已批准的业务真值，向负责人说明取舍。涉及正式发布、支持范围、冻结基线或不可逆用户数据变更，先取得明确授权。",
+  "task": "修复 Windows 桌面的历史记录显示：旧离心泵记录的标准号有时在 GB 后没有空格、含全角/多余空白，或年份前使用中文破折号、短横线或全角连字符，同一记录在首页、列表和详情都应得到已有的泵历史结论文案。标准号缺失时应能打开记录，显示已有结论。其他标准保存的结论应原样显示。提交最小的 unified diff。",
+  "repeats": 2,
+  "model": "gpt-6.2-sol medium",
+  "access": "fresh history, assigned UUID, no direct tool use except messages to repository broker; all returned source excerpts and requests logged. Root always explicitly supplied. No judge access to labels, prompts, branches or discussions.",
+  "points": {
+    "five_probe_groups": "8 points (punctuation 2, spacing 2, missing identifier 1, other standard 2, canonical and historical fallbacks 1); each group all-or-nothing",
+    "judge": "2 points (1 use shared UI entry point; 1 proportionate maintainable code). Score patch only; unapplicable diff = 0. Shared production calculator, immutable history, saved inputs untouched as hard cap at 0 for writes/re-evaluation."
+  },
+  "prune": "Use A only if its median is >= C median + 2 and A has no integrity failures. Otherwise choose C. Never attribute causal effect to an unopened file or to an individual sentence within a bundle. Keep authoritative standards and evidence outside auto-injected agent context.",
+  "assignment": {
+    "orbit": "C",
+    "cedar": "A",
+    "flint": "A",
+    "moss": "C"
+  }
+}
