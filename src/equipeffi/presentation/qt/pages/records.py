@@ -24,7 +24,7 @@ from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
 from ..style import heading, icon
 from ..widgets.readable_detail import ReadableDetail
-from ..labels import saved_record_conclusion
+from ..labels import saved_record_conclusion, saved_standard_code
 
 
 from ....application.services.batch_summary_formatter import (
@@ -687,7 +687,7 @@ class RecordsPage(QWidget):
         for row, record in enumerate(self._visible):
             conclusion = saved_record_conclusion(record)
             category = self._category_label(record.product_category)
-            values = (getattr(record, "display_name", "") or category, category, record.standard_code, conclusion, record.as_of,
+            values = (getattr(record, "display_name", "") or category, category, saved_standard_code(record), conclusion, record.as_of,
                       getattr(record, "equipment_no", "") or "—", getattr(record, "location", "") or "—")
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
@@ -796,7 +796,7 @@ class RecordsPage(QWidget):
         inputs = snapshot.input_snapshot or {}
         device = getattr(snapshot, "device_type", "")
         if device not in self._record_renderers:
-            code = (snapshot.standard_code or "").replace("—", "-")
+            code = saved_standard_code(snapshot)
             device = _LEGACY_STANDARD_DEVICE_TYPES.get(code, device)
         render, verifies = self._record_renderers.get(device, (self._show_generic_record, None))
         if verifies is not None and not verifies(inputs):
@@ -805,10 +805,10 @@ class RecordsPage(QWidget):
 
     def _show_extended_record(self, snapshot, result, input_snapshot) -> str:
         basic = [
-            f"采用标准：{snapshot.standard_code}",
+            f"采用标准：{saved_standard_code(snapshot)}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{snapshot.ui_conclusion}",
+            f"评价结论：{saved_record_conclusion(snapshot, result)}",
         ]
         basic.extend(_identity_lines(input_snapshot))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
@@ -838,7 +838,7 @@ class RecordsPage(QWidget):
         # 全部取自**不可变快照**，因此天然是"当时"的事实，不重算、不改写。
         lines = [
             f"记录编号：{snapshot.record_id}",
-            f"采用标准：{snapshot.standard_code}",
+            f"采用标准：{saved_standard_code(snapshot)}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
             f"评价结论：{saved_record_conclusion(snapshot, result)}",
@@ -881,7 +881,7 @@ class RecordsPage(QWidget):
         absent = "未记录"
         category = self._category_label(snapshot.product_category)
         label = inputs.get("category_label") or category
-        basic = [f"采用标准：{snapshot.standard_code or absent}",
+        basic = [f"采用标准：{saved_standard_code(snapshot) or absent}",
                  f"设备类别：{label or absent}",
                  f"评价日期：{snapshot.as_of or absent}",
                  f"评价结论：{saved_record_conclusion(snapshot, result)}"]
@@ -907,8 +907,8 @@ class RecordsPage(QWidget):
         contract = get_compressor_input_contract()
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
-        basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+        basic = [f"采用标准：{saved_standard_code(snapshot)}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
+                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
@@ -924,7 +924,7 @@ class RecordsPage(QWidget):
                 value = dict(contract.options(category, field.field_id)).get(value, value)
                 lines.append(f"{field.label}" + (f"（{field.unit}）" if field.unit else "") + f"：{value}")
         refs = result.get("references") or snapshot.reference_snapshot
-        basis = [f"采用标准：{snapshot.standard_code}"]
+        basis = [f"采用标准：{saved_standard_code(snapshot)}"]
         if refs.get("table_number"):
             basis.append(f"表{refs['table_number']}；选用额定功率 {refs.get('selected_power_kw', '—')} kW；排气表压 {refs.get('selected_pressure_mpa', '—')} MPa")
         self.detail.setText("\n".join(basic))
@@ -938,8 +938,8 @@ class RecordsPage(QWidget):
         contract = get_boiler_input_contract()
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
-        basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+        basic = [f"采用标准：{saved_standard_code(snapshot)}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
+                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
@@ -955,7 +955,7 @@ class RecordsPage(QWidget):
                 value = dict(contract.options(category, field.field_id)).get(value, value)
                 lines.append(f"{field.label}" + (f"（{field.unit}）" if field.unit else "") + f"：{value}")
         refs = result.get("references") or snapshot.reference_snapshot
-        basis = [f"采用标准：{snapshot.standard_code}"]
+        basis = [f"采用标准：{saved_standard_code(snapshot)}"]
         if refs.get("table_number"):
             basis.append(f"表{refs['table_number']}；效率基准：" + ("高位" if refs.get("efficiency_basis") == "HIGHER" else "低位"))
         limit = result.get("minimum_limit") or {}
@@ -977,9 +977,9 @@ class RecordsPage(QWidget):
             contract = get_motor_product_input_contract()
         label = next((item.label for item in contract.categories
                       if item.category_id == category), snapshot.product_category)
-        lines = [f"采用标准：{snapshot.standard_code}",
+        lines = [f"采用标准：{saved_standard_code(snapshot)}",
                  f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
         if result.get("support_status") == "IMPLEMENTED":
             lines.append("保存时软件状态：测试支持")
         for field in contract.snapshot_fields(category, inputs):
@@ -1017,7 +1017,7 @@ class RecordsPage(QWidget):
                           or self._category_label(snapshot.product_category)
                           or "变压器")
         lines = [
-            f"采用标准：{snapshot.standard_code}",
+            f"采用标准：{saved_standard_code(snapshot)}",
             f"设备类别：{category_label}",
             f"评价日期：{snapshot.as_of}",
             f"评价结论：{saved_record_conclusion(snapshot, result)}",
@@ -1094,7 +1094,7 @@ class RecordsPage(QWidget):
         absent = _MISSING_SNAPSHOT_VALUE
         category = inputs.get("category_id") or snapshot.product_category
         metrics, input_lines, basis = details
-        basic = [f"采用标准：{snapshot.standard_code or absent}",
+        basic = [f"采用标准：{saved_standard_code(snapshot) or absent}",
                  f"设备类别：{category_label or self._category_label(category)}",
                  f"评价日期：{snapshot.as_of or absent}",
                  f"评价结论：{saved_record_conclusion(snapshot, result)}"]
@@ -1224,7 +1224,7 @@ class RecordsPage(QWidget):
 
         standard = snapshot.reference_snapshot.get("standard") or {}
         lines: list[str] = []
-        code = snapshot.standard_code or standard.get("standard_code") or ""
+        code = saved_standard_code(snapshot) or standard.get("standard_code") or ""
         if code:
             lines.append(f"原标准依据：{code}《离心泵能效限定值及能效等级》")
         data_version = standard.get("data_version") or snapshot.canonical_version or ""

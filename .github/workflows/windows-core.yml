@@ -1,22 +1,5 @@
 name: Windows Core
 
-# 长期 Windows Core CI（2026-10-02 建立；2026-10-07 M1 单人维护简化：CI 纯去重）
-#
-# 本 workflow 是 EquipEffi 面向所有 PR 的长期 Windows 门禁，语义与历史任务名解耦：
-# 不再以 Phase 1 / N01-B Pilot / Numeric Adoption 作为未来 PR 的主要 CI 身份。
-#
-# GATING JOBS（失败会使 workflow FAIL）：
-#   - windows-core      : Windows Core (gating)
-#   - windows-candidate : Windows 原生候选包
-#   - whitespace-check  : Whitespace check (gating)
-#
-# 统一门禁：
-#   - windows-core 只运行一次 unittest 全量发现，覆盖全部当前测试，包括 tests/contract。
-#   - Pump 数值、PUMP-RP 参考断言、Golden 与 Qt 产品测试均由该套件执行。
-#
-# 真实结果口径：
-#   - unittest 的真实退出码直接决定门禁；任一失败或错误都会使 job 失败。
-#   - 完整 verbose 输出保存并上传为 artifacts/windows-core/full_suite.log。
 on:
   push:
     branches: [master]
@@ -35,8 +18,6 @@ jobs:
   windows-core:
     name: Windows Core (gating)
     runs-on: windows-latest
-    # Phase 8 R1W 起 gating 包含 100/1000/10000 行批量回归与结构守卫。
-    # 这里只为现有门禁提供足够时间，**不删除测试、不减少门禁、不新增 skip**。
     timeout-minutes: 45
     defaults:
       run:
@@ -57,6 +38,12 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      - name: Verify EquipEffi checkout
+        if: github.repository == 'adgo07/EquipEffi'
+        env:
+          CHECKOUT_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python tools/check_worktree.py --checkout
+
       - name: Install project dependencies
         run: |
           python -m pip install --upgrade pip
@@ -71,7 +58,6 @@ jobs:
       - name: Compileall
         run: python -m compileall -q src tools tests
 
-      # 全量测试只运行一次；unittest 的真实退出码直接作为门禁结果。
       - name: Full suite (single execution with log)
         run: |
           $logPath = "artifacts/windows-core/full_suite.log"
@@ -187,7 +173,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 动态比较：不使用任何历史业务 SHA 作为永久门禁。
       - name: Determine comparison base
         id: base
         run: |

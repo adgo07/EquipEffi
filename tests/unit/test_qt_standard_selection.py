@@ -1,8 +1,10 @@
 """Desktop navigation and immutable history with independently selected standards."""
+from copy import deepcopy
 from datetime import date
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -284,6 +286,47 @@ class QtStandardSelectionTests(unittest.TestCase):
         self.assertIn("评价日期：2026-11-01", page.detail.text())
         self.assertIn("旧型号 A1", page.inputs_detail.text())
         self.assertNotIn("device_private_key", page.inputs_detail.text())
+
+    def test_historical_standard_spelling_and_missing_attribute_on_all_record_views(self):
+        window = self.window(())
+        home, page = window.home_page, window.records_page
+        missing = object()
+        stored = "  原始结论  "
+        cases = [
+            (missing, stored), (None, stored), ("", stored),
+            ("GB 19761—2020", stored), ("GB 19762-2024", stored),
+            ("GB/T 19762-2025", stored), ("GB 19762-20250", stored),
+            ("GB 19762-2025", "不在范围"), ("GB19762–2025", "不在范围"),
+            ("  GB   19762 - 2025 ", "不在范围"), ("GB　19762－2025", "不在范围"),
+            ("GB 19762—2025", "不在范围"),
+        ]
+        for code, expected in cases:
+            with self.subTest(code=code):
+                record = SimpleNamespace(
+                    record_id="historical", product_category="旧设备类别", as_of="2026-11-01",
+                    ui_conclusion=stored, evaluation_status="OUT_OF_STANDARD_SCOPE", grade=None,
+                    input_snapshot={}, result_snapshot={"evaluation_status": "OUT_OF_STANDARD_SCOPE"},
+                    reference_snapshot={}, canonical_version=None, canonical_package_hash=None,
+                    finalized_at_utc="2026-11-01T10:00:00+00:00",
+                )
+                if code is not missing:
+                    record.standard_code = code
+                else:
+                    record.device_type = "centrifugal_pump"
+                original = deepcopy(vars(record))
+                query_page = SimpleNamespace(total=1, offset=0, records=[record])
+                # 旧版本只读查询端口，故意不提供任何保存或重新评价方法。
+                history = SimpleNamespace(list_records=lambda limit: [record],
+                                          search_records=lambda query: query_page,
+                                          open_record=lambda record_id: record)
+                with patch.object(home, "service", history), patch.object(page, "service", history):
+                    home.refresh()
+                    page._reload()
+                    page.show_record(record.record_id)
+                self.assertEqual(home.records.item(0, 2).text(), expected)
+                self.assertEqual(page.list.item(0, 3).text(), expected)
+                self.assertIn("评价结论：" + expected, page.detail.text().splitlines())
+                self.assertEqual(vars(record), original)
 
     def test_device_keyword_search_only_enables_a_selected_page(self):
         from PySide6.QtWidgets import QWidget

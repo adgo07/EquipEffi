@@ -38,7 +38,11 @@ class ArchitectureBoundaryTests(unittest.TestCase):
 
     def test_core_layers_do_not_import_optional_ui_web_or_excel(self):
         for layer in ("domain", "application"):
-            forbidden = ["equipeffi.infrastructure", "equipeffi.presentation", "PySide6", "sqlite3", "openpyxl", "tkinter", "http.server"]
+            forbidden = [
+                "equipeffi.infrastructure", "equipeffi.presentation",
+                "equipeffi.composition", "equipeffi.entrypoint",
+                "PySide6", "sqlite3", "openpyxl", "tkinter", "http.server",
+            ]
             if layer == "domain":
                 forbidden.append("equipeffi.application")
             directory = self.ROOT / "src" / "equipeffi" / layer
@@ -81,11 +85,17 @@ class ArchitectureBoundaryTests(unittest.TestCase):
             "equipeffi.application.services.motor_basis_formatter",
             "equipeffi.application.services.batch_summary_formatter",
         )
+        forbidden = (
+            "equipeffi.infrastructure", "equipeffi.domain", "equipeffi.presentation.api",
+            "equipeffi.composition", "equipeffi.entrypoint", "sqlite3", "PySide6.QtSql",
+            "openpyxl",
+        )
         directory = self.ROOT / "src/equipeffi/presentation/qt"
         for path in directory.rglob("*.py"):
             for module in imported_modules(path, self.ROOT / "src"):
                 with self.subTest(path=path, module=module):
-                    self.assertFalse(module.startswith(("equipeffi.infrastructure", "equipeffi.domain", "equipeffi.presentation.api", "equipeffi.composition")))
+                    self.assertFalse(any(module == name or module.startswith(name + ".")
+                                         for name in forbidden))
                     if module.startswith("equipeffi.application"):
                         with self.subTest(path=path, module=module):
                             self.assertTrue(
