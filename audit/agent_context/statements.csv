@@ -313,23 +313,23 @@ specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,两份�
 specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,页首说明区分其与当前状态,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
 specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,当前支持状态看V1_SCOPE/ROADMAP，普通产品日期与记录行为看AGENTS,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
 specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,不从历史“待评审/候选/未发布”文字倒推当前状态,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
-.github/workflows/windows-core.yml,3,N/A,长期 Windows Core CI（2026-10-02 建立；2026-10-07 M1 单人维护简化：CI 纯去重）,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,5,N/A,本 workflow 是 EquipEffi 面向所有 PR 的长期 Windows 门禁，语义与历史任务名解耦：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,6,N/A,不再以 Phase 1 / N01-B Pilot / Numeric Adoption 作为未来 PR 的主要 CI 身份。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,8,N/A,GATING JOBS（失败会使 workflow FAIL）：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,9,N/A,- windows-core      : Windows Core (gating),tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,10,N/A,- windows-candidate : Windows 原生候选包,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,11,N/A,- whitespace-check  : Whitespace check (gating),tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,13,N/A,统一门禁：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,14,N/A,- windows-core 只运行一次 unittest 全量发现，覆盖全部当前测试，包括 tests/contract。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,15,N/A,- Pump 数值、PUMP-RP 参考断言、Golden 与 Qt 产品测试均由该套件执行。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,17,N/A,真实结果口径：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,18,N/A,- unittest 的真实退出码直接决定门禁；任一失败或错误都会使 job 失败。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,19,N/A,- 完整 verbose 输出保存并上传为 artifacts/windows-core/full_suite.log。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,38,N/A,Phase 8 R1W 起 gating 包含 100/1000/10000 行批量回归与结构守卫。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,随工作流的超时理由；以实际 CI job 定义判定
-.github/workflows/windows-core.yml,39,J,这里只为现有门禁提供足够时间，**不删除测试、不减少门禁、不新增 skip**。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,随工作流的超时理由；以实际 CI job 定义判定
-.github/workflows/windows-core.yml,74,N/A,全量测试只运行一次；unittest 的真实退出码直接作为门禁结果。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
-.github/workflows/windows-core.yml,190,N/A,动态比较：不使用任何历史业务 SHA 作为永久门禁。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,3,N/A,长期 Windows Core CI（2026-10-02 建立；2026-10-07 M1 单人维护简化：CI 纯去重）,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,5,N/A,本 workflow 是 EquipEffi 面向所有 PR 的长期 Windows 门禁，语义与历史任务名解耦：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,6,N/A,不再以 Phase 1 / N01-B Pilot / Numeric Adoption 作为未来 PR 的主要 CI 身份。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,8,D,GATING JOBS（失败会使 workflow FAIL）：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,9,D,- windows-core      : Windows Core (gating),tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,10,D,- windows-candidate : Windows 原生候选包,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,11,D,- whitespace-check  : Whitespace check (gating),tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,13,N/A,统一门禁：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,14,D,- windows-core 只运行一次 unittest 全量发现，覆盖全部当前测试，包括 tests/contract。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,15,D,- Pump 数值、PUMP-RP 参考断言、Golden 与 Qt 产品测试均由该套件执行。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,17,N/A,真实结果口径：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,18,D,- unittest 的真实退出码直接决定门禁；任一失败或错误都会使 job 失败。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,19,D,- 完整 verbose 输出保存并上传为 artifacts/windows-core/full_suite.log。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,38,D,Phase 8 R1W 起 gating 包含 100/1000/10000 行批量回归与结构守卫。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,39,J,这里只为现有门禁提供足够时间，**不删除测试、不减少门禁、不新增 skip**。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,74,D,全量测试只运行一次；unittest 的真实退出码直接作为门禁结果。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
+.github/workflows/windows-core.yml,190,D,动态比较：不使用任何历史业务 SHA 作为永久门禁。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,移除重复或历史注释；可执行工作流、测试发现与退出状态提供现行事实
 platform-lock.json,38,N/A,This project explicitly adopts Numeric Contract v1 FROZEN from the pinned central commit; the central repository is still locked by exact SHA and is not followed automatically.,platform-lock.json,Owner 锁定采用背景；保留锁原件
 platform-lock.json,39,N/A,"Architecture V2.1 remains FROZEN. Unit, Module/Capability, Record and qzpack contracts remain DRAFT and are not upgraded by this task.",platform-lock.json,Owner 锁定采用背景；保留锁原件
 platform-lock.json,40,N/A,"EquipEffi Pump keeps the evidence-backed EQUIPEFFI_PUMP_DECIMAL50_V2 profile: Decimal, precision 50, ROUND_HALF_EVEN working context, full-value business comparison, isolated display rounding, PUMP-RP-0.1 nonlinear reference procedure, and numerical tolerance only for conformance.",platform-lock.json,Owner 锁定采用背景；保留锁原件
