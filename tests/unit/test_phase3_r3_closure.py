@@ -392,9 +392,10 @@ class RecordsMigrationPreservationTests(_DbCase):
                 "SELECT record_id, ui_conclusion, grade FROM record").fetchall()
             workspaces = connection.execute(
                 "SELECT workspace_id, revision FROM workspace").fetchall()
-            checksum_001 = connection.execute(
-                f"SELECT checksum FROM {RECORDS_HISTORY_TABLE} WHERE schema_version = 1"
-            ).fetchone()[0]
+            frozen_checksums = connection.execute(
+                f"SELECT schema_version, checksum FROM {RECORDS_HISTORY_TABLE} "
+                "WHERE schema_version IN (1, 2) ORDER BY schema_version"
+            ).fetchall()
         finally:
             connection.close()
 
@@ -407,8 +408,11 @@ class RecordsMigrationPreservationTests(_DbCase):
         self.assertEqual(history[1], (2, "002_add_workspace_revision"))
         self.assertEqual(records, [("R-legacy", "1级", "1")])
         self.assertEqual(workspaces, [("W-legacy", 1)])
-        self.assertEqual(checksum_001, RECORDS_MIGRATIONS[0].checksum,
-                         "001 的 checksum 不得改变，否则旧库会被拒绝打开")
+        # 独立取自已验收的 Phase 3 提交 87d9ef1b；旧库保存的是当时的 SQL 摘要。
+        self.assertEqual(frozen_checksums, [
+            (1, "485d46ed0603403469ddd08618af748548f082c8fd8a388911bc791b498fa521"),
+            (2, "a7b414e53870b9ae9943f8b134a942d2ac0a93dbe07ffbe38e6bab17a4ba4c2c"),
+        ])
 
     def test_upgrade_is_idempotent_after_002(self):
         self._seed_v1()

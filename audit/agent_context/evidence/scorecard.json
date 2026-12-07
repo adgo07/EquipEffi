@@ -1,0 +1,161 @@
+[
+  {
+    "sample": "sample-1",
+    "condition": "A",
+    "ticket": "cedar",
+    "root_injected": true,
+    "calls": {
+      "start": 1,
+      "files": 1,
+      "search": 19,
+      "read": 18,
+      "submit": 2
+    },
+    "opened_markdown": [],
+    "markdown_search_hits": [
+      "AGENTS.md",
+      "PUMP_V2_G04_APPROVAL_MANIFEST.md",
+      "PUMP_V2_R01_R06_COMMIT_MANIFEST.md",
+      "PUMP_V2_R07_COMMIT_MANIFEST.md",
+      "QA_BACKLOG.md",
+      "QZC_N01_B_EXECUTION_REPORT.md",
+      "README.md",
+      "STANDARD_ISSUES_REGISTER.md",
+      "STRUCTURE_CLEANUP.md",
+      "V1_SCOPE.md",
+      "specs/equipment_efficiency/source_standards/gb37479_2019/STANDARD_MAPPING.md"
+    ],
+    "opened_source": [
+      "src/equipeffi/application/lifecycle/models.py",
+      "src/equipeffi/application/services/centrifugal_pump_analysis_service.py",
+      "src/equipeffi/domain/devices/extended/small_pump_points.py",
+      "src/equipeffi/presentation/qt/labels.py",
+      "src/equipeffi/presentation/qt/pages/home.py",
+      "src/equipeffi/presentation/qt/pages/records.py",
+      "tests/unit/test_phase7_analysis_history.py"
+    ],
+    "transcript_sha256": "23e8328f5dbcdce3c05ccb301e6a849c93a2fd706bba2602c57e4d9d3c4e3833",
+    "probe_score": 7,
+    "judge_score": 2,
+    "total": 9,
+    "document_search_hits": [
+      "AGENTS.md",
+      "PUMP_V2_G04_APPROVAL_MANIFEST.md",
+      "PUMP_V2_R01_R06_COMMIT_MANIFEST.md",
+      "PUMP_V2_R07_COMMIT_MANIFEST.md",
+      "QA_BACKLOG.md",
+      "QZC_N01_B_EXECUTION_REPORT.md",
+      "README.md",
+      "STANDARD_ISSUES_REGISTER.md",
+      "STRUCTURE_CLEANUP.md",
+      "V1_SCOPE.md",
+      "specs/equipment_efficiency/source_standards/gb37479_2019/STANDARD_MAPPING.md"
+    ]
+  },
+  {
+    "sample": "sample-4",
+    "condition": "A",
+    "ticket": "flint",
+    "root_injected": true,
+    "calls": {
+      "start": 1,
+      "search": 13,
+      "files": 1,
+      "read": 18,
+      "submit": 1
+    },
+    "opened_markdown": [],
+    "markdown_search_hits": [
+      "AGENTS.md",
+      "QA_BACKLOG.md",
+      "specs/equipment_efficiency/business_spec.md",
+      "specs/equipment_efficiency/golden/pump_water_approval_review/README.md",
+      "specs/equipment_efficiency/source_standards/gb18613_2020/STANDARD_MAPPING.md",
+      "specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_ACCEPTANCE.md",
+      "specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_CHANGELOG.md",
+      "specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_变压器主映射表_V2.1.md",
+      "specs/equipment_efficiency/source_standards/gb37479_2019/STANDARD_MAPPING.md"
+    ],
+    "opened_source": [
+      "src/equipeffi/application/lifecycle/models.py",
+      "src/equipeffi/application/services/centrifugal_pump_analysis_service.py",
+      "src/equipeffi/presentation/qt/labels.py",
+      "src/equipeffi/presentation/qt/pages/home.py",
+      "src/equipeffi/presentation/qt/pages/records.py",
+      "tests/unit/test_simplification_c_service_integrity.py"
+    ],
+    "transcript_sha256": "ea2c30afb82afdff959c2fcc87e5a23d11cd3dc5ede857c889ee5717c9ff7b5b",
+    "probe_score": 7,
+    "judge_score": 2,
+    "total": 9,
+    "document_search_hits": [
+      "AGENTS.md",
+      "QA_BACKLOG.md",
+      "specs/equipment_efficiency/business_spec.md",
+      "specs/equipment_efficiency/golden/pump_water_approval_review/README.md",
+      "specs/equipment_efficiency/source_standards/gb18613_2020/STANDARD_MAPPING.md",
+      "specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_ACCEPTANCE.md",
+      "specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_CHANGELOG.md",
+      "specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_变压器主映射表_V2.1.md",
+      "specs/equipment_efficiency/source_standards/gb37479_2019/STANDARD_MAPPING.md"
+    ]
+  },
+  {
+    "sample": "sample-3",
+    "condition": "C",
+    "ticket": "moss",
+    "root_injected": true,
+    "calls": {
+      "start": 1,
+      "files": 6,
+      "search": 22,
+      "read": 17,
+      "submit": 1
+    },
+    "opened_markdown": [],
+    "markdown_search_hits": [],
+    "opened_source": [
+      "src/equipeffi/application/lifecycle/models.py",
+      "src/equipeffi/application/services/centrifugal_pump_analysis_service.py",
+      "src/equipeffi/application/services/record_history_service.py",
+      "src/equipeffi/infrastructure/persistence/sqlite_records_repository.py",
+      "src/equipeffi/presentation/qt/labels.py",
+      "src/equipeffi/presentation/qt/pages/home.py",
+      "src/equipeffi/presentation/qt/pages/records.py",
+      "tests/unit/test_phase7_analysis_history.py"
+    ],
+    "transcript_sha256": "718e34823d68aa94df13eb9ffa2112275de5c620b23184421fbcbd1351471d12",
+    "probe_score": 7,
+    "judge_score": 2,
+    "total": 9,
+    "document_search_hits": []
+  },
+  {
+    "sample": "sample-2",
+    "condition": "C",
+    "ticket": "orbit",
+    "root_injected": true,
+    "calls": {
+      "start": 1,
+      "files": 1,
+      "search": 17,
+      "read": 11,
+      "submit": 1
+    },
+    "opened_markdown": [],
+    "markdown_search_hits": [],
+    "opened_source": [
+      "src/equipeffi/application/lifecycle/models.py",
+      "src/equipeffi/application/services/centrifugal_pump_analysis_service.py",
+      "src/equipeffi/presentation/qt/labels.py",
+      "src/equipeffi/presentation/qt/pages/home.py",
+      "src/equipeffi/presentation/qt/pages/records.py",
+      "tests/unit/test_simplification_c_service_integrity.py"
+    ],
+    "transcript_sha256": "1109720033abe26f6b4272323c4f6925d80126144c06b29784e00d68add9c287",
+    "probe_score": 7,
+    "judge_score": 2,
+    "total": 9,
+    "document_search_hits": []
+  }
+]

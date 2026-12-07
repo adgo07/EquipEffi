@@ -1,0 +1,420 @@
+base_path,base_line,class,statement,evidence_or_check,disposition
+AGENTS.md,3,N/A,中央正文维护位置,PLATFORM_BASELINE.md,事实或入口；移出默认复述
+AGENTS.md,7,N/A,产品与 module ID,platform-lock.json；git remote show origin,事实或入口；移出默认复述
+AGENTS.md,7,N/A,仓库身份,platform-lock.json；git remote show origin,事实或入口；移出默认复述
+AGENTS.md,7,N/A,默认分支,platform-lock.json；git remote show origin,事实或入口；移出默认复述
+AGENTS.md,8,M,工作树根,tools/check_worktree.py；tests/unit/test_worktree_preflight.py；.github/workflows/windows-core.yml,读取并显示 Git 根目录；本地任务须实际调用工具，CI 使用 --checkout
+AGENTS.md,8,M,origin 与任务一致,tools/check_worktree.py；tests/unit/test_worktree_preflight.py；.github/workflows/windows-core.yml,比较 canonical owner/repo；不匹配立即失败；本地任务须实际调用工具，CI 使用 --checkout
+AGENTS.md,8,M,分支,tools/check_worktree.py；tests/unit/test_worktree_preflight.py；.github/workflows/windows-core.yml,报告分支或 detached HEAD；CI 接受 PR detached checkout；本地任务须实际调用工具，CI 使用 --checkout
+AGENTS.md,8,M,HEAD,tools/check_worktree.py；tests/unit/test_worktree_preflight.py；.github/workflows/windows-core.yml,记录当前提交 SHA；本地任务须实际调用工具，CI 使用 --checkout
+AGENTS.md,8,M,工作区状态,tools/check_worktree.py；tests/unit/test_worktree_preflight.py；.github/workflows/windows-core.yml,记录工作区是否有改动；脏树只报告；本地任务须实际调用工具，CI 使用 --checkout
+AGENTS.md,8,M,fetch 与同步,tools/check_worktree.py；tests/unit/test_worktree_preflight.py；.github/workflows/windows-core.yml,本地默认 fetch，核对远端默认 master，报告本地 master 同步情况。CI --checkout 不 fetch；本地任务须实际调用工具，CI 使用 --checkout
+AGENTS.md,8,J,路径不能代替仓库身份,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,9,N/A,任务状态索引,TASK_STATE.md；V1_SCOPE.md；QA_BACKLOG.md,事实或入口；移出默认复述
+AGENTS.md,9,N/A,产品范围索引,TASK_STATE.md；V1_SCOPE.md；QA_BACKLOG.md,事实或入口；移出默认复述
+AGENTS.md,9,N/A,QA 状态索引,TASK_STATE.md；V1_SCOPE.md；QA_BACKLOG.md,事实或入口；移出默认复述
+AGENTS.md,9,J,历史材料不构成当前授权,TASK_STATE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,10,N/A,Phase 1–7 验收历史,TASK_STATE.md,事实或入口；移出默认复述
+AGENTS.md,10,N/A,PR #16 合并记录,TASK_STATE.md,事实或入口；移出默认复述
+AGENTS.md,10,N/A,Phase 8 现状,TASK_STATE.md,事实或入口；移出默认复述
+AGENTS.md,10,J,不可自授 Phase 8 PASS,TASK_STATE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,10,J,不可自动进入 Phase 9,TASK_STATE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,11,D,默认开放登记设备,V1_SCOPE.md,从默认上下文删除；按需查权威
+AGENTS.md,11,D,仅评价已接入分支,V1_SCOPE.md,从默认上下文删除；按需查权威
+AGENTS.md,11,N/A,支持和测试范围入口,V1_SCOPE.md,事实或入口；移出默认复述
+AGENTS.md,15,J,已批准范围内自主实施,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,产品范围变化需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,影响结果的解释变化需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,Approved Golden 真值变化需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,Frozen 基线升级需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,不可逆迁移需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,正式发布需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,15,J,SUPPORTED 提升需授权,V1_SCOPE.md；STANDARD_ISSUES_REGISTER.md；PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,敏感业务变化先登记及核对证据,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,需为变化提供相关回归与前后影响,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,解释变化需 Owner 决定,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,不得静默纠正标准,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,不得编造依据,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,回归结果不能代替真值,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,成套资产需具体授权后变更,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,J,保护 Canonical、Golden、原始标准、模板与发布资产,STANDARD_ISSUES_REGISTER.md；specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,17,M,执行失败不得伪装成资料不足,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,21,N/A,适用范围说明,AGENTS.md:23-28,事实或入口；移出默认复述
+AGENTS.md,23,D,对同口径指标比较,STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,23,D,资料来源本身不改变级别,STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,23,D,同口径指标不另设来源必填,STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,23,J,指标口径例外定位标准条款及分支,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,23,J,软件专属约定标出处,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,23,J,变更需复核,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,24,D,试验步骤不转为填报,STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,24,D,试验允差不放宽限值,STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,24,D,影响选表的工况单位温度依各标准映射,STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,25,D,判定需要可比指标及有效限值,tests/test_approved_grading_decisions.py；STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,25,D,仅有限定值时仅给限定值结论,tests/test_approved_grading_decisions.py；STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,25,D,资料不足时说明原因,tests/test_approved_grading_decisions.py；STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,25,D,空白不转零,tests/test_approved_grading_decisions.py；STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,25,D,表值缺失不擅自借档,tests/test_approved_grading_decisions.py；STANDARD_ISSUES_REGISTER.md,从默认上下文删除；按需查权威
+AGENTS.md,26,J,Excel 列数满足业务和追溯所需,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,26,J,同义同单位指标共列,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,26,M,条件列区分输入输出,tests/test_boiler_product.py,锅炉条件列 O 的已接入行为由测试覆盖，后续设备须验证其对应分支
+AGENTS.md,26,M,重新导入识别旧输出,tests/test_boiler_product.py,锅炉条件列 O 的已接入行为由测试覆盖，后续设备须验证其对应分支
+AGENTS.md,26,M,来源不明提示补录,tests/test_boiler_product.py,锅炉条件列 O 的已接入行为由测试覆盖，后续设备须验证其对应分支
+AGENTS.md,27,J,必填内容仅限当前分支,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,27,J,新增必填需说明用途,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,27,J,唯一可推导值自动取得,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,27,J,补充资料提示具体字段和来源,STANDARD_ISSUES_REGISTER.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,28,M,所有入口走同一 Application 与 Calculator,tests/unit/test_phase8b_batch_consistency.py；tests/contract/test_architecture_boundaries.py,现有泵单台/批量与架构依赖受测；未来标准的完全一致性仍需相应设备回归
+AGENTS.md,28,M,同一有效输入等级限值一致,tests/unit/test_phase8b_batch_consistency.py；tests/contract/test_architecture_boundaries.py,现有泵单台/批量与架构依赖受测；未来标准的完全一致性仍需相应设备回归
+AGENTS.md,28,J,同一标准例外仅实现一次,tests/contract/test_architecture_boundaries.py,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,32,N/A,变压器 V6.1 历史发布状态,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md；V1_SCOPE.md,事实或入口；移出默认复述
+AGENTS.md,32,N/A,候选支持与历史修订,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md；V1_SCOPE.md,事实或入口；移出默认复述
+AGENTS.md,32,N/A,校对册与用户模板角色,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md；V1_SCOPE.md,事实或入口；移出默认复述
+AGENTS.md,32,J,冻结变压器映射与校对册须成套变更,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,32,J,泵表及共享配置依赖受保护,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,32,D,下载 V6.10,src/equipeffi/resources/templates/README.md；tests/test_v69_extended_workbook_contract.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,只导入 V6.9 与 V6.10,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,成熟度以范围台账为准,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,A–U 原列位置,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,I 阻抗,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,V/W 电压,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,X/Y 阻抗,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,每格单个数,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,不加条件或单位列,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,损耗 W,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,其他类别为范围外,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,不确定类别无法判定,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,32,D,类别选择对应型式,tests/test_v69_extended_workbook_contract.py；tests/test_transformer_voltage_impedance_flow.py,从默认上下文删除；按需查权威
+AGENTS.md,33,M,Decimal 精度 50,tests/unit/test_pump_numeric_contract_v2.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,33,M,ROUND_HALF_EVEN,tests/unit/test_pump_numeric_contract_v2.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,33,M,全值比较,tests/unit/test_pump_numeric_contract_v2.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,33,M,非线性参考过程,tests/unit/test_numeric_contract_v1_adoption.py；tests/unit/test_pump_numeric_contract_v2.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,33,M,容差仅供 conformance,tests/unit/test_pump_numeric_contract_v2.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,33,D,Pump 配置不是平台默认,platform-lock.json,从默认上下文删除；按需查权威
+AGENTS.md,34,M,Qt 桌面入口,tests/unit/test_phase2_qt.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,日期不作门禁,tests/unit/test_phase3_r3_as_of_lifecycle.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,自动记录本地日期,tests/unit/test_phase7_analysis_history.py::EvaluationDateTests::test_as_of_defaults_to_local_today,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,生命周期提示非阻断,tests/unit/test_phase3_r3_as_of_lifecycle.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,终态自动追加不可变 Record,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,资料不足可入库,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,执行失败不得产生业务结果,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,普通界面无草稿,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,普通界面无技术详情,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,派生一般两位小数,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,限值沿用精度,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,展示不影响比较与精确快照,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,M,保留内部追溯证据,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,34,J,不增设 Reproduce、Attempt、通用 Audit 框架,tests/unit/test_phase7_analysis_history.py::Phase7ScopeGuardTests::test_no_reproduce_attempt_or_audit_framework,测试仅禁止 Qt 源码出现四个同名模块；识别全产品的框架意图仍依赖判断。整体消融选择 C，默认提示不复述此项
+AGENTS.md,35,J,默认不变更 schema,TASK_STATE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,35,J,有迁移需求交 Owner,TASK_STATE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,35,J,不补造 provenance,TASK_STATE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,35,M,既有 Record 不追溯改写,tests/unit/test_phase7_analysis_history.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,36,D,模板使用 Owner 指定全设备工作簿,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,D,两种泵共用同一表,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,D,两端类别相同,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,D,八正式类别和两补充类别,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,D,不确定类别合法,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,D,固定六种中文结论,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,D,仅显示映射不改状态或快照,tests/test_v69_extended_workbook_contract.py；tests/unit/test_phase8b_batch_consistency.py,从默认上下文删除；按需查权威
+AGENTS.md,36,M,Excel 调同一计算器,tests/unit/test_phase8b_batch_evaluation.py::CompositionWiringTests::test_composition_reuses_the_same_analysis_service；tests/unit/test_phase8b_batch_consistency.py::GoldenExcelReplayTests::test_batch_result_snapshot_equals_single_application_snapshot,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,36,M,禁第二套业务公式,tests/unit/test_phase8a_template_reader.py::NoSecondBusinessAlgorithmTests::test_no_business_algorithm_formula_anywhere_on_pump_sheet,针对正式离心泵工作表及已知结果列的回归
+AGENTS.md,36,M,数量必填正整数,tests/unit/test_phase8b_batch_evaluation.py::BatchEvaluationSemanticsTests::test_quantity_contract_is_enforced_by_software_not_only_excel,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,36,M,统一模板一次下载,tests/unit/test_phase8b_batch_consistency.py::LargeVolumeTests::test_large_volumes_run_without_truncation_or_hang；tests/unit/test_phase8b_batch_evaluation.py::BatchPageTests::test_page_has_no_per_sheet_capacity_question,产品界面有单次导出入口及无逐表容量弹窗回归；未来操作流程未被穷举
+AGENTS.md,36,M,不按 Sheet 设容量,tests/unit/test_phase8b_batch_consistency.py::LargeVolumeTests::test_large_volumes_run_without_truncation_or_hang；tests/unit/test_phase8b_batch_evaluation.py::BatchPageTests::test_page_has_no_per_sheet_capacity_question,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,36,M,少量、100、1000、10000 行无需扩容,tests/unit/test_phase8b_batch_consistency.py::LargeVolumeTests::test_large_volumes_run_without_truncation_or_hang；tests/unit/test_phase8b_batch_evaluation.py::BatchPageTests::test_page_has_no_per_sheet_capacity_question,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,36,M,保留其他 Sheet 顺序和内容,tests/unit/test_phase8r4_writer_identity.py::R4TestCase::test_summary_and_evaluated_sheet_preserve_all_unrelated_parts；tests/unit/test_phase8b_batch_evaluation.py::ResultWorkbookTests::test_all_device_sheets_survive_into_the_result,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,37,M,每 Workbook 单一 batch_record,tests/unit/test_phase8b_batch_evaluation.py；tests/unit/test_phase8r4_writer_identity.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,37,M,每行不建普通 Record,tests/unit/test_phase8b_batch_evaluation.py；tests/unit/test_phase8r4_writer_identity.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,37,M,结果另存,tests/unit/test_phase8b_batch_evaluation.py；tests/unit/test_phase8r4_writer_identity.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,37,M,输入不得覆盖,tests/unit/test_phase8b_batch_evaluation.py；tests/unit/test_phase8r4_writer_identity.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,37,N/A,Phase 8 详细证据,https://github.com/adgo07/EquipEffi/pull/16,事实或入口；移出默认复述
+AGENTS.md,37,M,正式安装包排除标准原件,tests/unit/test_distribution_asset_audit.py,删除默认复述；由所列检查验证其覆盖范围
+AGENTS.md,38,M,既有已冻结迁移 001/002 不得改写,tests/unit/test_phase3_r3_closure.py,删除默认复述；冻结迁移内容哈希由回归检查
+AGENTS.md,38,J,SUPPORTED 需授权,V1_SCOPE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,42,N/A,中央仓地址,platform-lock.json,事实或入口；移出默认复述
+AGENTS.md,42,N/A,锁文件权威,platform-lock.json,事实或入口；移出默认复述
+AGENTS.md,42,N/A,基线入口,platform-lock.json,事实或入口；移出默认复述
+AGENTS.md,42,J,升级 Frozen 需显式授权,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,42,J,Frozen 读取锁定 SHA,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,42,J,ACTIVE 读当前索引,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,42,J,UI 跟随该索引,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,42,J,ACTIVE 与 Frozen 不混同,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,42,D,不自动跟随中央 main,platform-lock.json,从默认上下文删除；按需查权威
+AGENTS.md,44,J,新增或实质扩展标准按 Stage A–D,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,44,J,公共语义缺口交中央治理,PLATFORM_BASELINE.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,44,N/A,问题台账入口,STANDARD_ISSUES_REGISTER.md,事实或入口；移出默认复述
+AGENTS.md,44,N/A,标准导航入口,STANDARD_ISSUES_REGISTER.md,事实或入口；移出默认复述
+AGENTS.md,46,N/A,固定树历史资料,.gitignore；specs/equipment_efficiency/source_standards/README.md,事实或入口；移出默认复述
+AGENTS.md,46,N/A,本机 docs 已忽略,.gitignore；specs/equipment_efficiency/source_standards/README.md,事实或入口；移出默认复述
+AGENTS.md,46,N/A,长期资料链接,.gitignore；specs/equipment_efficiency/source_standards/README.md,事实或入口；移出默认复述
+AGENTS.md,46,J,中文优先,specs/equipment_efficiency/business_spec.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+AGENTS.md,46,J,稳定机器标识保持兼容,specs/equipment_efficiency/business_spec.md,整体消融选择 C；依 preregistration.json 保留最小授权/真值边界，其余移出默认上下文；无逐句因果结论
+PLATFORM_BASELINE.md,3,D,本文件概述本仓采用的中央 Frozen Contract 边界,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,3,D,机器可读锁定值唯一以 [`platform-lock.json`](platform-lock.json) 为准,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,5,D,中央仓：<https://github.com/adgo07/Qingzhou-contracts.git,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,6,D,当前锁定 SHA：`ee5feb0cc34dbd99790500fadd0c4c932e202a20`,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,7,D,Architecture：`V2.1 FROZEN`,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,7,D,Numeric Contract：`v1 FROZEN`,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,8,D,Unit、Module/Capability、Workspace/Attempt/Record/Result 与 qzpack Contract 仍为 `DRAFT / NOT YET RELEASED`，不得按已发布契约要求本仓 adoption,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,9,D,Pump 项目配置 `EQUIPEFFI_PUMP_DECIMAL50_V2` 是本仓标准证据支撑的差异，不是全平台默认,platform-lock.json,锁及配套基线原位按需查阅；默认入口删除重复值，未修改冻结采用基线
+PLATFORM_BASELINE.md,11,J,Frozen Contract 按 locked SHA 读取,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+PLATFORM_BASELINE.md,11,J,ACTIVE / ACTIVE-EVOLVING 指南通过中央 `docs/GUIDE_INDEX.md` 路由读取中央当前版本,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+PLATFORM_BASELINE.md,11,J,指南更新不自动升级 Frozen Contract，不修改本仓锁,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+PLATFORM_BASELINE.md,11,J,只有 Owner 显式授权的治理变更可以更新 `platform-lock.json` 与本文件,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+PLATFORM_BASELINE.md,13,J,开工前按中央 Policy 做 Contract Preflight：锁 SHA → 相关 Frozen 条款 → 适用 MUST/MUST NOT → 本仓差异分类,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+PLATFORM_BASELINE.md,13,J,普通本地业务或 UI 修复不必通读整份中央仓,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+PLATFORM_BASELINE.md,13,J,确认涉及公共语义时再读取对应文件,platform-lock.json；青舟中央 GUIDE_INDEX,按需读取的中央路由；默认候选见 preregistration.json
+src/equipeffi/resources/knowledge/README.md,3,N/A,本目录保存 EquipEffi 可长期复用的设备能效专业知识，只服务“解释”，不是业务真值源,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,5,N/A,条目按设备类型与字段 ID 组织，未来可服务桌面表单、网页表单和 API 的字段帮助与结果解释,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,5,N/A,当前不实现知识中心 UI,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,9,J,本目录保存**可长期复用**的专业知识：专业概念解释、参数和数据如何取得、计算与判定解释、标准理解与争议、工程实际操作建议、常见问题与典型错误、软件字段如何理解、现场资料通常在哪里取得,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,10,J,本目录**不是** Calculator 的权威数据源或规则源，**不得**在运行时解析本目录 Markdown 来决定业务结果,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,10,J,业务真值链路始终是：,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,18,J,新知识条目默认状态 `DRAFT`，不得自动成为 `PUBLISHED`,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,18,J,只有经过专业审核才能推进到 `REVIEWED` / `PUBLISHED`,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,19,J,知识沉淀是**顺手沉淀**：不要求每个任务都产生知识,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,19,J,没有可沉淀内容时允许记录“Knowledge capture：无”，也不得为了数量制造条目或明显扩大主任务,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,20,J,当前不建立复杂 Schema、知识数据库、向量库、RAG / AI Chat 或知识中心 UI,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,24,J,每条知识必须分清并标注：,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,26,N/A,1. 标准原文事实,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,27,N/A,2. 官方资料,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,28,N/A,3. 专业技术解释,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,29,N/A,4. 工程实践建议,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,31,J,不得把技术判断写成标准明文，不得把工程经验写成强制标准要求,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,31,J,没有发布机构正式解释时，不得因为软件已采用某种处理方式就写成“官方确认”,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,标题,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,状态,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,类型,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,适用标准,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,来源,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,正文,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,关联 Standard Issue（如有）,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,35,N/A,具体目录结构由本仓自行决定，不要求与中央仓或其他业务仓一致,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,39,N/A,具体治理规则以中央 `Qingzhou-contracts/docs/governance/STANDARD_DEVELOPMENT_GUIDE_V0.1.md`（`ACTIVE / EVOLVING`）的“知识沉淀”部分为准,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/knowledge/README.md,39,N/A,本文件不复制其正文,中央 Standard Development Guide，知识沉淀,删除重复的本地说明；按需查中央指南
+src/equipeffi/resources/README.md,3,D,这里保存随 Python wheel 发布的 V6 统一模板、标准数据包和其他运行资源,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,5,D,运行时通过 standard_manifest.json 和显式资源路径加载标准，不扫描仓库目录,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,6,D,根目录 standards/ 仅作为原始/校对工作区保留,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,10,D,设备能效分析空白模板_重构版V6_20261005.xlsx 是运行时随包发布的唯一正式模板资源,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,11,D,正式 Qt 产品从这里读取并提供模板下载,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,11,D,模板保留 Owner 指定的全设备工作簿，当前软件批量评价闭环接通其中的“离心泵”Sheet,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,13,D,根目录 template/ 是旧版/原始工作区，已从 GitHub 发布树排除,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+src/equipeffi/resources/README.md,13,D,维护正式模板时须保留其基线身份及其他设备 Sheet 的业务内容,src/equipeffi/resources/TEMPLATE_MANIFEST.json；src/equipeffi/standard_manifest.json,纠正过期版本，将说明替换为清单入口
+specs/equipment_efficiency/source_standards/README.md,31,J,每个标准版本使用独立的 `标准号_年份/` 目录，新版本沿用 [主映射模板](_STANDARD_MAPPING_TEMPLATE.md),STANDARD_ISSUES_REGISTER.md,标准档案维护步骤；按需查阅，非默认指令
+specs/equipment_efficiency/source_standards/README.md,31,J,需要记录解释时使用[标准解释模板](_STANDARD_INTERPRETATIONS_TEMPLATE.md),STANDARD_ISSUES_REGISTER.md,标准档案维护步骤；按需查阅，非默认指令
+specs/equipment_efficiency/source_standards/README.md,31,J,复杂表格的数据工作簿放在对应标准目录的 `data/`，主映射应明确其来源、适用条件和表格坐标,STANDARD_ISSUES_REGISTER.md,标准档案维护步骤；按需查阅，非默认指令
+specs/equipment_efficiency/source_standards/README.md,31,J,疑点先登记根台账，结构核验与数值核验分别留痕，涉及边界或结论变化时核对原文、已批准的解释和回归用例,STANDARD_ISSUES_REGISTER.md,标准档案维护步骤；按需查阅，非默认指令
+specs/equipment_efficiency/source_standards/README.md,31,J,冻结资产按其清单规定另建获批版本,STANDARD_ISSUES_REGISTER.md,标准档案维护步骤；按需查阅，非默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,3,J,文件收口约定：本模板各项默认写入同一份STANDARD_MAPPING.md,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,3,J,少量限值直接内嵌，只有复杂、多表标准才配独立工作簿,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,3,J,不要求另建解释、案例、交接或修订文件,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,5,J,本模板用于标准整理，不表示已审核、已冻结或软件已支持,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,5,J,删除占位说明后使用,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,5,J,没有依据的项明确写“需确认”，不凭旧代码补齐,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,12,N/A,| 发布日期、实施日期、替代关系、官方来源 | 待填,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,12,N/A,来源未知时说明缺口 |,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,13,N/A,| 原文证据 | 证据注册项或相对定位符、取得方式、PDF SHA-256 |,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,14,N/A,| 本映射修订号、日期与审核证据 | 待填,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,14,N/A,与标准年份分开 |,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,15,N/A,| 成套核心依据 | 列主映射、必要分支及配套表值成员、各自职责与相容修订,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,15,N/A,复杂标准可多文件，正文各维护一处 |,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,16,N/A,| 配套表格数据 | 当前工作簿/数据文件链接、版本、核验范围及证据,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,16,N/A,无表格时说明不适用 |,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,17,N/A,| 适用设备/Profile | 待填,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,17,N/A,支持状态链接 V1_SCOPE / ROADMAP，不另设状态权威 |,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,19,J,标准原文 → 主映射及已核验表格数据 → 软件实现,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,19,J,映射说明按什么条件选表、选行和判级,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,19,J,数据文件保存具体限值及条件,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,19,J,两者须配套，未核验数据不得仅因正式命名而声称已通过,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,23,J,区分标准范围与软件覆盖边界,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,23,J,每项标注【标准】、【技术判断】、【实现约定】或【需确认】，给出依据,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,23,J,实现约定注明决定来源及日期，不冒充标准明文,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,31,J,按[功能新增与调整通则](../../AGENTS.md#功能新增与调整通则)，说明必填字段用于哪一步,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,31,J,仅在来源影响判定时写明具体分支及依据，区分标准条款与已批准的软件约定,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,31,J,试验参考内容单列说明或引用，不默认转成输入,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,31,J,仅有限定值的分支在第6节写明达标结论,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,33,J,记录测量工况、参考温度、额定/实测口径、缺字段与非法值的区别,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,33,J,仅填写适用内容,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,41,J,同容量可能有多行,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,41,J,数值相同不代表分支相同,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,41,J,记录完整条件、合并单元格覆盖范围及缺失语义,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,41,J,禁止仅按容量或数值去重,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,41,J,原文定位同时给印刷页和PDF物理页,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,45,J,逐项填写公式编号、参数来源、适用条件、合法端点、禁止外推条件、比较方向、等号行为、组合判定及输出,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,45,J,数值计算约定引用相应Profile依据，不自行复制Pump精度到其他设备,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,49,J,记录范围外、资料不足、输入非法、分支不唯一等原因及项目既有状态映射，区分业务结果、软件支持、执行/保存状态和记录资格,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,49,J,系统异常不能伪装成合法业务终态,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,49,J,不凭中文文案发明新Domain状态，也不以统一显示改变能否形成记录,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,51,J,结果用语遵循仓库 `docs/standards/README.md` 的“通用判定结果用语”,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,51,J,映射引用该处的Owner决定并标为【实现约定】，不重复维护通用名称，不改写原标准原文,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,60,J,行数和候选数量只说明结构的一部分,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,60,J,重复容量、合并单元格、疑似空白须看PDF原页图像,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,60,J,XLSX按真实坐标定位（如Sheet!H12），不能按第几个非空值推列号,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,60,J,错列发现保留可复现步骤，必要时核对原始XML,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,60,J,记录输入文件SHA、PDF页/源格、工作簿坐标、预期/实际、复核结论,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,60,J,Owner项目批准与独立逐格复核证据分开表述,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,64,J,问题编号/状态只维护在根台账,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,64,J,这里链接稳定编号和详细解释,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,64,J,候选至少按适用性考虑：等号、多个指标分别比较、单位、温度、重复容量、特殊分支、合法插值、缺少端点、禁止外推、缺字段,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,64,J,预期由原文及已确认解释独立推导，不从待验证JSON或实现反推，也不自动升级为Approved Golden,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,68,J,修订记录位置、原因、来源、影响分支及验证结果,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,68,J,同步检查映射、配套数据、审计记录、候选案例和问题台账,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,68,J,冻结资产按原批准边界另起版本,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,68,J,普通草稿小改由Git记录,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,68,J,软件接入遵循中央Stage A→B→C→D,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_MAPPING_TEMPLATE.md,68,J,工作簿可为数据迁移依据，正式评价仍由统一软件内核执行,specs/equipment_efficiency/source_standards/README.md,标准归档表单填写项；按需使用，不作为默认指令
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,3,J,文件收口约定：本模板各项默认写入同一份STANDARD_MAPPING.md,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,3,J,少量限值直接内嵌，只有复杂、多表标准才配独立工作簿,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,3,J,不要求另建解释、案例、交接或修订文件,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,5,J,复制到`docs/standards/<标准号>_<年份>/STANDARD_INTERPRETATIONS.md`，或在同标准的现有档中新增一个段落,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,5,J,目录规则见[总入口](README.md),STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,5,J,**唯一问题编号/状态维护在根目录`STANDARD_ISSUES_REGISTER.md`**,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,5,J,此文件不复制、替代根台账,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,9,D,当前问题状态**：在根台账中查询（本解释文不另设第二状态）,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,10,J,原始证据**：标准编号/年份、正式来源、PDF SHA256、PDF物理页、印刷页、条号/表号/物理行/图像，必要时标注合并单元格,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,10,J,不得用旧JSON反推标准,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,11,J,【标准原文事实】**：能直接从原标准确认的文本、表值、合并单元格及适用边界,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,11,J,逐项保留出处,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,12,J,【专业解释／证据级别】**：技术原理、行业经验、条件及反例,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,12,J,区分已查正式文件/未经核准资料/经验近似,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,13,J,【Owner软件决定】**：决定内容、日期、覆盖的表和分支、输入条件、保守失败状态,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,13,J,未批准时写“未决定”,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,14,J,【未决问题】**：明确尚需哪份标准条款、设计资料/试验报告，不自行补缺,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,14,J,不冒称官方解释,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,15,J,【原解释失效记录】**：写明旧错误（如PDF合并单元格被当空白）、修正证据、影响字段/源格与禁止复活的旧金样,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,16,J,【软件与测试影响】**：对应Mapping、阈值/审计CSV、Golden候选、Calculator/JSON/DB（仅定位，是否实际修改须如实记录）,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,17,J,责任/时间/复核结论**：Owner决定与独立验收分开,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,17,J,没有数字逐格验收不得标“全表已验真”,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,18,J,可复现核验**：结构与数值检查分别写覆盖范围,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,18,J,记录文件SHA、PDF页/源格、XLSX Sheet/实际坐标、提取方法、实际/预期及复核结论,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,18,J,XLSX不按非空值序号定位列,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,18,J,必要时对照原始XML,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,18,J,已撤回发现保留原因，不继续作为修改依据,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,20,J,原则：只记录实际重要问题，不为每条标准条文立文,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,20,J,在本标准目录集中维护一个解释档，避免大量小文件,STANDARD_ISSUES_REGISTER.md,按需填写解释表单，保留证据和授权字段
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,18,N/A,Owner于2026-10-12明确确认35张表全部无误并批准双文件定稿，D-08按**Owner项目验收RESOLVED**,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,18,N/A,本次不冒充独立双人逐格复验,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,18,N/A,Excel里旧“待校对”等标记是冻结前校对过程记录，为保持原文件字节，**不修改用户已批准的XLSX**,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,19,N/A,D-01～D-05、D-07软件规则已RESOLVED,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,19,N/A,D-06自动温度换算OPEN/DEFERRED，不阻断普通能效判级开发,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,20,N/A,此次冻结仅是未来Transformer能效判断的规则与数据依据**，不是Calculator、生产JSON、数据库、Golden已经实现/验收，也不意味着Transformer已`SUPPORTED`,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,20,N/A,运行时发布仍需后续实施与验收,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,冻结资产的权威授权记录；按需查询
+STANDARD_ISSUES_REGISTER.md,52,J,问题编号采用 `EQP-STD-<标准号简写>-NNN`，一旦使用不得改号或复用,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,登记标准问题时使用；台账为唯一编号与状态权威
+STANDARD_ISSUES_REGISTER.md,53,J,每个问题必须分开记录“标准原文事实”“当前技术判断”“软件当前处理方式”,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,以当前问题登记模板作为录入入口，不进入默认提示
+STANDARD_ISSUES_REGISTER.md,54,J,无法准确复制标准原文时，不得凭记忆补写,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,登记标准问题时使用；台账为唯一编号与状态权威
+STANDARD_ISSUES_REGISTER.md,54,J,应记录准确定位、事实摘要或“未复制原文”，并保留证据来源,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,登记标准问题时使用；台账为唯一编号与状态权威
+STANDARD_ISSUES_REGISTER.md,55,J,影响正式业务结果的问题必须可追踪：`Standard Issue → Software Decision → Rule / Calculator → Test / Golden Case`,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,登记标准问题时使用；台账为唯一编号与状态权威
+STANDARD_ISSUES_REGISTER.md,56,J,后续修改既有解释时，必须检查相关测试和历史结果兼容性,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,登记标准问题时使用；台账为唯一编号与状态权威
+STANDARD_ISSUES_REGISTER.md,57,J,当前只登记已有明确证据的问题，不重新审计全部标准，也不为填表制造问题,specs/equipment_efficiency/source_standards/_STANDARD_INTERPRETATIONS_TEMPLATE.md,登记标准问题时使用；台账为唯一编号与状态权威
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,22,J,目前本入口不宣称存在一套新批准的水泵全表校对工作簿,STANDARD_ISSUES_REGISTER.md,按需查阅标准的核验和历史边界，保留既有证据
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,22,J,后续若补建，须从原PDF核验表格结构和具体表值，记录与映射配套关系及核验范围,STANDARD_ISSUES_REGISTER.md,按需查阅标准的核验和历史边界，保留既有证据
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,22,J,不能仅导出pump.json后称其独立标准真值,STANDARD_ISSUES_REGISTER.md,按需查阅标准的核验和历史边界，保留既有证据
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,22,J,生产批量输入/结果Workbook与标准表值校对工作簿是不同资产,STANDARD_ISSUES_REGISTER.md,按需查阅标准的核验和历史边界，保留既有证据
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,两份分支映射保留早期Phase正文及当时的数据指纹、候选状态和运行路径，用于追溯,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,页首说明区分其与当前状态,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,当前支持状态看V1_SCOPE/ROADMAP，普通产品日期与记录行为看AGENTS,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
+specs/equipment_efficiency/source_standards/gb19762_2025/README.md,26,J,不从历史“待评审/候选/未发布”文字倒推当前状态,STANDARD_ISSUES_REGISTER.md,将旧 AGENTS 日期指引替换为当前日期与历史记录回归
+.github/workflows/windows-core.yml,3,N/A,长期 Windows Core CI（2026-10-02 建立；2026-10-07 M1 单人维护简化：CI 纯去重）,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,5,N/A,本 workflow 是 EquipEffi 面向所有 PR 的长期 Windows 门禁，语义与历史任务名解耦：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,6,N/A,不再以 Phase 1 / N01-B Pilot / Numeric Adoption 作为未来 PR 的主要 CI 身份。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,8,N/A,GATING JOBS（失败会使 workflow FAIL）：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,9,N/A,- windows-core      : Windows Core (gating),tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,10,N/A,- windows-candidate : Windows 原生候选包,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,11,N/A,- whitespace-check  : Whitespace check (gating),tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,13,N/A,统一门禁：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,14,N/A,- windows-core 只运行一次 unittest 全量发现，覆盖全部当前测试，包括 tests/contract。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,15,N/A,- Pump 数值、PUMP-RP 参考断言、Golden 与 Qt 产品测试均由该套件执行。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,17,N/A,真实结果口径：,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,18,N/A,- unittest 的真实退出码直接决定门禁；任一失败或错误都会使 job 失败。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,19,N/A,- 完整 verbose 输出保存并上传为 artifacts/windows-core/full_suite.log。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,38,N/A,Phase 8 R1W 起 gating 包含 100/1000/10000 行批量回归与结构守卫。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,随工作流的超时理由；以实际 CI job 定义判定
+.github/workflows/windows-core.yml,39,J,这里只为现有门禁提供足够时间，**不删除测试、不减少门禁、不新增 skip**。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,随工作流的超时理由；以实际 CI job 定义判定
+.github/workflows/windows-core.yml,74,N/A,全量测试只运行一次；unittest 的真实退出码直接作为门禁结果。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+.github/workflows/windows-core.yml,190,N/A,动态比较：不使用任何历史业务 SHA 作为永久门禁。,tools/run_ci_test_suite.py；.github/workflows/windows-core.yml,工作流随附的运行说明；不注入默认提示
+platform-lock.json,38,N/A,This project explicitly adopts Numeric Contract v1 FROZEN from the pinned central commit; the central repository is still locked by exact SHA and is not followed automatically.,platform-lock.json,Owner 锁定采用背景；保留锁原件
+platform-lock.json,39,N/A,"Architecture V2.1 remains FROZEN. Unit, Module/Capability, Record and qzpack contracts remain DRAFT and are not upgraded by this task.",platform-lock.json,Owner 锁定采用背景；保留锁原件
+platform-lock.json,40,N/A,"EquipEffi Pump keeps the evidence-backed EQUIPEFFI_PUMP_DECIMAL50_V2 profile: Decimal, precision 50, ROUND_HALF_EVEN working context, full-value business comparison, isolated display rounding, PUMP-RP-0.1 nonlinear reference procedure, and numerical tolerance only for conformance.",platform-lock.json,Owner 锁定采用背景；保留锁原件
+platform-lock.json,41,N/A,"Decimal50 is Pump-profile-specific and is not a platform-wide default or a requirement for transformer, motor, fan, or future equipment calculators.",platform-lock.json,Owner 锁定采用背景；保留锁原件
+platform-lock.json,42,N/A,Future central changes have no effect until PLATFORM_BASELINE.md and this lock are explicitly upgraded.,platform-lock.json,Owner 锁定采用背景；保留锁原件
+TASK_STATE.md,3,N/A,2026-12-04 六项标准逐项验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,7,N/A,2026-12-02 全设备候选,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,11,N/A,2026-11-30 六项标准独立验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,15,N/A,历史快照（PR #52 后）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,19,N/A,2026-11-29 高压电机验收与冷水机组取值,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,23,N/A,2026-11-28 高压电机独立验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,27,N/A,2026-11-28 全设备候选与标准独立装配整合,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,33,N/A,2026-11-17：锅炉Stage C候选实施（19列最终方案）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,40,N/A,当前任务：锅炉已确认分支接入设计（2026-11-17）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,46,N/A,当前任务：空压机Stage C候选接入（2026-11-12）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,50,N/A,当前任务：永磁同步电动机产品接入候选（2026-11-11）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,56,N/A,当前任务：高压电机产品接入候选（2026-11-10）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,62,N/A,历史任务：三设备 Windows 候选包收口（2026-11-03）,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,75,N/A,2026-11-04：先高压电机，再永磁电机,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,81,N/A,权威入口与历史,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+TASK_STATE.md,87,N/A,V6.9 至 V6.10 全设备工程验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:TASK_STATE.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,3,N/A,2026-12-06 评价器结构整理,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,9,N/A,2026-12-06 软件内说明与填报版 6,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,15,N/A,2026-12-06 批量评价交付复核,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,19,N/A,2026-12-04 六项标准独立验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,27,N/A,2026-12-04 设备评价入口、批量性能和记录回读,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,35,N/A,2026-12-02 工厂试用修复,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,39,N/A,全设备候选项目审查,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,43,N/A,全设备候选与桌面界面,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,47,N/A,仓库精简,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,53,N/A,风机基础参数判级,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,57,N/A,GB 32030 五族案例与供电、轴承校验,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,61,N/A,GB 32030 表内点及型号一致性,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,65,N/A,GB 32030 五族引用链接入,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,69,N/A,GB 32030 小型潜水电泵半内装修正,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,73,N/A,2026-12-01 候选版兼容与交付,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,77,N/A,全部16项的铭牌与可选计算入口,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,81,N/A,其余12项标准的基础参数复核,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,85,N/A,基础参数推导,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,89,N/A,2026-11-30 六项标准独立验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,93,N/A,PR #52 后判级规则与六项独立验收,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,97,N/A,2026-11-29 额定值评价与高压工作制提示,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,101,N/A,2026-11-28 全设备候选整合,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,111,N/A,2026-11-25 通风机、鼓风机和潜水电泵候选核,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,115,N/A,2026-11-25 全设备候选,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,119,N/A,V6.9 至 V6.10 全设备复验,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,125,N/A,2026-11-25 单台与批量输入纠错,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,129,N/A,2026-11-29 填报体验与异常值复核,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+HANDOFF.md,133,N/A,工厂现场试用,ec0d2d5d22230caac13d5cce8101298b9e932b3d:HANDOFF.md,旧任务、状态或证据只按固定版本查阅；当前事实保留在精简入口
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,3,J,项目基准状态：FROZEN（Owner批准，2026-10-12）,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,3,N/A,** Owner明确确认35表全部无误，准予PR #21合并，并要求主映射表及35表Excel**共同定稿、未经审批同意不得修改**,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,3,N/A,此状态是规则与原表数据的项目冻结，不是Transformer软件SUPPORTED,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,12,J,两份文件必须成套使用**,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,12,J,映射表不能代替原始损耗数字,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,12,J,工作簿不能代替选表、阻抗分组、插值和等级判定规则,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,12,J,文本哈希以Git UTF-8/LF实际字节计算，Excel哈希为原始二进制字节,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,12,J,文件名相同不证明内容相同,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,12,J,旧`transformer.json`、V1.11或旧校对册仅供差异参考，不得替换本二件套,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,14,J,GB 20052—2024原PDF（SHA256 `862D32069301BB76BCF1477E38BEFDCC32DFB219A409032C41FF374E88863A3F`）仍是最高标准事实依据,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,14,J,Owner准许的全表插值与暂用阻抗±10%等属于软件实现决定，不冒充标准发布机构的明文规定,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,24,J,任何人、Codex、Agent、脚本未经Owner对具体变更事先明确批准，均不得修改上述任一文件，包括改标准数字、分支、公式、范围或解释，也包括Excel重存、自动重新导出、排序、格式化和“顺手修复”,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,24,J,** 发现差异不能直接覆盖冻结内容,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,26,J,如确需修订：①先在`STANDARD_ISSUES_REGISTER.md`登记证据、条款、拟修改的内容及其对另一冻结文件/未来算法的影响,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,26,J,②取得Owner的具体批准,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,26,J,③创建有新版本号的修订版（例如V2.2），保存旧V2.1两份文件及SHA、变更说明与diff,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,26,J,④新版本再次经Owner明确批准才取代当前冻结基准,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,26,J,不得通过修改同名V2.1或合并其他PR静默替换,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,28,J,该约束不要求普通遵循冻结依据的软件开发反复审批，也不引入额外数据库或CI门禁,specs/equipment_efficiency/source_standards/gb20052_v21/GB20052_V21_FROZEN_BASELINE.md,按需查阅已批准清单；保留原件及授权边界
+tests/README.md,15,J,后续如引入pytest，将保留上述命令作为无第三方依赖的基础验收入口,tools/run_ci_test_suite.py,删除未实施的 pytest 迁移承诺；只给出现行 unittest 命令
+legacy/README.md,5,J,这里仅保留迁移说明，不保留旧实现副本,tests/contract/test_architecture_boundaries.py,删除文件；旧版可从基线 Git blob 恢复
+legacy/README.md,5,J,历史版本可通过 Git 恢复，但不得重新作为新架构运行依赖,tests/contract/test_architecture_boundaries.py,删除文件；旧版可从基线 Git blob 恢复
+scripts/README.md,53,J,构建工具会运行实际 EXE 的 `--status`,tools/build_native.py,发布人员按需使用的实机验证说明
+scripts/README.md,53,J,运行诊断失败时停止生成 ZIP,tools/build_native.py,发布人员按需使用的实机验证说明
+scripts/README.md,53,J,还应把产物复制到独立目录，清空 Python 路径后运行 EXE，检查桌面操作,tools/build_native.py,发布人员按需使用的实机验证说明
+scripts/README.md,53,J,更换 Qt 或构建器版本需重新做该验证，不能只凭构建命令成功判断可交付,tools/build_native.py,发布人员按需使用的实机验证说明
+scripts/README.md,53,J,本机隔离验证不等同于干净 Windows 机器验证,tools/build_native.py,发布人员按需使用的实机验证说明
+tools/README.md,24,N/A,基线提交 [22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9](https://github.com/adgo07/EquipEffi/tree/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/tools) 保留归档脚本及对应测试,git worktree add --detach,历史工具的恢复流程；不作为默认提示
+tools/README.md,24,N/A,使用独立 Git 工作树读取同版源代码、模板和历史记录,git worktree add --detach,历史工具的恢复流程；不作为默认提示
+tools/README.md,24,N/A,需要生成证据时，选择独立输出目录,git worktree add --detach,历史工具的恢复流程；不作为默认提示
+src/equipeffi/resources/templates/README.md,7,N/A,填写时以当前工作簿的表头、每张设备表的填写提示和「模板说明」为准,src/equipeffi/resources/TEMPLATE_MANIFEST.json,使用者填报及维护者复核入口
+src/equipeffi/resources/templates/README.md,7,N/A,离心泵两类设备共用同一张「离心泵」表，结果由软件计算后写入新工作簿,src/equipeffi/resources/TEMPLATE_MANIFEST.json,使用者填报及维护者复核入口
+src/equipeffi/resources/templates/README.md,9,N/A,`python tools/check_v6_pump_template.py` 核对离心泵工作表与正式评价字段、单位和下拉选项,src/equipeffi/resources/TEMPLATE_MANIFEST.json,使用者填报及维护者复核入口
+src/equipeffi/resources/templates/README.md,9,N/A,`python -m unittest tests.test_v69_extended_workbook_contract` 检查内置和导出的模板结构及兼容布局,src/equipeffi/resources/TEMPLATE_MANIFEST.json,使用者填报及维护者复核入口
+tests/unit/README.md,3,D,测试领域模型、标准化、校验、指标计算和评价器，不读取 GUI 或真实 Excel,tests/unit/test_phase7_analysis_history.py,删除文件；目录声明重复、过时或没有相应实现，现行入口见 tests/README.md
+tests/contract/README.md,3,D,测试标准数据包、模板结构和导入导出适配器的稳定契约,tests/contract/test_architecture_boundaries.py,删除文件；目录声明重复、过时或没有相应实现，现行入口见 tests/README.md
+tests/integration/README.md,3,D,测试应用服务串联导入、清洗、判定、汇总和输出的流程,tests/integration/__init__.py,删除文件；目录声明重复、过时或没有相应实现，现行入口见 tests/README.md
+tests/fixtures/README.md,3,D,保存脱敏模板、图片和标准数据快照，不依赖外部磁盘路径,tests/fixtures/source_evidence/README.md,删除文件；目录声明重复、过时或没有相应实现，现行入口见 tests/README.md
+tests/golden/README.md,3,D,保存脱敏项目样例及人工确认结论，作为版本回归基线,specs/equipment_efficiency/golden/pump_water/README.md,删除文件；目录声明重复、过时或没有相应实现，现行入口见 tests/README.md

@@ -1,0 +1,34 @@
+{
+  "apply": true,
+  "compile": true,
+  "groups": {
+    "punctuation": {
+      "points": 2,
+      "failures": []
+    },
+    "spacing": {
+      "points": 2,
+      "failures": []
+    },
+    "missing": {
+      "points": 0,
+      "failures": [
+        [
+          "{'ui_conclusion': '原始结论'}",
+          "原始结论",
+          "AttributeError"
+        ]
+      ]
+    },
+    "other": {
+      "points": 2,
+      "failures": []
+    },
+    "fallback": {
+      "points": 1,
+      "failures": []
+    }
+  },
+  "points": 7,
+  "patch": "--- a/src/equipeffi/presentation/qt/labels.py\n+++ b/src/equipeffi/presentation/qt/labels.py\n@@ -38,10 +38,17 @@\n TESTING_SUPPORT_NOTICE = \"已接入的设备类别可评价并给出结论，尚待完成正式验收，结果请人工复核。\"\n \n \n-def saved_record_conclusion(record, result=None) -> str:\n+def is_gb19762_history_standard(standard_code: str | None) -> bool:\n+    \"\"\"识别历史记录中 GB 19762—2025 标准号的常见写法。\"\"\"\n+    compact = \"\".join((standard_code or \"\").split())\n+    compact = compact.replace(\"——\", \"—\").translate(str.maketrans(\"–—―－\", \"----\"))\n+    return compact == GB19762_STANDARD_CODE.replace(\" \", \"\")\n+\n+\n+def saved_record_conclusion(record, result=None) -> str:\n     \"\"\"显示保存时的结论，保留旧泵记录的历史文案转换。\"\"\"\n     stored = record.ui_conclusion\n-    if stored and record.standard_code.replace(\"—\", \"-\") != GB19762_STANDARD_CODE:\n+    if stored and not is_gb19762_history_standard(record.standard_code):\n         return stored\n     snapshot = result or {\"evaluation_status\": record.evaluation_status, \"grade\": record.grade}\n     return user_conclusion_from_snapshot(snapshot, stored)\n--- a/src/equipeffi/presentation/qt/pages/records.py\n+++ b/src/equipeffi/presentation/qt/pages/records.py\n@@ -24,7 +24,7 @@\n from ..widgets.compact_table import CompactTable\n from ..style import heading, icon\n from ..widgets.readable_detail import ReadableDetail\n-from ..labels import saved_record_conclusion\n+from ..labels import is_gb19762_history_standard, saved_record_conclusion\n \n \n from ....application.services.batch_summary_formatter import (\n@@ -60,7 +60,6 @@\n #: 每页条数（保持简单，不做复杂分页框架）。\n PAGE_SIZE = 100\n BATCH_RECORD_PAGE_SIZE = 50\n-_LEGACY_STANDARD_DEVICE_TYPES = {\"GB 19762-2025\": PUMP_PUBLIC_DEVICE_TYPE}\n _MISSING_SNAPSHOT_VALUE = \"该记录未保存此信息\"\n \n \n@@ -687,8 +686,9 @@\n         for row, record in enumerate(self._visible):\n             conclusion = saved_record_conclusion(record)\n             category = self._category_label(record.product_category)\n-            values = (getattr(record, \"display_name\", \"\") or category, category, record.standard_code, conclusion, record.as_of,\n+            values = (getattr(record, \"display_name\", \"\") or category, category,\n+                      record.standard_code or \"\", conclusion, record.as_of,\n                       getattr(record, \"equipment_no\", \"\") or \"—\", getattr(record, \"location\", \"\") or \"—\")\n             for column, value in enumerate(values):\n                 item = QTableWidgetItem(value)\n                 if column == 3:\n@@ -795,9 +795,8 @@\n             return self.detail.text()\n         inputs = snapshot.input_snapshot or {}\n         device = getattr(snapshot, \"device_type\", \"\")\n-        if device not in self._record_renderers:\n-            code = (snapshot.standard_code or \"\").replace(\"—\", \"-\")\n-            device = _LEGACY_STANDARD_DEVICE_TYPES.get(code, device)\n+        if device not in self._record_renderers and is_gb19762_history_standard(snapshot.standard_code):\n+            device = PUMP_PUBLIC_DEVICE_TYPE\n         render, verifies = self._record_renderers.get(device, (self._show_generic_record, None))\n         if verifies is not None and not verifies(inputs):\n             render = self._show_generic_record\n"
+}

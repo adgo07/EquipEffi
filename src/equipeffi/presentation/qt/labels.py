@@ -15,6 +15,7 @@ UI 只显示中文文案，不泄露内部英文枚举值。
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ...application.services.centrifugal_pump_analysis_service import (
@@ -38,13 +39,25 @@ from ...application.services.centrifugal_pump_analysis_service import (
 TESTING_SUPPORT_NOTICE = "已接入的设备类别可评价并给出结论，尚待完成正式验收，结果请人工复核。"
 
 
+def saved_standard_code(record) -> str:
+    """兼容旧记录的空标准号及国标编号的常见排版，保留其他标准原文。"""
+    code = getattr(record, "standard_code", None) or ""
+    parts = re.fullmatch(r"GB\s*([0-9]+)\s*[-—–－]\s*([0-9]+)", code.strip())
+    if parts and f"GB {parts[1]}-{parts[2]}" == GB19762_STANDARD_CODE:
+        return GB19762_STANDARD_CODE
+    return code
+
+
 def saved_record_conclusion(record, result=None) -> str:
     """显示保存时的结论，保留旧泵记录的历史文案转换。"""
     stored = record.ui_conclusion
-    if stored and record.standard_code.replace("—", "-") != GB19762_STANDARD_CODE:
+    if stored and saved_standard_code(record) != GB19762_STANDARD_CODE:
         return stored
+    if result is None:
+        result = getattr(record, "result_snapshot", None)
     snapshot = result or {"evaluation_status": record.evaluation_status, "grade": record.grade}
     return user_conclusion_from_snapshot(snapshot, stored)
+
 
 __all__ = [
     "ISSUE_CODE_LABELS",
