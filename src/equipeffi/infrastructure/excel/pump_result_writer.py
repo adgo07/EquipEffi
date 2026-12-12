@@ -22,6 +22,7 @@ from .result_invariants import (
 )
 from .worksheet_patch import (
     SheetStructureError,
+    apply_edits,
     outer_attributes,
     WorksheetPatch,
     cell_xml,
@@ -166,7 +167,7 @@ def plan_namespace(xml: str) -> NamespacePlan:
     ```
     """
 
-    elements = parse_elements(xml)
+    elements = parse_elements(xml, root_only=True)
     if not elements:
         return NamespacePlan(None, (), (), False)
     root = elements[0]
@@ -244,17 +245,7 @@ def strip_main_namespace_prefixes(xml: str, plan: NamespacePlan) -> str:
             if prefix in plan.strippable and prefix not in still_used:
                 edits.add((start + match.start(), start + match.end(), ""))
 
-    if not edits:
-        return xml
-    out = xml
-    cursor = len(out)
-    for start, end, replacement in sorted(edits, key=lambda item: item[0],
-                                          reverse=True):
-        if start >= cursor:
-            continue
-        out = out[:start] + replacement + out[end:]
-        cursor = start
-    return out
+    return apply_edits(xml, edits)
 
 
 def _prefixes_still_used(elements, plan: NamespacePlan) -> set[str]:
@@ -297,10 +288,7 @@ def protect_no_namespace_subtrees(xml: str, plan: NamespacePlan) -> str:
         insertion = element.tag_end - 1 if element.kind == EMPTY else element.tag_end
         edits.append((insertion, insertion, ' xmlns=""'))
 
-    out = xml
-    for start, end, replacement in sorted(edits, key=lambda item: item[0], reverse=True):
-        out = out[:start] + replacement + out[end:]
-    return out
+    return apply_edits(xml, edits)
 
 
 def insert_default_namespace(xml: str, plan: NamespacePlan) -> str:
@@ -308,7 +296,7 @@ def insert_default_namespace(xml: str, plan: NamespacePlan) -> str:
 
     if not plan.needs_default:
         return xml
-    elements = parse_elements(xml)
+    elements = parse_elements(xml, root_only=True)
     if not elements:
         return xml
     root = elements[0]
@@ -341,14 +329,14 @@ def default_namespace_uri(xml: str) -> str | None:
     不再是"是否存在 `xmlns=`"的字符串判断。
     """
 
-    elements = parse_elements(xml)
+    elements = parse_elements(xml, root_only=True)
     return elements[0].scope.get("") if elements else None
 
 
 def main_namespace_prefixes(xml: str) -> tuple[str, ...]:
     """根元素上绑定到 MAIN_NS 的全部前缀。"""
 
-    elements = parse_elements(xml)
+    elements = parse_elements(xml, root_only=True)
     if not elements:
         return ()
     return tuple(prefix for prefix, uri in elements[0].declared.items()
@@ -432,8 +420,9 @@ def _row_prefix(patch: WorksheetPatch, plan: NamespacePlan,
 
 def _row_edits(patch: WorksheetPatch, row_number: int,
                payloads: dict[str, tuple[str, str] | None],
-               plan: NamespacePlan) -> list[tuple[int, int, str]]:
-    """在整表坐标检查后，计算该行的替换与插入区间。"""
+               plan: NamespacePlan, *,
+               styles: Mapping[str, str] | None = None) -> list[tuple[int, int, str]]:
+    """在整表坐标检查后，一次生成该行的值、样式和缺失单元格。"""
 
     row = patch.rows[row_number]
 
@@ -447,7 +436,8 @@ def _row_edits(patch: WorksheetPatch, row_number: int,
         reference = f"{column}{row_number}"
         existing = by_reference.get(reference)
         if existing is not None:
-            style = existing.style or patch.column_style(column) or fallback_style
+            style = (styles[column] if styles is not None else
+                     existing.style or patch.column_style(column) or fallback_style)
             # 就地替换：使用**补丁中间态**前缀。A 情况必须暂时保留 MAIN_NS
             # 前缀，避免扩展保护逻辑把 Writer 自己生成的结果元素误判为裸扩展。
             effective = _patch_prefix(plan, existing.element.prefix,
@@ -469,7 +459,7 @@ def _row_edits(patch: WorksheetPatch, row_number: int,
             if split and column_number(split[0]) > target:
                 insertion = cell.start
                 break
-        style = patch.column_style(column) or fallback_style
+        style = styles[column] if styles is not None else patch.column_style(column) or fallback_style
         edits.append((insertion, insertion, cell_xml(reference, style, payloads[column], prefix)))
     return edits
 

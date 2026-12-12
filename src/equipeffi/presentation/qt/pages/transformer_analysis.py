@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
+from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.transformer_analysis_service import (
     TransformerAnalysisRequest,
     format_transformer_basis_lines,
@@ -76,8 +77,11 @@ class TransformerAnalysisPage(QWidget):
         ))
         outer.addLayout(analysis_standard_row(
             standard_label,
-            "额定阻抗：按铭牌或试验报告填写。需要阻抗的类别，仅额定容量为 630 kVA 时必填。\n"
-            "空载损耗和负载损耗应取自同一台变压器的产品资料，并使用页面标注的单位。",
+            "铭牌上查额定容量和各侧电压。容量用 kVA，1 MVA 等于 1000 kVA。\n"
+            "在同一台变压器的试验报告中分开查空载损耗和负载损耗。负载损耗须核对参考温度。"
+            "损耗按 W 填，报告写 1.5 kW 时填 1500。\n"
+            "额定阻抗查铭牌或试验报告。单列额定阻抗时，请留意 630 kVA 的必填提示。"
+            "如页面分列高、中、低压绕组，请按每对绕组分别取值。",
         ))
 
         scroll = self.scroll = QScrollArea()
@@ -259,7 +263,9 @@ class TransformerAnalysisPage(QWidget):
                               "nonnegative" if field.field_id in {"no_load_loss_w", "load_loss_w"} else "positive")
                 control.inputRejected.connect(self._mark_stale)
                 control.setObjectName(f"transformerField_{field.field_id}")
-                if field.required:
+                if field.field_id in {"no_load_loss_w", "load_loss_w"}:
+                    control.setPlaceholderText("按 W 填，1 kW = 1000 W")
+                elif field.required:
                     control.setPlaceholderText("请输入")
                 elif field.required_when:
                     control.setPlaceholderText("按铭牌或试验报告填写")
@@ -381,7 +387,8 @@ class TransformerAnalysisPage(QWidget):
         explanation_lines.extend(format_transformer_basis_lines(
             getattr(result, "trace", None), include_source_rows=False,
         ))
-        self.explanation.setText("\n".join(explanation_lines))
+        self.explanation.setText(with_conclusion_guidance(
+            "\n".join(explanation_lines), result.ui_conclusion, result.evaluation_status))
 
     def _missing_field_labels(self, result) -> list[str]:
         category = (self._category_by_id.get(result.product_category)

@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_CATEGORIES,
     PUMP_CATEGORY_GROUPS,
@@ -142,8 +143,10 @@ class AnalysisPage(QWidget):
         standard = QLabel(standard_title("GB 19762-2025", "离心泵能效限定值及能效等级", "正式支持"))
         outer.addLayout(analysis_standard_row(
             standard,
-            "最高效率点：产品性能表或检测报告中，泵效率达到最高值的工况。\n"
-            "比转速：软件根据流量、扬程和转速计算，用于选取适用的限值，无需另填。",
+            "查产品性能表或检测报告，找泵效率最高的一行（BEP）。流量、扬程和转速都从这一行取。"
+            "铭牌只有额定点时，请向企业核实该点是否也是最高效率点。\n"
+            "扬程表示泵能把液体提升的等效高度，单位为米。泵效率与配套电机效率要分开。\n"
+            "软件会用这些参数计算比转速来选取限值。转速栏按最高效率点的每分钟转数填写。",
         ))
 
         scroll = self.scroll = QScrollArea()
@@ -593,7 +596,8 @@ class AnalysisPage(QWidget):
                  else issue_code_texts(result.issue_codes))
         if hints:
             first.append("提示：" + "、".join(hints))
-        self.summary.setText("\n".join(first))
+        self.summary.setText(with_conclusion_guidance(
+            "\n".join(first), self.conclusion.text(), result.evaluation_status))
 
         # 标准生命周期提示：非阻断。单独展示，不与判定结果混排。
         self.warning_label.setText(

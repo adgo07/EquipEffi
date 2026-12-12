@@ -374,6 +374,8 @@ class BatchPage(QWidget):
         self.result_table.verticalHeader().hide()
         self.result_table.verticalHeader().setDefaultSectionSize(32)
         self.result_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        # 小窗口也要能横向滚动看全分布，强制拉伸会把末列压成省略号。
+        self.result_table.setHorizontalScrollMode(QTableWidget.ScrollMode.ScrollPerPixel)
         self.result_table.setMinimumHeight(210)
         self.result_table.setMaximumHeight(280)
         self.result_table.hide()
@@ -1136,7 +1138,8 @@ class BatchPage(QWidget):
         for box in self.preparation_boxes:
             box.hide()
         fields = ("total_quantity", "evaluated_quantity", "input_error_quantity", "unevaluated_quantity",
-                  "execution_error_quantity", "sheets", "lifecycle_warnings")
+                  "execution_error_quantity", "sheets", "lifecycle_warnings", "conclusion_quantities",
+                  "input_error_rows", "execution_error_rows", "unevaluated_rows", "boiler_minimum_limit")
         data = {key: getattr(summary, key) for key in fields if hasattr(summary, key)}
         data["issues"] = [{"kind": issue.kind, "reason": issue.reason,
                            "quantity": getattr(issue, "quantity", None),
@@ -1217,7 +1220,6 @@ class BatchPage(QWidget):
         columns = ("设备工作表", "标准号", "总台数", "形成结论（台）", "输入错误（台）", "标准结论分布（台）")
         table.setColumnCount(len(columns))
         table.setHorizontalHeaderLabels(columns)
-        table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         for row, (name, code, counts, testing_standards) in enumerate(groups):
             distribution = counts.get("conclusion_quantities", {})
             details = "　".join(f"{label} {value}" for label, value in distribution.items())

@@ -4,6 +4,7 @@ import logging
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
+from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.compressor_analysis_service import CompressorAnalysisRequest
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
@@ -31,8 +32,10 @@ class CompressorAnalysisPage(QWidget):
         title = QLabel(standard_title(overview["standard_code"], overview["name"], state))
         outer.addLayout(analysis_standard_row(
             title,
-            "比功率请照抄机组性能表或检测报告。不要用铭牌上的电机功率除以排气量。\n"
-            "容积流量可按铭牌或性能表登记，仅供记录。设备类别请按资料核对压缩方式与润滑方式。",
+            "在说明书中核对压缩方式与润滑方式。机组输入功率指设备用电功率，电机输出功率指轴上机械功率。\n"
+            "表压指以当地大气压为零点的压力。比功率表示提供单位流量所需的功率。"
+            "请查性能表或检测报告中与页面名称相同的指标，不要用铭牌电机功率除以排气量。\n"
+            "容积流量可按铭牌或性能表登记，仅供记录。",
         ))
         scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -99,8 +102,9 @@ class CompressorAnalysisPage(QWidget):
         self.field_errors = {}
         category = selected_category(self.category)
         fields = self.service.input_contract.visible_fields(category)
-        if fields:
-            self.form.addRow(form_hint("请从性能表或检测报告取同一额定排气压力下的比功率。"))
+        power = next((f for f in fields if f.field_id == "specific_power_kw_per_m3_min"), None)
+        if power:
+            self.form.addRow(form_hint(f"请从性能表或检测报告取同一额定排气压力下的{power.label}。"))
         for f in fields:
             options = self.service.input_contract.options(category, f.field_id)
             if options:
@@ -113,7 +117,7 @@ class CompressorAnalysisPage(QWidget):
                 widget = QLineEdit()
                 widget.setText(retained.get(f.field_id, ""))
                 if f.field_id == "specific_power_kw_per_m3_min":
-                    widget.setPlaceholderText("填检测报告中的机组比功率")
+                    widget.setPlaceholderText(f"填报告中的{f.label}")
                 elif f.field_id == "volume_flow_m3_min":
                     widget.setPlaceholderText("按铭牌或性能表登记")
                 if f.unit:
@@ -176,7 +180,8 @@ class CompressorAnalysisPage(QWidget):
         self._last_result = result
         self._last_outcome = outcome
         self.conclusion.setText(result.ui_conclusion)
-        self.explanation.setText(result.explanation)
+        self.explanation.setText(with_conclusion_guidance(
+            result.explanation, result.ui_conclusion, result.evaluation_status))
         for key in (*result.missing_fields, *result.invalid_fields):
             if key in self.field_errors:
                 self.field_errors[key].setText(

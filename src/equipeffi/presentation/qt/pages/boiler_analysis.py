@@ -1,10 +1,11 @@
 """锅炉薄表单：只经Application计算与保存。"""
 from datetime import date
 import logging
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
-from ....application.services.boiler_analysis_service import BoilerAnalysisRequest
+from ....application.services.batch_summary_formatter import with_conclusion_guidance
+from ....application.services.boiler_analysis_service import BoilerAnalysisRequest, ORGANIC_NOTICE
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
@@ -29,11 +30,9 @@ class BoilerAnalysisPage(QWidget):
         overview = service.standard_overview()
         state = STANDARD_SUPPORT_LABELS.get(overview.get("support_status"), "未开放")
         title = QLabel(standard_title(overview["standard_code"], overview["name"], state))
-        outer.addLayout(analysis_standard_row(
-            title,
-            "请按设计资料确认锅炉形式、燃料和燃烧方式，从检测报告读取热效率。\n"
-            "收到基低位发热量以收到状态的燃料为基准。设计热效率请查对应燃料的锅炉设计资料。",
-        ))
+        standard_row = analysis_standard_row(title, "")
+        self.standard_help = standard_row.itemAt(1).widget()
+        outer.addLayout(standard_row)
         scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
@@ -104,11 +103,35 @@ class BoilerAnalysisPage(QWidget):
         self._design_row = None
         self.evaluate_button.setEnabled(c is not None and c.category_id != "ORGANIC_HEAT_CARRIER")
         unsupported = c is not None and c.category_id == "ORGANIC_HEAT_CARRIER"
+        guide = "从铭牌查额定压力，蒸汽锅炉查额定蒸发量（t/h），热水锅炉查额定热功率（MW）。按设计资料核对燃料和燃烧方式。"
+        field_ids = {field.field_id for field in fields}
+        if "qnet_kj_kg" in field_ids:
+            guide += "\n收到基指燃料收到时的状态。发热量请查化验单，按 kJ/kg 填。"
+        if "vdaf_pct" in field_ids:
+            guide += "干燥无灰基指扣除水分和灰分后的基准。"
+        if "design_limit_pct" in field_ids:
+            guide += "需要设计热效率时，请查对应燃料的设计资料。"
+        self.standard_help.set_content("" if unsupported else guide)
         self.record_notice.setVisible(not unsupported)
         if unsupported:
-            self.form.addRow(form_hint("有机热载体锅炉尚未开放评价。当前仅可评价适用的水介质蒸汽锅炉和热水锅炉。"))
-        elif fields:
-            self.form.addRow(form_hint("请取同一燃料和试验工况的热效率与低位发热量。"))
+            self.result_group.hide()
+            self.form.addRow(form_hint(ORGANIC_NOTICE))
+            checklist = form_hint(
+                "向企业索取的资料（可选中复制）\n"
+                "• 铭牌或数据表：额定介质出口压力（MPa）、额定热功率（MW）、燃料和燃烧方式。\n"
+                "• 系统图或设计说明：仅向有机热载体换热，还是另有余热回收。\n"
+                "• 设计资料、性能报告：设计热效率和用于比较的热效率（%），注明热值基准。\n"
+                "• 如用生物质，另附燃料化验单中的收到基低位发热量（kJ/kg）。"
+            )
+            checklist.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+            self.form.addRow(checklist)
+        elif "qnet_kj_kg" in field_ids:
+            self.form.addRow(form_hint("从检测报告查热效率，从对应燃料的化验单查发热量等指标。"))
+        elif c and c.heat in {"gas_condensing_lower", "gas_condensing_higher"}:
+            basis = "高位" if c.basis == "HIGHER" else "低位"
+            self.form.addRow(form_hint(f"请核对检测报告的发热量基准，本类别填{basis}热效率。"))
+        elif "efficiency_pct" in field_ids:
+            self.form.addRow(form_hint("从铭牌查额定参数，从对应工况的产品资料或检测报告查热效率。"))
         for f in fields:
             options = self.service.input_contract.options(category, f.field_id)
             if options:
@@ -120,6 +143,12 @@ class BoilerAnalysisPage(QWidget):
             else:
                 widget = QLineEdit()
                 widget.setText(retained.get(f.field_id, ""))
+                if f.field_id == "qnet_kj_kg":
+                    widget.setPlaceholderText("查化验单 Qnet,v,ar，按 kJ/kg 填")
+                elif f.field_id == "vdaf_pct":
+                    widget.setPlaceholderText("查煤质化验单 Vdaf")
+                elif f.field_id == "design_limit_pct":
+                    widget.setPlaceholderText("查对应燃料的设计热效率")
                 if f.unit:
                     numeric_field(widget, f.label, "positive" if f.field_id == "design_limit_pct" else "nonnegative")
                     widget.inputRejected.connect(self._mark_stale)
@@ -132,6 +161,8 @@ class BoilerAnalysisPage(QWidget):
                 widget.setToolTip("生物质锅炉的收到基低位发热量低于 8374 kJ/kg 时，采用对应燃料的设计热效率。")
             row_index = self.form.rowCount()
             field_row(self.form, label, widget)
+            if unsupported:
+                self.form.setRowVisible(row_index, False)
             if f.field_id == "design_limit_pct":
                 self._design_row = row_index
             if f.field_id == "qnet_kj_kg":
@@ -208,7 +239,9 @@ class BoilerAnalysisPage(QWidget):
             headline += "，未达到设计限定值"
         self.conclusion.setText(headline)
         limits = "；".join(f"{key[-1]}级限值 {value['display_text']}%" for key, value in result.thresholds.items())
-        self.explanation.setText("\n".join(text for text in (limits, result.explanation) if text))
+        explanation = "\n".join(text for text in (limits, result.explanation) if text)
+        self.explanation.setText(with_conclusion_guidance(
+            explanation, result.ui_conclusion, result.evaluation_status))
         for key in (*result.missing_fields, *result.invalid_fields):
             if key in self.field_errors:
                 self.field_errors[key].setText(

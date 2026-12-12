@@ -30,6 +30,7 @@ from ..labels import saved_record_conclusion
 from ....application.services.batch_summary_formatter import (
     batch_balance_lines, batch_issue_label, batch_issue_reason, batch_quantity_balance, combine_standard_summaries,
     format_device_summary_lines, format_location_summary_lines, uncertain_pump_quantity_line,
+    with_conclusion_guidance,
 )
 from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_ANALYSIS_DETAIL_METRIC_IDS,
@@ -73,6 +74,11 @@ def _identity_lines(inputs, *, show_missing_project=False):
         elif show_missing_project and key != "location":
             lines.append(f"{label}：{_MISSING_SNAPSHOT_VALUE}")
     return lines
+
+
+def _conclusion_line(snapshot, result, label):
+    status = result.get("evaluation_status", getattr(snapshot, "evaluation_status", None))
+    return with_conclusion_guidance(f"评价结论：{label}", label, status)
 
 
 def _batch_standard_label(standard_code: str | None, summary) -> str:
@@ -808,7 +814,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{snapshot.ui_conclusion}",
+            _conclusion_line(snapshot, result, snapshot.ui_conclusion),
         ]
         basic.extend(_identity_lines(input_snapshot))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
@@ -841,7 +847,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{saved_record_conclusion(snapshot, result)}",
+            _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result)),
         ]
         grade_text = user_grade_text(snapshot.grade)
         if grade_text:
@@ -884,7 +890,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code or absent}",
                  f"设备类别：{label or absent}",
                  f"评价日期：{snapshot.as_of or absent}",
-                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
+                 _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result))]
         if result.get("explanation"):
             basic.append(f"判定说明：{result['explanation']}")
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
@@ -908,7 +914,7 @@ class RecordsPage(QWidget):
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 _conclusion_line(snapshot, result, result.get("ui_conclusion") or snapshot.ui_conclusion)]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
@@ -939,7 +945,7 @@ class RecordsPage(QWidget):
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 _conclusion_line(snapshot, result, result.get("ui_conclusion") or snapshot.ui_conclusion)]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
@@ -979,7 +985,7 @@ class RecordsPage(QWidget):
                       if item.category_id == category), snapshot.product_category)
         lines = [f"采用标准：{snapshot.standard_code}",
                  f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 _conclusion_line(snapshot, result, result.get("ui_conclusion") or snapshot.ui_conclusion)]
         if result.get("support_status") == "IMPLEMENTED":
             lines.append("保存时软件状态：测试支持")
         for field in contract.snapshot_fields(category, inputs):
@@ -1020,7 +1026,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{category_label}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{saved_record_conclusion(snapshot, result)}",
+            _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result)),
         ]
         grade = user_grade_text(snapshot.grade)
         if grade:
@@ -1097,7 +1103,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code or absent}",
                  f"设备类别：{category_label or self._category_label(category)}",
                  f"评价日期：{snapshot.as_of or absent}",
-                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
+                 _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result))]
         basic.extend(_identity_lines(inputs, show_missing_project=show_project))
         if inputs.get("device_name"):
             basic.append(f"设备名称：{inputs['device_name']}")

@@ -337,10 +337,11 @@ def _parse_tag_attributes(xml: str, kind: str, start: int,
 # 完整解析（身份 + 作用域）
 # ---------------------------------------------------------------------------
 
-def parse_elements(xml: str) -> list[Element]:
+def parse_elements(xml: str, *, root_only: bool = False) -> list[Element]:
     """解析出全部元素（含 namespace 作用域与完整身份）。
 
     返回按出现顺序排列的 `Element` 列表，包含各元素的闭合位置。
+    root_only 只解析首个开标记，供查询根命名空间使用，不校验后续文档。
     """
 
     stack: list[Element] = []
@@ -349,6 +350,11 @@ def parse_elements(xml: str) -> list[Element]:
         if kind not in (START, END, EMPTY):
             continue
         name, attributes = _parse_tag_attributes(xml, kind, start, tag_end)
+        if kind == END:
+            if stack:
+                stack[-1].end = tag_end + 1
+                stack.pop()
+            continue
         prefix, _, local = name.partition(":")
         if not local:
             prefix, local = "", prefix
@@ -365,20 +371,15 @@ def parse_elements(xml: str) -> list[Element]:
         # 为属性补上 namespace 身份（属性**不**继承默认命名空间）。
         resolved: list[Attribute] = []
         for attribute in attributes:
-            if attribute.prefix == "xmlns" or (
-                    attribute.local == "xmlns" and not attribute.prefix):
+            # 无前缀属性在词法解析时已有正确身份，无需为每个坐标和样式重建对象。
+            if not attribute.prefix or attribute.prefix == "xmlns":
                 resolved.append(attribute)
                 continue
-            attr_ns = scope.get(attribute.prefix) if attribute.prefix else None
+            attr_ns = scope.get(attribute.prefix)
             resolved.append(Attribute(
                 prefix=attribute.prefix, local=attribute.local,
                 raw_value=attribute.raw_value, quote=attribute.quote,
                 ns_uri=attr_ns, start=attribute.start, end=attribute.end))
-        if kind == END:
-            if stack:
-                stack[-1].end = tag_end + 1
-                stack.pop()
-            continue
         element = Element(
             kind=kind, start=start, tag_end=tag_end,
             start_content=tag_end + 1,
@@ -387,6 +388,8 @@ def parse_elements(xml: str) -> list[Element]:
             attributes=resolved, declared=declared, scope=scope,
             parent=parent)
         elements.append(element)
+        if root_only:
+            break
         if parent is not None:
             parent.children.append(element)
         if kind == START:

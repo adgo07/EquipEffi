@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from .xml_model import (
@@ -194,25 +195,29 @@ class WorksheetPatch:
     # -- 应用补丁 ------------------------------------------------------------
 
     def apply(self, edits: list[tuple[int, int, str]]) -> str:
-        """按绝对区间应用替换。
+        return apply_edits(self.xml, edits)
 
-        **一次 join**，不逐次拼接字符串：`out = out[:s] + r + out[e:]` 在
-        10,000 行（上万个编辑）时是 O(n²)（实测 18.7s 中有 15.6s 花在这里）。
-        """
 
-        if not edits:
-            return self.xml
-        ordered = sorted(edits, key=lambda item: item[0])
-        pieces: list[str] = []
-        cursor = 0
-        for start, end, replacement in ordered:
-            if start < cursor or end < start or end > len(self.xml):
-                raise SheetStructureError("补丁区间非法或相互重叠")
-            pieces.append(self.xml[cursor:start])
-            pieces.append(replacement)
-            cursor = end
-        pieces.append(self.xml[cursor:])
-        return "".join(pieces)
+def apply_edits(xml: str, edits: Iterable[tuple[int, int, str]]) -> str:
+    """按绝对区间应用替换。
+
+    **一次 join**，不逐次拼接字符串：`out = out[:s] + r + out[e:]` 在
+    10,000 行（上万个编辑）时是 O(n²)（实测 18.7s 中有 15.6s 花在这里）。
+    """
+
+    if not edits:
+        return xml
+    ordered = sorted(edits, key=lambda item: item[0])
+    pieces: list[str] = []
+    cursor = 0
+    for start, end, replacement in ordered:
+        if start < cursor or end < start or end > len(xml):
+            raise SheetStructureError("补丁区间非法或相互重叠")
+        pieces.append(xml[cursor:start])
+        pieces.append(replacement)
+        cursor = end
+    pieces.append(xml[cursor:])
+    return "".join(pieces)
 
 
 # ---------------------------------------------------------------------------

@@ -68,9 +68,15 @@ class BoilerAnalysisOutcome:
     record_error: str = ""
 
 
+ORGANIC_NOTICE = (
+    "有机热载体锅炉尚未开放评价。请核对是否采用余热回收，保留设计热效率和同口径热效率资料，"
+    "单独复核，勿按水介质锅炉填报。"
+)
+
+
 REASONS = {"CATEGORY_INVALID": "请选择锅炉类别。", "CONTRACT_INVALID": "输入模板版本不支持，请下载最新模板并复制填报数据。",
            "INPUT_INVALID": "请补充或修正必要参数。", "OTHER_CATEGORY": "所选类别不在本标准范围。",
-           "CATEGORY_UNCERTAIN": "设备类别不确定，无法判定。", "NOT_OPEN": "有机热载体锅炉尚未开放。",
+           "CATEGORY_UNCERTAIN": "设备类别不确定，无法判定。", "NOT_OPEN": ORGANIC_NOTICE,
            "RANGE_EXCLUDED": "已知额定参数不在本标准范围。", "MIXED_FUEL": "混烧或燃料不能唯一归类，无法判定；请向维护者提供具体燃料和工况资料。",
            "COAL_MISMATCH": "煤种与煤质未匹配当前燃烧方式的表分支，无法判定。",
            "DESIGN_LIMIT_NONPOSITIVE": "设计限定值必须大于0。"}
@@ -193,7 +199,7 @@ class BoilerAnalysisService:
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="工业锅炉能效限定值及能效等级", edition="2020", effective_date="2021-06-01",
-                    support_status="IMPLEMENTED", scope_text="固定式水介质蒸汽／热水锅炉；有机热载体未开放。", notes="已实现，待独立验收")
+                    support_status="IMPLEMENTED", scope_text="固定式水介质蒸汽／热水锅炉。电加热只比较限定值。低热值生物质请同时核对等级和设计限定值。有机热载体未开放。", notes="已实现，待独立验收")
 
     def _record_ruleset_version(self) -> str:
         return str(self._pack.get("mapping_revision", self.ruleset_version))

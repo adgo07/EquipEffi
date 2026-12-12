@@ -7,11 +7,14 @@ BLOWER = "GB 28381-2026"
 PUMP = "GB 32030-2022"
 FURNACE = "GB/T 36561-2018"
 CLIMATE_HELP = {
-    "GB 19576-2019": "有基站机组性能数据时，制冷量和整机总输入功率取同一名义制冷工况。",
-    "GB 37479-2019": "全新风机组按试验报告填写名义制冷输入功率的修正值。室内机静压填写相对大气压的表压力。",
-    "GB 21454-2021": "水冷机组按试验报告填写名义制冷输入功率的修正值。"
+    "GB 19576-2019": "请从产品参数表查名义制冷量，即规定条件下的制冷能力。基站机组如需计算 COP，"
+                     "制冷量和整机总输入功率须取自同一名义制冷工况。",
+    "GB 37479-2019": "先从产品说明书确认是否为全新风机组。室内机静压取相对大气压的表压力。"
+                     "全新风机组按试验报告填写名义制冷输入功率的修正值。",
+    "GB 21454-2021": "请查整套机组对应的检测报告。水冷机组填写名义制冷输入功率的修正值。"
                     "EERmin 取仅运行一台制冷量最小的室内机并达到稳定制冷时的报告值。",
-    "GB 29541-2013": "循环加热且额定制热量达到 10 kW 时须说明是否供泵。输入功率按检测报告的水泵计入口径填写。",
+    "GB 29541-2013": "COP 表示每消耗一份电能可提供多少热量。循环加热且额定制热量达到 10 kW 时，"
+                     "请查供货清单确认机组是否提供水泵。输入功率按检测报告的水泵计入口径填写。",
     "GB 19577-2024": "名义工况是标准规定的对比试验条件，请按检测报告核对。"
                     "整机输入功率以对应工况为准，计入报告规定的配套设备。额定低温制热功率按不含辅助电加热的值填写。",
 }
@@ -32,6 +35,11 @@ _CHILLER_METRICS = {"labelled_metric", "labelled_secondary_metric", "labelled_te
 
 
 TAKE_DATA = {
+    "GB 19576-2019": "从产品样本查室内机静压和名义制冷量。制冷量按 W 填，1 kW = 1000 W。",
+    "GB 37479-2019": "从产品样本查室内机静压，从检测报告查对应型式的能效指标。制冷量按 W 填。",
+    "GB 21454-2021": "从检测报告查整套机组的指标。制冷量、制热量按 W 填，低温性能须核对报告温度。",
+    "GB 29541-2013": "从铭牌或性能表查名义制热量，从同一工况的报告查性能系数或制热输入功率。",
+    "GB 19577-2024": "按产品说明书选型式。查报告时分清制冷、制热和低温制热工况，容量按 kW 填。",
     FAN: "从风机性能表或试验报告抄录同一最高效率点的数据。机号与叶轮公称外径可任选一项填写。",
     BLOWER: "从性能表或试验报告抄录同一保证点的数据。能效指标可照抄报告，或填齐所示计算参数。",
     PUMP: "从铭牌确认型号和结构，从产品性能表或检测报告取同一规定工况的流量、扬程和效率。",
@@ -50,8 +58,9 @@ TERM_HELP = {
     ),
     PUMP: (
         "规定工况指产品标准规定的流量、扬程工况。结构型式按铭牌型号和说明书核对，例如 QY、QS。\n"
-        "保证点验收按检测报告的流量和扬程结论填写。1B、2B、2U 是报告采用的验收等级代号。\n"
-        "资料有规定机组效率时优先照抄，保留未扣除容差的原值。没有效率资料时，按页面提供的附录 A 路径补齐计算参数。"
+        "保证点验收按检测报告的流量和扬程结论填写。1B、2B、1U、2U 是报告采用的验收等级代号。\n"
+        "规定机组效率是比较基准，保留未扣除容差的原值。另从报告查待评机组的效率。"
+        "缺少基准时，按页面提供的途径补齐资料。"
         "比转数效率修正量以百分点计，效率从 70% 增至 71% 即增加 1 个百分点。"
     ),
     FURNACE: (
@@ -76,11 +85,6 @@ _CLEAN_LABELS = {
     "pump_basis_source": "机组基准效率来源",
     "pump_annex_efficiency_correction": "比转数效率修正量",
     "with_pump": "机组是否提供水泵",
-    "static_pressure_pa": "室内机静压",
-    "eer_cooling_input_w": "全新风名义制冷输入功率",
-    "heating_input_kw": "制热输入功率",
-    "low_temperature_capacity_kw": "额定低温制热量",
-    "low_temperature_input_kw": "额定低温制热输入功率",
     "equivalent_mass": "合格工件总折合重量",
     "idle_loss_ratio_percent": "空炉损耗功率比",
     "large_volume": "升温时间是否需供需双方商定？",
@@ -120,8 +124,10 @@ _FURNACE_REPORT = {"reported_consumption", "electricity", "equivalent_mass", "fu
 def term_help(code):
     if code not in CLIMATE_HELP:
         return TERM_HELP[code]
-    return (CLIMATE_HELP[code] + "\nSEER、APF、HSPF 等按资料填写。Wh/Wh 和 W/W 都是同单位相除的比值，数值无需换算。"
-            "页面只显示所选型式适用的指标。")
+    guide = CLIMATE_HELP[code]
+    if code != "GB 29541-2013":
+        guide += "\nSEER 看制冷季，APF 看全年，IPLV 综合多个负荷点。请查报告同名指标，不能用单个工况的能效比代替。"
+    return guide + "\n能效比值按原数填写，例如 3.2 W/W 填 3.2。"
 
 
 def requirements(profile_id, key, values, point_alternatives):
@@ -195,8 +201,6 @@ def format_caption(profile_id, key, name, unit, values, point_alternatives):
         name = "设备类别（炉型）"
     elif key == "electricity" and profile_id == "furnace_comparable_electric":
         name = "统计期总耗电量"
-    elif key == "cooling_input_w" and profile_id == "multi_split_ac":
-        name = "水冷名义制冷输入功率"
     elif key == "reported_consumption":
         name = "电炉报告可比单耗" if profile_id == "furnace_comparable_electric" else "燃料炉报告可比单耗"
     else:

@@ -47,7 +47,9 @@ class SupplementaryInfo(QWidget):
         if y + self.popup.height() > bounds.bottom() + 1:
             y = self.toggle_button.mapToGlobal(QPoint(0, 0)).y() - self.popup.height()
         y = max(bounds.top(), min(y, bounds.bottom() - self.popup.height() + 1))
-        self.popup.move(x, y)
+        # move() positions the frame, which can add a platform-dependent offset
+        # on first show. Position the content rectangle used by the bounds check.
+        self.popup.setGeometry(x, y, self.popup.width(), self.popup.height())
         self.popup.show()
         self.close_button.setFocus()
 
