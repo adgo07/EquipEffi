@@ -219,6 +219,20 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 names.remove(layout_name)
                 for derived in [node for node in names if node.get("name", "").startswith("EV_BY_")]:
                     names.remove(derived)
+                # 仅允许锅炉相关的这些名称变化。各名称指向的实际选项另由锅炉逐类别测试核对。
+                prior_names = {node.get("name"): node.text for node in frozen.find("{*}definedNames")}
+                changed = {node.get("name") for node in names if prior_names.get(node.get("name")) != node.text}
+                self.assertEqual(changed, {"EQUIPEFFI_BOILER_LAYOUT", "EV_BOILER_V67_CATEGORY",
+                                           "EV_BOILER_V67_CATEGORY_IDS",
+                                           *(f"EV_BOILER_V67_FUEL_{n}" for n in range(21, 34))})
+                for node in list(names):
+                    key = node.get("name")
+                    if key not in changed:
+                        continue
+                    if key in prior_names:
+                        node.text = prior_names[key]
+                    else:
+                        names.remove(node)
                 self.assertEqual(ElementTree.tostring(frozen), ElementTree.tostring(current))
             with closing(load_workbook(path)) as workbook:
                 notes, notices = workbook["模板说明"], workbook["注意事项"]

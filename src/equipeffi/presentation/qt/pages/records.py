@@ -30,6 +30,7 @@ from ..labels import saved_record_conclusion
 from ....application.services.batch_summary_formatter import (
     batch_balance_lines, batch_issue_label, batch_issue_reason, batch_quantity_balance, combine_standard_summaries,
     format_device_summary_lines, format_location_summary_lines, uncertain_pump_quantity_line,
+    with_conclusion_guidance,
 )
 from ....application.services.centrifugal_pump_analysis_service import (
     PUMP_ANALYSIS_DETAIL_METRIC_IDS,
@@ -73,6 +74,11 @@ def _identity_lines(inputs, *, show_missing_project=False):
         elif show_missing_project and key != "location":
             lines.append(f"{label}：{_MISSING_SNAPSHOT_VALUE}")
     return lines
+
+
+def _conclusion_line(snapshot, result, label):
+    status = result.get("evaluation_status", getattr(snapshot, "evaluation_status", None))
+    return with_conclusion_guidance(f"评价结论：{label}", label, status)
 
 
 def _batch_standard_label(standard_code: str | None, summary) -> str:
@@ -128,7 +134,7 @@ class RecordsPage(QWidget):
             "motor_hv": (self._show_motor_record, None),
             "motor_pmsm": (self._show_motor_record, lambda inputs: is_product_motor_record("motor_pmsm", inputs)),
             "boiler": (self._show_boiler_record,
-                       lambda inputs: inputs.get("input_contract_revision") == "boiler-input.v1"),
+                       lambda inputs: inputs.get("input_contract_revision") in ("boiler-input.v1", "boiler-input.v2")),
             "extended": (self._show_extended_record, None),
             "compressor": (self._show_compressor_record,
                            lambda inputs: inputs.get("input_contract_revision") == "compressor-input.v1"),
@@ -808,7 +814,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{snapshot.ui_conclusion}",
+            _conclusion_line(snapshot, result, snapshot.ui_conclusion),
         ]
         basic.extend(_identity_lines(input_snapshot))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
@@ -841,7 +847,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{snapshot.product_category}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{saved_record_conclusion(snapshot, result)}",
+            _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result)),
         ]
         grade_text = user_grade_text(snapshot.grade)
         if grade_text:
@@ -884,7 +890,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code or absent}",
                  f"设备类别：{label or absent}",
                  f"评价日期：{snapshot.as_of or absent}",
-                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
+                 _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result))]
         if result.get("explanation"):
             basic.append(f"判定说明：{result['explanation']}")
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
@@ -908,7 +914,7 @@ class RecordsPage(QWidget):
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 _conclusion_line(snapshot, result, result.get("ui_conclusion") or snapshot.ui_conclusion)]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
@@ -934,19 +940,24 @@ class RecordsPage(QWidget):
         return self.detail.text()
 
     def _show_boiler_record(self, snapshot, result, inputs):
-        from ....application.services.boiler_analysis_service import get_boiler_input_contract
+        from ....application.services.boiler_analysis_service import boiler_result_headline, get_boiler_input_contract
         contract = get_boiler_input_contract()
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
+        limit = result.get("minimum_limit") or {}
+        headline = result.get("ui_conclusion") or snapshot.ui_conclusion
+        if inputs.get("input_contract_revision") == "boiler-input.v2":
+            headline = boiler_result_headline(headline, result.get("grade"), limit)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 _conclusion_line(snapshot, result, headline)]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
-            basic.append(f"{key[-1]}级热效率限值：{threshold.get('display_text', '—')}%")
+            title = "三级判定采用值" if threshold.get("source_kind") == "COMBINED_LIMIT" else f"{key[-1]}级热效率限值"
+            basic.append(f"{title}：{threshold.get('display_text', '—')}%")
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         lines = []
         for field in contract.visible_fields(category, inputs):
@@ -958,7 +969,9 @@ class RecordsPage(QWidget):
         basis = [f"采用标准：{snapshot.standard_code}"]
         if refs.get("table_number"):
             basis.append(f"表{refs['table_number']}；效率基准：" + ("高位" if refs.get("efficiency_basis") == "HIGHER" else "低位"))
-        limit = result.get("minimum_limit") or {}
+        if limit.get("source_kind") == "COMBINED_LIMIT":
+            basis.append(f"设计热效率：{limit.get('design_value', '—')}%")
+            basis.append(f"表列三级值：{limit.get('table_value', '—')}%")
         if limit:
             basis.append(("设计限定值" if limit.get("source_kind") == "OWNER_DESIGN_LIMIT" else "限定值") + f"：{limit['value']}%；" + ("达到" if limit['met'] else "未达到"))
         self.detail.setText("\n".join(basic))
@@ -979,7 +992,7 @@ class RecordsPage(QWidget):
                       if item.category_id == category), snapshot.product_category)
         lines = [f"采用标准：{snapshot.standard_code}",
                  f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 f"评价结论：{result.get('ui_conclusion') or snapshot.ui_conclusion}"]
+                 _conclusion_line(snapshot, result, result.get("ui_conclusion") or snapshot.ui_conclusion)]
         if result.get("support_status") == "IMPLEMENTED":
             lines.append("保存时软件状态：测试支持")
         for field in contract.snapshot_fields(category, inputs):
@@ -1020,7 +1033,7 @@ class RecordsPage(QWidget):
             f"采用标准：{snapshot.standard_code}",
             f"设备类别：{category_label}",
             f"评价日期：{snapshot.as_of}",
-            f"评价结论：{saved_record_conclusion(snapshot, result)}",
+            _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result)),
         ]
         grade = user_grade_text(snapshot.grade)
         if grade:
@@ -1097,7 +1110,7 @@ class RecordsPage(QWidget):
         basic = [f"采用标准：{snapshot.standard_code or absent}",
                  f"设备类别：{category_label or self._category_label(category)}",
                  f"评价日期：{snapshot.as_of or absent}",
-                 f"评价结论：{saved_record_conclusion(snapshot, result)}"]
+                 _conclusion_line(snapshot, result, saved_record_conclusion(snapshot, result))]
         basic.extend(_identity_lines(inputs, show_missing_project=show_project))
         if inputs.get("device_name"):
             basic.append(f"设备名称：{inputs['device_name']}")

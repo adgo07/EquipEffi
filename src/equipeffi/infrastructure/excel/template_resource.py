@@ -847,8 +847,11 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
 
     def validate(self, path=None, *, check_pump_sheet=True):
         from dataclasses import replace
-        from ...domain.devices.boiler.input_contract import CONTRACT, REVISION
-        from .boiler_sheet_contract import COLUMNS, column_letter
+        from ...domain.devices.boiler.input_contract import CONTRACT, LEGACY_CATEGORIES, REVISION
+        from .boiler_sheet_contract import (
+            COLUMNS, DOWNLOAD_CATEGORIES, DOWNLOAD_LABELS, ORGANIC_MARKER, ORGANIC_LAYOUT,
+            category_row, fuel_column, fuel_options, has_organic_layout,
+        )
         base = self._validate_compressor(path, check_pump_sheet, self.entry)
         if not base.is_valid:
             return base
@@ -860,7 +863,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
             root = ElementTree.fromstring(book.archive.read(book._sheets["工业锅炉"]))
             styles = ElementTree.fromstring(book.archive.read("xl/styles.xml"))
         contract = BOILER_SHEET_CONTRACT
-        if contract["contract_revision"] != REVISION or contract["category_ids"] != [c.category_id for c in CONTRACT.categories]:
+        if contract["contract_revision"] != REVISION or contract["category_ids"] != [c.category_id for c in LEGACY_CATEGORIES]:
             issues.append("锅炉Manifest与Application契约不一致")
         expected_fields = []
         for col, label, unit, key, role in COLUMNS:
@@ -875,23 +878,38 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
         formal_ids = {f.field_id for c in CONTRACT.categories for f in CONTRACT.visible_fields(c.category_id, {"qnet_kj_kg": "8000"})}
         if {f["field_id"] for f in expected_fields if f.get("field_id")} - formal_ids - {"category_id", "quantity", "photo"}:
             issues.append("锅炉输入字段未在Application声明")
-        for descriptor in contract["fields"]:
-            actual = _header_parts(grid[2][_column_index(descriptor["column"])])
-            if actual != (descriptor.get("label", ""), descriptor.get("unit", ""), ()):
-                issues.append("锅炉表头与输入契约不一致：" + descriptor["column"])
         names = _workbook_defined_names(candidate)
+        organic = ORGANIC_MARKER in names
+        header = grid[2] if len(grid) > 2 else []
+        # 锅炉专属布局独立于其他设备的可选引导修订标记。
+        if (organic != has_organic_layout(header)
+                or organic and (self.entry["template_version"] != "V6.10"
+                                or names[ORGANIC_MARKER] != (f'"{ORGANIC_LAYOUT}"',))):
+            issues.append("锅炉类别布局标记与下载版本或表头不一致")
+        categories = DOWNLOAD_CATEGORIES if organic else LEGACY_CATEGORIES
+        if organic and set(categories) != {c for c in CONTRACT.categories if c.category_id != "ORGANIC_HEAT_CARRIER"}:
+            issues.append("锅炉下载类别与Application不一致")
+        labels = DOWNLOAD_LABELS if organic else {}
+        for descriptor in contract["fields"]:
+            index = _column_index(descriptor["column"])
+            actual = _header_parts(header[index] if index < len(header) else "")
+            label = labels.get(descriptor["column"], descriptor.get("label", ""))
+            if actual != (label, descriptor.get("unit", ""), ()):
+                issues.append("锅炉表头与输入契约不一致：" + descriptor["column"])
         for name, col in (("EV_BOILER_V67_CATEGORY", "FL"), ("EV_BOILER_V67_CATEGORY_IDS", "FM")):
-            if not _matches_config_range(names, name, f"${col}$2:${col}${len(CONTRACT.categories) + 1}"):
+            if not _matches_config_range(names, name, f"${col}$2:${col}${len(categories) + 1}"):
                 issues.append("锅炉类别命名范围不一致")
-        for n, c in enumerate(CONTRACT.categories, 1):
-            workbook_fields = CONTRACT.visible_fields(c.category_id, historical_workbook=True)
-            expected = (c.label, c.category_id, ",".join(f.field_id for f in workbook_fields if f.required),
-                        "t/h" if c.form == "steam" else "MW" if c.form == "hot_water" else "")
-            if tuple(str(config[n][_column_index(col)] or "") for col in ("FL", "FM", "FN", "FO")) != expected:
-                issues.append("锅炉配置类别/字段/容量单位与Application不一致")
-            col = column_letter(173 + n)
-            fuels = tuple(label for _value, label in CONTRACT.options(c.category_id, "fuel")) or ("",)
-            if tuple(str(config[row][_column_index(col)] or "") if _column_index(col) < len(config[row]) else "" for row in range(1,len(fuels)+1)) != fuels:
+
+        def configured(row, col):
+            index = _column_index(col)
+            return str(config[row][index] or "") if row < len(config) and index < len(config[row]) else ""
+
+        for n, category in enumerate(categories, 1):
+            actual = tuple(configured(n, col) for col in ("FL", "FM", "FN", "FO"))
+            if actual != category_row(category, organic=organic):
+                issues.append(f"锅炉配置类别/字段/容量单位与Application不一致：第{n + 1}行")
+            col, fuels = fuel_column(category), fuel_options(category)
+            if tuple(configured(row, col) for row in range(1, len(fuels) + 1)) != fuels:
                 issues.append("锅炉燃料选项与Application不一致")
             if not _matches_config_range(names, f"EV_BOILER_V67_FUEL_{n}", f"${col}$2:${col}${len(fuels) + 1}"):
                 issues.append("锅炉燃料命名范围不一致")
@@ -900,19 +918,22 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
         rules = {span[0]: node for node in validations
                  if (span := _validation_span(node.get("sqref", ""))) and span[1] == 1048576}
         expected = {"D": ("whole", "greaterThan", "0"), "F": ("list", "", "EV_BOILER_V67_CATEGORY"),
-            "G": ("list", "", 'INDIRECT("EV_BOILER_V67_FUEL_"&IFERROR(MATCH(F4,EV_BOILER_V67_CATEGORY,0),23))'),
+            "G": ("list", "", f'INDIRECT("EV_BOILER_V67_FUEL_"&IFERROR(MATCH(F4,EV_BOILER_V67_CATEGORY,0),{len(categories)}))'),
             "H": ("decimal", "greaterThanOrEqual", "0"), "I": ("decimal", "greaterThanOrEqual", "0"),
             "J": ("decimal", "greaterThan", "0"), "K": ("decimal", "between", "0"),
             "L": ("decimal", "greaterThanOrEqual", "0"), "O": ("decimal", "greaterThan", "0")}
         download_rules = {}
         if self.entry["template_version"] == "V6.10":
             from .blank_template_filling import boiler_download_rules
-            download_rules = boiler_download_rules()
+            download_rules = boiler_download_rules(organic=organic)
         if len(rules) != len(validations) or set(rules) != set(expected):
             issues.append("锅炉校验列不一致")
         for col, triple in expected.items():
             node = rules.get(col)
-            allowed = (triple, ("custom", "", download_rules[col])) if col in download_rules else (triple,)
+            allowed = [triple]
+            if col in download_rules:
+                custom = ("custom", "", download_rules[col])
+                allowed = [custom] if organic else [triple, custom]
             if (node is None or (node.get("type", ""), _validation_operator(node), node.findtext(f"{ns}formula1")) not in allowed
                     or node.findtext(f"{ns}formula2") != ("100" if col == "K" else None)):
                 issues.append("锅炉校验或容量不一致：" + col)

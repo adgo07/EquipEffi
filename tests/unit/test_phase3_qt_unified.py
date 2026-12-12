@@ -325,6 +325,14 @@ class AnalysisSaveFlowTests(unittest.TestCase):
         self.page.evaluate()
         self.assertEqual(self.page.last_record_status, "RECORDED")
         self.assertEqual(len(self.service.list_records()), 1)
+        guidance = "不能据此认定达标或未达标"
+        self.assertIn(guidance, self.page.summary.text())
+        history = RecordsPage(self.service)
+        self.addCleanup(history.deleteLater)
+        self.assertIn(guidance, history.show_record(self.page.last_saved_record_id))
+        self.assertIn(guidance, history.detail.text())
+        saved = self.service.open_record(self.page.last_saved_record_id)
+        self.assertNotIn(guidance, str(saved.result_snapshot))
 
     def test_blank_submission_skips_record_and_keeps_action_visible_at_small_size(self):
         self.addCleanup(self.page.close)

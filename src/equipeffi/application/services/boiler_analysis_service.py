@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
 from ...domain.devices.boiler.input_contract import (
-    BY_ID, CONDENSING_HEATS, CONDENSING_EFFICIENCY_WARNING_PCT, CONTRACT, REVISION, STANDARD_CODE,
+    BY_ID, CONDENSING_HEATS, CONDENSING_EFFICIENCY_WARNING_PCT, CONTRACT, STANDARD_CODE, requires_design_limit,
 )
 from ...domain.devices.boiler.calculator import exact_decimal, PROFILE_ID
 RESULT_CONTRACT_VERSION = "boiler-result.v1"
@@ -68,9 +68,15 @@ class BoilerAnalysisOutcome:
     record_error: str = ""
 
 
+ORGANIC_NOTICE = (
+    "原类别未说明换热方式。请核对系统图，在新版模板中改选仅换热或余热回收的具体类别，"
+    "按需补填设计热效率，勿按水介质锅炉填报。"
+)
+
+
 REASONS = {"CATEGORY_INVALID": "请选择锅炉类别。", "CONTRACT_INVALID": "输入模板版本不支持，请下载最新模板并复制填报数据。",
            "INPUT_INVALID": "请补充或修正必要参数。", "OTHER_CATEGORY": "所选类别不在本标准范围。",
-           "CATEGORY_UNCERTAIN": "设备类别不确定，无法判定。", "NOT_OPEN": "有机热载体锅炉尚未开放。",
+           "CATEGORY_UNCERTAIN": "设备类别不确定，无法判定。", "NOT_OPEN": ORGANIC_NOTICE,
            "RANGE_EXCLUDED": "已知额定参数不在本标准范围。", "MIXED_FUEL": "混烧或燃料不能唯一归类，无法判定；请向维护者提供具体燃料和工况资料。",
            "COAL_MISMATCH": "煤种与煤质未匹配当前燃烧方式的表分支，无法判定。",
            "DESIGN_LIMIT_NONPOSITIVE": "设计限定值必须大于0。"}
@@ -113,7 +119,7 @@ class BoilerAnalysisService:
                                                            source_identity=deepcopy(self._pack["source_files"]))
         normalized = snapshot_value(values)
         normalized.update(
-            input_contract_revision=REVISION,
+            input_contract_revision=CONTRACT.revision_for(values.get("category_id")),
             raw_input=snapshot_value(values))
         if "fuel_source" in evaluated.references:
             normalized.update(fuel=evaluated.references["fuel"], fuel_source=evaluated.references["fuel_source"])
@@ -133,6 +139,18 @@ class BoilerAnalysisService:
             limit = evaluated.minimum_limit
             label = "设计限定值" if limit["source_kind"] == "OWNER_DESIGN_LIMIT" else "限定值"
             explanation = f"{label} {limit['value']}%；" + ("达到" if limit["met"] else "未达到") + label + "。所填热效率对应以上结论。"
+            if limit["source_kind"] == "COMBINED_LIMIT":
+                comparison = "达到" if limit["met"] else "未达到"
+                explanation = (
+                    f"设计热效率 {limit['design_value']}%，表 3 三级值 {limit['table_value']}%，"
+                    f"两项均须达到，取较高值 {limit['value']}% 为限定值。本机{comparison}限定值。"
+                )
+            elif values.get("category_id") == "organic_only":
+                verdict = "达标" if limit["met"] else "未达标"
+                explanation = (
+                    f"热效率 {values['efficiency_pct']}%，设计热效率 {limit['value']}%，{verdict}。"
+                    "仅换热按设计热效率判定，不评能效等级。"
+                )
         selected = BY_ID.get(values.get("category_id"))
         condensing = selected is not None and selected.heat in CONDENSING_HEATS
         warning = ""
@@ -145,9 +163,8 @@ class BoilerAnalysisService:
                 warning = f"所填热效率仅为 {raw}%，请核对百分数单位（例如 98% 应填 98）。"
         if warning:
             explanation = f"{explanation} {warning}".strip()
-        labels = {
-            f.field_id: f.label for f in fields} | {
-            "category_id": "设备类别", "design_limit_pct": "设计热效率（三级下限）"}
+        labels = {"category_id": "设备类别", "design_limit_pct": "设计热效率"}
+        labels.update({f.field_id: f.label for f in fields})
         if evaluated.missing_fields:
             explanation += " 缺少：" + \
                 "、".join(labels.get(k, k) for k in evaluated.missing_fields)
@@ -193,9 +210,11 @@ class BoilerAnalysisService:
 
     def standard_overview(self):
         return dict(standard_code=STANDARD_CODE, name="工业锅炉能效限定值及能效等级", edition="2020", effective_date="2021-06-01",
-                    support_status="IMPLEMENTED", scope_text="固定式水介质蒸汽／热水锅炉；有机热载体未开放。", notes="已实现，待独立验收")
+                    support_status="IMPLEMENTED", scope_text="固定式水介质蒸汽、热水及有机热载体锅炉。仅向有机热载体换热时只比较设计热效率。余热回收且使用低热值生物质时，设计值和表列三级值均须达到。电加热只比较限定值。", notes="已实现，待独立验收")
 
-    def _record_ruleset_version(self) -> str:
+    def _record_ruleset_version(self, references) -> str:
+        if references["rule_version"] != "boiler-grade-rule.v1":
+            return f"GB24500-2020/{references['rule_version']}"
         return str(self._pack.get("mapping_revision", self.ruleset_version))
 
     def analyze_and_record(
@@ -219,7 +238,7 @@ class BoilerAnalysisService:
             evaluation_status=str(result.evaluation_status), grade=result.grade,
             ui_conclusion=result.ui_conclusion, input_snapshot=inputs,
             result_snapshot=result.as_snapshot(), reference_snapshot=deepcopy(references),
-            ruleset_version=self._record_ruleset_version(),
+            ruleset_version=self._record_ruleset_version(references),
             calculator_version=str(references["calculator_version"]),
             numeric_profile_id=str(references["numeric_profile_id"]),
             canonical_version=str(references["canonical_version"]),
@@ -234,6 +253,16 @@ class BoilerAnalysisService:
         return BoilerAnalysisOutcome(result, record, "SAVED")
 
 
+def boiler_result_headline(conclusion, grade, minimum_limit):
+    """展示原等级与独立的限定值比较，禁止按显示值重新判定。"""
+    if grade and minimum_limit and minimum_limit.get("met") is False:
+        kind = minimum_limit.get("source_kind")
+        if kind == "OWNER_DESIGN_LIMIT":
+            return f"{conclusion}，未达到设计限定值"
+        if kind == "COMBINED_LIMIT":
+            return f"{conclusion}，未达到限定值"
+    return conclusion
+
+
 def boiler_requires_design_limit(category, qnet):
-    from ...domain.devices.boiler.input_contract import is_low_biomass
-    return is_low_biomass(category, qnet)
+    return requires_design_limit(category, qnet)

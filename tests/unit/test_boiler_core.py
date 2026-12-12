@@ -6,6 +6,7 @@ from pathlib import Path
 import json
 import unittest
 from equipeffi.domain.devices.boiler.calculator import Gb24500BoilerCalculator, BoilerPackError, PROFILE_ID, exact_decimal
+from equipeffi.domain.devices.boiler.input_contract import CONTRACT, LEGACY_CATEGORIES, ORGANIC_CATEGORIES, requires_design_limit
 from equipeffi.infrastructure.standards.boiler_repository import load_boiler_pack
 from tools.build_gb24500_boiler_pack import build_pack
 
@@ -58,12 +59,96 @@ class BoilerCoreTests(unittest.TestCase):
                 with localcontext() as c:
                     c.prec = 50
                     lexical = str(Decimal(value.numerator) / Decimal(value.denominator))
-                result = self.calc.evaluate(values | {"efficiency_pct": lexical}, self.pack)
+                recovery = values | {"category_id": values["category_id"].replace("steam_", "organic_recovery_")}
+                if n not in {1, 3}:
+                    recovery.pop("rated_capacity")
                 expected = next((str(r["grade"]) for r in sorted(group,key=lambda x:x["grade"]) if value >= Fraction(r["value"])), None)
-                with self.subTest(cell=row["source_cell"], delta=delta):
-                    self.assertEqual(result.evaluation_status, "SUCCESS")
-                    self.assertEqual(result.grade, expected)
-                    self.assertEqual(result.minimum_limit["met"], value >= Fraction(group[2]["value"]))
+                for case in (values, recovery):
+                    with self.subTest(cell=row["source_cell"], delta=delta, category=case["category_id"]):
+                        result = self.calc.evaluate(case | {"efficiency_pct": lexical}, self.pack)
+                        self.assertEqual(result.evaluation_status, "SUCCESS")
+                        self.assertEqual(result.grade, expected)
+                        self.assertEqual(result.minimum_limit["met"], value >= Fraction(group[2]["value"]))
+                        self.assertEqual(result.thresholds[f"grade_{row['grade']}"]["source_cell"], row["source_cell"])
+
+    def test_organic_contract_and_old_requests_stay_distinct(self):
+        for group, revision in ((LEGACY_CATEGORIES, "boiler-input.v1"), (ORGANIC_CATEGORIES, "boiler-input.v2")):
+            for category in group:
+                self.assertEqual(CONTRACT.revision_for(category.category_id), revision)
+        key = "organic_recovery_biomass"
+        self.assertTrue(requires_design_limit("organic_only", None))
+        self.assertFalse(requires_design_limit(key, None))
+        self.assertTrue(requires_design_limit(key, "8373.9999999999999999999"))
+        self.assertFalse(requires_design_limit(key, "8374"))
+        self.assertFalse(requires_design_limit("organic_recovery_gas", "8000"))
+        self.assertNotIn("design_limit_pct", [f.field_id for f in CONTRACT.visible_fields(key)])
+        fields = {f.field_id: f for f in CONTRACT.visible_fields(key, include_conditional=True)}
+        self.assertEqual(fields["design_limit_pct"].label, "设计热效率")
+        self.assertEqual(fields["rated_capacity"].unit, "MW")
+        legacy = self.evaluate(input_contract_revision="boiler-input.v1")
+        self.assertEqual(legacy.references["calculator_version"], "gb24500-boiler-v1.2.0-candidate")
+        self.assertEqual(legacy.references["rule_version"], "boiler-grade-rule.v1")
+        self.assertEqual(self.evaluate(category_id=key, input_contract_revision="boiler-input.v1").reason_codes,
+                         ("CONTRACT_INVALID",))
+
+    def test_organic_only_compares_exact_design_without_grading(self):
+        case = dict(category_id="organic_only", input_contract_revision="boiler-input.v2",
+                    rated_pressure_mpa="0.1", efficiency_pct="85", design_limit_pct="85")
+        for eta, met in (("84.99", False), ("84.99999999999999999999", False), ("85", True), ("85.01", True)):
+            result = self.calc.evaluate(case | {"efficiency_pct": eta}, self.pack)
+            self.assertEqual((result.evaluation_status, result.grade, result.thresholds, result.grade_comparisons),
+                             ("SUCCESS", None, {}, {}))
+            self.assertEqual(result.ui_conclusion, "达到限定值" if met else "未达到限定值")
+            self.assertEqual(result.minimum_limit["source_kind"], "OWNER_DESIGN_LIMIT")
+            self.assertEqual((result.minimum_limit["value"], result.minimum_limit["met"]), ("85", met))
+            self.assertEqual(result.references["calculator_version"], "gb24500-boiler-v1.3.0-candidate")
+            self.assertEqual(result.references["rule_version"], "boiler-grade-rule.v2")
+            self.assertNotIn("table_number", result.references)
+        for pressure, status in (("0.09999", "OUT_OF_STANDARD_SCOPE"), ("3.8", "SUCCESS"), ("4", "SUCCESS")):
+            self.assertEqual(self.calc.evaluate(case | {"rated_pressure_mpa": pressure}, self.pack).evaluation_status, status)
+        for field in ("rated_pressure_mpa", "efficiency_pct", "design_limit_pct"):
+            self.assertEqual(self.calc.evaluate(case | {field: ""}, self.pack).missing_fields, (field,))
+        for design in ("0", "-1", "NaN", 85.0):
+            self.assertEqual(self.calc.evaluate(case | {"design_limit_pct": design}, self.pack).invalid_fields,
+                             ("design_limit_pct",))
+
+    def test_organic_recovery_biomass_stricter_limit_and_independent_grade(self):
+        case = dict(category_id="organic_recovery_biomass", rated_capacity="7", rated_pressure_mpa="3.8",
+                    qnet_kj_kg="8373.99999999999999")
+        for design, eta, effective, grade, met in (
+            ("75", "79", "80", None, False), ("75", "80", "80", "3", True),
+            ("80", "80", "80", "3", True), ("81", "80", "81", None, False),
+            ("81", "81", "81", "3", True), ("90", "88", "90", "1", False),
+            ("90", "90", "90", "1", True), ("80.00000000000000001", "80", "80.00000000000000001", None, False),
+        ):
+            with self.subTest(design=design, eta=eta), localcontext() as context:
+                context.prec = 2
+                result = self.evaluate(**case, design_limit_pct=design, efficiency_pct=eta)
+                limit = result.minimum_limit
+                self.assertEqual((result.grade, limit["met"], limit["value"]), (grade, met, effective))
+                self.assertEqual((limit["source_kind"], limit["design_value"], limit["table_value"]),
+                                 ("COMBINED_LIMIT", design, "80"))
+                self.assertEqual(limit["original_source_cell"], result.references["source_cells"][2]["source_cell"])
+                self.assertEqual(result.thresholds["grade_3"]["value"], effective)
+        self.assertEqual(self.evaluate(**case).missing_fields, ("design_limit_pct",))
+        normal = case | {"qnet_kj_kg": "8374"}
+        self.assertEqual(self.evaluate(**normal).minimum_limit["source_kind"], "TABLE_GRADE_3")
+        self.assertEqual(self.evaluate(**normal, design_limit_pct="75").invalid_fields, ("design_limit_pct",))
+
+    def test_organic_recovery_capacity_and_non_grading_routes(self):
+        for heat, boundary, first, large in (("biomass", "7", "88", "91"), ("layer_coal", "14", "85", "86")):
+            inputs = dict(category_id="organic_recovery_" + heat)
+            if heat == "layer_coal":
+                inputs.update(fuel="烟煤Ⅱ类", qnet_kj_kg="17700", vdaf_pct="25")
+            for power, expected in (("0.01", first), (boundary, first), (boundary + ".000000000000001", large)):
+                self.assertEqual(self.evaluate(**inputs, rated_capacity=power).thresholds["grade_1"]["value"], expected)
+            self.assertEqual(self.evaluate(**inputs, rated_capacity="0").invalid_fields, ("rated_capacity",))
+        for eta, met in (("96.999999999999999", False), ("97", True)):
+            result = self.calc.evaluate(dict(category_id="organic_recovery_electric", rated_pressure_mpa="4",
+                                             efficiency_pct=eta), self.pack)
+            self.assertEqual((result.grade, result.minimum_limit["met"]), (None, met))
+        mixed = self.calc.evaluate(dict(category_id="organic_recovery_mixed"), self.pack)
+        self.assertEqual(mixed.evaluation_status, "INSUFFICIENT_DATA")
 
     def test_biomass_owner_order_and_8374_equality(self):
         for eta, design, grade, met in (("88","90","1",False),("79","75","3",True),("75","75","3",True),("90","90","1",True),("74.99","75",None,False)):

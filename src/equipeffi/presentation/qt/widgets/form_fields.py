@@ -20,8 +20,10 @@ def analysis_standard_row(label, help_text):
     row = QHBoxLayout()
     label.setWordWrap(True)
     row.addWidget(label, 1)
-    row.addWidget(SupplementaryInfo("本页用语说明", help_text),
-                  alignment=Qt.AlignmentFlag.AlignTop)
+    info = SupplementaryInfo("参数怎么填", help_text)
+    info.toggle_button.setText("参数怎么填")
+    info.content.setMinimumWidth(320)
+    row.addWidget(info, alignment=Qt.AlignmentFlag.AlignTop)
     return row
 
 

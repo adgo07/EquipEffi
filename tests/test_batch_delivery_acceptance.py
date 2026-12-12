@@ -53,11 +53,27 @@ class BatchDeliveryAcceptance(unittest.TestCase):
             self.assertEqual(balance, page.coverage_label.text())
             self.assertIn(unknown, page.summary_label.text().splitlines())
             self.assertTrue(all(box.isHidden() for box in page.preparation_boxes))
+            page.resize(720, 640)
+            page.show()
+            app.processEvents()
+            table = page.result_table
+            self.assertGreaterEqual(table.columnWidth(5), table.horizontalHeader().sectionSizeHint(5))
+            self.assertGreater(table.horizontalScrollBar().maximum(), 0)
+            page.hide()
             history = RecordsPage(create_pump_analysis_service(paths=paths), batch=batch)
             self.addCleanup(history.deleteLater)
             self.assertEqual([balance, unknown], history.batch_list.item(0, 3).text().splitlines())
             detail = history.show_batch_record(report.batch_record_id)
             self.assertEqual([balance, unknown], detail.splitlines()[:2])
+            advice = [line for line in page.summary_label.text().splitlines()
+                      if line.startswith(("统计提示：", "资料不足、无法判定：", "不在范围、不适用：",
+                                          "输入错误：", "未形成正式结论："))]
+            self.assertEqual(len(advice), 5)
+            self.assertIn("形成正式结论的台数不等于达标台数", advice[0])
+            self.assertIn("资料不足、无法判定：共 37 台。", advice[1])
+            self.assertIn("不在范围、不适用：共 23 台。", advice[2])
+            for line in advice:
+                self.assertIn(line, detail.splitlines())
             issue_text = next(line for line in history.inputs_detail.text().splitlines()
                               if line.startswith("潜水电泵!D6（结构型式）"))
             self.assertIn("当前值「QY」", issue_text)
@@ -115,6 +131,8 @@ class BatchDeliveryAcceptance(unittest.TestCase):
                 values = [cell for row in book.active.values for cell in row if isinstance(cell, str)]
                 self.assertEqual(balance, book.active["A2"].value)
                 self.assertEqual(unknown, book.active["A3"].value)
+                for line in advice:
+                    self.assertIn(line, values)
                 located = next(cell for cell in book.active["A"] if cell.value == "潜水电泵!D6")
                 self.assertEqual("'潜水电泵'!D6", located.hyperlink.location)
                 self.assertEqual("QY", book.active[f"C{located.row}"].value)

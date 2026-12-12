@@ -6,6 +6,7 @@ from PySide6.QtCore import QSignalBlocker, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QComboBox, QLineEdit, QLabel,
                                QPushButton, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
+from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.extended_analysis import ExtendedRecordSaveError, ExtendedRequest
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.collapsible import CollapsibleSection
@@ -322,4 +323,5 @@ class ExtendedAnalysisPage(QWidget):
 
     def show_result(self, result, record_status):
         explanation = _TECHNICAL_DECISIONS.sub("", result.explanation)
+        explanation = with_conclusion_guidance(explanation, result.ui_conclusion, result.evaluation_status)
         self.result.setText("\n".join((result.ui_conclusion, explanation, record_status)))

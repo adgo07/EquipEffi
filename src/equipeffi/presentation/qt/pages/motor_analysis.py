@@ -5,6 +5,7 @@ from PySide6.QtCore import QSignalBlocker, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QLabel, QHBoxLayout,
     QComboBox, QLineEdit, QPushButton, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
+from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.motor_analysis_service import (
     HV_CATEGORY_ID, HV_STANDARD, PMSM_STANDARD, is_pmsm_category, motor_input_revision,
     MotorAnalysisRequest, RATED_ACTIVE_INPUT, STANDARD_CODE as LV_STANDARD,
@@ -20,6 +21,25 @@ from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANG
                                   EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, device_identity_fields,
                                   device_identity_values, searchable_categories, selected_category,
                                   field_form, field_row, responsive_forms, primary_action)
+
+
+_MOTOR_GUIDES = {
+    LV_STANDARD: (
+        "按铭牌或产品样本查电机类型。N 设计指起动性能类别，连续工作制常标作 S1。"
+        "封闭自扇冷式电动机由自身风扇冷却。\n"
+        "极数是磁极的个数。若页面要求铭牌标称最高转速，请在铭牌的转速范围中查上限。"
+    ),
+    HV_STANDARD: (
+        "请查高压三相笼型异步电动机的铭牌和产品样本。连续工作制常标作 S1。"
+        "冷却方式按 IC 代号选择，例如 IC611。极数填磁极个数，别填每分钟转数。\n"
+        "额定电压按 V 填，例如 6 kV 填 6000。"
+    ),
+    PMSM_STANDARD: (
+        "从产品说明书核对永磁同步电动机的起动方式和用途。异步起动型查磁极个数，"
+        "变频调速型和电梯用电机查额定转速，不能用现场运行转速代替。\n"
+        "高压型请按铭牌查冷却方式的 IC 代号。电压按 V 填，例如 6 kV 填 6000。"
+    ),
+}
 
 
 class MotorAnalysisPage(QWidget):
@@ -50,12 +70,9 @@ class MotorAnalysisPage(QWidget):
         self._default_standard = overview["standard_code"]
         title = QLabel(self._standard_titles[self._default_standard])
         self.standard_title = title
-        outer.addLayout(analysis_standard_row(
-            title,
-            "IC 代码：电动机冷却方式的代号，例如 IC411。请按铭牌或产品样本的冷却方式栏选择。\n"
-            "N 设计：电动机的一种起动性能设计类别。连续工作制通常在铭牌上标为 S1。"
-            "封闭自扇冷式电动机由自身风扇冷却。",
-        ))
+        standard_row = analysis_standard_row(title, "")
+        self.standard_help = standard_row.itemAt(1).widget()
+        outer.addLayout(standard_row)
         scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
@@ -183,6 +200,11 @@ class MotorAnalysisPage(QWidget):
                     HV_STANDARD if category == HV_CATEGORY_ID else
                     LV_STANDARD if category else self._default_standard)
         self.standard_title.setText(self._standard_titles.get(standard, self._standard_titles[self._default_standard]))
+        self.standard_help.set_content(
+            _MOTOR_GUIDES.get(standard, "") +
+            "\n额定输出功率是电机轴上的机械功率。输入功率是电机取用的电功率。"
+            "效率栏查额定效率，避免误填功率因数（cos φ）。"
+        )
         if not category:
             self.scope_hint.setText("请按铭牌或产品说明书选择设备类别。")
             self.fields_group.hide()
@@ -195,7 +217,7 @@ class MotorAnalysisPage(QWidget):
         self.scope_hint.setText(hint)
         fields = self.contract.visible_fields(category)
         if fields:
-            self.fields_form.addRow(form_hint("请从铭牌或产品资料取同一额定工况的数据。"))
+            self.fields_form.addRow(form_hint("从铭牌或产品资料查同一额定工况的参数。输出功率填电机轴上的机械功率。"))
         power_row = None
         power_alternative = any(field.field_id == RATED_ACTIVE_INPUT for field in fields)
         for field in fields:
@@ -314,7 +336,8 @@ class MotorAnalysisPage(QWidget):
                 lines.append(f"{grade}级效率限值：—（标准无指标）")
         self.thresholds_label.setText("\n".join(lines))
         basis = format_motor_basis_lines(result.trace, include_source_rows=False)
-        self.explanation.setText("\n".join(filter(None, (result.explanation, *basis))))
+        explanation = with_conclusion_guidance(result.explanation, result.ui_conclusion, result.evaluation_status)
+        self.explanation.setText("\n".join(filter(None, (explanation, *basis))))
         saved = outcome.record_status
         self.record_label.setText(RECORD_SAVED if saved == "SAVED" else
             RECORD_SAVE_FAILED if saved == "SAVE_FAILED" else

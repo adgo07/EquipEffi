@@ -140,6 +140,10 @@ def _clear_blank_result_cells(
         ) -> tuple[str, tuple[str, ...]]:
     """Clear existing software outputs on blank rows without inserting cells."""
 
+    if not row_numbers:
+        # 每张表在写回前检查输入重复坐标，提交前仍用独立解析器验证结果坐标。
+        return xml, ()
+
     try:
         patch = WorksheetPatch(xml)
     except SheetStructureError as error:
@@ -350,152 +354,54 @@ def _motor_cell_payloads(outcome: BatchRowOutcome) -> dict[str, tuple[str, str]]
     return payloads
 
 
-def _add_missing_motor_result_cells(
-        xml: str, outcomes: dict[int, BatchRowOutcome]) -> str:
-    """Create absent result cells with the matching column's template style."""
-    try:
-        patch = WorksheetPatch(xml)
-    except SheetStructureError as error:
-        raise ResultWorkbookWriteError(
-            f"电动机结果写回结构校验失败：{error}；拒绝产出结果工作簿") from error
-
-    missing_rows = sorted(number for number in outcomes if number not in patch.rows)
-    if missing_rows:
-        raise ResultWorkbookWriteError(
-            "结果写回失败：无法在「电动机」Sheet中定位数据行 "
-            f"{missing_rows[:10]}（共 {len(missing_rows)} 行）")
-    duplicates = patch.duplicate_references()
-    if duplicates:
-        raise ResultWorkbookWriteError(
-            "电动机输入工作表存在重复单元格坐标："
-            f"{sorted(duplicates)[:10]}；拒绝写回")
-
-    missing_by_row = {}
-    for row_number in sorted(outcomes):
-        row = patch.rows[row_number]
-        present = {cell.reference: cell for cell in row.cells if cell.reference}
-        missing_columns = {
-            column: present.get(f"{column}{row_number}")
-            for column in MOTOR_RESULT_COLUMNS}
-        missing_columns = {column: cell for column, cell in missing_columns.items()
-                           if cell is None or cell.style is None}
-        if missing_columns:
-            missing_by_row[row_number] = missing_columns
-    if not missing_by_row:
-        return xml
-
-    source_styles: dict[str, list[tuple[int, str]]] = {}
-    for row_number in sorted(patch.rows):
-        if row_number <= MOTOR_SHEET_CONTRACT["header_row"]:
+def _motor_style_sources(patch: WorksheetPatch) -> dict[str, list[tuple[int, str]]]:
+    """按行号索引同列的显式样式。新补的单元格不能反过来作为下一行的样式来源。"""
+    sources = {column: [] for column in MOTOR_RESULT_COLUMNS}
+    for number in sorted(patch.rows):
+        if number <= MOTOR_SHEET_CONTRACT["header_row"]:
             continue
-        row = patch.rows[row_number]
-        for cell in row.cells:
-            match = re.fullmatch(r"([A-Z]+)[1-9][0-9]*", cell.reference or "")
-            if (match is not None and match.group(1) in MOTOR_RESULT_COLUMNS
-                    and cell.style is not None):
-                source_styles.setdefault(match.group(1), []).append(
-                    (row_number, cell.style))
+        for cell in patch.rows[number].cells:
+            ref = split_reference(cell.reference or "")
+            if ref and ref[0] in sources and cell.style is not None:
+                sources[ref[0]].append((number, cell.style))
+    return sources
 
-    plan = plan_namespace(xml)
-    edits: list[tuple[int, int, str]] = []
-    for row_number, columns in missing_by_row.items():
-        row = patch.rows[row_number]
-        row_prefix = _patch_prefix(plan, row.prefix, row.element.ns_uri)
-        for column, existing in columns.items():
-            candidates = source_styles.get(column, ())
-            if candidates:
-                _source_row, style = min(
-                    candidates, key=lambda item: (abs(item[0] - row_number), item[0]))
-            else:
-                style = patch.column_style(column)
-            if style is None:
-                raise ResultWorkbookWriteError(
-                    f"模板中找不到电动机结果列{column}的同列样式来源")
-            if existing is not None:
-                insertion = existing.start + 1 + len(existing.element.qname)
-                edits.append((insertion, insertion, f' s="{style}"'))
-                continue
-            target = column_number(column)
-            insertion = row.body_end
-            for cell in row.cells:
-                split = re.fullmatch(r"([A-Z]+)[1-9][0-9]*", cell.reference or "")
-                if split is not None and column_number(split.group(1)) > target:
-                    insertion = cell.start
-                    break
-            reference = f"{column}{row_number}"
-            edits.append((insertion, insertion,
-                          cell_xml(reference, style, ("s", ""), row_prefix)))
 
-    result = _normalise_main_namespace(patch.apply(edits))
-    try:
-        assert_non_main_elements_preserved(xml, result)
-        assert_unique_references(result)
-        assert_main_namespace_semantics(result)
-    except InvariantViolation as error:
-        raise ResultWorkbookWriteError(
-            f"电动机缺失结果单元格补齐校验失败：{error}") from error
-    return result
+def _motor_row_styles(patch, sources, number, outcome, payloads, threshold_style_map):
+    styles = {}
+    for column, candidates in sources.items():
+        if candidates:
+            # 只比较相邻的两个样式来源。等距取较早的行，与原先遍历整列一致。
+            pos = bisect_right(candidates, number, key=lambda pair: pair[0])
+            nearest = candidates[max(0, pos - 1):pos + 1]
+            _, style = min(nearest, key=lambda pair: (abs(pair[0] - number), pair[0]))
+        else:
+            style = patch.column_style(column)
+        if style is None:
+            raise ResultWorkbookWriteError(f"模板中找不到电动机结果列{column}的同列样式来源")
+        styles[column] = style
+
+    for column, key in _MOTOR_THRESHOLD_FIELDS:
+        if payloads[column][0] != "n":
+            continue
+        method = outcome.thresholds[key].get("method")
+        if method not in {"DIRECT", "LINEAR_INTERPOLATION"}:
+            continue
+        style = styles[column]
+        target = (threshold_style_map or {}).get(style, {}).get(method)
+        if target is not None:
+            styles[column] = target
+        elif method == "LINEAR_INTERPOLATION":
+            raise ResultWorkbookWriteError(
+                f"模板单元格样式{style!r}没有可复用的0.00格式，拒绝丢失插值显示精度")
+    return styles
 
 
 def patch_motor_sheet_xml(xml: str,
                           outcomes: dict[int, BatchRowOutcome], *,
-                          threshold_style_map: dict[str, dict[str, str]] | None = None) -> str:
-    """Write only GB 18613 result columns; never calculate Excel thresholds."""
-    xml = _add_missing_motor_result_cells(xml, outcomes)
-    threshold_cells: set[tuple[int, str, str]] = set()
-    for row_number, outcome in outcomes.items():
-        conclusion = str(outcome.conclusion or "").strip()
-        displayable = (conclusion in LEGAL_MOTOR_CONCLUSIONS
-                       and not outcome.is_input_error
-                       and not outcome.is_execution_error
-                       and outcome.evaluation_status != "INVALID_INPUT")
-        if not displayable:
-            continue
-        for column, key in _MOTOR_THRESHOLD_FIELDS:
-            threshold = (outcome.thresholds or {}).get(key)
-            if (isinstance(threshold, dict)
-                    and threshold.get("state") == "AVAILABLE"
-                    and threshold.get("method") in {"DIRECT", "LINEAR_INTERPOLATION"}):
-                threshold_cells.add((int(row_number), column,
-                                     str(threshold["method"])))
-    if threshold_cells:
-        if not threshold_style_map and any(
-                method == "LINEAR_INTERPOLATION"
-                for _row_number, _column, method in threshold_cells):
-            raise ResultWorkbookWriteError(
-                "电动机线性插值阈值缺少模板既有0.00格式样式映射")
-        try:
-            style_patch = WorksheetPatch(xml)
-        except SheetStructureError as error:
-            raise ResultWorkbookWriteError(
-                f"电动机插值显示样式定位失败：{error}") from error
-        style_edits: list[tuple[int, int, str]] = []
-        for row_number, column, method in sorted(threshold_cells):
-            row = style_patch.rows.get(row_number)
-            cell = next((item for item in row.cells
-                         if item.reference == f"{column}{row_number}"), None) if row else None
-            if cell is None:
-                raise ResultWorkbookWriteError(
-                    f"无法为插值阈值定位模板格式单元格：{column}{row_number}")
-            style = cell.style
-            style_options = (threshold_style_map or {}).get(str(style or ""), {})
-            target_style = style_options.get(method)
-            if target_style is None:
-                if method == "DIRECT":
-                    # Direct lookups retain the template's variable-decimal
-                    # format; do not impose the interpolation display scale.
-                    continue
-                raise ResultWorkbookWriteError(
-                    f"模板单元格样式{style!r}没有可复用的0.00格式，拒绝丢失插值显示精度")
-            attribute = cell.element.attribute("s")
-            if attribute is None:
-                raise ResultWorkbookWriteError(
-                    f"插值阈值单元格缺少样式属性：{column}{row_number}")
-            if attribute.value != target_style:
-                style_edits.append((attribute.start, attribute.end,
-                                    f"s={attribute.quote}{target_style}{attribute.quote}"))
-        if style_edits:
-            xml = style_patch.apply(style_edits)
+                          threshold_style_map: dict[str, dict[str, str]] | None = None,
+                          styles_xml: bytes | None = None, expand: bool = False) -> str:
+    """从同一份源表解析结果生成样式、缺失单元格和数值补丁，最后独立校验。"""
     try:
         patch = WorksheetPatch(xml)
     except SheetStructureError as error:
@@ -512,10 +418,15 @@ def patch_motor_sheet_xml(xml: str,
             "电动机输入工作表存在重复单元格坐标："
             f"{sorted(duplicates)[:10]}；拒绝写回")
     plan = plan_namespace(xml)
-    edits: list[tuple[int, int, str]] = []
-    for row_number in sorted(outcomes):
-        edits.extend(_row_edits(
-            patch, int(row_number), _motor_cell_payloads(outcomes[row_number]), plan))
+    sources = _motor_style_sources(patch)
+    if outcomes and styles_xml is not None:
+        threshold_style_map = _motor_threshold_style_map(styles_xml, patch, sources)
+    edits = _result_column_edits(patch, MOTOR_RESULT_COLUMNS) if expand else []
+    for number in sorted(outcomes):
+        outcome = outcomes[number]
+        payloads = _motor_cell_payloads(outcome)
+        styles = _motor_row_styles(patch, sources, number, outcome, payloads, threshold_style_map)
+        edits.extend(_row_edits(patch, number, payloads, plan, styles=styles))
     edits.sort(key=lambda item: (item[0], item[1]))
     previous_end = -1
     for start, end, _fragment in edits:
@@ -533,8 +444,8 @@ def patch_motor_sheet_xml(xml: str,
     return result
 
 
-def _motor_threshold_style_map(styles_xml: bytes,
-                               motor_xml: bytes) -> dict[str, dict[str, str]]:
+def _motor_threshold_style_map(styles_xml: bytes, motor_sheet: WorksheetPatch,
+                               sources: dict[str, list[tuple[int, str]]]) -> dict[str, dict[str, str]]:
     """Map each motor result style to retained variable and existing 0.00 styles.
 
     The template builder retains the source workbook's original style records
@@ -544,8 +455,7 @@ def _motor_threshold_style_map(styles_xml: bytes,
     namespace = _MAIN_NS
     try:
         styles_root = ElementTree.fromstring(styles_xml)
-        motor_sheet = WorksheetPatch(motor_xml.decode("utf-8"))
-    except (ElementTree.ParseError, SheetStructureError) as error:
+    except ElementTree.ParseError as error:
         raise ResultWorkbookWriteError(f"电动机格式样式XML无效：{error}") from error
     cell_xfs = styles_root.find(f"{{{namespace}}}cellXfs")
     if cell_xfs is None:
@@ -557,15 +467,12 @@ def _motor_threshold_style_map(styles_xml: bytes,
     }
     styles = list(cell_xfs.findall(f"{{{namespace}}}xf"))
     threshold_columns = tuple(column for column, _ in _MOTOR_THRESHOLD_FIELDS)
-    explicit_styles = {column: set() for column in threshold_columns}
-    for number, row in motor_sheet.rows.items():
-        if number > MOTOR_SHEET_CONTRACT["header_row"]:
-            for cell in row.cells:
-                reference = split_reference(cell.reference or "")
-                if reference and reference[0] in explicit_styles and cell.style is not None:
-                    explicit_styles[reference[0]].add(cell.style)
-    current_style_ids = {style for column, styles in explicit_styles.items()
-                         for style in styles or (motor_sheet.column_style(column),)}
+    current_style_ids = set()
+    for column in threshold_columns:
+        if sources[column]:
+            current_style_ids.update(style for _, style in sources[column])
+        else:
+            current_style_ids.add(motor_sheet.column_style(column))
     current_style_ids = sorted((style for style in current_style_ids if style and style.isascii()
                                 and style.isdecimal()), key=int)
 
@@ -657,8 +564,12 @@ def _located_input_error(outcome: BatchRowOutcome, sheet_name: str, contract: di
 def _expand_result_columns(xml: str, result_columns) -> str:
     if "outlineLevel" not in xml:
         return xml
-    result_numbers = {column_number(col) for col in result_columns}
     patch = WorksheetPatch(xml)
+    return patch.apply(_result_column_edits(patch, result_columns))
+
+
+def _result_column_edits(patch: WorksheetPatch, result_columns):
+    result_numbers = {column_number(col) for col in result_columns}
     edits = []
     for group in patch.root.children:
         if not group.is_main_namespace or group.local != "cols":
@@ -679,7 +590,7 @@ def _expand_result_columns(xml: str, result_columns) -> str:
                 if attr:
                     edits.append((attr.start, attr.end, 'collapsed="0"'))
                 previous_end = None
-    return patch.apply(edits)
+    return edits
 
 
 def _batch_summary_values(batch_summary: dict | None,
@@ -998,11 +909,9 @@ class UnifiedResultWorkbookWriter:
                     for column, payload in _transformer_cell_payloads(outcome).items()
                 }
             elif name == MOTOR_SHEET:
-                threshold_style_map = (_motor_threshold_style_map(original_parts["xl/styles.xml"], original_parts[part])
-                                       if outcomes else None)
                 result_xml = patch_motor_sheet_xml(
-                    source_xml, outcomes,
-                    threshold_style_map=threshold_style_map)
+                    source_xml, outcomes, styles_xml=original_parts["xl/styles.xml"] if outcomes else None,
+                    expand=bool(outcomes) and batch_summary is not None)
                 result_columns = MOTOR_RESULT_COLUMNS
                 expected = {
                     f"{column}{row_number}": str(payload[1])
@@ -1043,7 +952,7 @@ class UnifiedResultWorkbookWriter:
             except InvariantViolation as error:
                 raise ResultWorkbookWriteError(
                     f"「{name}」结果写回独立校验失败：{error}") from error
-            if outcomes and batch_summary is not None:
+            if outcomes and batch_summary is not None and name != MOTOR_SHEET:
                 result_xml = _expand_result_columns(result_xml, result_columns)
             replacements[part] = result_xml.encode("utf-8")
             expected_by_part[part] = expected

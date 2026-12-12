@@ -621,7 +621,9 @@ class WorkbookEvaluationService:
             options = result.details.get("allowed_values", ()) if extended else ()
             contract = getattr(service, "input_contract", None)
             if invalid_fields == ("category_id",) and contract:
-                options = tuple(item.label for item in contract.categories)
+                choices = (contract.workbook_categories(row.values.get("input_contract_revision"))
+                           if service is self.boiler else contract.categories)
+                options = tuple(item.label for item in choices)
             elif invalid_fields == ("standard_conditions",) and service is self.transformer:
                 options = tuple(item.label for item in contract.condition_options(row.values["category_id"]))
             elif len(invalid_fields) == 1 and service in (self.boiler, self.compressor):

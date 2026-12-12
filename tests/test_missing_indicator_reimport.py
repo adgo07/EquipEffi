@@ -82,6 +82,9 @@ class MissingIndicatorReimport(unittest.TestCase):
         self.assertEqual(2, summary.input_error_rows)
         conclusions = Counter()
         with closing(load_workbook(second.result_workbook, read_only=True)) as book:
+            guidance = "\n".join(str(row[0] or "") for row in book["评价汇总"].values)
+            self.assertIn("资料不足、无法判定、无法评价：共 14 台。", guidance)
+            self.assertIn("不计入达标或未达标台数", guidance)
             for name, row, col, _, _, _ in samples:
                 with self.subTest(sheet=name, row=row):
                     conclusion = book[name][f"{col}{row}"].value
