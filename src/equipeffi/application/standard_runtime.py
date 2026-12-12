@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
+from unicodedata import normalize
 
 # Scope is the accepted product mapping for each edition (heat treatment: chapter 7).
 SUPPORTED_EXTENDED_STANDARDS = frozenset({
@@ -29,6 +31,12 @@ if TYPE_CHECKING:
     from .services.motor_product_service import MotorProductService
     from .services.record_history_service import BatchRecordHistoryService, RecordHistoryService
     from .services.transformer_analysis_service import TransformerAnalysisService
+
+
+def standard_search_key(text: str) -> str:
+    # 企业台账中的标准号常省略空格，或使用全角字母、数字和不同的连接号。
+    text = normalize("NFKC", text).casefold().replace("—", "-").replace("–", "-")
+    return "".join(text.split())
 
 
 def resolve_registered_code(code: str, registered: Iterable[str]) -> str:
@@ -82,6 +90,18 @@ class StandardRuntime:
     extended: ExtendedAnalysisService | None
     reject_disabled_motor: bool
     _services: Mapping[str, Any] = field(repr=False)
+
+    def capability_snapshot(self) -> list[dict[str, Any]]:
+        """Return detached, JSON-compatible diagnostics for non-UI adapters."""
+        result = []
+        for item in self.capabilities:
+            entry = dict(deepcopy(item.overview), standard_code=item.display_code, version=item.version,
+                         device=item.device, scope_status="IN_V1", support_status=item.support_status,
+                         enabled=item.enabled, available=item.available, reason=item.reason)
+            if item.enabled and not item.available:
+                entry["error"] = item.reason
+            result.append(entry)
+        return result
 
     def capability_for(self, code: str) -> StandardCapability:
         registered = {item.display_code: item for item in self.capabilities}

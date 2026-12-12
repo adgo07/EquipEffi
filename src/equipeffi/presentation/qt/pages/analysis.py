@@ -275,6 +275,7 @@ class AnalysisPage(QWidget):
             unit = units[key]
             edit = QLineEdit()
             numeric_field(edit, label, "pump_percent" if key == "efficiency" else "positive")
+            edit.inputRejected.connect(self._mark_stale)
             fields.append((field_caption(label, unit, "必填"), edit))
             self.point_inputs[key] = edit
         self._fields(group, fields)
@@ -312,6 +313,7 @@ class AnalysisPage(QWidget):
         stages_label.setBuddy(self.stages)
         self.stages.setAccessibleName(stages_label.text())
         numeric_field(self.stages, "级数", "integer")
+        self.stages.inputRejected.connect(self._mark_stale)
         grid.addWidget(numeric_container(self.stages), 1, 1)
         # 类别锁定说明：让用户知道该值由泵型唯一决定，不是软件随意填的。
         self.locked_hint = QLabel("")
@@ -423,6 +425,9 @@ class AnalysisPage(QWidget):
 
         stages_value = constraints.get("stages")
         if stages_value is not None:
+            # 泵型已唯一确定级数，先清除上个泵型的拒输状态，避免锁定后无法纠错。
+            self.stages.validator().rejected_issue = ""
+            self.stages.numeric_error.hide()
             self.stages.setText(stages_value)
             self.stages.setEnabled(False)
             locked_labels.append(f"级数 = {stages_value}")

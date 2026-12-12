@@ -15,6 +15,32 @@ from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 class ExcelWorkbookIntegrityTests(unittest.TestCase):
+    def test_phonetic_guides_are_not_part_of_the_cell_text(self):
+        ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        with TemporaryDirectory() as temp:
+            blank = Path(temp) / "空白.xlsx"
+            source = Path(temp) / "含注音.xlsx"
+            book = Workbook()
+            book.save(blank)
+            book.close()
+            with ZipFile(blank) as original, ZipFile(source, "w") as changed:
+                for part in original.infolist():
+                    data = original.read(part)
+                    if part.filename == "xl/worksheets/sheet1.xml":
+                        data = (f'<worksheet xmlns="{ns}"><sheetData><row r="4">'
+                                '<c r="A4" t="s"><v>0</v></c>'
+                                '<c r="B4" t="inlineStr"><is><t>其他类别</t>'
+                                '<rPh sb="0" eb="2"><t>qítā</t></rPh></is></c>'
+                                '</row></sheetData></worksheet>').encode()
+                    changed.writestr(part, data)
+                changed.writestr("xl/sharedStrings.xml", (
+                    f'<sst xmlns="{ns}"><si><r><t>东区</t></r>'
+                    '<r><t xml:space="preserve"> 泵房</t></r>'
+                    '<rPh sb="0" eb="2"><t>dōngqū</t></rPh></si></sst>'))
+            with OOXMLWorkbook(source) as xml:
+                self.assertEqual(xml.rows("Sheet")[3], ["东区 泵房", "其他类别"])
+                self.assertEqual(xml.column_values("Sheet", "A"), {4: "东区 泵房"})
+
     def test_shared_string_references_must_point_to_an_existing_item(self):
         ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
         with TemporaryDirectory() as temp:

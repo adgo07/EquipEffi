@@ -1,5 +1,11 @@
 # EquipEffi 交接
 
+## 2026-12-12 管理人员操作复核
+
+基于 `ec0d2d5d`。见 [16 项标准与结果回填](STANDARD_AUDIT_1212.md) 和 [台账核对步骤](README.md)。修正 Qt 拒输提示、泵型切换、锅炉设计限定值提示、Excel 注音读取、标准及历史检索、部分电机加载失败的诊断。计算、标准解释、支持状态、模板、迁移和正式发布均未调整。
+
+未来 Android、iOS 适配可从 `create_standard_runtime(with_persistence=False)` 取得离线服务。用 `capability_snapshot()` 获取可序列化的独立诊断副本，按 `enabled`、`available` 和 `support_status` 区分选择、加载及支持程度。用 `service_for(code)` 调用对应服务和已有请求类型。诊断可能含本地异常信息，不能直接作为面向用户的文案。此处仅验证 Python 边界，未添加移动客户端或公开网络接口。
+
 ## 2026-12-06 评价器结构整理
 
 旧通用评价器门面及非泵实现已移除。离心泵仍通过正式 Application 调用原公式及共享逻辑。其他设备继续走已有设备专属计算器。标准清单和旧 JSON 继续服务标准来源审计、人工校对册和历史证据。离心泵 1,000 条合成输入的对照摘要、新旧实现指纹与暖通指纹见 [BASELINE.md](BASELINE.md)。

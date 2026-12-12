@@ -1,5 +1,9 @@
 # EquipEffi QA_BACKLOG
 
+## QA-EXCEL-PHONETIC-1212 设备资料中的 Excel 注音
+
+已修复。基线 `ec0d2d5d` 的 Excel 读取器把注音节点 `rPh/t` 也拼入单元格正文。企业台账带注音时，名称、安装位置会混入拼音，类别可能无法识别。共享字符串和内联字符串现仅读取正文，保留富文本分段和空格。[回归用例](tests/test_excel_workbook_integrity.py)中，修复前读成“东区 泵房dōngqū”和“其他类别qítā”，修复后与单元格正文“东区 泵房”和“其他类别”一致。标准解释、计算和原工作簿均不变。
+
 ## QA-FACTORY-20261202 设备管理员试用
 
 基线为 `origin/master` 的 `fbef48ad12aa45ad55378220ab35c580cdec376e`。Owner 决定只按各标准分别统计，历史记录本轮只防止空白误提交。以下编号对应 12 月 2 日工厂试用报告。

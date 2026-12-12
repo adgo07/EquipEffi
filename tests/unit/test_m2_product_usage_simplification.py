@@ -186,6 +186,14 @@ class HistorySearchTests(M2TestCase):
         for summary in page._visible:
             self.assertIn("评价结论：" + summary.ui_conclusion, page.show_record(summary.record_id))
 
+    def test_search_standard_reference_from_report(self):
+        self.seed_history(3)
+        for text in ("GB19762", "ＧＢ１９７６２－２０２５", "gb19762—2025", "GB 19762–2025", "19762—2025"):
+            with self.subTest(keyword=text):
+                page = self.service.search_records(RecordQuery(keyword=text, limit=1))
+                self.assertEqual((page.total, len(page.records)), (3, 1))
+        self.assertEqual(self.service.search_records(RecordQuery(keyword="GB19762-2007")).total, 0)
+
     def test_search_matches_literal_device_name_and_date_prefix(self):
         self.seed_history(2)
         with sqlite3.connect(self.paths.records_db) as db:

@@ -7,7 +7,7 @@ from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QLineEdit, QComboBox, QPushButton, QTableWidgetItem,
     QAbstractItemView, QStackedWidget, QScrollArea, QGroupBox)
-from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
+from ....application.standard_runtime import STANDARD_SUPPORT_LABELS, standard_search_key
 from ..labels import TESTING_SUPPORT_NOTICE
 from ..style import heading, icon
 from ..widgets.page_layout import page_gutter
@@ -67,7 +67,7 @@ class StandardsPage(QWidget):
         layout.addWidget(heading("标准库"))
         filters = QGridLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("搜索标准编号、名称或适用对象")
+        self.search.setPlaceholderText("搜索标准编号、名称、适用对象或工作表")
         self.search.setClearButtonEnabled(True)
         self.search.setAccessibleName("标准关键词")
         self.status_filter = QComboBox()
@@ -251,7 +251,7 @@ class StandardsPage(QWidget):
             self.list_status.setText("暂时无法读取标准目录。")
             return
         self.clear_filters_button.hide()
-        keyword = self.search.text().strip().casefold().replace("—", "-")
+        keyword = standard_search_key(self.search.text())
         state = self.status_filter.currentData()
         support = self.support_filter.currentData()
         selected = self.table.currentRow()
@@ -260,7 +260,9 @@ class StandardsPage(QWidget):
         scroll = self.table.verticalScrollBar().value()
         self._visible = [row for row in self._catalog if
             (not state or row["lifecycle_state"] == state) and (not support or row["support"] == support) and
-            keyword in " ".join((row["display_code"], row["name"], row["scope"])).casefold().replace("—", "-")]
+            (not keyword or any(keyword in standard_search_key(value) for value in (
+                row["display_code"], row["name"], row["scope"],
+                *self.standard_workbooks.get(row["display_code"], ()))))]
         self.table.setRowCount(len(self._visible))
         for index, row in enumerate(self._visible):
             values = (row["display_code"], row["name"], LIFECYCLE_STATE_LABELS.get(row["lifecycle_state"], "未提供"),

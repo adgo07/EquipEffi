@@ -77,7 +77,14 @@ def _parse_number(value: str) -> Any:
 
 
 def _inline_text(node: ElementTree.Element) -> str:
-    return "".join(element.text or "" for element in node.iter(_tag(_MAIN_NS, "t")))
+    # Only plain text and rich-text runs are cell content. A descendant
+    # search also appends pronunciation guides (rPh/t) to Chinese labels.
+    text_tag = _tag(_MAIN_NS, "t")
+    run_tag = _tag(_MAIN_NS, "r")
+    return "".join(
+        (child.text or "") if child.tag == text_tag else (child.findtext(text_tag) or "")
+        for child in node if child.tag in (text_tag, run_tag)
+    )
 
 
 @dataclass(frozen=True)

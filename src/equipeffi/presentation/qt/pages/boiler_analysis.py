@@ -106,7 +106,7 @@ class BoilerAnalysisPage(QWidget):
         unsupported = c is not None and c.category_id == "ORGANIC_HEAT_CARRIER"
         self.record_notice.setVisible(not unsupported)
         if unsupported:
-            self.form.addRow(form_hint("此类别无法进行本次评价。"))
+            self.form.addRow(form_hint("有机热载体锅炉尚未开放评价。当前仅可评价适用的水介质蒸汽锅炉和热水锅炉。"))
         elif fields:
             self.form.addRow(form_hint("请取同一燃料和试验工况的热效率与低位发热量。"))
         for f in fields:
@@ -122,6 +122,7 @@ class BoilerAnalysisPage(QWidget):
                 widget.setText(retained.get(f.field_id, ""))
                 if f.unit:
                     numeric_field(widget, f.label, "positive" if f.field_id == "design_limit_pct" else "nonnegative")
+                    widget.inputRejected.connect(self._mark_stale)
                 widget.textChanged.connect(self._mark_stale)
             widget.setObjectName("boilerField_" + f.field_id)
             label = field_caption("安装位置" if f.field_id == "location" else f.label,
@@ -201,7 +202,11 @@ class BoilerAnalysisPage(QWidget):
         result = outcome.result
         self._last_result = result
         self._last_outcome = outcome
-        self.conclusion.setText(result.ui_conclusion)
+        headline = result.ui_conclusion
+        if (result.grade and result.minimum_limit.get("source_kind") == "OWNER_DESIGN_LIMIT"
+                and result.minimum_limit.get("met") is False):
+            headline += "，未达到设计限定值"
+        self.conclusion.setText(headline)
         limits = "；".join(f"{key[-1]}级限值 {value['display_text']}%" for key, value in result.thresholds.items())
         self.explanation.setText("\n".join(text for text in (limits, result.explanation) if text))
         for key in (*result.missing_fields, *result.invalid_fields):

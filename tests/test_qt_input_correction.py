@@ -113,6 +113,43 @@ class QtInputCorrectionTests(unittest.TestCase):
         self.assertTrue(result.text().startswith(conclusion))
         self.assertEqual(self.count_single_records(), 1)
 
+    def test_standard_search_accepts_pasted_codes_and_workbook_sheet_names(self):
+        self.window.open_standards()
+        page = self.window.standards_page
+        code = "GB 19762-2025"
+        page.standard_workbooks = {code: ("企业泵台账",)}
+        for text in ("gb19762-2025", "ＧＢ　１９７６２—２０２５", "企业泵台账"):
+            with self.subTest(text=text):
+                page.search.setText(text)
+                self.assertEqual(page.table.rowCount(), 1)
+                self.assertEqual(page.table.item(0, 0).text(), code)
+                self.assertEqual(page.search.text(), text)
+
+    def test_locked_stage_replaces_rejected_input_and_rejected_edit_marks_result_stale(self):
+        self.window.open_analysis(standard_code="GB 19762-2025")
+        page = self.window.analysis_page
+        self.choose(page.category, "多级清水离心泵")
+        QTest.keyClicks(page.stages, "2x")
+        self.assertTrue(page.stages.numeric_error.isVisible())
+        self.choose(page.category, "单级单吸清水离心泵")
+        self.assertFalse(page.stages.isEnabled())
+        self.assertTrue(page.stages.numeric_error.isHidden())
+        for key, value in dict(QBEP="100", HBEP="50", speed="2900", efficiency="90").items():
+            page.point_inputs[key].setText(value)
+        page.evaluate_button.click()
+        self.assertEqual(page.conclusion.text(), "1级")
+        self.assertTrue(page.view_record_button.isVisible())
+        self.assertTrue(page.stale_label.isHidden())
+
+        efficiency = page.point_inputs["efficiency"]
+        QTest.keyClicks(efficiency, "x")
+        self.assertEqual(efficiency.text(), "90")
+        self.assertTrue(efficiency.numeric_error.isVisible())
+        self.assertTrue(page.stale_label.isVisible())
+        self.assertTrue(page.view_record_button.isHidden())
+        page.evaluate_button.click()
+        self.assertEqual(self.count_single_records(), 1)
+
     def test_motor_rejects_invalid_power_without_using_retained_old_value(self):
         self.window.open_analysis(standard_code="GB 18613-2020")
         page = self.window.motor_analysis_page

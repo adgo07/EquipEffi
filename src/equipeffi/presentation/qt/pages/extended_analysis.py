@@ -66,7 +66,7 @@ class ExtendedAnalysisPage(QWidget):
         scroll.setWidgetResizable(True)
         body = QWidget()
         body_layout = QVBoxLayout(body)
-        identity, self.identity_inputs = device_identity_fields(self.refresh_fields)
+        identity, self.identity_inputs = device_identity_fields(self._mark_stale)
         body_layout.addWidget(identity)
         self.parameters = QGroupBox("设备参数")
         self.form = field_form(self.parameters)
@@ -198,6 +198,7 @@ class ExtendedAnalysisPage(QWidget):
                 control = short_choice_control(widget, label) if choices else widget
                 if key == "rated_power" and isinstance(widget, QLineEdit):
                     control = numeric_container(numeric_field(widget, label))
+                    widget.inputRejected.connect(self._mark_stale)
                 if hint := FIELD_HELP.get(key):
                     widget.setToolTip(hint)
                     widget.setAccessibleDescription(hint)
@@ -241,10 +242,13 @@ class ExtendedAnalysisPage(QWidget):
 
         families.currentIndexChanged.connect(filter_choices)
 
-    def refresh_fields(self, *_):
+    def _mark_stale(self, *_):
         if self.result_group.isVisible():
             self.stale.show()
         self.reset_actions()
+
+    def refresh_fields(self, *_):
+        self._mark_stale()
         profile_id = self.category.currentData()
         if profile_id is None:
             return

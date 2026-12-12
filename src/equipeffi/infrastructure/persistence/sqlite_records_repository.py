@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 import sqlite3
 
+from .history_search import history_predicate
 from ...application.lifecycle import (
     LifecyclePersistenceError,
     RecordConflictError,
@@ -238,20 +239,19 @@ class SqliteRecordRepository:
         clauses: list[str] = []
         params: list[object] = []
 
-        keyword = (query.keyword or "").strip().lower()
+        keyword = (query.keyword or "").strip()
         if keyword:
             # list/count共用条件，同时匹配列表实际展示的名称投影。
             searchable = (
-                "record_id", "product_category", "standard_code", "ui_conclusion",
+                "record_id", "product_category", "ui_conclusion",
                 "json_extract(input_snapshot_json, '$.project_name')",
                 "json_extract(input_snapshot_json, '$.device_name')",
                 "json_extract(input_snapshot_json, '$.equipment_no')",
                 "json_extract(input_snapshot_json, '$.location')",
             )
-            clauses.append("(" + " OR ".join(
-                f"instr(LOWER({field}), ?) > 0" for field in searchable
-            ) + ")")
-            params.extend([keyword] * len(searchable))
+            condition, values = history_predicate(keyword, searchable)
+            clauses.append(condition)
+            params.extend(values)
 
         category = (query.product_category or "").strip()
         if category:

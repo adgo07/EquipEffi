@@ -136,6 +136,41 @@ class StandardRuntimeTests(unittest.TestCase):
             runtime.motor.evaluate(MotorAnalysisRequest(
                 {"category_id": "gb30254_cage_induction"}, standard_code="GB 30254-2024"))
 
+    def test_motor_diagnostics_identify_partial_failure(self):
+        from equipeffi.entrypoint import _runtime_status
+
+        with patch("equipeffi.infrastructure.standards.motor_hv_repository.load_motor_hv_pack",
+                   side_effect=ValueError("完整性校验失败")):
+            status = _runtime_status(standards=("GB30254", "GB18613"), core_only=True)
+        self.assertFalse(status["ready"])
+        self.assertTrue(status["motor"]["available"])
+        self.assertIn("GB 30254-2024", status["motor"]["error"])
+        self.assertNotIn("GB 18613", status["motor"]["error"])
+
+    def test_offline_capabilities_are_detached_and_serializable(self):
+        runtime = create_standard_runtime(with_persistence=False)
+        snapshot = runtime.capability_snapshot()
+        decoded = json.loads(json.dumps(snapshot, allow_nan=False))
+        self.assertEqual(len(decoded), 16)
+        self.assertEqual([item["standard_code"] for item in decoded if item["support_status"] == "IMPLEMENTED"],
+                         ["GB 24500-2020"])
+        pump = next(item for item in snapshot if item["device"] == "pump")
+        pump["scopes"][0]["pack_id"] = None
+        self.assertTrue(runtime.capability_for("GB19762").overview["scopes"][0]["pack_id"])
+
+    def test_all_offline_services_work_without_desktop_excel_or_database(self):
+        program = """
+import sys
+for module in ("PySide6", "openpyxl", "sqlite3", "equipeffi.presentation",
+               "equipeffi.infrastructure.excel", "equipeffi.infrastructure.persistence"):
+    sys.modules[module] = None
+from equipeffi.composition import create_standard_runtime
+runtime = create_standard_runtime(with_persistence=False, motor_candidate=True)
+for item in runtime.capability_snapshot():
+    runtime.service_for(item["standard_code"])
+"""
+        subprocess.run([sys.executable, "-c", program], check=True)
+
     def test_core_only_status_runs_without_qt_or_excel_imports(self):
         program = """
 import importlib.abc
