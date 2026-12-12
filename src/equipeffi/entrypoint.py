@@ -47,16 +47,8 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
     from .build_identity import software_build_identity
     from .composition import create_standard_runtime
 
-    def project(item):
-        result = dict(item.overview, standard_code=item.display_code, version=item.version,
-                      device=item.device, scope_status="IN_V1", support_status=item.support_status,
-                      enabled=item.enabled, available=item.available, reason=item.reason)
-        if item.enabled and not item.available:
-            result["error"] = item.reason
-        return result
-
     runtime = create_standard_runtime(with_persistence=False, standards=standards)
-    capabilities = [project(item) for item in runtime.capabilities]
+    capabilities = runtime.capability_snapshot()
     pump = next(item for item in capabilities if item["device"] == "pump")
     transformer = next(item for item in capabilities if item["device"] == "transformer")
     compressor = next(item for item in capabilities if item["device"] == "compressor")
@@ -74,8 +66,10 @@ def _runtime_status(*, standards=None, core_only: bool = False) -> dict[str, obj
     primary_motor = next((item for item in motor_standards if item["available"]), {})
     motor = dict(primary_motor, enabled=bool(motor_standards), available=bool(primary_motor),
                  standards=motor_standards)
-    if motor_standards and not motor["available"]:
-        motor["error"] = "、".join(item["error"] for item in motor_standards)
+    motor_errors = [f'{item["standard_code"]} {item["error"]}'
+                    for item in motor_standards if not item["available"]]
+    if motor_errors:
+        motor["error"] = "、".join(motor_errors)
 
     scopes = {scope["rule_profile"]: scope for scope in pump.get("scopes", ())}
     profiles = {}

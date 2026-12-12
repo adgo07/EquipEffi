@@ -257,6 +257,7 @@ class TransformerAnalysisPage(QWidget):
                 control = QLineEdit()
                 numeric_field(control, field.label,
                               "nonnegative" if field.field_id in {"no_load_loss_w", "load_loss_w"} else "positive")
+                control.inputRejected.connect(self._mark_stale)
                 control.setObjectName(f"transformerField_{field.field_id}")
                 if field.required:
                     control.setPlaceholderText("请输入")

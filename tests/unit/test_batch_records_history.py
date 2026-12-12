@@ -130,6 +130,28 @@ class _BatchRepositoryStub:
 
 
 class BatchRecordServiceReadTests(unittest.TestCase):
+    def test_search_by_compact_code_in_mixed_and_single_batches(self):
+        from dataclasses import replace
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from equipeffi.infrastructure.persistence.records_migrations import migrate_records_database
+        from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import SqliteBatchRecordRepository
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "records.sqlite"
+            migrate_records_database(path, app_version="test")
+            repository = SqliteBatchRecordRepository(path)
+            repository.append_batch_record(_snapshot(0))
+            repository.append_batch_record(replace(
+                _snapshot(1), standard_code="MULTI", source_file_name="企业_A30%.xlsx",
+                summary={"sheets": [{"standard_code": "GB/T 36561-2018"}]}))
+            for term, expected in (("GB19762", 0), ("gb/t36561—2018", 1), ("_A30%", 1)):
+                with self.subTest(term=term):
+                    match, = repository.list_batch_records(keyword=term)
+                    self.assertEqual(match.batch_record_id, _snapshot(expected).batch_record_id)
+            self.assertFalse(repository.list_batch_records(keyword="GB/T36561-2020"))
+            self.assertFalse(repository.list_batch_records(keyword="企业%30"))
+
     def test_motor_power_details_only_loaded_when_opening_batch(self):
         from dataclasses import replace
         from pathlib import Path

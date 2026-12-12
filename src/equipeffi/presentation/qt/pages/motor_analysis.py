@@ -219,6 +219,7 @@ class MotorAnalysisPage(QWidget):
                     mode = {"rated_efficiency_pct": "motor_percent", "poles": "integer" if pmsm else "even",
                             "rated_frequency_hz": "frequency"}.get(field.field_id, "positive")
                     numeric_field(widget, field.label, mode, motor_field=field.field_id, permanent_magnet=pmsm)
+                    widget.inputRejected.connect(self._mark_stale)
                 widget.setPlaceholderText("请输入" if field.required else "选填")
                 if field.field_id == "rated_efficiency_pct":
                     widget.setPlaceholderText("1～100，例如 85% 填 85")

@@ -118,6 +118,7 @@ class CompressorAnalysisPage(QWidget):
                     widget.setPlaceholderText("按铭牌或性能表登记")
                 if f.unit:
                     numeric_field(widget, f.label, "positive")
+                    widget.inputRejected.connect(self._mark_stale)
                 widget.textChanged.connect(self._mark_stale)
             widget.setObjectName("compressorField_" + f.field_id)
             label = field_caption("安装位置" if f.field_id == "location" else f.label,

@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 import sqlite3
 
+from .history_search import history_predicate
 from ...application.lifecycle import (
     BatchRecordSnapshot,
     LifecyclePersistenceError,
@@ -118,12 +119,11 @@ class SqliteBatchRecordRepository:
         # 在全部既有批次中只读搜索，再取最近limit条，不局限于已加载的50条。
         where, params = "", []
         if keyword.strip():
-            pattern = "%" + keyword.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-            where = ("WHERE LOWER(source_file_name) LIKE ? ESCAPE '\\' "
-                     "OR LOWER(standard_code) LIKE ? ESCAPE '\\' "
-                     "OR LOWER(sheet_name) LIKE ? ESCAPE '\\' "
-                     "OR LOWER(COALESCE(json_extract(summary_json, '$.sheets'), '')) LIKE ? ESCAPE '\\' ")
-            params = [pattern] * 4
+            condition, params = history_predicate(
+                keyword, ("source_file_name", "sheet_name"),
+                sheets="json_extract(summary_json, '$.sheets')",
+            )
+            where = f"WHERE {condition} "
         try:
             with closing(sqlite3.connect(self.database)) as connection:
                 rows = connection.execute(
