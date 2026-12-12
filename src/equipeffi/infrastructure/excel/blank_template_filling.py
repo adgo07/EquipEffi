@@ -6,13 +6,16 @@ import re
 from xml.etree import ElementTree as ET
 
 from ...domain.devices.boiler.input_contract import (
-    CATEGORIES as BOILER_CATEGORIES,
+    LEGACY_CATEGORIES,
     CONDENSING_EFFICIENCY_WARNING_PCT,
     CONDENSING_HEATS,
     LOW_BIOMASS_QNET_LIMIT,
 )
 from ...domain.devices.extended.furnace import PRODUCT_ENERGY_KINDS
-from .boiler_sheet_contract import column_letter
+from .boiler_sheet_contract import (
+    DOWNLOAD_CATEGORIES, DOWNLOAD_LABELS, ORGANIC_LAYOUT, ORGANIC_MARKER,
+    category_row, column_letter, fuel_column, fuel_options,
+)
 from .extended_sheets import (
     AXIAL_FLOW_AT_SPECIFIED_HEAD, basic_input_profiles, current_download_contract, download_header, header, is_retained_field,
 )
@@ -49,15 +52,42 @@ _EXTENDED_GUIDANCE = {
 }
 
 
-def boiler_download_rules():
-    """Use the same category partition and cutoff as boiler input handling."""
-    condensing = ",".join(f'$F4="{c.label}"' for c in BOILER_CATEGORIES if c.heat in CONDENSING_HEATS)
-    biomass = ",".join(f'$F4="{c.label}"' for c in BOILER_CATEGORIES if c.heat == "biomass")
+def boiler_download_rules(*, organic=True):
+    """新旧引导版分别校验。旧版完整保留原有的条件输入公式。"""
+    categories = DOWNLOAD_CATEGORIES if organic else LEGACY_CATEGORIES
+    condensing = ",".join(f'$F4="{c.label}"' for c in categories if c.heat in CONDENSING_HEATS)
+    biomass = ",".join(f'$F4="{c.label}"' for c in categories if c.heat == "biomass")
+    low = f'OR({biomass}),ISNUMBER($J4),$J4<{LOW_BIOMASS_QNET_LIMIT}'
+    if organic:
+        only = next(c.label for c in categories if c.category_id == "organic_only")
+        low = f'OR($F4="{only}",AND({low}))'
     return {
         "L": f'AND(ISNUMBER(L4),L4>=1,OR(L4<=100,{condensing}))',
-        "O": (f'AND(ISNUMBER(O4),O4>0,OR({biomass}),'
-              f'ISNUMBER($J4),$J4<{LOW_BIOMASS_QNET_LIMIT})'),
+        "O": f'AND(ISNUMBER(O4),O4>0,{low})',
     }
+
+
+def _boiler_dropdowns(config, workbook):
+    """只更新锅炉专属 FL:FO 和名称引用，燃料清单仍在原配置区域。"""
+    names = workbook.find(_tag("definedNames"))
+    existing = {node.get("name"): node for node in names}
+
+    def bind(name, col, count):
+        node = existing.get(name)
+        if node is None:
+            node = ET.SubElement(names, _tag("definedName"), name=name)
+        node.text = f"'配置'!${col}$2:${col}${count + 1}"
+
+    marker = ET.SubElement(names, _tag("definedName"), name=ORGANIC_MARKER, hidden="1")
+    marker.text = f'"{ORGANIC_LAYOUT}"'
+    bind("EV_BOILER_V67_CATEGORY", "FL", len(DOWNLOAD_CATEGORIES))
+    bind("EV_BOILER_V67_CATEGORY_IDS", "FM", len(DOWNLOAD_CATEGORIES))
+    changes = {"FN1": "锅炉必填字段（条件输入见模板说明）"}
+    for i, category in enumerate(DOWNLOAD_CATEGORIES, 1):
+        for col, value in zip(("FL", "FM", "FN", "FO"), category_row(category, organic=True)):
+            changes[f"{col}{i + 1}"] = value or None
+        bind(f"EV_BOILER_V67_FUEL_{i}", fuel_column(category), len(fuel_options(category)))
+    _update_text(config, changes)
 
 
 def _role(sheet, field):
@@ -189,8 +219,17 @@ def _sheet_validations(root, sheet, roles):
             rule.set("type", "custom")
             rule.attrib.pop("operator", None)
             rule.find(_tag("formula1")).text = formula
-        rules["L"].set("error", "请输入大于等于1的百分数点值，非冷凝锅炉不得超过100。")
-        rules["O"].set("error", "仅低热值生物质锅炉可填设计热效率，填正数。其余类别由软件回填。")
+        rules["F"].set("prompt", "有机热载体锅炉须区分仅换热和余热回收。余热回收还需按热源选类别。")
+        rules["G"].set("prompt", "层状燃煤和流化床燃煤须选煤种。其他类别可留空。")
+        rules["G"].find(_tag("formula1")).text = (
+            f'INDIRECT("EV_BOILER_V67_FUEL_"&IFERROR(MATCH(F4,EV_BOILER_V67_CATEGORY,0),{len(DOWNLOAD_CATEGORIES)}))')
+        rules["H"].set("prompt", "蒸汽填蒸发量（t/h），热水填热功率（MW）。有机热载体仅余热回收的层状燃煤、生物质填热功率（MW）。")
+        rules["I"].set("prompt", "填额定压力（MPa）。蒸汽取蒸汽压力，热水取出水压力，有机热载体取介质出口压力。")
+        rules["L"].attrib.update(prompt="填同一工况和热值口径的热效率，例如94.5%填94.5。冷凝锅炉可超过100。",
+                                 error="请输入大于等于1的百分数点值，非冷凝锅炉不得超过100。")
+        rules["O"].attrib.update(promptTitle="何时填设计热效率",
+            prompt=f"有机热载体仅换热，或生物质J列小于{LOW_BIOMASS_QNET_LIMIT}时填正设计值。其他情况留空。变更类别或热值后请重新核对，不沿用旧输出。",
+            error="仅换热或低热值生物质锅炉可填正的设计热效率。其余类别由软件回填。")
     if "profiles" in sheet or sheet["sheet_id"] == "motor":
         for field in sheet["fields"]:
             column = field["column"]
@@ -308,6 +347,8 @@ def _device_sheet(root, sheet, styles):
             col.attrib.update(width="18", customWidth="1")
         elif field.get("new_input") or field.get("identity_metadata"):
             col.attrib.update(width="20" if field.get("identity_metadata") else "28", customWidth="1")
+        if name == "工业锅炉" and letter in {"F", "H", "O"}:
+            col.attrib.update(width="64" if letter == "F" else "33", customWidth="1")
         if "profiles" in sheet and field.get("field_id") == "category_id":
             col.set("width", "30")
 
@@ -374,7 +415,8 @@ def _guidance(download_label):
     boiler = (
         "F选类别。层状燃煤和流化床燃煤在G选煤种。L填额定工况热效率。普通锅炉填1～100，"
         f"冷凝锅炉可超过100，超过{CONDENSING_EFFICIENCY_WARNING_PCT}时核对资料。"
-        "低热值生物质锅炉在O填设计限定值，其余类别由软件回填。"
+        "有机热载体填额定介质出口压力（I，MPa）。仅换热只核对限定值，余热回收按热源选类别，层状燃煤和生物质还要填额定热功率（H，MW）。"
+        f"仅换热或生物质低位发热量低于{LOW_BIOMASS_QNET_LIMIT} kJ/kg时，O填设计热效率。其余情况O留空。有效限定值见S列。"
     )
     return {
         "变压器": {"F2": "从铭牌及随附资料取额定参数。"},
@@ -444,7 +486,7 @@ def _guidance(download_label):
             "B46": "D选型式，H、J、L依次填主指标和适用的两个附加指标。舒适型水冷及蒸发冷却填IPLV，舒适型风冷填CSPF，数据中心专用填ACCOP，以上J均填COPc。\n"
                    "表3地板采暖及散热器填HSPF，风机盘管填APF，J、L填COPdh和COPh。表7标准及大温差型填AEER、EER，复合式填EER。表8填IPLVI、COPI。表6按资料确认名义工况。",
         },
-        "配置": {"FN1": "锅炉历史模板必填字段", **{f"D{row}": None for row in range(397, 424)}},
+        "配置": {f"D{row}": None for row in range(397, 424)},
     }
 
 
@@ -453,7 +495,7 @@ def _extend_notes(root):
     by_number = {int(row.get("r")): row for row in rows}
     for number in (3, 6, 10, 11, 17, 19, *range(27, 35)):
         by_number[number].set("hidden", "1")
-    for number, height in {13: 62, 21: 120, 22: 42, 37: 54, 39: 50, 40: 79, 41: 74, 46: 62}.items():
+    for number, height in {13: 62, 21: 120, 22: 84, 37: 54, 39: 50, 40: 79, 41: 74, 46: 62}.items():
         by_number[number].attrib.update(ht=str(height), customHeight="1")
     root.find(f"{_tag('cols')}/{_tag('col')}[@min='1']").set("width", "21")
 
@@ -649,6 +691,8 @@ def _config_dictionary(book, root, config, sheets, metadata, profiles):
             role = roles[column]
             validation = rules.get(column)
             label = download_header(sheet, field) if "profiles" in sheet else field["label"]
+            if name == "工业锅炉":
+                label = DOWNLOAD_LABELS.get(column, label)
             kind, operator, first, second = ("", "", "", "") if validation is None else (
                 validation.get("type", ""), validation.get("operator", ""),
                 validation.findtext(_tag("formula1")) or "", validation.findtext(_tag("formula2")) or "",
@@ -665,7 +709,7 @@ def _config_dictionary(book, root, config, sheets, metadata, profiles):
             if field["role"] == "index":
                 condition = "序号自动填充"
             if field["role"] == "conditional_input":
-                condition = "低热值生物质锅炉填写设计限定值，其余类别由软件回填"
+                condition = "有机热载体仅换热或低热值生物质锅炉填写设计热效率，其余类别由软件回填"
             if name == "工业锅炉" and key == "fuel":
                 condition = "层状燃煤或流化床燃煤须填写具体煤种，其余类别可留空"
             old = old_fields.get((name, key, field["label"]))
@@ -757,6 +801,12 @@ def _sheet_tables(book, name, root):
 
 def _sync_table_header(book, sheet, root, header_row):
     """Keep Table column names in step with the visible worksheet header."""
+    if sheet["sheet_id"] == "industrial_boiler":
+        header_row = list(header_row)
+        for col, label in DOWNLOAD_LABELS.items():
+            index = column_number(col) - 1
+            header_row[index] = header_row[index].replace(sheet["fields"][index]["label"], label, 1)
+            _update_text(root, {f"{col}3": header_row[index]})
     if sheet["sheet_id"] == "motor":
         header_row = [*header_row, MOTOR_POWER_HEADER]
         _update_text(root, {"U3": MOTOR_POWER_HEADER})
@@ -821,6 +871,7 @@ def filling_replacements(book, entry):
 
     workbook_part = "xl/workbook.xml"
     workbook = read(workbook_part)
+    _boiler_dropdowns(parts["配置"], workbook)
     last_config_column = _category_dropdowns(parts["配置"], config, workbook, device_sheets, profiles, metadata)
     for sheet in device_sheets:
         name = sheet["sheet_name"]

@@ -5,10 +5,12 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 import re
-from .input_contract import BY_ID, CONDENSING_HEATS, FUEL_LABELS, LOW_BIOMASS_QNET_LIMIT, CONTRACT, REVISION
+from .input_contract import BY_ID, CONDENSING_HEATS, FUEL_LABELS, LOW_BIOMASS_QNET_LIMIT, CONTRACT
 
 PROFILE_ID = "EQUIPEFFI_BOILER_EXACT_LOOKUP_V1"
 CALCULATOR_VERSION = "gb24500-boiler-v1.2.0-candidate"
+ORGANIC_CALCULATOR_VERSION = "gb24500-boiler-v1.3.0-candidate"
+DESIGN_REFERENCE = "input.design_limit_pct / EQP-STD-GB24500-001"
 LEXEME = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
@@ -44,8 +46,8 @@ def _condition_matches(source, variable, value, parse):
 
 
 def capacity_bucket(heat, form, capacity):
-    boundary = {"layer_coal": {"steam": 20, "hot_water": 14},
-                "biomass": {"steam": 10, "hot_water": 7}}[heat][form]
+    boundary = {"layer_coal": {"steam": 20, "hot_water": 14, "organic": 14},
+                "biomass": {"steam": 10, "hot_water": 7, "organic": 7}}[heat][form]
     return "SMALL" if capacity <= boundary else "LARGE"
 
 
@@ -96,7 +98,9 @@ class Gb24500BoilerCalculator:
         category = BY_ID.get(values.get("category_id"))
         if category is None:
             return result("INVALID_INPUT", "CATEGORY_INVALID", invalid_fields=("category_id",))
-        if values.get("input_contract_revision") not in (None, "", REVISION):
+        if category.form == "organic":
+            refs.update(calculator_version=ORGANIC_CALCULATOR_VERSION, rule_version="boiler-grade-rule.v2")
+        if values.get("input_contract_revision") not in (None, "", CONTRACT.revision_for(category.category_id)):
             return result("INVALID_INPUT", "CONTRACT_INVALID", invalid_fields=("input_contract_revision",))
         if category.category_id == "OTHER_CATEGORY":
             return result("OUT_OF_STANDARD_SCOPE", "OTHER_CATEGORY")
@@ -154,8 +158,14 @@ class Gb24500BoilerCalculator:
         refs.update(efficiency_basis=category.basis, product_form=category.form, heat_source=category.heat,
                     fuel=fuel, fuel_source="CATEGORY" if supplied_fuel in (None, "") else "INPUT")
         efficiency = nums["efficiency_pct"]
-        if category.heat == "electric":
-            limit = dict(pack["electric_limit"], source_kind="CLAUSE_5_2", met=efficiency >= parse(pack["electric_limit"]["value"]))
+        if category.heat in {"design_only", "electric"}:
+            if category.heat == "design_only":
+                refs["fuel_source"] = "NOT_APPLICABLE"
+                limit = dict(value=str(values["design_limit_pct"]).strip(), source_kind="OWNER_DESIGN_LIMIT",
+                             source_reference=DESIGN_REFERENCE)
+            else:
+                limit = dict(pack["electric_limit"], source_kind="CLAUSE_5_2")
+            limit["met"] = efficiency >= parse(limit["value"])
             return BoilerEvaluation("SUCCESS", None, "达到限定值" if limit["met"] else "未达到限定值", references=refs, minimum_limit=limit)
         table = 1 if category.heat == "layer_coal" else 2 if category.heat == "fluid_coal" else 3 if category.heat == "biomass" else 4
         rows = [r for r in pack["cells"] if r["table_number"] == table]
@@ -180,11 +190,18 @@ class Gb24500BoilerCalculator:
         thresholds = {f"grade_{r['grade']}": dict(value=r["value"], display_text=r["value"], source_cell=r["source_cell"], source_kind="TABLE_GRADE") for r in rows}
         special = table == 3 and nums["qnet_kj_kg"] < LOW_BIOMASS_QNET_LIMIT
         if special:
-            thresholds["grade_3"] = dict(value=str(values["design_limit_pct"]).strip(), display_text=str(values["design_limit_pct"]).strip(),
-                source_kind="OWNER_DESIGN_LIMIT", source_reference="input.design_limit_pct / EQP-STD-GB24500-001",
-                original_table_value=rows[2]["value"], original_source_cell=rows[2]["source_cell"])
+            design = str(values["design_limit_pct"]).strip()
+            table_value = rows[2]["value"]
+            third = dict(source_kind="OWNER_DESIGN_LIMIT", source_reference=DESIGN_REFERENCE,
+                         original_table_value=table_value, original_source_cell=rows[2]["source_cell"])
+            effective = design
+            if category.form == "organic":
+                # BC-17 仅交叉分支取两者较高值。保留未修约来源，1、2 级继续独立比较。
+                effective = max(design, table_value, key=parse)
+                third.update(source_kind="COMBINED_LIMIT", design_value=design, table_value=table_value)
+            thresholds["grade_3"] = dict(third, value=effective, display_text=effective)
         comparisons = {key: efficiency >= parse(item["value"]) for key, item in thresholds.items()}
-        minimum = dict(thresholds["grade_3"], source_kind="OWNER_DESIGN_LIMIT" if special else "TABLE_GRADE_3",
+        minimum = dict(thresholds["grade_3"], source_kind=thresholds["grade_3"]["source_kind"] if special else "TABLE_GRADE_3",
                        met=comparisons["grade_3"])
         grade = next((key.removeprefix("grade_") for key, passed in comparisons.items() if passed), None)
         return BoilerEvaluation("SUCCESS", grade, f"{grade}级" if grade else "未达3级", thresholds=thresholds,

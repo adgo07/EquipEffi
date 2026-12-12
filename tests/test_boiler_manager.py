@@ -1,4 +1,4 @@
-"""工业锅炉混合台账中，等级、限定值和未开放工况必须分开解释。"""
+"""工业锅炉混合台账中，等级、限定值和未明确换热方式的旧类别必须分开解释。"""
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,7 +22,7 @@ from tests.unit.test_motor_qt import _dispose_widget
 
 
 class BoilerManagerTests(unittest.TestCase):
-    def test_organic_checklist_does_not_show_water_grade_or_collect_unsaved_parameters(self):
+    def test_organic_choices_replace_legacy_category_and_clear_water_result(self):
         app = QApplication.instance() or QApplication([])
         with TemporaryDirectory() as directory:
             service = create_boiler_analysis_service(paths=AppDataPaths(Path(directory)))
@@ -35,14 +35,18 @@ class BoilerManagerTests(unittest.TestCase):
             page.field_inputs["efficiency_pct"].setText("98")
             page.evaluate_button.click()
             self.assertTrue(page.result_group.isVisible())
-            page.category.setCurrentIndex(page.category.findData("ORGANIC_HEAT_CARRIER"))
+            self.assertEqual(page.category.findData("ORGANIC_HEAT_CARRIER"), -1)
+            self.assertGreater(page.category.findData("organic_recovery_biomass"), 0)
+            page.category.setCurrentIndex(page.category.findData("organic_only"))
             app.processEvents()
-            self.assertFalse(page.evaluate_button.isEnabled())
+            self.assertTrue(page.evaluate_button.isEnabled())
             self.assertFalse(page.result_group.isVisible())
-            self.assertFalse(any(field.isVisible() for field in page.field_inputs.values()))
+            self.assertEqual(page.field_inputs["efficiency_pct"].text(), "")
+            self.assertTrue(page.field_inputs["design_limit_pct"].isVisible())
             text = " ".join(w.text() for w in page.fields_group.findChildren(QLabel) if w.isVisible())
-            for term in (ORGANIC_NOTICE, "额定介质出口压力", "余热回收", "化验单"):
+            for term in ("额定介质出口压力", "仅换热", "不判能效等级"):
                 self.assertIn(term, text)
+            self.assertNotIn("未开放", text)
             outcome = service.analyze_and_record(BoilerAnalysisRequest({"category_id": "ORGANIC_HEAT_CARRIER"}))
             self.assertIsNone(outcome.record)
             self.assertEqual(outcome.result.explanation, ORGANIC_NOTICE)

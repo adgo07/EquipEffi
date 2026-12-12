@@ -1,4 +1,7 @@
 """锅炉19列载体投影；构建、读取、结构校验共用，不含业务算法。"""
+from ...domain.devices.boiler.input_contract import CONTRACT, LEGACY_CATEGORIES
+
+
 COLUMNS = (
     ("A", "序号", "", None, "convenience"), ("B", "设备名称", "", "device_name", "input"),
     ("C", "型号", "", "model", "input"), ("D", "数量", "台", "quantity", "input"),
@@ -22,3 +25,38 @@ def column_letter(number):
         number, remainder = divmod(number - 1, 26)
         result = chr(65 + remainder) + result
     return result
+
+# 只调整下载副本。原始 19 列、历史命名区域与已保存结果仍按旧版读取。
+ORGANIC_MARKER = "EQUIPEFFI_BOILER_LAYOUT"
+ORGANIC_LAYOUT = "organic.v1"
+DOWNLOAD_LABELS = {
+    "H": "额定容量（蒸汽 t/h，热水和有机热载体热功率 MW）",
+    "O": "三级限值（仅换热或低热值生物质填设计热效率）",
+}
+DOWNLOAD_CATEGORIES = CONTRACT.selectable_categories
+
+
+def has_organic_layout(header):
+    """Reader 在模板身份、表头与配置全部通过校验后识别该下载布局。"""
+    return all(len(header) > ord(col) - 65 and str(header[ord(col) - 65]).split("\n")[0].strip() == label
+               for col, label in DOWNLOAD_LABELS.items())
+
+
+def category_row(category, *, organic):
+    fields = CONTRACT.visible_fields(category.category_id, historical_workbook=not organic)
+    required = ",".join(field.field_id for field in fields if field.required)
+    unit = next((field.unit for field in fields if field.field_id == "rated_capacity"), "")
+    return category.label, category.category_id, required, unit
+
+
+def fuel_options(category):
+    return tuple(label for _, label in CONTRACT.options(category.category_id, "fuel")) or ("",)
+
+
+def fuel_column(category):
+    """复用原有燃料区域。不得向相邻配置或批次来源列追加燃料数据。"""
+    if category in LEGACY_CATEGORIES:
+        source = category
+    else:
+        source = next(c for c in LEGACY_CATEGORIES if fuel_options(c) == fuel_options(category))
+    return column_letter(174 + LEGACY_CATEGORIES.index(source))

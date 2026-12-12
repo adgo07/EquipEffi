@@ -134,7 +134,7 @@ class RecordsPage(QWidget):
             "motor_hv": (self._show_motor_record, None),
             "motor_pmsm": (self._show_motor_record, lambda inputs: is_product_motor_record("motor_pmsm", inputs)),
             "boiler": (self._show_boiler_record,
-                       lambda inputs: inputs.get("input_contract_revision") == "boiler-input.v1"),
+                       lambda inputs: inputs.get("input_contract_revision") in ("boiler-input.v1", "boiler-input.v2")),
             "extended": (self._show_extended_record, None),
             "compressor": (self._show_compressor_record,
                            lambda inputs: inputs.get("input_contract_revision") == "compressor-input.v1"),
@@ -940,19 +940,24 @@ class RecordsPage(QWidget):
         return self.detail.text()
 
     def _show_boiler_record(self, snapshot, result, inputs):
-        from ....application.services.boiler_analysis_service import get_boiler_input_contract
+        from ....application.services.boiler_analysis_service import boiler_result_headline, get_boiler_input_contract
         contract = get_boiler_input_contract()
         category = inputs.get("category_id")
         label = next((c.label for c in contract.categories if c.category_id == category), snapshot.product_category)
+        limit = result.get("minimum_limit") or {}
+        headline = result.get("ui_conclusion") or snapshot.ui_conclusion
+        if inputs.get("input_contract_revision") == "boiler-input.v2":
+            headline = boiler_result_headline(headline, result.get("grade"), limit)
         basic = [f"采用标准：{snapshot.standard_code}", f"设备类别：{label}", f"评价日期：{snapshot.as_of}",
-                 _conclusion_line(snapshot, result, result.get("ui_conclusion") or snapshot.ui_conclusion)]
+                 _conclusion_line(snapshot, result, headline)]
         basic.extend(_identity_lines(inputs))
         if label_status := STANDARD_SUPPORT_LABELS.get(result.get("support_status")):
             basic.append(f"保存时软件状态：{label_status}")
         if result.get("explanation"):
             basic.append(result["explanation"])
         for key, threshold in result.get("thresholds", {}).items():
-            basic.append(f"{key[-1]}级热效率限值：{threshold.get('display_text', '—')}%")
+            title = "三级判定采用值" if threshold.get("source_kind") == "COMBINED_LIMIT" else f"{key[-1]}级热效率限值"
+            basic.append(f"{title}：{threshold.get('display_text', '—')}%")
         basic.append(f"保存时间：{format_saved_time(snapshot.finalized_at_utc)}")
         lines = []
         for field in contract.visible_fields(category, inputs):
@@ -964,7 +969,9 @@ class RecordsPage(QWidget):
         basis = [f"采用标准：{snapshot.standard_code}"]
         if refs.get("table_number"):
             basis.append(f"表{refs['table_number']}；效率基准：" + ("高位" if refs.get("efficiency_basis") == "HIGHER" else "低位"))
-        limit = result.get("minimum_limit") or {}
+        if limit.get("source_kind") == "COMBINED_LIMIT":
+            basis.append(f"设计热效率：{limit.get('design_value', '—')}%")
+            basis.append(f"表列三级值：{limit.get('table_value', '—')}%")
         if limit:
             basis.append(("设计限定值" if limit.get("source_kind") == "OWNER_DESIGN_LIMIT" else "限定值") + f"：{limit['value']}%；" + ("达到" if limit['met'] else "未达到"))
         self.detail.setText("\n".join(basic))

@@ -1,18 +1,20 @@
 """锅炉薄表单：只经Application计算与保存。"""
 from datetime import date
 import logging
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.batch_summary_formatter import with_conclusion_guidance
-from ....application.services.boiler_analysis_service import BoilerAnalysisRequest, ORGANIC_NOTICE
+from ....application.services.boiler_analysis_service import (
+    BoilerAnalysisRequest, boiler_requires_design_limit, boiler_result_headline,
+)
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
                                   REANALYZE_TIP, analysis_standard_row,
                                   field_caption, form_hint, standard_title,
                                   EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, field_form, field_row,
-                                  selected_category, searchable_categories)
+                                  selected_category, searchable_categories, responsive_forms)
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields
 
 
@@ -38,8 +40,8 @@ class BoilerAnalysisPage(QWidget):
         body = QWidget()
         layout = QVBoxLayout(body)
         self.category = ChoiceComboBox()
-        self.category.addItem("请选择设备类别…", None)
-        for c in service.input_contract.categories:
+        self.category.addItem("请选择或搜索类别，例如仅换热、余热回收", None)
+        for c in service.input_contract.selectable_categories:
             self.category.addItem(c.label, c.category_id)
         searchable_categories(self.category)
         category_label = QLabel("设备类别")
@@ -83,6 +85,11 @@ class BoilerAnalysisPage(QWidget):
         self.category.currentTextChanged.connect(self._mark_stale)
         self._category_changed()
 
+    def resizeEvent(self, event):
+        if hasattr(self, "form"):
+            responsive_forms([self.form], self.width())
+        super().resizeEvent(event)
+
     def _mark_stale(self, *_):
         if self._last_result is not None:
             self.stale_label.show()
@@ -99,32 +106,30 @@ class BoilerAnalysisPage(QWidget):
         self.field_errors = {}
         category = selected_category(self.category)
         c = next((c for c in self.service.input_contract.categories if c.category_id == category), None)
-        fields = self.service.input_contract.visible_fields(category, {"qnet_kj_kg": "8000"})
+        fields = self.service.input_contract.visible_fields(category, include_conditional=True)
         self._design_row = None
-        self.evaluate_button.setEnabled(c is not None and c.category_id != "ORGANIC_HEAT_CARRIER")
-        unsupported = c is not None and c.category_id == "ORGANIC_HEAT_CARRIER"
-        guide = "从铭牌查额定压力，蒸汽锅炉查额定蒸发量（t/h），热水锅炉查额定热功率（MW）。按设计资料核对燃料和燃烧方式。"
+        self.evaluate_button.setEnabled(c is not None)
         field_ids = {field.field_id for field in fields}
+        organic = c is not None and c.form == "organic"
+        if organic:
+            # 仅换热没有等级，切换路径后不继续展示上一类型的等级。
+            self.result_group.hide()
+            guide = "从系统图或设计说明核对是否另有余热回收。铭牌或数据表中查额定介质出口压力（MPa）。"
+            if "rated_capacity" in field_ids:
+                guide += "额定热功率按 MW 填。"
+        else:
+            guide = "从铭牌查额定压力，蒸汽锅炉查额定蒸发量（t/h），热水锅炉查额定热功率（MW）。按设计资料核对燃料和燃烧方式。"
+            if not c:
+                guide += "\n有机热载体锅炉请查系统图，确认仅向有机热载体换热，还是另有余热回收。"
         if "qnet_kj_kg" in field_ids:
             guide += "\n收到基指燃料收到时的状态。发热量请查化验单，按 kJ/kg 填。"
         if "vdaf_pct" in field_ids:
             guide += "干燥无灰基指扣除水分和灰分后的基准。"
         if "design_limit_pct" in field_ids:
             guide += "需要设计热效率时，请查对应燃料的设计资料。"
-        self.standard_help.set_content("" if unsupported else guide)
-        self.record_notice.setVisible(not unsupported)
-        if unsupported:
-            self.result_group.hide()
-            self.form.addRow(form_hint(ORGANIC_NOTICE))
-            checklist = form_hint(
-                "向企业索取的资料（可选中复制）\n"
-                "• 铭牌或数据表：额定介质出口压力（MPa）、额定热功率（MW）、燃料和燃烧方式。\n"
-                "• 系统图或设计说明：仅向有机热载体换热，还是另有余热回收。\n"
-                "• 设计资料、性能报告：设计热效率和用于比较的热效率（%），注明热值基准。\n"
-                "• 如用生物质，另附燃料化验单中的收到基低位发热量（kJ/kg）。"
-            )
-            checklist.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
-            self.form.addRow(checklist)
+        self.standard_help.set_content(guide)
+        if c and c.heat == "design_only":
+            self.form.addRow(form_hint("仅换热时只核对热效率是否达到设计热效率，不判能效等级。请核对两项效率的热值基准。"))
         elif "qnet_kj_kg" in field_ids:
             self.form.addRow(form_hint("从检测报告查热效率，从对应燃料的化验单查发热量等指标。"))
         elif c and c.heat in {"gas_condensing_lower", "gas_condensing_higher"}:
@@ -157,12 +162,13 @@ class BoilerAnalysisPage(QWidget):
             label = field_caption("安装位置" if f.field_id == "location" else f.label,
                                   f.unit, "必填" if f.required else "选填")
             if f.field_id == "design_limit_pct":
-                label = field_caption("设计热效率下限", f.unit, "必填")
-                widget.setToolTip("生物质锅炉的收到基低位发热量低于 8374 kJ/kg 时，采用对应燃料的设计热效率。")
+                if organic:
+                    widget.setToolTip("按设计资料填写与热效率采用相同热值基准的设计值。")
+                else:
+                    label = field_caption("设计热效率下限", f.unit, "必填")
+                    widget.setToolTip("生物质锅炉的收到基低位发热量低于 8374 kJ/kg 时，采用对应燃料的设计热效率。")
             row_index = self.form.rowCount()
             field_row(self.form, label, widget)
-            if unsupported:
-                self.form.setRowVisible(row_index, False)
             if f.field_id == "design_limit_pct":
                 self._design_row = row_index
             if f.field_id == "qnet_kj_kg":
@@ -177,20 +183,25 @@ class BoilerAnalysisPage(QWidget):
         self._mark_stale()
 
     def _sync_design_field(self, *_):
-        from ....application.services.boiler_analysis_service import boiler_requires_design_limit
-        qnet = self.field_inputs.get("qnet_kj_kg")
-        low = boiler_requires_design_limit(selected_category(self.category), qnet.text() if qnet else "")
         if self._design_row is not None:
-            self.form.setRowVisible(self._design_row, low)
-            self.form.setRowVisible(self._design_row + 1, low)
+            qnet = self.field_inputs.get("qnet_kj_kg")
+            required = boiler_requires_design_limit(selected_category(self.category), qnet.text() if qnet else "")
+            self.form.setRowVisible(self._design_row, required)
+            self.form.setRowVisible(self._design_row + 1, required)
             design = self.field_inputs["design_limit_pct"]
-            if not low:
+            if not required:
                 design.clear()
-            design.setEnabled(low)
+            design.setEnabled(required)
+
+    def _show_result(self):
+        # 交叉条件既有等级又有限定值，能放下时把说明一起滚入视口。
+        target = (self.result_group if self.result_group.height() + 24 <= self.scroll.viewport().height()
+                  else self.conclusion)
+        self.scroll.ensureWidgetVisible(target, 0, 12)
 
     def evaluate(self):
         self.result_group.show()
-        QTimer.singleShot(0, self, lambda: self.scroll.ensureWidgetVisible(self.conclusion, 0, 12))
+        QTimer.singleShot(0, self, self._show_result)
         self.view_record_button.hide()
         self.stale_label.hide()
         self.record_label.clear()
@@ -217,7 +228,7 @@ class BoilerAnalysisPage(QWidget):
                 and any(field.required for field in self.service.input_contract.visible_fields(category, values))):
             self.conclusion.setText(EMPTY_ANALYSIS_NOTICE)
             return None
-        values.update(category_id=category, input_contract_revision="boiler-input.v1")
+        values.update(category_id=category, input_contract_revision=self.service.input_contract.revision_for(category))
         self.evaluate_button.setEnabled(False)
         self.evaluate_button.setText("分析中…")
         try:
@@ -233,12 +244,12 @@ class BoilerAnalysisPage(QWidget):
         result = outcome.result
         self._last_result = result
         self._last_outcome = outcome
-        headline = result.ui_conclusion
-        if (result.grade and result.minimum_limit.get("source_kind") == "OWNER_DESIGN_LIMIT"
-                and result.minimum_limit.get("met") is False):
-            headline += "，未达到设计限定值"
-        self.conclusion.setText(headline)
-        limits = "；".join(f"{key[-1]}级限值 {value['display_text']}%" for key, value in result.thresholds.items())
+        self.conclusion.setText(boiler_result_headline(result.ui_conclusion, result.grade, result.minimum_limit))
+        limits = "；".join(
+            f"三级判定采用值 {value['display_text']}%" if value.get("source_kind") == "COMBINED_LIMIT"
+            else f"{key[-1]}级限值 {value['display_text']}%"
+            for key, value in result.thresholds.items()
+        )
         explanation = "\n".join(text for text in (limits, result.explanation) if text)
         self.explanation.setText(with_conclusion_guidance(
             explanation, result.ui_conclusion, result.evaluation_status))

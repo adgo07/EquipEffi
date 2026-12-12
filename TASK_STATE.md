@@ -1,5 +1,9 @@
 # 当前任务状态
 
+## 2026-12-12 管理人员复核与锅炉补充
+
+[四项复核](MANAGER_FOLLOWUP.md)覆盖 16 项参数指引、批次结论、万行性能和锅炉。EQP-STD-GB24500-001 已按项目负责人答复落实，见[锅炉接入](BOILER_ORGANIC.md)。维持 15 项正式支持、工业锅炉测试支持。下列为历史记录。
+
 ## 2026-12-04 六项标准逐项验收
 
 候选覆盖 16 项标准。永磁电机、空压机及三项暖通标准完成验收，合计 15 项正式支持；工业锅炉保留测试支持。有机热载体未覆盖的两种工况及水介质已通过的证据见[逐项验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/stage_d_remaining_six/README.md)。
