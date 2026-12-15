@@ -37,7 +37,7 @@ def _sheet_xml(summary, notes_xml):
     data = ET.SubElement(sheet, "sheetData")
     merges, links = [], []
 
-    def row(values, style=None, span=0, height=22):
+    def row(values, style=None, span=0, height=18):
         index = len(data) + 1
         node = ET.SubElement(data, "row", r=str(index), ht=str(height), customHeight="1")
         for col, value in enumerate(values, 1):
@@ -57,8 +57,8 @@ def _sheet_xml(summary, notes_xml):
             merges.append(f"A{index}:{column_letter(span)}{index}")
         return index
 
-    def title(label):
-        row([label], "A14", span=7, height=26)
+    def title(label, height=26):
+        row([label], "A14", span=7, height=height)
 
     def link(ref, name, address):
         links.append((ref, "'" + name.replace("'", "''") + "'!" + address))
@@ -81,22 +81,22 @@ def _sheet_xml(summary, notes_xml):
                        ("处理时间", "processed_at"), ("评价日期", "evaluation_date"),
                        ("软件版本", "app_version")):
         value = summary.get(key, "")
-        idx = row([label, format_saved_time(value) if key == "processed_at" else value])
+        idx = row([label, format_saved_time(value) if key == "processed_at" else value], height=20)
         merges.append(f"B{idx}:G{idx}")
     for warning in summary.get("lifecycle_warnings", ()):
-        row([str(warning)], span=7)
+        row([str(warning)], span=7, height=20)
     title("逐表完成情况")
     row(["设备表 · 点击查看", "数据（行）", "总数（台）", "形成正式结论（台）", "输入错误（台）",
          "未形成正式结论（台）", "执行失败（台）"], "A15", height=32)
     for s in sheets:
         idx = row([s["sheet_name"], *(s.get(key, "未记录") for key in ("data_row_count", "total_quantity",
-                   "evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity"))])
+                   "evaluated_quantity", "input_error_quantity", "unevaluated_quantity", "execution_error_quantity"))], height=19)
         link(f"A{idx}", s["sheet_name"], "A1")
-    title("各标准结论分布（台）")
+    title("各标准结论分布（台）", height=40)
     standards = combine_standard_summaries(sheets)
     grades = list(dict.fromkeys(label for stats in standards.values()
                                 for label in stats.get("conclusion_quantities", {})))
-    row(["标准", "总数", "形成结论", *grades], "A15")
+    row(["标准", "总数", "形成结论", *grades], "A15", height=32)
     for code, stats in standards.items():
         dist = stats["conclusion_quantities"]
         row([code or "标准未确定", stats["total_quantity"], stats["evaluated_quantity"],
