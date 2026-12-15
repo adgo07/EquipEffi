@@ -1,4 +1,6 @@
 """专业表单的展示辅助，不选择业务类别或修改输入值。"""
+from contextlib import contextmanager
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QCompleter, QFormLayout, QGroupBox, QLabel, QLineEdit, QHBoxLayout, QVBoxLayout, QPushButton, QWidget
 from .numeric_input import numeric_container
@@ -8,7 +10,7 @@ from .supplementary_info import SupplementaryInfo
 RECORD_NOTICE = "可保存的分析结论会自动新增为历史记录。输入无效或系统执行失败时不保存。"
 RECORD_SAVED = "已自动保存为历史记录。"
 RECORD_SAVE_FAILED = "计算已完成，但历史记录保存失败。请检查设置中的数据存储位置后重试。"
-ANALYSIS_FAILED = "分析未能完成，本次未形成记录。请重试；如果仍然失败，可在设置中查看运行日志。"
+ANALYSIS_FAILED = "分析未能完成，本次未形成记录。请重试；如果仍然失败，请按设置中的运行日志位置查找日志。"
 CORRECT_NUMBERS = "请修正标出的数值输入。本次未形成分析记录。"
 CHOOSE_CATEGORY = "请先选择设备类别。"
 INPUT_CHANGED = "输入已变更，请重新分析。"
@@ -134,3 +136,17 @@ def primary_action(button, enabled):
     button.setProperty("primary", enabled)
     button.style().unpolish(button)
     button.style().polish(button)
+
+
+@contextmanager
+def evaluating(button):
+    """仅在提交期间禁用操作，完成后允许下一次独立分析。"""
+    enabled, text = button.isEnabled(), button.text()
+    button.setEnabled(False)
+    button.setText("分析中…")
+    button.repaint()
+    try:
+        yield
+    finally:
+        button.setText(text)
+        button.setEnabled(enabled)

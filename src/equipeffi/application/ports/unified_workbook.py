@@ -14,6 +14,7 @@ class UnifiedSourceWorkbook:
     unprocessed_sheets: tuple[str, ...] = ()
     compatibility_messages: tuple[str, ...] = ()
     unprocessed_rows: dict[str, tuple[int, ...]] = field(default_factory=dict)
+    project_name: str = ""
 
 
 class UnifiedWorkbookReader(Protocol):

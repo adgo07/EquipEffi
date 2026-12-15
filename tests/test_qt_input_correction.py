@@ -172,6 +172,18 @@ class QtInputCorrectionTests(unittest.TestCase):
         for key, value in fields.items():
             self.assertEqual(record.input_snapshot[key], value)
 
+    def test_switching_pump_category_restores_its_own_inputs(self):
+        self.window.open_analysis(standard_code="GB 32030-2022")
+        page = self.window.extended_page
+        self.choose(page.category, "submersible_small")
+        self.choose(page.widgets["pump_variant"], "QXR")
+        page.widgets["pump_unit_efficiency"].setText("61.5")
+        page.category.setCurrentIndex(0)
+        self.choose(page.category, "submersible_small")
+        self.assertEqual(page.widgets["pump_variant"].currentData(), "QXR")
+        self.assertEqual(page.widgets["pump_unit_efficiency"].text(), "61.5")
+        self.assertEqual(self.count_single_records(), 0)
+
     def test_extended_pump_retains_classification_and_saves_only_corrected_result(self):
         self.window.open_analysis(standard_code="GB 32030-2022")
         page = self.window.extended_page

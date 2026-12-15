@@ -39,6 +39,22 @@ class AllStandardBatchMatrix(unittest.TestCase):
         self.extended = create_extended_analysis_service(paths=paths)
         self.batch = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=self.extended)
 
+    def test_pump_fixed_fields_apply_only_to_blanks(self):
+        path = self.batch.template_resource.download_to(self.root / "fixed.xlsx")
+        with closing(load_workbook(path)) as book:
+            for code in ("18613", "30254", "30253"):
+                self.assertIn(code, book["电动机"]["A1"].value)
+            for row, extra in enumerate(({}, {"K": "单吸", "L": 1}, {"K": "双吸"}, {"L": 0},
+                                         {"L": 2}, {"F": "多级清水离心泵"}), 4):
+                values = dict(D=1, F="单级单吸清水离心泵", G=900, H=25, I=1480, M=87)
+                for key, value in (values | extra).items():
+                    book["离心泵"][f"{key}{row}"] = value
+            book.save(path)
+        report = self.batch.evaluate_workbook(path)
+        with closing(load_workbook(report.result_workbook, read_only=True)) as book:
+            self.assertEqual([book["离心泵"][f"X{row}"].value for row in range(4, 10)],
+                             ["1级", "1级", "输入错误", "输入错误", "输入错误", "无法判定"])
+
     def test_historical_snapshot_keeps_known_counts_without_inventing_missing_quantities(self):
         from equipeffi.application.services.batch_summary_formatter import batch_balance_lines
         snapshot = {"data_row_count": 3, "total_quantity": 9, "evaluated_quantity": 5,
@@ -90,7 +106,10 @@ class AllStandardBatchMatrix(unittest.TestCase):
             for name, columns, single in checks:
                 sheet = book[name]
                 self.assertEqual(single.ui_conclusion, sheet[columns["conclusion"] + "4"].value, name)
-                self.assertIn(single.explanation, sheet[columns["reason"] + "4"].value, name)
+                reason = sheet[columns["reason"] + "4"]
+                self.assertIn(single.display_explanation, reason.value, name)
+                self.assertNotIn("依据 D", reason.value)
+                self.assertTrue(reason.alignment.wrap_text)
 
     def test_partially_renamed_new_pressure_columns_do_not_fall_back_to_old_layout(self):
         template = self.batch.template_resource

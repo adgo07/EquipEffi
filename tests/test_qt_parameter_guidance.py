@@ -77,6 +77,48 @@ class ParameterGuidanceTests(unittest.TestCase):
                     self.assertEqual(page.point_inputs["HBEP"].text(), "")
         self.assertEqual(self.runtime.records.search_records().total, 0)
 
+    def test_local_pdf_is_explicit_and_never_becomes_calculation_input(self):
+        from unittest.mock import patch
+        self.window.open_standards()
+        page = self.window.standards_page
+        page.open_detail(0)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "local.pdf"
+            path.touch()
+            with patch("PySide6.QtWidgets.QFileDialog.getOpenFileName",
+                       side_effect=[("", ""), (str(path), "")]), patch(
+                       "PySide6.QtGui.QDesktopServices.openUrl") as opened:
+                page.local_pdf_button.click()
+                opened.assert_not_called()
+                page.local_pdf_button.click()
+                self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), path)
+        self.assertEqual(self.runtime.records.search_records().total, 0)
+
+    def test_catalog_explains_all_enabled_standards(self):
+        self.window.open_standards()
+        page = self.window.standards_page
+        self.assertEqual(page.table.rowCount(), 16)
+        for row in range(page.table.rowCount()):
+            page.open_detail(row)
+            self.assertTrue(page.section_labels[2].text().strip(), page.standard_code)
+            page.show_list()
+
+    def test_category_values_are_local_to_each_branch(self):
+        cases = (("GB 24500-2020", self.window.boiler_analysis_page,
+                  "steam_electric", "steam_biomass", "efficiency_pct", "88"),
+                 ("GB 19153-2019", self.window.compressor_analysis_page,
+                  "oil_injected_rotary", "variable_speed_oil_injected_rotary",
+                  "specific_power_kw_per_m3_min", "5.8"))
+        for code, page, first, other, key, value in cases:
+            with self.subTest(code=code):
+                self.window.open_analysis(standard_code=code)
+                page.category.setCurrentIndex(page.category.findData(first))
+                page.field_inputs[key].setText(value)
+                page.category.setCurrentIndex(page.category.findData(other))
+                self.assertEqual(page.field_inputs[key].text(), "")
+                page.category.setCurrentIndex(page.category.findData(first))
+                self.assertEqual(page.field_inputs[key].text(), value)
+
     def test_boiler_only_requests_applicable_materials(self):
         self.window.open_analysis(standard_code="GB 24500-2020")
         page = self.window.boiler_analysis_page

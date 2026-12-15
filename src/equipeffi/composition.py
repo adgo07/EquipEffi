@@ -48,7 +48,9 @@ def create_settings_runtime(*, paths=None, stream=None):
 
     paths = paths if paths is not None else AppDataPaths.default()
     migrate_user_database(paths.user_db, app_version=__version__)
-    service = SettingsService(SqliteSettingsRepository(paths.user_db))
+    from .infrastructure.persistence.history_backup import copy_history
+    service = SettingsService(SqliteSettingsRepository(paths.user_db),
+                              history_copy=copy_history, records_path=paths.records_db)
     logger = configure_logging(LoggingConfig(paths.logs_dir, service.get("log.level", "INFO")), stream=stream)
     return service, logger
 

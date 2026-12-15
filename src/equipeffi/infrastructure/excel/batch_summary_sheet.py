@@ -14,6 +14,7 @@ from ...application.services.batch_summary_formatter import (
     combine_standard_summaries,
 )
 from .boiler_sheet_contract import column_letter
+from .print_layout import printable, print_names
 
 SUMMARY_TITLE = "评价汇总"
 SUMMARY_MARKER = "_EQUIPEFFI_BATCH_SUMMARY_V1"
@@ -73,6 +74,9 @@ def _sheet_xml(summary, notes_xml):
             size += f" / {item['total_quantity']} 台"
         idx = row([f"未产出结论 · {item['sheet_name']}（{size}）"], span=7)
         link(f"A{idx}", item["sheet_name"], "A1")
+    if summary.get("project_name"):
+        idx = row(["企业/项目名称", summary["project_name"]], height=32)
+        merges.append(f"B{idx}:G{idx}")
     for label, key in (("输入文件", "source_file_name"), ("批次号", "batch_record_id"),
                        ("处理时间", "processed_at"), ("评价日期", "evaluation_date"),
                        ("软件版本", "app_version")):
@@ -97,9 +101,10 @@ def _sheet_xml(summary, notes_xml):
         dist = stats["conclusion_quantities"]
         row([code or "标准未确定", stats["total_quantity"], stats["evaluated_quantity"],
              *(dist.get(label) for label in grades)])
-    title("问题清单 · 点击位置查看原始填写值")
-    idx = row(["位置", "字段", "当前值", "允许值或填写要求"], "A15")
-    merges.append(f"D{idx}:G{idx}")
+    if summary.get("issues"):
+        title("问题清单 · 点击位置查看原始填写值")
+        idx = row(["位置", "字段", "当前值", "允许值或填写要求"], "A15")
+        merges.append(f"D{idx}:G{idx}")
     for issue in summary.get("issues", ()):
         name = str(issue.get("sheet_name") or "")
         number = issue.get("row")
@@ -116,6 +121,13 @@ def _sheet_xml(summary, notes_xml):
         label = batch_issue_label(issue["kind"]) if issue.get("kind") else "修改提示"
         idx = row([label, batch_issue_reason(issue)], "B16", height=36)
         merges.append(f"B{idx}:G{idx}")
+    if summary.get("decision_ranges"):
+        title("判定依据 · 软件解释编号（供追溯，非标准条款号）")
+        for name, first, last, identifiers in summary["decision_ranges"]:
+            span = str(first) if first == last else f"{first}～{last}"
+            idx = row([name, f"第{span}行", "、".join(identifiers)])
+            merges.append(f"C{idx}:G{idx}")
+            link(f"A{idx}", name, f"A{first}")
     if merges:
         group = ET.SubElement(sheet, "mergeCells", count=str(len(merges)))
         for ref in merges:
@@ -132,7 +144,7 @@ def _element(parent, local):
     return parent.ownerDocument.createElementNS(parent.namespaceURI, tag)
 
 
-def summary_parts(parts, summary, notes_xml):
+def summary_parts(parts, summary, notes_xml, print_ranges=None):
     """更新清单和视图；设备表 XML 和原样保留的附件不经 XML 重存。"""
     book = minidom.parseString(parts[WORKBOOK])
     root = book.documentElement
@@ -185,6 +197,24 @@ def summary_parts(parts, summary, notes_xml):
     for view in root.getElementsByTagNameNS(MAIN, "workbookView"):
         view.setAttribute("activeTab", "0")
         view.setAttribute("firstSheet", "0")
+    raw = _sheet_xml(summary, notes_xml)
+    data = ET.fromstring(raw).find(f"{{{MAIN}}}sheetData")
+    last = column_letter(max(7, max(len(row) for row in data)))
+    updates[part] = printable(raw.decode(), last, summary=True).encode()
+    ranges = {**(print_ranges or {}), SUMMARY_TITLE: (last, len(data))}
+    names = root.getElementsByTagNameNS(MAIN, "definedNames")[0]
+    for i, node in enumerate(sheets.getElementsByTagNameNS(MAIN, "sheet")):
+        name = node.getAttribute("name")
+        if name not in ranges:
+            continue
+        for key, formula in print_names(name, *ranges[name], summary=name == SUMMARY_TITLE):
+            for old in list(names.getElementsByTagNameNS(MAIN, "definedName")):
+                if old.getAttribute("name") == key and old.getAttribute("localSheetId") == str(i):
+                    names.removeChild(old)
+            entry = _element(names, "definedName")
+            entry.setAttribute("name", key)
+            entry.setAttribute("localSheetId", str(i))
+            entry.appendChild(book.createTextNode(formula))
+            names.appendChild(entry)
     updates[WORKBOOK] = book.toxml(encoding="UTF-8")
-    updates[part] = _sheet_xml(summary, notes_xml)
     return updates

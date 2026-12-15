@@ -57,6 +57,7 @@ class WorkbookEvaluationSummary(BatchEvaluationSummary):
     batch_record_id: str = ""
     app_version: str = ""
     source_file_name: str = ""
+    project_name: str = ""
     processed_at: str = ""
     evaluation_date: str = ""
     lifecycle_warnings: tuple[str, ...] = ()
@@ -68,6 +69,7 @@ class WorkbookEvaluationSummary(BatchEvaluationSummary):
     def as_dict(self):
         return super().as_dict() | {
             "batch_record_id": self.batch_record_id, "app_version": self.app_version,
+            "project_name": self.project_name,
             "source_file_name": self.source_file_name, "processed_at": self.processed_at,
             "evaluation_date": self.evaluation_date,
             "schema_version": 2, "sheets": snapshot_value(self.sheets),
@@ -379,6 +381,7 @@ class WorkbookEvaluationService:
             total.batch_record_id = self._record_id_factory()
             total.app_version = self.app_version
             total.source_file_name = source.name
+            total.project_name = workbook.project_name
             total.processed_at = datetime.now(timezone.utc).isoformat()
             total.evaluation_date = as_of.isoformat()
             result_path = self.writer.write(snapshot, by_sheet, destination, batch_summary=total.as_dict())
@@ -707,7 +710,7 @@ class WorkbookEvaluationService:
         if support == "IMPLEMENTED":
             summary.testing_standards.add(result.standard_code)
         messages = tuple(message for message in (
-            result.explanation, *basis_formatter(result.trace))
+            result.display_explanation if extended else result.explanation, *basis_formatter(result.trace))
             if message)
         return BatchRowOutcome(
             row.row_number, bool(status), conclusion, status, result.grade,

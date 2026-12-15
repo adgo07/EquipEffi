@@ -543,8 +543,14 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                 unprocessed.append(name)
         if not sheets and selected is None:
             raise OOXMLReadError("工作簿没有可评价的已接通Sheet")
+        project_name = ""
+        if "模板说明" in validation.sheet_names:
+            with OOXMLWorkbook(source) as book:
+                notes = book.rows("模板说明")
+                if len(notes) >= 3 and _cell(notes[2], "A") == "企业/项目名称（选填）":
+                    project_name = str(_cell(notes[2], "B") or "").strip()
         return UnifiedSourceWorkbook(
-            path=str(source), sheets=sheets, template_identity=identity,
+            path=str(source), sheets=sheets, template_identity=identity, project_name=project_name,
             unprocessed_sheets=tuple(unprocessed),
             unprocessed_rows=unprocessed_rows)
 

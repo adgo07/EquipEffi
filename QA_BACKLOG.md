@@ -1,5 +1,9 @@
 # EquipEffi QA_BACKLOG
 
+## QA-PUMP-BATCH-20261215 待复验
+
+14cae581 下载表，单级单吸清水离心泵 900 m³/h、25 m、1480 r/min、87%，数量 1。K/L 空白为无法判定，填单吸、1 为 1级。GB 19762—2025 表3回归样例见 test_all_standard_batch_matrix。仅补齐 Qt 现有 category_field_constraints 唯一确定的空字段，显式冲突和 0 仍报输入错误。无标准解释、计算器、Golden 或历史记录变更。
+
 ## QA-BOILER-001 待独立验收（2026-12-12）
 
 Owner 已决定 EQP-STD-GB24500-001 的 BC-16 和 BC-17。原有机热载体笼统选项没有换热信息，返回未开放、无单台记录。追加明确路径，在新输入下按设计限定值或同时满足两项要求的限定值比较。水介质、历史快照和 Approved Golden 保持不变。测试和验收边界见 [接入记录](BOILER_ORGANIC.md)。

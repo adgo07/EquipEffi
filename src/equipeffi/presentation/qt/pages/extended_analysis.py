@@ -1,13 +1,14 @@
 """按当前设备类别显示字段。"""
 from datetime import date
 import logging
-import re
 from PySide6.QtCore import QSignalBlocker, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QComboBox, QLineEdit, QLabel,
                                QPushButton, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.extended_analysis import ExtendedRecordSaveError, ExtendedRequest
+from ..widgets.form_fields import evaluating
+from ..widgets.category_inputs import CategoryInputs
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.collapsible import CollapsibleSection
 from ..widgets.form_fields import (
@@ -22,7 +23,6 @@ from .extended_analysis_text import (
 from ..widgets.numeric_input import numeric_container, numeric_field, validate_numeric_fields
 
 
-_TECHNICAL_DECISIONS = re.compile(r" 依据 D\d+(?:、D\d+)*。")
 _FAN_REPORT_FIELDS = {
     "fan_inlet_stagnation_pressure_pa", "fan_outlet_stagnation_pressure_pa",
     "fan_peak_absolute_pa", "fan_stagnation_kelvin", "fan_gas_constant",
@@ -46,6 +46,7 @@ class ExtendedAnalysisPage(QWidget):
         self.field_rows = {}
         self.field_forms = {}
         self.field_definitions = {}
+        self.category_inputs = CategoryInputs()
         self.category = ChoiceComboBox()
         self.standard_code = None
         self.calculation_aids = QPushButton("资料辅助计算")
@@ -153,6 +154,7 @@ class ExtendedAnalysisPage(QWidget):
         self.button.setToolTip("")
 
     def rebuild(self, *_):
+        self.category_inputs.switch(self.category.currentData(), self.widgets)
         self.clear_result()
         for form in (self.form, self.fan_report_form):
             while form.rowCount():
@@ -216,7 +218,8 @@ class ExtendedAnalysisPage(QWidget):
                 self.field_forms[key] = form
                 self.widgets[key] = widget
         self.fan_report.setVisible(self.fan_report_form.rowCount() > 0)
-        self.semantic_labels = {}
+        self.category_inputs.restore(self.widgets)
+        self.semantic_labels = dict(spec["field_labels"](self.input_values())) if spec and "field_labels" in spec else {}
         self.refresh_fields()
 
     def _add_chiller_filter(self, category, choices):
@@ -305,7 +308,8 @@ class ExtendedAnalysisPage(QWidget):
         inputs.update(identity)
         inputs["category_id"] = self.category.currentData()
         try:
-            result, self.record_id = self.service.analyze_and_record(ExtendedRequest(inputs, date.today()))
+            with evaluating(self.button):
+                result, self.record_id = self.service.analyze_and_record(ExtendedRequest(inputs, date.today()))
         except ExtendedRecordSaveError as error:
             logging.getLogger(__name__).exception("历史记录保存失败")
             result = error.result
@@ -322,6 +326,6 @@ class ExtendedAnalysisPage(QWidget):
             self.button.setToolTip(REANALYZE_TIP)
 
     def show_result(self, result, record_status):
-        explanation = _TECHNICAL_DECISIONS.sub("", result.explanation)
+        explanation = result.display_explanation
         explanation = with_conclusion_guidance(explanation, result.ui_conclusion, result.evaluation_status)
         self.result.setText("\n".join((result.ui_conclusion, explanation, record_status)))
