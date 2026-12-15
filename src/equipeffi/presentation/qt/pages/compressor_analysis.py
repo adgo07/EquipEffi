@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButt
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.compressor_analysis_service import CompressorAnalysisRequest
+from ..widgets.category_inputs import CategoryInputs
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
@@ -41,6 +42,7 @@ class CompressorAnalysisPage(QWidget):
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
+        self.category_inputs = CategoryInputs()
         self.category = ChoiceComboBox()
         self.category.addItem("请选择设备类别…", None)
         for c in service.input_contract.categories:
@@ -94,6 +96,7 @@ class CompressorAnalysisPage(QWidget):
             self.evaluate_button.setToolTip("")
 
     def _category_changed(self, *_):
+        self.category_inputs.switch(selected_category(self.category), self.field_inputs)
         retained = {k: w.text() for k, w in self.field_inputs.items() if k in {
             "device_name", "model", "location", "user_note"}}
         while self.form.rowCount():
@@ -134,6 +137,7 @@ class CompressorAnalysisPage(QWidget):
             error.hide()
             self.form.addRow("", error)
             self.field_errors[f.field_id] = error
+        self.category_inputs.restore({k: w for k, w in self.field_inputs.items() if k not in retained})
         self._mark_stale()
 
     def evaluate(self):

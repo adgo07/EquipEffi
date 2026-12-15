@@ -120,7 +120,8 @@ class SqliteBatchRecordRepository:
         where, params = "", []
         if keyword.strip():
             condition, params = history_predicate(
-                keyword, ("source_file_name", "sheet_name"),
+                keyword, ("batch_record_id", "source_file_name", "output_file_name", "sheet_name",
+                          "json_extract(summary_json, '$.project_name')"),
                 sheets="json_extract(summary_json, '$.sheets')",
             )
             where = f"WHERE {condition} "

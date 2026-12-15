@@ -9,6 +9,8 @@ Phase 6 补齐搜索与筛选。筛选只作用于**快照里已有的字段**�
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
+from html import escape
 
 from ....application.lifecycle.display_time import format_saved_time
 import re
@@ -155,6 +157,8 @@ class RecordsPage(QWidget):
         self._batch_retry_reset = True
         self._sort_column = ""
         self._sort_descending = False
+        self._report_identity = ""
+        self._report_name = "分析记录.pdf"
         self._build()
         self.refresh()
 
@@ -234,10 +238,10 @@ class RecordsPage(QWidget):
                                      self.date_filter.setText(QDate.currentDate().addMonths(n).toString(f)))
         choose_date.setMenu(menu)
         date_row.addWidget(choose_date)
-        filters.addLayout(date_row, 2, 0)
+        filters.addLayout(date_row, 2, 0, 1, 2)
         self.clear_filters_button = QPushButton("清除筛选")
         self.clear_filters_button.clicked.connect(self.clear_filters)
-        filters.addWidget(self.clear_filters_button, 2, 1)
+        filters.addWidget(self.clear_filters_button, 3, 1, alignment=Qt.AlignmentFlag.AlignRight)
         single.addLayout(filters)
         self.filter_summary = QLabel()
         self.filter_summary.setWordWrap(True)
@@ -272,7 +276,7 @@ class RecordsPage(QWidget):
         batch_layout.setContentsMargins(0, 0, 0, 0)
         self.batch_search = QLineEdit()
         self.batch_search.setAccessibleName("搜索批次记录")
-        self.batch_search.setPlaceholderText("搜索全部批次：输入文件名、标准或工作表")
+        self.batch_search.setPlaceholderText("搜索批次号、项目、文件名、标准或工作表")
         self.batch_search.setClearButtonEnabled(True)
         self.batch_search.textChanged.connect(self.refresh_batch_records)
         batch_layout.addWidget(self.batch_search)
@@ -327,6 +331,18 @@ class RecordsPage(QWidget):
         detail_header.addWidget(self.print_button)
         detail_header.addWidget(self.back_button)
         detail_layout.addLayout(detail_header)
+        self.workbook_actions = QWidget()
+        actions = QHBoxLayout(self.workbook_actions)
+        actions.setContentsMargins(0, 0, 0, 0)
+        self.workbook_buttons = {}
+        for label, key in (("打开结果工作簿", "result"), ("打开所在文件夹", "folder"),
+                           ("打开输入工作簿", "source")):
+            button = QPushButton(label)
+            button.clicked.connect(lambda checked=False, action=key: self._open_workbook(action))
+            self.workbook_buttons[key] = button
+            actions.addWidget(button)
+        actions.addStretch()
+        detail_layout.addWidget(self.workbook_actions)
         self.detail_tabs = QTabWidget()
         self._detail_scrolls = []
         labels = []
@@ -364,11 +380,60 @@ class RecordsPage(QWidget):
         table.verticalHeader().setMinimumSectionSize(48)
         return table
 
+    def _set_workbook_paths(self, snapshot):
+        self._source_path = getattr(snapshot, "source_workbook", "") or ""
+        self._result_path = getattr(snapshot, "result_workbook", "") or ""
+        for key, button in self.workbook_buttons.items():
+            button.setEnabled(bool(self._source_path if key == "source" else self._result_path))
+
+    def _open_workbook(self, action):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+
+        path = Path(self._source_path if action == "source" else self._result_path)
+        folder = action == "folder"
+        target = path.parent if folder else path
+        if (not path.is_absolute() or path.suffix.lower() != ".xlsx"
+                or not (target.is_dir() if folder else target.is_file())):
+            QMessageBox.warning(self, "无法打开", "找不到原位置的工作簿或目录，请检查文件是否已移动。")
+            return
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(target))):
+            QMessageBox.warning(self, "无法打开", "请检查文件关联或访问权限。")
+
     def _record_document(self):
         from PySide6.QtGui import QTextDocument
 
         document = QTextDocument()
-        document.setPlainText("\n\n".join((self.detail_heading.text(), self.detail.text(), self.inputs_detail.text())))
+        def rows(text):
+            result = []
+            for line in text.splitlines():
+                if not line.strip():
+                    continue
+                key, sep, value = line.partition("：")
+                if sep and len(key) < 24:
+                    result.append(f'<tr><td width="25%" bgcolor="#e8eff4">{escape(key)}</td>'
+                                  f'<td width="75%" bgcolor="#f5f8fa">{escape(value)}</td></tr>')
+                else:
+                    result.append(f'<tr><td colspan="2">{escape(line)}</td></tr>')
+            return '<table width="100%" cellspacing="2" cellpadding="5">' + "".join(result) + "</table>"
+
+        title = escape(self.detail_heading.text())
+        basic = self.detail.text().splitlines()
+        # 结论在前，详细输入及证据独立分页。全部取保存时快照。
+        basic.sort(key=lambda line: not line.startswith(("评价结论：", "本批 ")))
+        details = self.inputs_detail.text()
+        inputs, _, evidence = details.partition("\n计算依据\n")
+        sections = [
+            '<style>body{font-size:10pt;color:#20394b} h1,h2{color:#164664}</style>',
+            f"<h1>{title}</h1>",
+            f"<p>{escape(self._report_identity)}</p>",
+            rows("\n".join(basic)),
+            f'<h2 style="page-break-before:always">{escape(self.detail_tabs.tabText(1))}</h2>',
+            rows(inputs.removeprefix("保存时输入数据\n")),
+        ]
+        if evidence:
+            sections.extend(("<h2>计算依据与追溯信息</h2>", rows(evidence)))
+        document.setHtml("".join(sections))
         return document
 
     def _print_record(self):
@@ -380,8 +445,12 @@ class RecordsPage(QWidget):
         if dialog.exec():
             self._record_document().print_(printer)
 
+    @staticmethod
+    def _pdf_name(*parts):
+        return "_".join(re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", str(p))[:40] for p in parts if p) + ".pdf"
+
     def _export_pdf(self):
-        filename, _ = QFileDialog.getSaveFileName(self, "导出分析记录", self.detail_heading.text() + ".pdf", "PDF (*.pdf)")
+        filename, _ = QFileDialog.getSaveFileName(self, "导出分析记录", self._report_name, "PDF (*.pdf)")
         if not filename:
             return
         from PySide6.QtCore import QSaveFile, QIODevice
@@ -407,6 +476,7 @@ class RecordsPage(QWidget):
             table.setCurrentCell(row, 0)
 
     def _enter_detail(self, title, *, batch=False):
+        self.workbook_actions.setVisible(batch and "无法读取" not in title)
         self.export_button.setVisible("无法读取" not in title)
         self.print_button.setVisible("无法读取" not in title)
         self.detail_heading.setText(title)
@@ -424,8 +494,13 @@ class RecordsPage(QWidget):
         """刷新单台记录与批次记录；两类数据各走自身只读服务。"""
 
         self._sync_category_filter()
+        self._single_empty = False
         self._reload()
         self.refresh_batch_records()
+        if (self._single_empty and self._batch_visible and not self.batch_search.text().strip()
+                and not self._filters_active()):
+            self.batch_button.setChecked(True)
+            self.lists.setCurrentIndex(1)
 
     def refresh_batch_records(self) -> None:
         """重新读取最近批次；不读取工作簿，也不运行评价器。"""
@@ -522,6 +597,7 @@ class RecordsPage(QWidget):
 
             logging.getLogger("equipeffi.qt.records").exception(
                 "打开批次记录失败")
+            self._set_workbook_paths(None)
             text = "无法读取这条批次记录，请刷新后重试。"
             self.batch_detail.setText(text)
             self.inputs_detail.clear()
@@ -533,6 +609,14 @@ class RecordsPage(QWidget):
         result_name = snapshot.output_file_name or "该记录未保存此信息"
         lines = batch_balance_lines({"total_quantity": snapshot.total_quantity,
                                      "evaluated_quantity": snapshot.evaluated_quantity, **summary})
+        self._set_workbook_paths(snapshot)
+        self._report_identity = snapshot.evaluation_date or ""
+        project = summary.get("project_name")
+        if project:
+            lines.append(f"企业/项目名称：{project}")
+        self._report_name = self._pdf_name("批次记录", project, snapshot.evaluation_date, batch_record_id)
+        lines.extend((f"批次号：{batch_record_id}", f"结果工作簿：{result_name}",
+                      "逐行评价明细仅保存在结果工作簿中。"))
         lines.append(f"数据行数：{snapshot.data_row_count} 行")
         lines.extend(summary.get("lifecycle_warnings", ()))
         sheets = summary.get("sheets", ())
@@ -570,7 +654,6 @@ class RecordsPage(QWidget):
             f"工作表：{_batch_sheet_label(snapshot.sheet_name, summary.get('sheets', ())) }",
             f"评价日期：{snapshot.evaluation_date or '未记录'}",
             f"输入工作簿：{source_name}",
-            f"结果工作簿：{result_name}",
         ))
         if snapshot.created_at_utc:
             lines.append(f"保存时间：{format_saved_time(snapshot.created_at_utc)}")
@@ -679,12 +762,17 @@ class RecordsPage(QWidget):
             self._set_empty_state(False,
                 "读取分析记录失败。" if reset else "更早记录读取失败，已加载记录仍可查看。", "重试")
             return
+        self._single_empty = page.total == 0
         self._total = page.total
         self._visible = list(page.records) if reset else [*self._visible,
                                                           *page.records]
         self._offset = page.offset + len(page.records)
         self._render_list()
         self._update_summary()
+
+    def _filters_active(self):
+        return bool(self.search.text().strip() or self.category_filter.currentData()
+                    or self.conclusion_filter.currentIndex() or self.date_filter.text().strip())
 
     def _render_list(self) -> None:
         selected = self.list.currentRow()
@@ -707,8 +795,7 @@ class RecordsPage(QWidget):
         if 0 <= selected < len(self._visible):
             self.list.selectRow(selected)
         self.list.verticalScrollBar().setValue(scroll)
-        filtered = bool(self.search.text().strip() or self.category_filter.currentData()
-                        or self.conclusion_filter.currentIndex() or self.date_filter.text().strip())
+        filtered = self._filters_active()
         self._set_empty_state(False,
             "没有符合筛选条件的分析记录。" if filtered else "暂无分析记录",
             "清除筛选" if filtered else "新建分析" if self.analysis_available else "",
@@ -800,6 +887,9 @@ class RecordsPage(QWidget):
             self._enter_detail("记录无法读取")
             return self.detail.text()
         inputs = snapshot.input_snapshot or {}
+        self._report_identity = f"记录编号：{snapshot.record_id}"
+        self._report_name = self._pdf_name("单台分析记录", inputs.get("project_name"),
+                                           inputs.get("equipment_no"), snapshot.as_of, snapshot.record_id)
         device = getattr(snapshot, "device_type", "")
         if device not in self._record_renderers:
             code = (snapshot.standard_code or "").replace("—", "-")

@@ -15,6 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from ...application.ports.batch_workbook import BatchRowOutcome
 from .batch_summary_sheet import summary_parts
+from .print_layout import page_edits
 from .boiler_row_source import CONFIG_COLUMN, CONFIG_MARKER, CONFIG_SHEET, encode_config_sources
 from .pump_result_writer import (
     ResultWorkbookExistsError,
@@ -830,6 +831,7 @@ class UnifiedResultWorkbookWriter:
 
         unprocessed_rows = (batch_summary or {}).get("unprocessed_rows", {})
         blank_by_sheet = {}
+        last_columns = {}
         with OOXMLWorkbook(source) as book:
             for name, outcomes in selected.items():
                 contract = sheet_contracts[name]
@@ -840,6 +842,9 @@ class UnifiedResultWorkbookWriter:
                     except OOXMLReadError as exc:
                         raise ResultWorkbookWriteError(str(exc)) from exc
                     sheet_contracts[name] = contract
+                last_columns[name] = max((f["column"] for f in contract["fields"]), key=column_number)
+                if name == MOTOR_SHEET and len(grid) >= 3 and len(grid[2]) >= 21 and grid[2][20]:
+                    last_columns[name] = "U"
                 blank_by_sheet[name] = _blank_input_rows(
                     grid, contract, excluded_rows={int(n) for n in outcomes} | set(unprocessed_rows.get(name, ())))
                 del grid
@@ -867,6 +872,7 @@ class UnifiedResultWorkbookWriter:
 
         original_parts = {info.filename: data for info, data in entries}
         replacements: dict[str, bytes] = {}
+        print_ranges = {}
         expected_by_part: dict[str, dict[str, str | None]] = {}
         expected_cleared_by_part: dict[str, tuple[str, ...]] = {}
         for name, outcomes in selected.items():
@@ -954,6 +960,11 @@ class UnifiedResultWorkbookWriter:
                     f"「{name}」结果写回独立校验失败：{error}") from error
             if outcomes and batch_summary is not None and name != MOTOR_SHEET:
                 result_xml = _expand_result_columns(result_xml, result_columns)
+            if batch_summary is not None and outcomes:
+                last = last_columns[name]
+                print_ranges[name] = (last, max(max(outcomes), max(unprocessed_rows.get(name, ()), default=0)))
+                layout = WorksheetPatch(result_xml)
+                result_xml = layout.apply(page_edits(layout, last))
             replacements[part] = result_xml.encode("utf-8")
             expected_by_part[part] = expected
             expected_cleared_by_part[part] = cleared_references
@@ -977,7 +988,19 @@ class UnifiedResultWorkbookWriter:
             replacements[notes_part] = _patch_batch_summary_xml(
                 notes_xml, summary_values, region_values=region_values).encode("utf-8")
 
-            replacements.update(summary_parts(original_parts, batch_summary, notes_xml))
+            decisions = []
+            for name, outcomes in selected.items():
+                for number, outcome in outcomes.items():
+                    evidence = outcome.derived.get("evaluation_provenance") or {}
+                    ids = tuple(rule["id"] for rule in evidence.get("decisions", ()))
+                    if not ids:
+                        continue
+                    if decisions and decisions[-1][0] == name and decisions[-1][2:] == (number - 1, ids):
+                        decisions[-1] = (name, decisions[-1][1], number, ids)
+                    else:
+                        decisions.append((name, number, number, ids))
+            replacements.update(summary_parts(original_parts, {**batch_summary, "decision_ranges": decisions},
+                                              notes_xml, print_ranges))
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         self._commit(destination, entries, replacements, expected_by_part,

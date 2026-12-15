@@ -338,6 +338,8 @@ class TransformerQtTests(unittest.TestCase):
             _PumpService(), transformer=_TransformerService(),
             batch=_BatchRecords(batch_snapshot)))
         text = page.show_batch_record("batch-id")
+        self.assertIn("批次号：batch-id", text)
+        self.assertFalse(any(button.isEnabled() for button in page.workbook_buttons.values()))
         self.assertNotIn("MULTI", text)
         self.assertIn("GB 19762-2025、GB 20052-2024", text)
         self.assertIn("离心泵、变压器", text)

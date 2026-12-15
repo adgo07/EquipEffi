@@ -87,7 +87,7 @@ class UiFamilyStage1Tests(unittest.TestCase):
         QTest.keyClick(page.table, Qt.Key.Key_Return)
         self.assertEqual(page.stack.currentIndex(), 1)
         self.assertEqual([box.title() for box in page.stack.currentWidget().findChildren(QGroupBox)],
-            ["基本信息", "适用范围", "标准要求"])
+            ["基本信息", "适用范围与边界", "评价依据", "主要引用标准"])
         page.back_button.click()
         self.assertEqual(page.search.text(), "变压器")
         self.assertEqual(page.table.currentRow(), 0)

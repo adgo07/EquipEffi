@@ -12,6 +12,7 @@ from ....application.services.motor_analysis_service import (
 )
 from ....application.services.motor_basis_formatter import format_motor_basis_lines
 from ..tokens import TOKENS
+from ..widgets.form_fields import evaluating
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields, rejected_states, restore_rejection
@@ -90,6 +91,10 @@ class MotorAnalysisPage(QWidget):
         self.category.setObjectName("motorCategory")
         self._populate_categories()
         searchable_categories(self.category)
+        if len(self._standard_titles) > 1:
+            coverage = QLabel("按设备类别自动匹配标准：" + "、".join(self._standard_titles))
+            coverage.setWordWrap(True)
+            category_layout.addWidget(coverage)
         category_label = QLabel("设备类别")
         category_label.setBuddy(self.category)
         category_layout.addWidget(category_label)
@@ -317,7 +322,8 @@ class MotorAnalysisPage(QWidget):
             self.conclusion.setText(str(error))
             return None
         try:
-            outcome = self.service.analyze_and_record(MotorAnalysisRequest(values, date.today()))
+            with evaluating(self.evaluate_button):
+                outcome = self.service.analyze_and_record(MotorAnalysisRequest(values, date.today()))
         except Exception:
             logging.getLogger(__name__).exception("电动机分析执行失败")
             self.conclusion.setText(ANALYSIS_FAILED)

@@ -8,6 +8,7 @@ from ....application.services.batch_summary_formatter import with_conclusion_gui
 from ....application.services.boiler_analysis_service import (
     BoilerAnalysisRequest, boiler_requires_design_limit, boiler_result_headline,
 )
+from ..widgets.category_inputs import CategoryInputs
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
 from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
@@ -35,10 +36,15 @@ class BoilerAnalysisPage(QWidget):
         standard_row = analysis_standard_row(title, "")
         self.standard_help = standard_row.itemAt(1).widget()
         outer.addLayout(standard_row)
+        if overview.get("support_status") == "IMPLEMENTED":
+            notice = QLabel("工业锅炉为测试支持，评价结果请人工复核。")
+            notice.setWordWrap(True)
+            outer.addWidget(notice)
         scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         body = QWidget()
         layout = QVBoxLayout(body)
+        self.category_inputs = CategoryInputs()
         self.category = ChoiceComboBox()
         self.category.addItem("请选择或搜索类别，例如仅换热、余热回收", None)
         for c in service.input_contract.selectable_categories:
@@ -98,6 +104,7 @@ class BoilerAnalysisPage(QWidget):
             self.evaluate_button.setToolTip("")
 
     def _category_changed(self, *_):
+        self.category_inputs.switch(selected_category(self.category), self.field_inputs)
         retained = {k: w.text() for k, w in self.field_inputs.items() if k in {
             "device_name", "model", "location", "user_note"}}
         while self.form.rowCount():
@@ -179,6 +186,7 @@ class BoilerAnalysisPage(QWidget):
             error.hide()
             self.form.addRow("", error)
             self.field_errors[f.field_id] = error
+        self.category_inputs.restore({k: w for k, w in self.field_inputs.items() if k not in retained})
         self._sync_design_field()
         self._mark_stale()
 

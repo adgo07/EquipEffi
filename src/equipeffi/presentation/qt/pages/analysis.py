@@ -63,6 +63,7 @@ from ....application.services.centrifugal_pump_analysis_service import (
     pump_request_field_units,
 )
 from ..tokens import TOKENS
+from ..widgets.form_fields import evaluating
 from ..widgets.page_layout import page_gutter
 from ..style import icon
 from ..labels import (
@@ -188,7 +189,7 @@ class AnalysisPage(QWidget):
             grid.setColumnStretch(1, 1 if columns == 2 else 0)
         super().resizeEvent(event)
 
-    def _fields(self, group, fields):
+    def _fields(self, group, fields, *, captions=None):
         grid = QGridLayout(group)
         grid.setSpacing(12)
         widgets = []
@@ -197,6 +198,8 @@ class AnalysisPage(QWidget):
             layout = QVBoxLayout(widget)
             layout.setContentsMargins(0, 0, 0, 0)
             caption = QLabel(label)
+            if captions is not None:
+                captions[control] = caption
             caption.setBuddy(control)
             control.setAccessibleName(label)
             caption.setWordWrap(True)
@@ -271,6 +274,7 @@ class AnalysisPage(QWidget):
 
     def _points_group(self) -> QGroupBox:
         group = QGroupBox("设备参数")
+        self.point_labels = {}
         self.point_inputs: dict[str, QLineEdit] = {}
         fields = []
         units = pump_request_field_units()
@@ -281,7 +285,7 @@ class AnalysisPage(QWidget):
             edit.inputRejected.connect(self._mark_stale)
             fields.append((field_caption(label, unit, "必填"), edit))
             self.point_inputs[key] = edit
-        self._fields(group, fields)
+        self._fields(group, fields, captions=self.point_labels)
         operating_point = form_hint("请从产品性能表或检测报告中取同一最高效率点的流量、扬程、转速和泵效率。")
         grid = group.layout()
         grid.addWidget(operating_point, len(fields), 0, 1, 2)
@@ -451,7 +455,14 @@ class AnalysisPage(QWidget):
             if category is None:
                 self.suction.setCurrentIndex(0)
 
-        needs_conditions = category and category not in OTHER_CATEGORY_VALUES and category != UNCERTAIN_CATEGORY
+        special = category in OTHER_CATEGORY_VALUES or category == UNCERTAIN_CATEGORY
+        units = pump_request_field_units()
+        for key, label in POINT_FIELDS:
+            edit = self.point_inputs[key]
+            caption = field_caption(label, units[key], "" if special else "必填")
+            self.point_labels[edit].setText(caption)
+            edit.setAccessibleName(caption)
+        needs_conditions = category and not special
         self.suction_label.setText(field_caption("吸入方式", requirement="必填" if needs_conditions and suction_value is None else ""))
         self.stages_label.setText(field_caption("级数", requirement="必填，多级泵填大于 1 的整数" if needs_conditions and stages_value is None else ""))
         self.stages.setAccessibleName(self.stages_label.text())
@@ -525,8 +536,9 @@ class AnalysisPage(QWidget):
                 self._show_error(EMPTY_ANALYSIS_NOTICE)
                 return None
         try:
-            outcome = self.service.analyze_and_record(
-                request, record_id=self._next_record_id())
+            with evaluating(self.evaluate_button):
+                outcome = self.service.analyze_and_record(
+                    request, record_id=self._next_record_id())
         except Exception:  # noqa: BLE001 - 系统失败不得伪装成业务结论
             _LOGGER.exception("分析执行失败（系统异常）")
             self._show_error(ANALYSIS_FAILED)

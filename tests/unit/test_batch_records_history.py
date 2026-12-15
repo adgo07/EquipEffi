@@ -151,6 +151,9 @@ class BatchRecordServiceReadTests(unittest.TestCase):
                     self.assertEqual(match.batch_record_id, _snapshot(expected).batch_record_id)
             self.assertFalse(repository.list_batch_records(keyword="GB/T36561-2020"))
             self.assertFalse(repository.list_batch_records(keyword="企业%30"))
+            for record in repository.list_batch_records():
+                for term in (record.batch_record_id, record.output_file_name):
+                    self.assertIn(record, repository.list_batch_records(keyword=term))
 
     def test_motor_power_details_only_loaded_when_opening_batch(self):
         from dataclasses import replace
@@ -242,6 +245,7 @@ class BatchRecordHistoryPageTests(unittest.TestCase):
         self.assertEqual(
             [page.single_button.text(), page.batch_button.text()],
             ["单台记录", "批次记录"])
+        self.assertEqual(page.lists.currentIndex(), 1)
         self.assertEqual(page.batch_list.rowCount(), 50)
         self.assertIn("输入-060.xlsx", page.batch_list.item(0, 0).text())
         expected_time = datetime.fromisoformat("2026-10-21T00:01:00+00:00").astimezone().strftime("%Y-%m-%d %H:%M:%S")
@@ -263,6 +267,10 @@ class BatchRecordHistoryPageTests(unittest.TestCase):
         page.batch_list.setCurrentCell(60, 0)
         page.batch_list.cellActivated.emit(60, 0)
         detail = page.batch_detail.text()
+        self.assertIn("批次号：BATCH-000", detail)
+        self.assertIn("逐行评价明细", detail)
+        self.assertIn("BATCH-000", page._record_document().toPlainText())
+        self.assertFalse(page.workbook_actions.isHidden())
         self.assertEqual(batch.opened[-1], "BATCH-000")
         self.assertIn("数据行数：1", detail)
         self.assertEqual("本批 2 台。已记录：形成正式结论 2 台", detail.splitlines()[0])
@@ -282,6 +290,28 @@ class BatchRecordHistoryPageTests(unittest.TestCase):
                                  "历史文件名不得被解释为HTML图片")
                 fragment += 1
             block = block.next()
+
+    def test_open_workbook_uses_saved_path_and_reports_missing_file(self):
+        from dataclasses import replace
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "result.xlsx"
+            record = replace(_snapshot(0), result_workbook=str(path))
+            page = RecordsPage(_AnalysisServiceStub(), batch=_BatchServiceStub([record]))
+            self.addCleanup(page.deleteLater)
+            page.show_batch_record(record.batch_record_id)
+            with patch("PySide6.QtGui.QDesktopServices.openUrl") as opened, patch(
+                    "PySide6.QtWidgets.QMessageBox.warning") as warning:
+                page._open_workbook("result")
+                warning.assert_called_once()
+                opened.assert_not_called()
+                path.touch()
+                page._open_workbook("result")
+                self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), path)
+                page._open_workbook("folder")
+                self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), path.parent)
 
     def test_refresh_reloads_batch_records_without_changing_single_record_query(self):
         batch = _BatchServiceStub([_snapshot(index) for index in range(2)])

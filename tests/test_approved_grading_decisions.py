@@ -63,7 +63,12 @@ class ApprovedDecisionsTests(TestCase):
             with closing(load_workbook(run.result_workbook,data_only=True)) as book:
                 for title,n,cols,conclusion,rules in notes:
                     self.assertEqual(conclusion,book[title][f"{cols['conclusion']}{n}"].value)
-                    self.assertIn("依据 "+"、".join(rules),book[title][f"{cols['reason']}{n}"].value)
+                    self.assertNotIn("依据 D", book[title][f"{cols['reason']}{n}"].value)
+                    self.assertIn((title, f"第{n}行", "、".join(rules)),
+                                  [row[:3] for row in book["评价汇总"].values])
+                    evidence = batch.open_batch_record(run.batch_record_id).summary["extended_row_evidence"]
+                    saved = next(r for r in evidence[title] if r["row"] == n)
+                    self.assertEqual(saved["decision_ids"], rules)
             # An isolated pressure reading cannot select a steam table band.
             result = service.evaluate(ExtendedRequest({"category_id":"heat_pump_chiller",
                 "category":"0.4 MPa","labelled_metric":"1.07"}, date(2026,11,29)))

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QTimer, Qt
 from PySide6.QtWidgets import (
-    QComboBox,
+    QComboBox, QFileDialog, QMessageBox,
     QHBoxLayout,
     QGroupBox,
     QLabel,
@@ -126,6 +126,16 @@ class SettingsPage(QWidget):
         self.data_location_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         preferences_layout.addWidget(self.data_location_label)
         preferences_layout.addWidget(self.last_directory)
+        for label, action in (("打开数据目录", lambda: self._open_directory(self.data_location)),
+                              ("导出历史备份…", self._backup),
+                              ("恢复到空目录…", self._restore)):
+            button = QPushButton(label)
+            button.setEnabled(self.data_location is not None)
+            button.clicked.connect(action)
+            preferences_layout.addWidget(button, alignment=Qt.AlignmentFlag.AlignLeft)
+        note = QLabel("备份包含单台和批次记录。请另存结果工作簿。恢复只在空目录生成副本，不替换当前数据。")
+        note.setWordWrap(True)
+        preferences_layout.addWidget(note)
 
         self.notice = QLabel("")
         self.notice.setWordWrap(True)
@@ -163,6 +173,10 @@ class SettingsPage(QWidget):
         self.runtime.setTextFormat(Qt.TextFormat.PlainText)
         self.runtime.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         runtime_layout.addWidget(self.runtime)
+        logs = QPushButton("打开日志目录")
+        logs.setEnabled(self.data_location is not None)
+        logs.clicked.connect(lambda: self._open_directory(self.data_location / "logs"))
+        runtime_layout.addWidget(logs, alignment=Qt.AlignmentFlag.AlignLeft)
         self.refresh_button = QPushButton("刷新运行信息")
         self.refresh_button.clicked.connect(self.refresh)
         runtime_layout.addWidget(self.refresh_button)
@@ -183,6 +197,39 @@ class SettingsPage(QWidget):
         self.runtime_section.toggle_button.toggled.connect(lambda _: self._label_height_timer.start(0))
         self.scroll_area.viewport().installEventFilter(self)
         self.refresh()
+
+    def _open_directory(self, directory):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        if not directory.is_dir() or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(directory))):
+            QMessageBox.warning(self, "无法打开目录", "请检查目录位置及访问权限。")
+
+    def _backup(self):
+        from datetime import datetime
+        name = datetime.now().strftime("分析历史_%Y%m%d_%H%M%S.sqlite")
+        filename, _ = QFileDialog.getSaveFileName(self, "另存历史备份", name, "历史备份 (*.sqlite)",
+                                                  options=QFileDialog.Option.DontConfirmOverwrite)
+        if not filename:
+            return
+        try:
+            self.settings.export_history(Path(filename).with_suffix(".sqlite"))
+        except Exception:
+            QMessageBox.warning(self, "备份失败", "请检查是否已有历史数据库，选择可写位置和未使用的文件名。")
+        else:
+            QMessageBox.information(self, "备份完成", "已导出历史记录并通过完整性检查。")
+
+    def _restore(self):
+        source, _ = QFileDialog.getOpenFileName(self, "选择历史备份", "", "历史备份 (*.sqlite)")
+        if not source:
+            return
+        directory = QFileDialog.getExistingDirectory(self, "选择空目录存放恢复副本")
+        if directory:
+            try:
+                self.settings.restore_history_copy(Path(source), Path(directory))
+            except Exception:
+                QMessageBox.warning(self, "恢复失败", "请使用有效的历史备份并选择可写空目录。")
+            else:
+                QMessageBox.information(self, "恢复完成", "已恢复到所选目录。当前使用的数据未变更。")
 
     def eventFilter(self, watched, event):
         if (watched is self.scroll_area.viewport()

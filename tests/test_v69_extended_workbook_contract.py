@@ -219,7 +219,16 @@ class ExtendedV610WorkbookContract(unittest.TestCase):
                 names.remove(layout_name)
                 for derived in [node for node in names if node.get("name", "").startswith("EV_BY_")]:
                     names.remove(derived)
-                # 仅允许锅炉相关的这些名称变化。各名称指向的实际选项另由锅炉逐类别测试核对。
+                titles = [node for node in names if node.get("name") == "_xlnm.Print_Titles"]
+                sheet_names = [node.get("name") for node in current.find("{*}sheets")]
+                expected_sheets = {s["sheet_name"] for s in self.resource.entry["sheets"] if "header_row" in s}
+                self.assertEqual(len(titles), len(expected_sheets))
+                for title in titles:
+                    sheet = sheet_names[int(title.get("localSheetId"))]
+                    expected_sheets.remove(sheet)
+                    self.assertEqual(title.text, f"'{sheet}'!$1:$3,'{sheet}'!$A:$B")
+                    names.remove(title)
+                # 扣除已核验的打印标题后，仅允许锅炉相关的这些名称变化。
                 prior_names = {node.get("name"): node.text for node in frozen.find("{*}definedNames")}
                 changed = {node.get("name") for node in names if prior_names.get(node.get("name")) != node.text}
                 self.assertEqual(changed, {"EQUIPEFFI_BOILER_LAYOUT", "EV_BOILER_V67_CATEGORY",

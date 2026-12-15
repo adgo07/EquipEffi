@@ -5,10 +5,11 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QUrl, QEvent, QSignalBlocker, QTimer
 from PySide6.QtGui import QDesktopServices, QColor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
-    QLineEdit, QComboBox, QPushButton, QTableWidgetItem,
+    QLineEdit, QComboBox, QPushButton, QTableWidgetItem, QFileDialog,
     QAbstractItemView, QStackedWidget, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS, standard_search_key
 from ..labels import TESTING_SUPPORT_NOTICE
+from .standard_guides import GUIDES
 from ..style import heading, icon
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
@@ -16,32 +17,6 @@ from ..widgets.compact_table import CompactTable
 LIFECYCLE_STATE_LABELS = {
     "EFFECTIVE": "已实施", "NOT_YET_EFFECTIVE": "尚未实施", "UNKNOWN": "状态未提供"}
 AVAILABILITY_LABELS = {"正式支持": "可用", "测试支持": "可用（测试）", "未开放": "未开放"}
-
-# 各标准的 STANDARD_MAPPING.md「适用范围、排除项与分类」和表格映射。
-# 目录只摘要已核对的设备型式和指标，具体取值及判级由所选分析页处理。
-SCOPE_SUMMARIES = {
-    "GB 19576-2019": (
-        "覆盖室内机静压为 0 Pa 的普通单元机，以及机房、基站和恒温恒湿专用机。"
-        "多联式、屋顶式和风管送风式机组不适用。按型式评价 SEER、APF、IPLV、AEER 或 COP。"
-    ),
-    "GB 37479-2019": (
-        "覆盖电机驱动且室内机静压大于 0 Pa 的风管送风式及全新风机组。"
-        "风管机组按型式评价 SEER、APF 或 IPLV，全新风机组评价 EER。"
-    ),
-    "GB 21454-2021": (
-        "覆盖风冷式、水冷式多联机组及低环境温度空气源多联式热泵。"
-        "按型式选用 SEER、APF、IPLV(C) 或 EER 等指标，部分型式还需核对最低能效指标。"
-    ),
-    "GB 29541-2013": (
-        "适用于电动机驱动、采用蒸气压缩循环的空气源热泵热水机，水源式不适用。"
-        "按机型和供水方式评价 COP，普通型与低温型的试验工况不同。"
-    ),
-    "GB 19577-2024": (
-        "适用于标准表 1 至表 8 列明的冷水机组和热泵型式。"
-        "按机组型式及工况选用对应指标，例如舒适型水冷机组采用 IPLV 和 COPc。"
-    ),
-}
-
 
 class StandardsPage(QWidget):
     def __init__(self, service, navigator=None, parent=None, *, transformer=None, motor=None,
@@ -82,9 +57,9 @@ class StandardsPage(QWidget):
         self.support_filter.addItem("全部可用状态", "")
         for support, label in AVAILABILITY_LABELS.items():
             self.support_filter.addItem(label, support)
-        filters.addWidget(self.support_filter, 0, 2)
-        filters.addWidget(self.search, 0, 0)
-        filters.addWidget(self.status_filter, 0, 1)
+        filters.addWidget(self.support_filter, 1, 1)
+        filters.addWidget(self.search, 0, 0, 1, 2)
+        filters.addWidget(self.status_filter, 1, 0)
         filters.setColumnStretch(0, 1)
         layout.addLayout(filters)
         self.table = CompactTable(["标准编号", "标准名称", "标准状态", "实施日期", "软件内可用", "设备工作表"],
@@ -131,11 +106,15 @@ class StandardsPage(QWidget):
         self.source_button.setIcon(icon("book"))
         self.source_button.clicked.connect(self._open_source)
         self.source_button.hide()
+        self.local_pdf_button = QPushButton("选择本机标准 PDF")
+        self.local_pdf_button.clicked.connect(self._open_source)
+        self.local_pdf_button.hide()
         self.start_button = QPushButton("按此标准分析")
         self.start_button.setProperty("primary", True)
         self.start_button.setEnabled(False)
         self.start_button.clicked.connect(self._start_analysis)
         actions.addWidget(self.source_button)
+        actions.addWidget(self.local_pdf_button)
         actions.addWidget(self.start_button)
         actions.addStretch()
         layout.addLayout(actions)
@@ -149,7 +128,7 @@ class StandardsPage(QWidget):
         sections = QVBoxLayout(body)
         sections.setContentsMargins(0, 0, 0, 0)
         self.section_labels = []
-        for title in ("基本信息", "适用范围", "标准要求"):
+        for title in ("基本信息", "适用范围与边界", "评价依据", "主要引用标准"):
             box = QGroupBox(title)
             content = QVBoxLayout(box)
             label = QLabel()
@@ -219,7 +198,7 @@ class StandardsPage(QWidget):
         row = dict(overview)
         row["name"] = overview.get("standard_name") or overview.get("name") or "未提供"
         row["display_code"] = row["standard_code"].replace("—", "-")
-        row["scope"] = (overview.get("scope_text") or SCOPE_SUMMARIES.get(row["display_code"])
+        row["scope"] = (overview.get("scope_text")
                         or "、".join(overview.get("supported_categories", ())))
         special = overview.get("special_categories", ())
         if special:
@@ -336,39 +315,29 @@ class StandardsPage(QWidget):
             f"实施日期：{item.get('effective_date') or '未提供'}",
             f"软件内可用：{availability}",
         ]
+        if item["support"] == "正式支持":
+            facts.append("正式支持仅覆盖下列已接入的适用范围。")
         if item["support"] == "测试支持":
             facts.append(TESTING_SUPPORT_NOTICE)
         if state == "NOT_YET_EFFECTIVE" and item.get("analysis_enabled", True):
             facts.append("实施前可按所选版本评价，结果供参考。")
         self.section_labels[0].setText("\n".join(facts))
         scope = item["scope"].strip()
+        guide = GUIDES.get(item["display_code"])
+        if guide:
+            scope = "\n".join(filter(None, (guide.scope, guide.boundary, "软件接入范围：" + scope if scope else "")))
         self.section_labels[1].setText(scope)
         self.section_labels[1].parentWidget().setVisible(bool(scope))
-        # 这里只概述已有评价模型，不复制限值、公式或类别选表规则。
-        code = item["display_code"]
-        if item.get("requirements_text"):
-            text = item["requirements_text"]
-        elif code == "GB 19762-2025":
-            text = "按产品类别及适用条件评价泵效率（%），划分1级、2级、3级。输入流量（m³/h）、扬程（m）、转速（r/min）、泵效率（%）及适用类别条件。所选类别的具体等级限值与关键参数可在分析结果中查看。"
-        elif code == "GB 20052-2024":
-            text = "按适用型式、额定参数及标准条件查取空载损耗与负载损耗限值（W），分别比较并给出最终等级。不同类别采用相应表格与条件，具体限值在分析结果和保存的计算依据中查看。"
-        elif code == "GB 18613-2020":
-            text = "按电动机类别及适用额定参数采用表1至表6的效率限值（%），评价1级、2级、3级。新分析按额定效率评价，效率填写1～100的百分数点值，额定电压以V填写；具体限值可在分析结果中查看。历史记录保留保存时口径。"
-        elif code == "GB 30254-2024":
-            text = "按额定电压、冷却方式、额定输出功率和极数查取表1至表6的效率限值，以额定效率评价1至3级。"
-        elif code == "GB 19153-2019":
-            text = "按所选空压机类别、额定功率、排气表压、必要冷却方式及有效比功率采用表1至表6评价等级。直联便携类别填写机组额定输入功率，其他类别填写电动机额定输出功率。"
-        elif code == "GB 30253-2024":
-            text = "按永磁同步电动机的类别及额定参数查取表1至表29，以额定效率评价1至3级。变频调速和电梯用类别按额定转速查表。"
-        else:
-            text = ""
-        text = text.strip()
-        self.section_labels[2].setText(text)
-        self.section_labels[2].parentWidget().setVisible(bool(text))
+        basis = item.get("requirements_text") or (guide.basis if guide else "")
+        references = guide.references if guide else ""
+        for label, text in zip(self.section_labels[2:], (basis, references)):
+            label.setText(text.strip())
+            label.parentWidget().setVisible(bool(text.strip()))
         self.stack.setCurrentIndex(1)
         location = item.get("document_url") or item.get("document_path")
         has_source = bool(location and (str(location).startswith(("https://", "http://")) or Path(location).is_file()))
         self.source_button.setVisible(has_source)
+        self.local_pdf_button.setVisible(not has_source)
         self.start_button.setEnabled(item.get("analysis_enabled", True))
         if not self.start_button.isEnabled():
             self.feedback.setText("该标准尚未开放分析。")
@@ -378,8 +347,14 @@ class StandardsPage(QWidget):
         item = getattr(self, "_selected", None) or {}
         # source_file 是来源证据，不等于可打开文件；不猜本机路径或打包原件。
         location = item.get("document_url") or item.get("document_path")
-        if not location:
-            return
+        if not location or not (str(location).startswith(("https://", "http://")) or Path(location).is_file()):
+            location, _ = QFileDialog.getOpenFileName(
+                self, f"选择 {self.standard_code} 原文，请核对标准编号和年份", "", "PDF 文件 (*.pdf)")
+            if not location:
+                return
+            if Path(location).suffix.lower() != ".pdf":
+                self.feedback.setText("请选择 PDF 文件。")
+                return
         url = QUrl(location) if str(location).startswith(("https://", "http://")) else QUrl.fromLocalFile(str(Path(location).resolve()))
         if not url.isLocalFile() or Path(url.toLocalFile()).is_file():
             if QDesktopServices.openUrl(url):

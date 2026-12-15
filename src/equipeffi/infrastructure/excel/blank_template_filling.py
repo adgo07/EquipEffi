@@ -22,6 +22,7 @@ from .extended_sheets import (
 from .worksheet_patch import column_number, split_reference
 from .template_resource import MOTOR_POWER_FIELD, MOTOR_POWER_HEADER, TEMPLATE_MANIFEST
 from .xml_model import MAIN_NS
+from .print_layout import print_names, printable
 
 
 def _tag(name):
@@ -133,8 +134,8 @@ class _FillingStyles:
             ET.SubElement(pattern, _tag("bgColor"), rgb=f"FF{color}")
         differentials.set("count", str(len(differentials)))
 
-    def style(self, base, role=None, *, locked, header=False, number_format=None):
-        key = (base, role, locked, header, number_format)
+    def style(self, base, role=None, *, locked, wrap=False, number_format=None):
+        key = (base, role, locked, wrap, number_format)
         if key in self.styles:
             return self.styles[key]
         xf = deepcopy(self.formats[int(base)])
@@ -151,7 +152,7 @@ class _FillingStyles:
             xf.set("applyFill", "1")
         if number_format is not None:
             xf.attrib.update(numFmtId=number_format, applyNumberFormat="1")
-        if header:
+        if wrap:
             alignment = xf.find(_tag("alignment"))
             if alignment is None:
                 alignment = ET.Element(_tag("alignment"))
@@ -315,6 +316,7 @@ def _device_sheet(root, sheet, styles):
     if rows.find(f"{_tag('row')}[@r='4']") is None:
         ET.SubElement(rows, _tag("row"), r="4")
     first_data = _cells(rows.find(f"{_tag('row')}[@r='4']"))
+    wrap_columns = {f["column"] for f in fields if f["label"] == "评价说明"}
     column_styles = {}
     source_columns = {index: col for col in cols
                       for index in range(int(col.get("min")), int(col.get("max")) + 1)}
@@ -331,7 +333,9 @@ def _device_sheet(root, sheet, styles):
         first_cell = first_data.get(letter)
         base = first_cell.get("s", "0") if first_cell is not None else col.get("style", "0")
         number_format = "49" if field.get("identity_metadata") else None
-        column_styles[letter] = styles.style(base, role, locked=role not in _EDITABLE, number_format=number_format)
+        column_styles[letter] = styles.style(base, role, locked=role not in _EDITABLE, wrap=letter in wrap_columns, number_format=number_format)
+        if letter in wrap_columns:
+            col.attrib.update(width="64", customWidth="1")
         col.set("style", column_styles[letter])
         if role == "旧表保留":
             col.set("hidden", "1")
@@ -367,9 +371,9 @@ def _device_sheet(root, sheet, styles):
             role = roles.get(letter)
             base = cell.get("s", header_style)
             if number <= 3:
-                cell.set("s", styles.style(base, role if number == 3 else None, locked=True, header=number == 3))
+                cell.set("s", styles.style(base, role if number == 3 else None, locked=True, wrap=number == 3))
             elif role:
-                cell.set("s", styles.style(base, role, locked=role not in _EDITABLE)
+                cell.set("s", styles.style(base, role, locked=role not in _EDITABLE, wrap=letter in wrap_columns)
                          if "s" in cell.attrib else column_styles[letter])
                 if name == "电动机" and letter in {"N", "O", "P"}:
                     styles.style(base, role, locked=True, number_format="2")
@@ -397,7 +401,7 @@ def _device_sheet(root, sheet, styles):
             row = rows.find(f"{_tag('row')}[@r='{number}']")
             row.attrib.update(ht="30", customHeight="1")
             cell = _cells(row)["A"]
-            cell.set("s", styles.style(cell.get("s", "0"), locked=True, header=True))
+            cell.set("s", styles.style(cell.get("s", "0"), locked=True, wrap=True))
     for column, role in roles.items():
         if role != "评价结论":
             continue
@@ -443,8 +447,8 @@ def _guidance(download_label):
         },
         "模板说明": {
             "A1": f"设备能效分析空白模板｜{download_label}",
-            "A3": None, "B3": None,
-            "B4": "桌面版 WPS 表格或 Microsoft Excel（.xlsx，无宏工作簿）。",
+            "A3": "企业/项目名称（选填）", "B3": None,
+            "B4": "建议用 Microsoft Excel（.xlsx，无宏）。WPS 重存后请核对下拉选项和校验。",
             "B5": "先按设备选工作表，再按类别和表头所列工况从设备资料取值。",
             "A6": None, "B6": None,
             "B7": "见「注意事项」填写方法。",
@@ -864,7 +868,17 @@ def filling_replacements(book, entry):
         if root is None:
             root = parts[name] = read(book._sheets[name])
         _update_text(root, changes)
-    _extend_notes(parts["模板说明"])
+    notes = parts["模板说明"]
+    project_row = notes.find(f"{_tag('sheetData')}/{_tag('row')}[@r='3']")
+    project_row.attrib.update(ht="32", customHeight="1")
+    project_row.attrib.pop("hidden", None)
+    for letter, cell in _cells(project_row).items():
+        if letter != "A":
+            cell.set("s", style_writer.style(cell.get("s", "0"), "选填", locked=False, number_format="49"))
+    protection = notes.find(_tag("sheetProtection"))
+    if protection is not None:
+        protection.set("selectUnlockedCells", "0")
+    _extend_notes(notes)
     catalog_path, catalog, standards_by_sheet = _compact_standard_catalog(
         book, parts["注意事项"], book.rows("注意事项")
     )
@@ -876,7 +890,9 @@ def filling_replacements(book, entry):
     for sheet in device_sheets:
         name = sheet["sheet_name"]
         title = book.rows(name)[0][0]
-        if name in _EXTENDED_GUIDANCE:
+        if name == "电动机":
+            title = "电动机 · GB 18613-2020 / GB 30254-2024 / GB 30253-2024"
+        elif name in _EXTENDED_GUIDANCE:
             standard, standard_name = standards_by_sheet[name]
             title = f"{name} - 《{standard_name}》（{standard}）"
         title = re.sub(r"(GB(?:/T)?\s*\d+)—(\d{4})", r"\1-\2", title)
@@ -916,5 +932,16 @@ def filling_replacements(book, entry):
         parts_by_path.update(_sync_table_header(book, sheet, parts[name], book.rows(name)[2]))
     ET.register_namespace("", MAIN_NS)
     ET.register_namespace("r", _DOC_REL_NS)
-    return {path: ET.tostring(root, encoding="utf-8", xml_declaration=True)
-            for path, root in parts_by_path.items()}
+    sheet_ids = {n.get("name"): str(i) for i, n in enumerate(workbook.find(_tag("sheets")))}
+    widths = {}
+    for sheet in device_sheets:
+        name = sheet["sheet_name"]
+        last = max((f["column"] for f in sheet["fields"]), key=column_number)
+        widths[book._sheets[name]] = last
+        for key, formula in print_names(name, last):
+            ET.SubElement(names, _tag("definedName"), name=key, localSheetId=sheet_ids[name]).text = formula
+    output = {}
+    for path, root in parts_by_path.items():
+        raw = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+        output[path] = printable(raw.decode(), widths[path]).encode() if path in widths else raw
+    return output

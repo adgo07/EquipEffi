@@ -69,7 +69,7 @@ class QtStandardSelectionTests(unittest.TestCase):
                 if item["standard_code"] in trial_codes:
                     self.assertIn("软件内可用：可用（测试）", facts)
                     self.assertIn("结果请人工复核", facts)
-                    self.assertTrue(catalog.section_labels[2].parentWidget().isHidden())
+                    self.assertIn("仅换热", catalog.section_labels[2].text())
                 else:
                     self.assertIn("软件内可用：可用", facts)
                 if item["standard_code"] in {"GB 19576-2019", "GB 37479-2019", "GB 21454-2021",
@@ -78,6 +78,7 @@ class QtStandardSelectionTests(unittest.TestCase):
                     self.assertIn("。", catalog.section_labels[1].text())
                 self.assertNotIn("版本：", facts)
                 self.assertTrue(catalog.source_button.isHidden())
+                self.assertFalse(catalog.local_pdf_button.isHidden())
                 self.assertTrue(catalog.start_button.isEnabled())
                 catalog.start_button.click()
                 self.assertIs(window.pages.currentWidget(), window.device_analysis_page)

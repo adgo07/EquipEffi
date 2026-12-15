@@ -121,6 +121,48 @@ def _csv_value(value):
     return value
 
 
+def _run_queue(batch, paths, directory, *, progress):
+    """每份独立提交。取消只阻止下一份，已发布工作簿的索引逐行落盘。"""
+    from uuid import uuid4
+
+    prefix = uuid4().hex[:12]
+    index = directory / f"批次索引_{prefix}.csv"
+    progress.start_rows(len(paths))
+    completed = failed = 0
+    with index.open("x", encoding="utf-8-sig", newline="") as output:
+        writer = csv.writer(output, quoting=csv.QUOTE_ALL)
+        writer.writerow(("输入文件", "企业/项目", "处理状态", "批次号", "结果文件", "设备台数", "输入错误行", "执行失败行"))
+        for number, source in enumerate(paths, 1):
+            try:
+                progress.check_cancelled()
+            except BatchCancelled:
+                writer.writerow((_csv_value(str(source)), "", "已取消，未运行"))
+                continue
+            target = directory / f"{number:03d}_{source.stem[:64]}_评价_{prefix}.xlsx"
+            try:
+                result = batch.evaluate_workbook(source, destination=target)
+            except Exception as error:
+                logging.getLogger("equipeffi.qt.batch").exception("多文件评价失败：%s", source)
+                failed += 1
+                row = (str(source), "", _file_error(error, "处理失败，请核对文件并查看日志。"))
+            else:
+                completed += 1
+                summary = result.summary
+                state = "结果已生成" if result.batch_record_saved else "结果已生成，批次未保存"
+                row = (str(source), summary.project_name, state, result.batch_record_id,
+                       result.result_workbook, summary.total_quantity,
+                       summary.input_error_rows, summary.execution_error_rows)
+            writer.writerow([_csv_value(value) for value in row])
+            output.flush()
+            try:
+                progress.row_completed()
+            except BatchCancelled:
+                # 本份已落盘，后续文件逐个标为未运行。
+                continue
+    return (f"生成结果 {completed} 份，失败 {failed} 份，未运行 {len(paths)-completed-failed} 份。\n"
+            f"索引：{index}")
+
+
 class _DetailsTableModel(QAbstractTableModel):
     def __init__(self, headers, rows, parent=None, *, project_row=None):
         super().__init__(parent)
@@ -223,6 +265,7 @@ class BatchPage(QWidget):
         self._thread = None
         self._worker = None
         self._close_deferred = False
+        self._is_queue = False
         self._build()
 
     # -- 构建 --------------------------------------------------------------
@@ -258,8 +301,8 @@ class BatchPage(QWidget):
         if sheet_count:
             scale.append(f"{sheet_count} 张设备表")
         lines = [" ｜ ".join(filter(None, (self.template_title, "、".join(scale)))),
-                 "用桌面版 WPS 表格或 Microsoft Excel 按设备分表填写，保存为 .xlsx。",
-                 "填法见工作簿「模板说明」。"]
+                 "建议用 Microsoft Excel 分表填写，保存为 .xlsx。WPS 重存后请核对下拉选项和校验。",
+                 "可在「模板说明」B3 填写企业或项目名称。"]
         if self.testing_standards:
             lines.append("测试支持：" + "、".join(self.testing_standards) + "。" + TESTING_SUPPORT_NOTICE)
         self.template_label = QLabel("\n".join(lines))
@@ -290,6 +333,15 @@ class BatchPage(QWidget):
         self.source_button.clicked.connect(self._pick_source)
         file_row.addWidget(self.source_button)
         picker_layout.addLayout(file_row)
+        self.queue_button = QPushButton("多文件评价并导出索引…")
+        self.queue_button.clicked.connect(self._choose_queue)
+        picker_layout.addWidget(self.queue_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.queue_status = QLabel()
+        self.queue_status.setWordWrap(True)
+        self.queue_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.queue_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.queue_status.hide()
+        picker_layout.addWidget(self.queue_status)
         self.target_toggle = QPushButton("结果保存位置（默认生成新文件，保留输入文件）")
         self.target_toggle.setCheckable(True)
         self.target_toggle.toggled.connect(self._toggle_target_row)
@@ -540,6 +592,28 @@ class BatchPage(QWidget):
         except Exception:  # noqa: BLE001 - 记住偏好失败不阻塞用户操作
             logging.getLogger("equipeffi.qt.batch").exception("记住上次目录失败")
 
+    def _choose_queue(self):
+        sources, _ = QFileDialog.getOpenFileNames(
+            self, "选择工作簿，每份分别评价并保存批次", self._last_directory(), "Excel (*.xlsx)")
+        if not sources:
+            return
+        directory = QFileDialog.getExistingDirectory(self, "选择结果和索引的保存目录，确认后开始评价",
+                                                     str(Path(sources[0]).parent))
+        if not directory:
+            return
+        paths = tuple(dict.fromkeys(Path(s).resolve() for s in sources))
+        self._invalidate_source()
+        self.source_edit.clear()
+        self.queue_status.setText(f"共 {len(paths)} 个文件。每份独立保存，取消时保留已完成的批次。")
+        self.queue_status.show()
+        self._start_worker(partial(_run_queue, self.batch, paths, Path(directory)),
+                           self._queue_finished, self._on_failed, "正在逐份评价工作簿…",
+                           "多文件评价中断，请检查已生成的索引及批次记录。", track_progress=True)
+
+    def _queue_finished(self, message):
+        self.queue_status.setText(message)
+        self.check_label.setText("多文件处理已结束，详见索引。")
+
     def _pick_source(self) -> None:
         if self.busy or self._thread is not None:
             return
@@ -574,6 +648,7 @@ class BatchPage(QWidget):
         if self.busy or self._thread is not None:
             return
         self._invalidate_source()
+        self.queue_status.hide()
         self.preflight_hint.hide()
         self.source_edit.blockSignals(True)
         self.source_edit.setText(str(path))
@@ -1022,6 +1097,7 @@ class BatchPage(QWidget):
         worker.cancelled.connect(thread.quit)
         worker.progress.connect(self._on_progress)
         thread.finished.connect(self._on_thread_finished)
+        self._is_queue = getattr(operation, "func", None) is _run_queue
         self._thread, self._worker = thread, worker
         thread.start()
         return thread
@@ -1030,7 +1106,7 @@ class BatchPage(QWidget):
         control = self._worker.control if self._worker is not None else None
         if control is not None and control.request_cancel():
             self.cancel_button.setEnabled(False)
-            self.check_label.setText("正在取消批量评价…")
+            self.check_label.setText("当前工作簿处理完成后停止。" if self._is_queue else "正在取消批量评价…")
 
     def _on_progress(self, completed, total, remaining, saving) -> None:
         if not self.cancel_button.isEnabled() and not saving:
@@ -1049,7 +1125,7 @@ class BatchPage(QWidget):
             duration = f"{minutes} 分 {seconds} 秒" if minutes else f"{seconds} 秒"
             text += f"，预计还需 {duration} 完成评价"
         if not self._close_deferred:
-            self.check_label.setText(text)
+            self.check_label.setText(text.replace(" 行", " 份") if self._is_queue else text)
 
     def _on_cancelled(self) -> None:
         self.check_label.setText("已取消批量评价，未生成结果工作簿或批次记录。")
@@ -1058,7 +1134,7 @@ class BatchPage(QWidget):
         self.busy = busy
         self._update_run_enabled()
         self.run_button.setText("正在评价…" if busy else "批量评价")
-        for control in (self.source_button, self.target_button, self.target_edit, self.target_toggle, self.template_button):
+        for control in (self.queue_button, self.source_button, self.target_button, self.target_edit, self.target_toggle, self.template_button):
             control.setEnabled(not busy)
         self.progress.setVisible(busy)
         if message:

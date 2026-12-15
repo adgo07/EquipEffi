@@ -18,6 +18,7 @@ from ....application.services.transformer_analysis_service import (
 )
 from ..labels import format_metric, user_grade_text
 from ..tokens import TOKENS
+from ..widgets.form_fields import evaluating
 from ..widgets.page_layout import page_gutter
 from ..style import heading
 from ..widgets.choice_combo import ChoiceComboBox
@@ -335,7 +336,8 @@ class TransformerAnalysisPage(QWidget):
 
         request = TransformerAnalysisRequest(values=values, as_of=date.today())
         try:
-            outcome = self.service.analyze_and_record(request)
+            with evaluating(self.evaluate_button):
+                outcome = self.service.analyze_and_record(request)
         except Exception:  # noqa: BLE001 - 执行异常不能伪装为业务结论
             _LOGGER.exception("变压器分析执行失败（系统异常）")
             self.last_record_status = "SAVE_FAILED"
@@ -454,9 +456,8 @@ class DeviceAnalysisPage(QWidget):
         self.device_selector = ChoiceComboBox()
         device_label.setBuddy(self.device_selector)
         self.device_selector.setObjectName("analysisDeviceSelector")
-        self.device_selector.setMaximumWidth(300)
-        selector_row.addWidget(self.device_selector)
-        selector_row.addStretch(1)
+        self.device_selector.setMaximumWidth(420)
+        selector_row.addWidget(self.device_selector, 1)
         layout.addLayout(selector_row)
         self.pages = QStackedWidget()
         for selector_id, label, page in options:
@@ -478,6 +479,8 @@ class DeviceAnalysisPage(QWidget):
         layout.addWidget(self.pages, 1)
         if self.device_selector.count() >= 7:
             searchable_categories(self.device_selector)
+            self.device_selector.currentIndexChanged.connect(
+                lambda: self.device_selector.lineEdit().setCursorPosition(0))
             self.device_selector.setToolTip("输入设备名称中的关键词，再选择匹配项。")
             self.device_selector.currentTextChanged.connect(self._check_device_choice)
         self.device_selector.currentIndexChanged.connect(self._select_device_page)
