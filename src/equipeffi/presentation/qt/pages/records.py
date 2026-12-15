@@ -334,10 +334,12 @@ class RecordsPage(QWidget):
         self.workbook_actions = QWidget()
         actions = QHBoxLayout(self.workbook_actions)
         actions.setContentsMargins(0, 0, 0, 0)
+        self.workbook_buttons = {}
         for label, key in (("打开结果工作簿", "result"), ("打开所在文件夹", "folder"),
                            ("打开输入工作簿", "source")):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, action=key: self._open_workbook(action))
+            self.workbook_buttons[key] = button
             actions.addWidget(button)
         actions.addStretch()
         detail_layout.addWidget(self.workbook_actions)
@@ -377,6 +379,12 @@ class RecordsPage(QWidget):
         table.setWordWrap(True)
         table.verticalHeader().setMinimumSectionSize(48)
         return table
+
+    def _set_workbook_paths(self, snapshot):
+        self._source_path = getattr(snapshot, "source_workbook", "") or ""
+        self._result_path = getattr(snapshot, "result_workbook", "") or ""
+        for key, button in self.workbook_buttons.items():
+            button.setEnabled(bool(self._source_path if key == "source" else self._result_path))
 
     def _open_workbook(self, action):
         from PySide6.QtCore import QUrl
@@ -589,6 +597,7 @@ class RecordsPage(QWidget):
 
             logging.getLogger("equipeffi.qt.records").exception(
                 "打开批次记录失败")
+            self._set_workbook_paths(None)
             text = "无法读取这条批次记录，请刷新后重试。"
             self.batch_detail.setText(text)
             self.inputs_detail.clear()
@@ -600,14 +609,13 @@ class RecordsPage(QWidget):
         result_name = snapshot.output_file_name or "该记录未保存此信息"
         lines = batch_balance_lines({"total_quantity": snapshot.total_quantity,
                                      "evaluated_quantity": snapshot.evaluated_quantity, **summary})
-        self._source_path = snapshot.source_workbook or ""
-        self._result_path = snapshot.result_workbook or ""
+        self._set_workbook_paths(snapshot)
         self._report_identity = snapshot.evaluation_date or ""
         project = summary.get("project_name")
         if project:
             lines.append(f"企业/项目名称：{project}")
-        self._report_name = self._pdf_name("批次记录", project, snapshot.evaluation_date, snapshot.batch_record_id)
-        lines.extend((f"批次号：{snapshot.batch_record_id}", f"结果工作簿：{result_name}",
+        self._report_name = self._pdf_name("批次记录", project, snapshot.evaluation_date, batch_record_id)
+        lines.extend((f"批次号：{batch_record_id}", f"结果工作簿：{result_name}",
                       "逐行评价明细仅保存在结果工作簿中。"))
         lines.append(f"数据行数：{snapshot.data_row_count} 行")
         lines.extend(summary.get("lifecycle_warnings", ()))
