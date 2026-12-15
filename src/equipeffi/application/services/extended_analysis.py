@@ -3,7 +3,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from enum import Enum
-import re
 from uuid import uuid4
 
 from ..standard_runtime import extended_support_status
@@ -96,11 +95,6 @@ class ExtendedResult:
     references: dict
     trace: dict = field(default_factory=dict)
     details: dict = field(default_factory=dict)
-
-    @property
-    def display_explanation(self) -> str:
-        """单台和工作簿共用展示文案，记录快照保留完整决定编号。"""
-        return re.sub(r" 依据 D\d+(?:、D\d+)*。", "", self.explanation)
 
     @property
     def input_warnings(self) -> tuple[str, ...]:

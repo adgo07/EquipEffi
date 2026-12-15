@@ -1,8 +1,14 @@
 """从已保存的批次快照展示设备台数，不重算评价或用行数代替台数。"""
 
 from collections.abc import Mapping
+import re
 
 from .centrifugal_pump_analysis_service import USER_EXPLANATION_UNCERTAIN_CATEGORY
+
+
+def display_explanation(text: str) -> str:
+    """普通说明保留指标与限值，判定编号在追溯区和历史快照中展示。"""
+    return re.sub(r" 依据 D\d+(?:、D\d+)*。", "", text)
 
 
 BATCH_RECORD_FAILURE_TEXT = "结果工作簿已生成，批次记录未能保存。请检查记录库的可用空间和写入权限。"

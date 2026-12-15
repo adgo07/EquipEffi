@@ -112,7 +112,7 @@ def _request_from_row(row: BatchSourceRow, *, as_of: date) -> PumpAnalysisReques
     values = {}
     for source, target, trim_text in _PUMP_REQUEST_FIELDS:
         value = row.values.get(source, "")
-        values[target] = str(value or "").strip() if trim_text else value
+        values[target] = str("" if value is None else value).strip() if trim_text else value
     # 仅填类别唯一确定的空值。显式输入（包括 0）仍交给计算器校验。
     for key, fixed in category_field_constraints(values["product_category"]).items():
         if values[key] is None or not str(values[key]).strip():

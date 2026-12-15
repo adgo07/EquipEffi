@@ -14,7 +14,7 @@ from ..lifecycle import BatchRecordSnapshot, snapshot_value
 from ..standard_runtime import extended_support_status
 from ..ports.batch_workbook import BatchRowOutcome, BatchWorkbookUserError
 from ..ports.unified_workbook import UnifiedSourceWorkbook
-from .batch_summary_formatter import BATCH_RECORD_FAILURE_TEXT, BATCH_ROW_FAILURE_TEXT
+from .batch_summary_formatter import BATCH_RECORD_FAILURE_TEXT, BATCH_ROW_FAILURE_TEXT, display_explanation
 from .batch_workbook_service import (
     BatchEvaluationResult, BatchEvaluationSummary, BatchProgress, BatchRowIssue,
     _sha256_of, parse_quantity, source_snapshot,
@@ -710,7 +710,7 @@ class WorkbookEvaluationService:
         if support == "IMPLEMENTED":
             summary.testing_standards.add(result.standard_code)
         messages = tuple(message for message in (
-            result.display_explanation if extended else result.explanation, *basis_formatter(result.trace))
+            display_explanation(result.explanation) if extended else result.explanation, *basis_formatter(result.trace))
             if message)
         return BatchRowOutcome(
             row.row_number, bool(status), conclusion, status, result.grade,

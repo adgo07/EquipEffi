@@ -10,6 +10,7 @@ from unittest.mock import patch
 from openpyxl import load_workbook
 
 from equipeffi.application.services.extended_analysis import ExtendedRequest
+from equipeffi.application.services.batch_summary_formatter import display_explanation
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.infrastructure.excel.extended_sheets import current_download_contract, download_header, resolve_extended_contract
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError
@@ -45,15 +46,16 @@ class AllStandardBatchMatrix(unittest.TestCase):
             for code in ("18613", "30254", "30253"):
                 self.assertIn(code, book["电动机"]["A1"].value)
             for row, extra in enumerate(({}, {"K": "单吸", "L": 1}, {"K": "双吸"}, {"L": 0},
-                                         {"L": 2}, {"F": "多级清水离心泵"}), 4):
+                                         {"L": 2}, {"K": 0}, {"K": "0"}, {"K": False},
+                                         {"F": "多级清水离心泵"}), 4):
                 values = dict(D=1, F="单级单吸清水离心泵", G=900, H=25, I=1480, M=87)
                 for key, value in (values | extra).items():
                     book["离心泵"][f"{key}{row}"] = value
             book.save(path)
         report = self.batch.evaluate_workbook(path)
         with closing(load_workbook(report.result_workbook, read_only=True)) as book:
-            self.assertEqual([book["离心泵"][f"X{row}"].value for row in range(4, 10)],
-                             ["1级", "1级", "输入错误", "输入错误", "输入错误", "无法判定"])
+            self.assertEqual([book["离心泵"][f"X{row}"].value for row in range(4, 13)],
+                             ["1级", "1级"] + ["输入错误"] * 6 + ["无法判定"])
 
     def test_historical_snapshot_keeps_known_counts_without_inventing_missing_quantities(self):
         from equipeffi.application.services.batch_summary_formatter import batch_balance_lines
@@ -107,7 +109,7 @@ class AllStandardBatchMatrix(unittest.TestCase):
                 sheet = book[name]
                 self.assertEqual(single.ui_conclusion, sheet[columns["conclusion"] + "4"].value, name)
                 reason = sheet[columns["reason"] + "4"]
-                self.assertIn(single.display_explanation, reason.value, name)
+                self.assertIn(display_explanation(single.explanation), reason.value, name)
                 self.assertNotIn("依据 D", reason.value)
                 self.assertTrue(reason.alignment.wrap_text)
 

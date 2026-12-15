@@ -5,7 +5,7 @@ from PySide6.QtCore import QSignalBlocker, QTimer
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QComboBox, QLineEdit, QLabel,
                                QPushButton, QScrollArea, QGroupBox)
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
-from ....application.services.batch_summary_formatter import with_conclusion_guidance
+from ....application.services.batch_summary_formatter import display_explanation, with_conclusion_guidance
 from ....application.services.extended_analysis import ExtendedRecordSaveError, ExtendedRequest
 from ..widgets.form_fields import evaluating
 from ..widgets.category_inputs import CategoryInputs
@@ -326,6 +326,6 @@ class ExtendedAnalysisPage(QWidget):
             self.button.setToolTip(REANALYZE_TIP)
 
     def show_result(self, result, record_status):
-        explanation = result.display_explanation
+        explanation = display_explanation(result.explanation)
         explanation = with_conclusion_guidance(explanation, result.ui_conclusion, result.evaluation_status)
         self.result.setText("\n".join((result.ui_conclusion, explanation, record_status)))
