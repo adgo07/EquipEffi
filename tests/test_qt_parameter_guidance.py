@@ -91,7 +91,7 @@ class ParameterGuidanceTests(unittest.TestCase):
                 page.local_pdf_button.click()
                 opened.assert_not_called()
                 page.local_pdf_button.click()
-                self.assertEqual(Path(opened.call_args.args[0].toLocalFile()), path)
+                self.assertTrue(path.samefile(opened.call_args.args[0].toLocalFile()))
         self.assertEqual(self.runtime.records.search_records().total, 0)
 
     def test_catalog_explains_all_enabled_standards(self):
