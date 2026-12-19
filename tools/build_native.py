@@ -386,7 +386,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist" / "native")
     parser.add_argument("--tool", default="", help="PyInstaller可执行文件路径；默认从PATH查找")
-    parser.add_argument("--python", dest="python_path", default="", help="用指定Python执行`-m PyInstaller`；默认用当前解释器")
+    parser.add_argument("--python", dest="python_path", default="", help="用指定的 Python 执行 -m PyInstaller，优先于 --tool。两项都省略时从 PATH 查找 pyinstaller")
     parser.add_argument("--name", default="equipeffi")
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--report", type=Path, help="可选：将构建摘要写入JSON")
