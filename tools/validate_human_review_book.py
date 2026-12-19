@@ -23,7 +23,6 @@ REQUIRED_SHEETS = {
     "校对说明", "标准目录", "标准数据平铺", "公式与判定规则", "分类与枚举",
     "单位及换算", "淘汰目录_产业", "淘汰目录_机电四批", "待校对问题", "版本变更记录",
 }
-EDITABLE_FLAT_HEADERS = {"校对状态", "建议修订值", "校对意见"}
 
 
 def _canonical_locked_value(value: Any) -> tuple[str, str]:

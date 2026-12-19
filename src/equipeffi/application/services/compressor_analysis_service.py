@@ -76,14 +76,6 @@ REASONS = {"CATEGORY_INVALID": "请选择空压机类别。", "CONTRACT_INVALID"
 def get_compressor_input_contract(): return CONTRACT
 
 
-def compressor_numeric_text_issue(text):
-    try:
-        exact_decimal(text, numeric_profile_id=PROFILE_ID)
-    except ValueError as e:
-        return str(e)
-    return None
-
-
 class CompressorAnalysisService:
     def __init__(self, pack, calculator, *, records=None,
                  pack_sha256="", app_version=""):

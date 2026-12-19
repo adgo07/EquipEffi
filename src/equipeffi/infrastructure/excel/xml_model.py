@@ -31,8 +31,6 @@ from typing import Iterator
 
 #: SpreadsheetML 主命名空间。
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-#: `xmlns` 声明本身所在的命名空间（XML 规范）。
-XMLNS_NS = "http://www.w3.org/2000/xmlns/"
 
 #: 元素种类。
 START = "start"
@@ -191,16 +189,6 @@ class Element:
     def attribute_value(self, local: str, ns_uri: str | None = None) -> str | None:
         item = self.attribute(local, ns_uri)
         return None if item is None else item.value
-
-    def path_has_ancestor(self, *expanded: str) -> bool:
-        """从自身向上检查祖先链（不含自身）是否恰好匹配给定路径。"""
-
-        node = self.parent
-        for expected in reversed(expanded):
-            if node is None or node.expanded != expected:
-                return False
-            node = node.parent
-        return node is None
 
 
 # ---------------------------------------------------------------------------

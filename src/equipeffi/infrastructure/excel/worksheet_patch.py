@@ -63,10 +63,6 @@ class CellView:
         attribute = self.element.attribute("r")
         return attribute.quote if attribute is not None else '"'
 
-    def attribute_span(self, local: str) -> tuple[int, int] | None:
-        attribute = self.element.attribute(local)
-        return None if attribute is None else (attribute.start, attribute.end)
-
 
 @dataclass
 class RowView:
