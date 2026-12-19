@@ -68,6 +68,22 @@ EquipEffi 当前正式桌面产品使用 PySide6 Qt。标准映射、配套表�
 
 当前候选可导入 **V6.9、V6.10**，并下载 V6.10。V4 和 V6～V6.8 停止导入。旧表可保留原件，使用其原配软件查看，再将有效输入按新模板的列名、单位及填报口径迁入。V6.2 的实测效率与额定效率含义不同，须从铭牌或有效资料另取额定值，额定电压按 V 填报。已有分析记录继续显示保存时的快照。
 
+## Windows 本地打包检查
+
+在要打包的源码根目录运行 PowerShell。使用上面的 Python 3.12 虚拟环境，按 [Windows 构建配置](.github/workflows/windows-core.yml) 安装打包依赖。已有打包环境时，只需将第一行指向该环境的解释器并跳过安装，避免重新绑定其他工作树的可编辑安装。
+
+    $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+    & $python -m pip install -e ".[tools,desktop]" PyInstaller==6.22.3 PySide6==6.11.2
+
+打包前先核对解释器、依赖版本和当前工作树的构建入口。下面两条命令不会生成安装包。
+
+    & $python -I -B -c "import sys, PyInstaller, PySide6, openpyxl; print(sys.executable, sys.version, PyInstaller.__version__, PySide6.__version__, openpyxl.__version__)"
+    & $python -B .\tools\build_native.py --help
+
+检查通过后，显式传入同一解释器，避免调用 PATH 上另一套 PyInstaller。输出目录包含桌面程序、ZIP 和构建报告。若启动自检失败，先查看报告中的诊断信息。
+
+    & $python .\tools\build_native.py --python $python --output-dir dist/windows-candidate --zip-output dist/windows-candidate/equipeffi-windows-candidate.zip --report dist/windows-candidate/native-build.json
+
 ## 当前限制与旧入口状态
 
 产品面向 Windows Qt 桌面使用。稳定版提供免安装 ZIP，预览版的安装方式和文件清单见对应版本的下载页。尚无数字签名或自动更新器。另一台干净Windows及真实125%系统缩放验证仍待补齐，本机或应用级缩放验证不替代它们。
