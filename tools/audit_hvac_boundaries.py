@@ -11,6 +11,7 @@ import argparse
 import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -80,13 +81,10 @@ def audit_payload(payload: dict[str, Any]) -> dict[str, Any]:
             parsed.append((lower, upper, record))
         parsed.sort(key=lambda item: (item[0] is not None, item[0] if item[0] is not None else Decimal(0)))
         records_checked += len(parsed)
-        for previous, current in zip(parsed, parsed[1:]):
-            previous_min, previous_max, previous_record = previous
-            current_min, current_max, current_record = current
-            if previous_max is None:
-                findings.append({"type": "overlap_or_unordered", "group": key, "previous_data_id": previous_record.get("data_id"), "data_id": current_record.get("data_id")})
-                continue
-            if current_min is None:
+        for previous, current in pairwise(parsed):
+            _, previous_max, previous_record = previous
+            current_min, _, current_record = current
+            if previous_max is None or current_min is None:
                 findings.append({"type": "overlap_or_unordered", "group": key, "previous_data_id": previous_record.get("data_id"), "data_id": current_record.get("data_id")})
                 continue
             if previous_max < current_min:

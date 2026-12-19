@@ -12,7 +12,6 @@ from decimal import Context, Decimal, InvalidOperation, ROUND_HALF_EVEN, localco
 from typing import Any
 
 from .input_contract import (
-    TransformerCategoryOption,
     TransformerInputError,
     normalize_transformer_input,
 )
@@ -64,7 +63,6 @@ _ROW_CONDITION_FIELDS_BY_TABLE = {
     32: ("thermal_class",),
     34: ("thermal_class",),
 }
-_THERMAL_TABLES = {30, 32, 34}
 _RENEWABLE_RANGES = {
     29: (Decimal("6"), Decimal("7.2"), Decimal("0.4"), Decimal("1.14")),
     30: (Decimal("6"), Decimal("7.2"), Decimal("0.4"), Decimal("1.14")),
@@ -261,25 +259,20 @@ class TransformerCalculator:
         )
 
     def _parse_numeric_inputs(self, values: Mapping[str, Any], table_no: int) -> dict[str, Decimal | None]:
-        fields = {"capacity_kva": True, "no_load_loss_w": False, "load_loss_w": False}
+        fields = ["capacity_kva", "no_load_loss_w", "load_loss_w"]
         if table_no in {7, 8, 12, 14, 15}:
-            fields["lv_rated_voltage_kv"] = True
+            fields.append("lv_rated_voltage_kv")
         if table_no in _RENEWABLE_RANGES:
-            fields["hv_rated_voltage_kv"] = True
-            fields["lv_rated_voltage_kv"] = True
+            fields.extend(("hv_rated_voltage_kv", "lv_rated_voltage_kv"))
         if table_no == 2:
-            fields["uk_rated_percent"] = True
+            fields.append("uk_rated_percent")
         if table_no in {23, 24}:
-            fields["uk_hm_rated_percent"] = False
+            fields.append("uk_hm_rated_percent")
         if table_no in {27, 28}:
-            fields.update({
-                "uk_hm_rated_percent": True,
-                "uk_hl_rated_percent": True,
-                "uk_ml_rated_percent": True,
-            })
+            fields.extend(("uk_hm_rated_percent", "uk_hl_rated_percent", "uk_ml_rated_percent"))
         parsed: dict[str, Decimal | None] = {}
         loss_fields = {"no_load_loss_w", "load_loss_w"}
-        for field, required_positive in fields.items():
+        for field in fields:
             value = values.get(field)
             if value in (None, ""):
                 parsed[field] = None
@@ -291,9 +284,6 @@ class TransformerCalculator:
             elif decimal <= 0:
                 raise _InvalidValue(field, f"{self._field_label(field)}必须大于0")
             parsed[field] = decimal
-        if table_no in {8, 14, 15} and parsed.get("lv_rated_voltage_kv") is None:
-            # Missing voltage is a business information gap, not a bad number.
-            return parsed
         return parsed
 
     @staticmethod

@@ -58,6 +58,7 @@ import openpyxl
 
 from equipeffi.application.ports.batch_workbook import BatchRowOutcome
 from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
+from equipeffi.infrastructure.excel.ooxml_reader import CorruptOOXMLReadError
 from equipeffi.infrastructure.excel.pump_result_writer import (
     ResultWorkbookWriteError,
     cell_references,
@@ -517,12 +518,12 @@ class DuplicateCoordinateFailClosedTests(PrefixedWriterTestCase):
         return source
 
     def test_G_duplicate_input_fails_closed_without_result_workbook(self):
-        """G 输入已有重复 U4 -> Writer 必须 fail closed：无结果文件、无成功记录。"""
+        """G 输入已有重复 U4 -> 读取时必须拒绝：无结果文件、无成功记录。"""
 
         source = self._duplicate_u4_input("g_dup.xlsx")
         destination = self.root / "g_dup_out.xlsx"
 
-        with self.assertRaises(ResultWorkbookWriteError) as caught:
+        with self.assertRaises(CorruptOOXMLReadError) as caught:
             self.batch.evaluate_workbook(
                 source, destination=destination, as_of=AS_OF, persist=True)
 
@@ -563,7 +564,7 @@ class DuplicateCoordinateFailClosedTests(PrefixedWriterTestCase):
         self._assert_formal_duplicate(xml, "U5")
 
         destination = self.root / "g3_dup_out.xlsx"
-        with self.assertRaises(ResultWorkbookWriteError):
+        with self.assertRaises(CorruptOOXMLReadError):
             self.batch.evaluate_workbook(
                 source, destination=destination, as_of=AS_OF, persist=True)
         self.assertFalse(destination.exists())

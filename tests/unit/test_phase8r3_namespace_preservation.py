@@ -31,7 +31,6 @@ import shutil
 import tempfile
 import unittest
 import zipfile
-from unittest.mock import patch
 from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree
@@ -40,6 +39,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import openpyxl
 
+from equipeffi.infrastructure.excel.ooxml_reader import CorruptOOXMLReadError
 from equipeffi.infrastructure.excel.pump_result_writer import (
     ResultWorkbookWriteError,
     assert_main_namespace_semantics,
@@ -378,7 +378,7 @@ class R3NamespaceTestCase(unittest.TestCase):
                     data = duplicated.encode("utf-8")
                 archive.writestr(info, data)
 
-        with self.assertRaises(ResultWorkbookWriteError):
+        with self.assertRaises(CorruptOOXMLReadError):
             self.batch.evaluate_workbook(
                 fixture, destination=self.root / "case_c3_out.xlsx", as_of=AS_OF)
         self.assertFalse((self.root / "case_c3_out.xlsx").exists(),

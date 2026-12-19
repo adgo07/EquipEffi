@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableView, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QLayout,
-    QWidget, QScrollArea, QGridLayout, QProgressBar, QSizePolicy,
+    QWidget, QScrollArea, QProgressBar, QSizePolicy,
 )
 
 from ....application.ports.batch_workbook import (

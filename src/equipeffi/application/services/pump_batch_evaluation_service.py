@@ -20,9 +20,7 @@ from .centrifugal_pump_analysis_service import (
 
 PUMP_STANDARD_CODE = "GB 19762-2025"
 
-#: 用户可见正式结论的**固定口径**（用于批次汇总与结果 Workbook）。
-CONCLUDED_STATUSES: tuple[str, ...] = ("SUCCESS",)
-UNEVALUATED_CONCLUSION = "无法评价"
+# 成功与未评价的显示文案由 user_conclusion_text 统一提供。
 INVALID_CONCLUSION = "输入错误"
 
 #: 正式 Application 表示"输入不合法"的业务状态；**不是**正式评价结论。
@@ -124,6 +122,18 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
                       as_of: date, summary: BatchEvaluationSummary,
                       provenance: _BatchProvenance) -> BatchRowOutcome:
     quantity, quantity_error = parse_quantity(row.values.get("quantity"))
+
+    if row.input_errors:
+        count = 0 if quantity_error else int(quantity)
+        summary.input_error_rows += 1
+        summary.total_quantity += count
+        summary.input_error_quantity += count
+        summary.issues.append(BatchRowIssue(
+            row.row_number, "INPUT_ERROR", "；".join(row.input_errors), count or None))
+        return BatchRowOutcome(
+            row_number=row.row_number, evaluated=False,
+            conclusion=INVALID_CONCLUSION, evaluation_status=INVALID_INPUT_STATUS, grade=None,
+            messages=row.input_errors, derived={}, quantity=count, is_input_error=True)
 
     if quantity_error:
         # 输入问题：不属于正式评价结论；按**行**单独统计。

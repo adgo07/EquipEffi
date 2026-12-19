@@ -20,7 +20,6 @@ except ImportError:  # direct execution: ``python tools/build_zipapp.py``
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE_ROOT = ROOT / "src" / "equipeffi"
 DEFAULT_OUTPUT = ROOT / "dist" / "equipeffi.pyz"
 
 

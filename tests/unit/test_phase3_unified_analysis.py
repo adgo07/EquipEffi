@@ -1,9 +1,6 @@
 """Phase 3 P3-G01/G03：统一分析契约、类别路由、records 迁移、Workspace/Record/History/Reopen。"""
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from datetime import date

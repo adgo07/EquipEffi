@@ -16,7 +16,7 @@ import argparse
 import json
 from pathlib import Path
 import re
-from typing import Any, Iterable
+from typing import Any
 
 try:
     from .audit_standard_provenance import MANIFEST, _iter_records

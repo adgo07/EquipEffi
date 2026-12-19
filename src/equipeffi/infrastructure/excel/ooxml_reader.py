@@ -38,14 +38,27 @@ def worksheet_part_path(target: str) -> str:
     return posixpath.normpath(target)
 
 
-def _column_index(reference: str) -> int:
-    letters = re.match(r"([A-Z]+)", reference.upper())
-    if not letters:
-        raise OOXMLReadError(f"单元格地址无效: {reference}")
+_CELL_REFERENCE = re.compile(r"([A-Z]{1,3})([1-9][0-9]{0,6})")
+_MAX_ROW = 1_048_576
+_MAX_COLUMN = 16_384
+
+
+def column_index(letters: str) -> int:
+    """将已解析的 Excel 列名转为行数组下标，A 对应 0。"""
     value = 0
-    for char in letters.group(1):
+    for char in letters.upper():
         value = value * 26 + ord(char) - ord("A") + 1
     return value - 1
+
+
+def _checked_column_index(reference: str, row_number: int) -> int:
+    match = _CELL_REFERENCE.fullmatch(reference)
+    if not match or int(match[2]) != row_number:
+        raise CorruptOOXMLReadError(f"第 {row_number} 行单元格地址无效或行号不符：{reference}")
+    index = column_index(match[1])
+    if index >= _MAX_COLUMN:
+        raise CorruptOOXMLReadError(f"单元格地址超过 Excel 列范围：{reference}")
+    return index
 
 
 def _parse_number(value: str) -> Any:
@@ -70,6 +83,8 @@ def _parse_number(value: str) -> Any:
     try:
         number = Decimal(text)
     except InvalidOperation:
+        return text
+    if not number.is_finite():
         return text
     if number == number.to_integral_value():
         return int(number)
@@ -255,6 +270,27 @@ class OOXMLWorkbook:
                 percentage_indexes.add(index)
         return frozenset(date_indexes), frozenset(percentage_indexes)
 
+    def _sheet_root(self, sheet_name: str) -> ElementTree.Element:
+        target = self._sheets.get(sheet_name)
+        if not target:
+            raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
+        try:
+            return ElementTree.fromstring(self.archive.read(target))
+        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
+            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+
+    def rows_with_metadata(self, sheet_name: str, *, columns: set[str]
+                           ) -> tuple[list[list[Any]], dict[str, OOXMLCellMetadata]]:
+        """Read values and input types from one worksheet parse, scoped to this call."""
+        root = self._sheet_root(sheet_name)
+        return self._rows(sheet_name, root), self._metadata(root, columns)
+
+    def rows_with_formula_or_error_cells(self, sheet_name: str) -> tuple[list[list[Any]], set[str]]:
+        """Collect only suspect addresses when a reader does not need style metadata."""
+        flagged: set[str] = set()
+        grid = self._rows(sheet_name, self._sheet_root(sheet_name), flagged)
+        return grid, flagged
+
     def cell_metadata(self, sheet_name: str, *, columns: set[str] | None = None
                       ) -> dict[str, OOXMLCellMetadata]:
         """Expose formula, error, date, and percentage markers beside parsed values.
@@ -264,14 +300,10 @@ class OOXMLWorkbook:
         can use this parallel metadata view to reject formula inputs explicitly.
         """
 
-        target = self._sheets.get(sheet_name)
-        if not target:
-            raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
-        try:
-            root = ElementTree.fromstring(self.archive.read(target))
-        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
-            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        return self._metadata(self._sheet_root(sheet_name), columns)
 
+    def _metadata(self, root: ElementTree.Element, columns: set[str] | None
+                  ) -> dict[str, OOXMLCellMetadata]:
         date_styles, percentage_styles = self._date_and_percentage_style_indexes()
         result: dict[str, OOXMLCellMetadata] = {}
         for cell in root.findall(f"{{{_MAIN_NS}}}sheetData/{{{_MAIN_NS}}}row/{{{_MAIN_NS}}}c"):
@@ -286,6 +318,8 @@ class OOXMLWorkbook:
             raw_value = cell.find(_tag(_MAIN_NS, "v"))
             cell_type = cell.attrib.get("t", "")
             formula = cell.find(_tag(_MAIN_NS, "f"))
+            if reference in result:
+                raise CorruptOOXMLReadError(f"重复坐标 {reference}，拒绝读取")
             result[reference] = OOXMLCellMetadata(
                 cell_type=cell_type,
                 style_index=style_index,
@@ -327,13 +361,7 @@ class OOXMLWorkbook:
 
     def column_values(self, sheet_name: str, column: str) -> dict[int, Any]:
         """Read a fixed column without allocating the rest of the worksheet grid."""
-        target = self._sheets.get(sheet_name)
-        if not target:
-            raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
-        try:
-            root = ElementTree.fromstring(self.archive.read(target))
-        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
-            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        root = self._sheet_root(sheet_name)
         pattern = re.compile(re.escape(column) + r"([1-9][0-9]*)\Z")
         result = {}
         for cell in root.findall(f"{{{_MAIN_NS}}}sheetData/{{{_MAIN_NS}}}row/{{{_MAIN_NS}}}c"):
@@ -346,13 +374,10 @@ class OOXMLWorkbook:
         return result
 
     def rows(self, sheet_name: str) -> list[list[Any]]:
-        target = self._sheets.get(sheet_name)
-        if not target:
-            raise OOXMLReadError(f"工作簿中不存在sheet: {sheet_name}")
-        try:
-            root = ElementTree.fromstring(self.archive.read(target))
-        except (BadZipFile, KeyError, ElementTree.ParseError) as exc:
-            raise CorruptOOXMLReadError(f"sheet结构无效({sheet_name}): {exc}") from exc
+        return self._rows(sheet_name, self._sheet_root(sheet_name))
+
+    def _rows(self, sheet_name: str, root: ElementTree.Element,
+              flagged: set[str] | None = None) -> list[list[Any]]:
         merge_cells = root.find(_tag(_MAIN_NS, "mergeCells"))
         self._merged_ranges[sheet_name] = (
             tuple(node.attrib.get("ref", "")
@@ -362,16 +387,22 @@ class OOXMLWorkbook:
         rows: dict[int, dict[int, Any]] = {}
         max_row = 0
         max_col = 0
+        formula_tag = _tag(_MAIN_NS, "f")
         for row_node in root.findall(f"{{{_MAIN_NS}}}sheetData/{{{_MAIN_NS}}}row"):
-            row_number = int(row_node.attrib.get("r", "0"))
-            if row_number <= 0:
-                continue
+            raw_row = row_node.get("r", "")
+            if not re.fullmatch(r"[1-9][0-9]{0,6}", raw_row) or int(raw_row) > _MAX_ROW:
+                raise CorruptOOXMLReadError(f"工作表「{sheet_name}」行号无效：{raw_row}")
+            row_number = int(raw_row)
+            if row_number - 1 in rows:
+                raise CorruptOOXMLReadError(f"工作表「{sheet_name}」重复行号 {row_number}，拒绝读取")
             row_values: dict[int, Any] = {}
             for cell in row_node.findall(_tag(_MAIN_NS, "c")):
                 reference = cell.attrib.get("r", "")
-                if not reference:
-                    continue
-                col_index = _column_index(reference)
+                col_index = _checked_column_index(reference, row_number)
+                if col_index in row_values:
+                    raise CorruptOOXMLReadError(f"工作表「{sheet_name}」重复坐标 {reference}，拒绝读取")
+                if flagged is not None and (cell.get("t") == "e" or cell.find(formula_tag) is not None):
+                    flagged.add(reference)
                 row_values[col_index] = self._cell_value(cell)
                 max_col = max(max_col, col_index)
             rows[row_number - 1] = row_values

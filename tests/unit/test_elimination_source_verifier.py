@@ -6,6 +6,7 @@ from pathlib import Path
 
 from docx import Document
 
+from tools.extract_elimination_catalogs import extract_raw_entries
 from tools.verify_elimination_sources import verify
 
 
@@ -13,18 +14,29 @@ class EliminationSourceVerifierTests(unittest.TestCase):
     def _docx(self, path: Path, batch: int) -> None:
         document = Document()
         table = document.add_table(rows=1, cols=3 if batch < 3 else 6)
-        headers = ["序号", "产品名称", "淘汰理由"] + (["型号", "规格", "适用范围"] if batch >= 3 else [])
+        headers = ["序号", "产品名称", "淘汰理由"]
+        values = ["1-1", "测试产品", "测试理由"]
+        if batch >= 3:
+            headers = ["序号", "产品名称", "型号", "规格", "淘汰理由", "适用范围"]
+            values = ["1-1", "测试产品", "TEST-1", "测试规格", "测试理由", "测试范围"]
         for cell, value in zip(table.rows[0].cells, headers):
             cell.text = value
-        row = table.add_row().cells
-        row[0].text = "1-1"
-        row[1].text = "测试产品"
-        row[2].text = "测试理由"
-        if batch >= 3:
-            row[3].text = "TEST-1"
-            row[4].text = "测试规格"
-            row[5].text = "测试范围"
+        for cell, value in zip(table.add_row().cells, values, strict=True):
+            cell.text = value
         document.save(path)
+
+    def test_catalog_columns_for_each_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for batch in (1, 2, 3, 4):
+                with self.subTest(batch=batch):
+                    path = Path(tmp) / f"{batch}.docx"
+                    self._docx(path, batch)
+                    entry, = extract_raw_entries(path, batch)
+                    self.assertEqual(entry.product_chunks, ["测试产品"])
+                    self.assertEqual(entry.reason_chunks, ["测试理由"])
+                    self.assertEqual(entry.model_chunks, ["TEST-1"] if batch >= 3 else [])
+                    self.assertEqual(entry.specification_chunks, ["测试规格"] if batch >= 3 else [])
+                    self.assertEqual(entry.scope_chunks, ["测试范围"] if batch >= 3 else [])
 
     def test_verifies_hashes_and_extracted_counts(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,7 +1,4 @@
 """Product Application evidence derived from A.3 C01/C06/C08-C27."""
-from copy import deepcopy
-from dataclasses import replace
-from decimal import Decimal
 import unittest
 from equipeffi.composition import create_motor_analysis_service
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest

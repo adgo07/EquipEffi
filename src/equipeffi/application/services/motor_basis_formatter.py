@@ -132,7 +132,7 @@ def _endpoint_values(trace: Mapping[str, Any]) -> tuple[str | None, str | None]:
     )
 
 
-def _dimension_text(trace: Mapping[str, Any], table: str | None) -> str | None:
+def _dimension_text(trace: Mapping[str, Any]) -> str | None:
     poles = trace.get("poles", trace.get("pole_count"))
     if poles not in (None, ""):
         value = _number_text(poles)
@@ -166,8 +166,6 @@ def _dimension_text(trace: Mapping[str, Any], table: str | None) -> str | None:
         value = _number_text(speed)
         if value:
             return f"铭牌最高转速{value} r/min"
-    if table == "表6":
-        return None
     return None
 
 
@@ -204,7 +202,7 @@ def _line(trace: Mapping[str, Any], *, include_source_rows: bool) -> str | None:
         else:
             detail = "按功率线性插值"
 
-    dimension = _dimension_text(trace, table)
+    dimension = _dimension_text(trace)
     parts = [part for part in (table, dimension, detail) if part]
     sources = _sources(trace) if include_source_rows else []
     if sources:

@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
 from ...application.ports.batch_workbook import CorruptBatchWorkbookError
-from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from .ooxml_reader import OOXMLReadError, OOXMLWorkbook, column_index
 
 
 LEGACY_SUMMARY_LABELS = (
@@ -103,13 +103,6 @@ def _validation_span(reference: str) -> tuple[str, int] | None:
     return (column, last_row) if column else None
 
 
-def _column_index(letter: str) -> int:
-    value = 0
-    for char in letter.upper():
-        value = value * 26 + ord(char) - ord("A") + 1
-    return value - 1
-
-
 def _validation_operator(node: ElementTree.Element) -> str:
     """SpreadsheetML omits the default between operator on native Excel save."""
     default = "between" if node.get("type") in {"whole", "decimal", "date", "time", "textLength"} else ""
@@ -121,7 +114,7 @@ def _cell_position(reference: str) -> tuple[int, int] | None:
                          str(reference).strip().upper())
     if match is None:
         return None
-    return _column_index(match.group(1)), int(match.group(2))
+    return column_index(match.group(1)), int(match.group(2))
 
 
 def sheet_data_layout_issues(
@@ -140,7 +133,7 @@ def sheet_data_layout_issues(
     fields = [field for field in selected["fields"]
               if field.get("role") in {"input", "result"}]
     affected_columns = {
-        _column_index(str(field["column"])): str(field["column"])
+        column_index(str(field["column"])): str(field["column"])
         for field in fields
     }
     issues: list[str] = []
@@ -195,7 +188,7 @@ def pump_header_issues(header: list[Any], contract: dict[str, Any] | None = None
     issues: list[str] = []
     for field in selected["fields"]:
         column = field["column"]
-        index = _column_index(column)
+        index = column_index(column)
         value = header[index] if index < len(header) else ""
         label, unit, extra = _header_parts(value)
         expected_label = str(field.get("label") or "")
@@ -296,7 +289,7 @@ def _transformer_sheet_issues(candidate: Path,
             header = grid[header_index]
             for field in contract["fields"]:
                 column = str(field["column"])
-                index = _column_index(column)
+                index = column_index(column)
                 value = header[index] if index < len(header) else ""
                 label, unit, extra = _header_parts(value)
                 expected_label = str(field.get("label") or "")
@@ -687,7 +680,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
                 root = ElementTree.fromstring(workbook.archive.read(workbook._sheets["电动机"]))
                 issues.extend(sheet_data_layout_issues(workbook.merged_ranges("电动机"), motor))
             for field in motor["fields"]:
-                index = _column_index(field["column"])
+                index = column_index(field["column"])
                 label, unit, extra = _header_parts(grid[2][index])
                 if (label, unit, extra) != (field.get("label", ""), field.get("unit", ""), ()):
                     issues.append(f"{version}电动机{field['column']}列表头与契约不一致")
@@ -702,10 +695,10 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
             if [(c["category_id"], c["label"]) for c in motor["categories"]] != expected:
                 issues.append(f"{version}类别Manifest与Application不一致")
             for n, category in enumerate(contract.categories, 1):
-                if (str(config[n][_column_index("EW")]), str(config[n][_column_index("EX")])) != (category.label, category.category_id):
+                if (str(config[n][column_index("EW")]), str(config[n][column_index("EX")])) != (category.label, category.category_id):
                     issues.append(f"{version}配置类别与Application不一致")
             for n, code in enumerate(cooling_codes, 1):
-                if str(config[n][_column_index("FA")]) != code:
+                if str(config[n][column_index("FA")]) != code:
                     issues.append(f"{version}配置冷却代码与Application不一致")
             issues.extend(_motor_category_config_issues(config, motor, contract))
             names = _workbook_defined_names(candidate)
@@ -784,7 +777,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
         if contract["contract_revision"] != REVISION or contract["category_ids"] != [c.category_id for c in CONTRACT.categories]:
             issues.append("空压机Manifest类别或契约与Application不一致")
         for descriptor in contract["fields"]:
-            index = _column_index(descriptor["column"])
+            index = column_index(descriptor["column"])
             actual = _header_parts(grid[2][index] if index < len(grid[2]) else "")
             if actual != (descriptor.get("label", ""), descriptor.get("unit", ""), ()):
                 issues.append(f"空压机{descriptor['column']}列表头不一致")
@@ -792,7 +785,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
             expected = (category.label, category.category_id,
                 ",".join(f.field_id for f in CONTRACT.visible_fields(category.category_id) if f.required),
                 next((f.field_id for f in CONTRACT.visible_fields(category.category_id) if f.unit == "kW"), ""))
-            actual = tuple(str(config[n][_column_index(col)]) for col in ("FG", "FH", "FI", "FJ"))
+            actual = tuple(str(config[n][column_index(col)]) for col in ("FG", "FH", "FI", "FJ"))
             if actual != expected:
                 issues.append("空压机配置类别、必填或功率语义与Application不一致")
             if category.table_no:
@@ -806,7 +799,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
                                   ("EV_COMPRESSOR_V66_COOLING", "FK", 2)):
             if not _matches_config_range(names, name, f"${col}$2:${col}${count + 1}"):
                 issues.append("空压机命名范围不一致")
-        if tuple(str(config[n][_column_index("FK")]) for n in (1, 2)) != ("风冷", "液冷"):
+        if tuple(str(config[n][column_index("FK")]) for n in (1, 2)) != ("风冷", "液冷"):
             issues.append("空压机冷却字典不一致")
         ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         validations = root.findall(f"{ns}dataValidations/{ns}dataValidation")
@@ -891,7 +884,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
             issues.append("锅炉下载类别与Application不一致")
         labels = DOWNLOAD_LABELS if organic else {}
         for descriptor in contract["fields"]:
-            index = _column_index(descriptor["column"])
+            index = column_index(descriptor["column"])
             actual = _header_parts(header[index] if index < len(header) else "")
             label = labels.get(descriptor["column"], descriptor.get("label", ""))
             if actual != (label, descriptor.get("unit", ""), ()):
@@ -901,7 +894,7 @@ class _UnifiedTemplateResource(WorkbookTemplateResource):
                 issues.append("锅炉类别命名范围不一致")
 
         def configured(row, col):
-            index = _column_index(col)
+            index = column_index(col)
             return str(config[row][index] or "") if row < len(config) and index < len(config[row]) else ""
 
         for n, category in enumerate(categories, 1):
@@ -972,7 +965,7 @@ def _motor_category_config_issues(config, motor, contract):
             branch.code if branch else "GB30254" if category_id == HV_CATEGORY_ID else
             f"GB18613 表{category.table_no}" if category.table_no is not None else "",
         )
-        stored = tuple(str(config[index][_column_index(column)] or "") for column in ("FB", "FC", "FD"))
+        stored = tuple(str(config[index][column_index(column)] or "") for column in ("FB", "FC", "FD"))
         if stored != expected:
             issues.append(f"电动机配置{category.label}的必填字段、转速或标准分支与Application不一致")
     speed = next(field for field in motor["fields"] if field["column"] == "L")

@@ -5,7 +5,6 @@ from types import SimpleNamespace
 from PySide6.QtCore import QSize, QRect, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton, QLineEdit, QComboBox, QGroupBox
 from tests.unit import test_ui_family_stage2 as fixtures
 from equipeffi.presentation.qt.style import icon
 

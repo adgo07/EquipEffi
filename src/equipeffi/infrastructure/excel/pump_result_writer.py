@@ -333,16 +333,6 @@ def default_namespace_uri(xml: str) -> str | None:
     return elements[0].scope.get("") if elements else None
 
 
-def main_namespace_prefixes(xml: str) -> tuple[str, ...]:
-    """根元素上绑定到 MAIN_NS 的全部前缀。"""
-
-    elements = parse_elements(xml, root_only=True)
-    if not elements:
-        return ()
-    return tuple(prefix for prefix, uri in elements[0].declared.items()
-                 if uri == MAIN_NS and prefix)
-
-
 def assert_main_namespace_semantics(xml: str) -> None:
     """校验**正式路径**上的核心元素属于 MAIN_NS（独立解析器）。
 

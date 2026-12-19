@@ -835,13 +835,13 @@ class UnifiedResultWorkbookWriter:
         with OOXMLWorkbook(source) as book:
             for name, outcomes in selected.items():
                 contract = sheet_contracts[name]
-                grid = book.rows(name)
-                if contract.get("contract_revision") == "extended-input.v1":
-                    try:
+                try:
+                    grid = book.rows(name)
+                    if contract.get("contract_revision") == "extended-input.v1":
                         contract = resolve_extended_contract(grid, contract, identity)
-                    except OOXMLReadError as exc:
-                        raise ResultWorkbookWriteError(str(exc)) from exc
-                    sheet_contracts[name] = contract
+                        sheet_contracts[name] = contract
+                except OOXMLReadError as exc:
+                    raise ResultWorkbookWriteError(str(exc)) from exc
                 last_columns[name] = max((f["column"] for f in contract["fields"]), key=column_number)
                 if name == MOTOR_SHEET and len(grid) >= 3 and len(grid[2]) >= 21 and grid[2][20]:
                     last_columns[name] = "U"

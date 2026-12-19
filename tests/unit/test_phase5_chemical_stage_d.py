@@ -156,8 +156,8 @@ class HistoricalRecordFreezeTests(unittest.TestCase):
         snapshot = current.as_snapshot()
         snapshot["support_status"] = "NOT_IN_RELEASE_SCOPE"
         self.assertTrue(current.finalizable)
-        record = self.service.finalize(record_id=record_id, workspace_id=None,
-                                       request=request, result=current)
+        self.service.finalize(record_id=record_id, workspace_id=None,
+                              request=request, result=current)
         # finalize 写的是当前门禁值；这里直接改库以模拟历史行
         with sqlite3.connect(self.db) as connection:
             connection.execute(

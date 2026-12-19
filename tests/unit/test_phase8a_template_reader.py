@@ -372,6 +372,15 @@ class ReaderNumericFidelityTests(unittest.TestCase):
         self.assertIsInstance(_parse_number("0.1"), Decimal)
         self.assertNotIsInstance(_parse_number("0.1"), float)
 
+    def test_non_finite_tokens_remain_invalid_text_for_field_validation(self):
+        from equipeffi.application.services.batch_workbook_service import parse_quantity
+
+        for token in ("Infinity", "-Infinity", "NaN", "sNaN"):
+            with self.subTest(token=token):
+                value = _parse_number(token)
+                self.assertEqual(value, token)
+                self.assertIsNotNone(parse_quantity(value)[1])
+
     def test_long_decimal_is_preserved_exactly(self):
         text = "0.12345678901234567890123456789012345"
         parsed = _parse_number(text)

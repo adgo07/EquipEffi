@@ -36,7 +36,6 @@ from equipeffi.application.services.pump_batch_evaluation_service import (
 )
 from equipeffi.infrastructure.excel.pump_result_writer import (
     THRESHOLD_COLUMNS,
-    cell_payloads,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
 from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
@@ -689,12 +688,6 @@ class UIRecordsAuditRemovalTests(R1TestCase):
         from equipeffi.composition import create_pump_analysis_service
 
         analysis = create_pump_analysis_service(paths=self.paths)
-        page_source = R1TestCase.make(self, "ui03.xlsx", [self.water()])
-        from equipeffi.infrastructure.excel.pump_workbook_reader import (
-            V6PumpWorkbookReader,
-        )
-
-        row = V6PumpWorkbookReader().read(page_source).rows[0]
         request = PumpAnalysisRequest(
             product_category="单级单吸清水离心泵", as_of=AS_OF, QBEP="100",
             HBEP="50", speed="2900", efficiency="78", suction="单吸", stages="1")

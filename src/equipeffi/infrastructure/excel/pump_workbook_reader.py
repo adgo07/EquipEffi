@@ -23,7 +23,7 @@ from ...application.ports.batch_workbook import (
 from ...application.services.centrifugal_pump_analysis_service import (
     PUMP_CATEGORIES,
 )
-from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from .ooxml_reader import OOXMLReadError, OOXMLWorkbook, column_index
 from .template_resource import (
     PUMP_SHEET,
     PUMP_SHEET_CONTRACT,
@@ -47,12 +47,10 @@ RESULT_COLUMNS: tuple[tuple[str, str], ...] = tuple(
 #: 任一非空即视为"用户已开始填写该行"的字段。
 ENABLEMENT_FIELDS: tuple[str, ...] = tuple(field_id for _, field_id in INPUT_COLUMNS)
 
-
-def _column_index(letter: str) -> int:
-    value = 0
-    for char in letter.upper():
-        value = value * 26 + ord(char) - ord("A") + 1
-    return value - 1
+# Only inputs used to count, select or grade equipment require fixed values.
+_FIXED_INPUTS = frozenset({
+    "quantity", "category", "flow", "head", "speed", "efficiency", "suction", "stages",
+})
 
 
 #: 载体 DTO 由 Application 端口定义（Application 不认识 Excel）。
@@ -82,8 +80,9 @@ class V6PumpWorkbookReader:
                     else PUMP_SHEET_CONTRACT)
         sheet_name = str(contract["sheet_name"])
         input_columns = input_field_columns(contract)
+        fixed_columns = {col: key for col, key in input_columns if key in _FIXED_INPUTS}
         with OOXMLWorkbook(source) as workbook:
-            grid = workbook.rows(sheet_name)
+            grid, flagged = workbook.rows_with_formula_or_error_cells(sheet_name)
             merged_ranges = workbook.merged_ranges(sheet_name)
 
         layout_issues = pump_data_layout_issues(merged_ranges, contract)
@@ -105,8 +104,15 @@ class V6PumpWorkbookReader:
         for offset, raw in enumerate(grid[header_row + 1:], start=header_row + 2):
             values = {field_id: _cell(raw, letter)
                       for letter, field_id in input_columns}
-            row = BatchSourceRow(row_number=offset, values=values)
-            if _is_blank(row):
+            errors = []
+            for column, key in fixed_columns.items():
+                address = f"{column}{offset}"
+                if address in flagged:
+                    # Never count cached quantities or infer fixed fields from missing caches.
+                    values[key] = ""
+                    errors.append(f"{address} 含有公式或 Excel 错误，请核实后填写固定值。")
+            row = BatchSourceRow(row_number=offset, values=values, input_errors=tuple(errors))
+            if not errors and _is_blank(row):
                 blank += 1
                 continue
             rows.append(row)
@@ -148,7 +154,7 @@ class V6PumpWorkbookReader:
 
 
 def _cell(row: list[Any], letter: str) -> Any:
-    index = _column_index(letter)
+    index = column_index(letter)
     if index >= len(row):
         return ""
     value = row[index]

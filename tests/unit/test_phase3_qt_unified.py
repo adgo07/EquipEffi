@@ -19,7 +19,6 @@ from unittest.mock import patch  # noqa: E402
 from equipeffi.application.services.centrifugal_pump_analysis_service import (  # noqa: E402
     CentrifugalPumpAnalysisService,
     PumpAnalysisRequest,
-    category_names,
     formal_category_names,
 )
 from equipeffi.infrastructure.persistence.records_migrations import migrate_records_database  # noqa: E402

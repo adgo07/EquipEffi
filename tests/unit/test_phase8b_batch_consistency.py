@@ -61,29 +61,37 @@ def _approved_goldens() -> list[tuple[str, Path, dict]]:
     return cases
 
 
-class GoldenExcelReplayTests(unittest.TestCase):
+class _PumpBatchCase(unittest.TestCase):
+    def setUp(self):
+        from equipeffi.composition import create_batch_evaluation_service
+        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
+        from equipeffi.infrastructure.persistence.records_migrations import migrate_records_database
+
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
+        paths = AppDataPaths(self.root / "app")
+        migrate_records_database(paths.records_db, app_version="test")
+        self.batch = create_batch_evaluation_service(paths=paths, standards="GB 19762-2025")
+
+    def _run(self, rows: list[dict], name: str):
+        source = self.root / name
+        WorkbookTemplateResource().download_to(source)
+        workbook = openpyxl.load_workbook(source)
+        sheet = workbook[PUMP_SHEET]
+        for offset, values in enumerate(rows):
+            for column, value in values.items():
+                sheet[f"{column}{FIRST_DATA_ROW + offset}"] = value
+        workbook.save(source)
+        workbook.close()
+        return self.batch.evaluate_workbook(
+            source, destination=self.root / f"r_{name}", as_of=AS_OF, persist=False)
+
+
+class GoldenExcelReplayTests(_PumpBatchCase):
     """29 条 Approved Golden 经 Excel Batch 路径的零漂移回放。"""
 
     @classmethod
     def setUpClass(cls):
-        cls.app = None
         cls.cases = _approved_goldens()
-
-    def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(
-            paths=self.paths, standards="GB 19762-2025")
-        self.analysis = self.batch.analysis
-        self.addCleanup(self.tmp.cleanup)
 
     def test_the_approved_golden_set_is_complete(self):
         profiles = [profile for profile, _p, _d in self.cases]
@@ -159,7 +167,7 @@ class GoldenExcelReplayTests(unittest.TestCase):
                 efficiency=raw.get("efficiency"), suction=raw.get("suction"),
                 stages=raw.get("stages"))
             with self.subTest(case=data["case_id"], profile=profile):
-                single = self.analysis.evaluate(request)
+                single = self.batch.analysis.evaluate(request)
 
                 source = self.root / f"one_{data['case_id']}.xlsx"
                 WorkbookTemplateResource().download_to(source)
@@ -213,41 +221,8 @@ def _messages_for(result) -> tuple[str, ...]:
     return tuple(messages)
 
 
-class ConclusionCoverageTests(unittest.TestCase):
+class ConclusionCoverageTests(_PumpBatchCase):
     """Owner 要求的正式 business outcome 必须能被区分。"""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.app = None
-
-    def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(
-            paths=self.paths, standards="GB 19762-2025")
-        self.analysis = self.batch.analysis
-        self.addCleanup(self.tmp.cleanup)
-
-    def _run(self, rows: list[dict], name: str = "c.xlsx"):
-        source = self.root / name
-        WorkbookTemplateResource().download_to(source)
-        workbook = openpyxl.load_workbook(source)
-        sheet = workbook[PUMP_SHEET]
-        for offset, values in enumerate(rows):
-            for column, value in values.items():
-                sheet[f"{column}{FIRST_DATA_ROW + offset}"] = value
-        workbook.save(source)
-        workbook.close()
-        return self.batch.evaluate_workbook(
-            source, destination=self.root / f"r_{name}", as_of=AS_OF, persist=False)
 
     def test_official_conclusions_are_distinguishable(self):
         """覆盖六类面向用户的正式结论。"""
@@ -293,37 +268,8 @@ class ConclusionCoverageTests(unittest.TestCase):
         self.assertIsNone(outcome.evaluation_status)
 
 
-class BoundaryAndShapeTests(unittest.TestCase):
+class BoundaryAndShapeTests(_PumpBatchCase):
     """范围边界、数量>1、单级/多级、单吸/双吸、空行形态。"""
-
-    def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(
-            paths=self.paths, standards="GB 19762-2025")
-        self.analysis = self.batch.analysis
-        self.addCleanup(self.tmp.cleanup)
-
-    def _run(self, rows: list[dict], name: str = "s.xlsx"):
-        source = self.root / name
-        WorkbookTemplateResource().download_to(source)
-        workbook = openpyxl.load_workbook(source)
-        sheet = workbook[PUMP_SHEET]
-        for offset, values in enumerate(rows):
-            for column, value in values.items():
-                sheet[f"{column}{FIRST_DATA_ROW + offset}"] = value
-        workbook.save(source)
-        workbook.close()
-        return self.batch.evaluate_workbook(
-            source, destination=self.root / f"r_{name}", as_of=AS_OF, persist=False)
 
     def test_quantity_greater_than_one_is_weighted(self):
         """数量 > 1 必须按数量加权，而不是按行计数。"""
@@ -398,24 +344,8 @@ class BoundaryAndShapeTests(unittest.TestCase):
                 self.assertIsNotNone(outcome.evaluation_status)
 
 
-class LargeVolumeTests(unittest.TestCase):
+class LargeVolumeTests(_PumpBatchCase):
     """100 / 1000 / 10000 行真实运行（报告耗时和文件大小）。"""
-
-    def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(
-            paths=self.paths, standards="GB 19762-2025")
-        self.analysis = self.batch.analysis
-        self.addCleanup(self.tmp.cleanup)
 
     def test_large_volumes_run_without_truncation_or_hang(self):
         report = []

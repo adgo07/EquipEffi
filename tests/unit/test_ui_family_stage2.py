@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QRect
-from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea
+from PySide6.QtWidgets import QApplication, QComboBox
 from PySide6.QtTest import QTest
 from equipeffi.composition import (create_settings_runtime, create_pump_analysis_service,
     create_transformer_analysis_service, create_motor_analysis_service, create_batch_evaluation_service,

@@ -19,7 +19,6 @@ def fill(sheet, row=4, **overrides):
 
 class HvExcelTests(unittest.TestCase):
     def test_hidden_contract_and_output_formula_negative_cases(self):
-        ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "output-formula.xlsx"
             V610ExtendedTemplateResource().download_to(path)

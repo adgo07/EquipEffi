@@ -173,7 +173,7 @@ def build_records() -> list[dict[str, Any]]:
     # 表5：溴化锂吸收式，蒸汽型为耗量（越小越好），直燃型为COP（越大越好）。
     for pressure, values in [("饱和蒸汽压力0.4MPa", [1.05, 1.10, 1.19]), ("饱和蒸汽压力0.6MPa", [1.02, 1.05, 1.11]), ("饱和蒸汽压力0.8MPa", [1.00, 1.02, 1.09])]:
         records.append(_record(f"GB19577-T5-{len([r for r in records if r['table']=='表5'])+1:02d}", "表5", _hp_base("溴化锂吸收式冷（温）水机组", pressure, "饱和蒸汽", "对应产品类别指标体系（表3～表8）") | {"product_standard": "GB/T 18431"}, values, metric_name="单位制冷量加热源耗量", page=11, direction="<="))
-    records.append(_record(f"GB19577-T5-04", "表5", _hp_base("溴化锂吸收式冷（温）水机组", "直燃型机组", "直燃", "对应产品类别指标体系（表3～表8）") | {"product_standard": "GB/T 18362"}, [1.46, 1.40, 1.30], metric_name="COP", page=11))
+    records.append(_record("GB19577-T5-04", "表5", _hp_base("溴化锂吸收式冷（温）水机组", "直燃型机组", "直燃", "对应产品类别指标体系（表3～表8）") | {"product_standard": "GB/T 18362"}, [1.46, 1.40, 1.30], metric_name="COP", page=11))
 
     # 表6：高温热泵。
     for unit, values in [("H1a", [4.00, 3.80, 3.60]), ("H2a", [4.40, 4.20, 4.00]), ("H3a", [4.10, 3.90, 3.70]), ("H4a", [3.70, 3.50, 3.30]), ("H5a", [3.40, 3.20, 3.00]), ("H1b", [4.50, 4.20, 4.00]), ("H2b", [4.80, 4.50, 4.30]), ("H3b", [4.50, 4.10, 3.90]), ("H4b", [4.00, 3.70, 3.50]), ("H5b", [3.60, 3.30, 3.20])]:

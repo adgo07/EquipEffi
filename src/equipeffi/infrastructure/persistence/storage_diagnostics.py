@@ -52,6 +52,8 @@ def _directory_status(path: Path) -> dict:
         existing = path.absolute()
         info = _stat(existing)
         while info is None:
+            if existing.parent == existing:
+                return _check(path, "unavailable", "数据目录所在的磁盘或网络位置不可用。")
             existing = existing.parent
             info = _stat(existing)
         if not stat.S_ISDIR(info.st_mode):

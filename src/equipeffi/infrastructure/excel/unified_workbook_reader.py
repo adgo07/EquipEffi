@@ -19,7 +19,7 @@ from ...domain.devices.transformer.input_contract import (
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES
-from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from .ooxml_reader import OOXMLReadError, OOXMLWorkbook, column_index
 from .pump_workbook_reader import V6PumpWorkbookReader
 from .template_resource import (
     MOTOR_SHEET_CONTRACT,
@@ -54,15 +54,8 @@ _DATE_SENSITIVE_INPUT_COLUMNS = frozenset({
 _MOTOR_DATE_SENSITIVE_INPUT_COLUMNS = frozenset({"D", "F", "G", "H", "I", "J", "K", "L", "M"})
 
 
-def _column_index(letters: str) -> int:
-    value = 0
-    for char in letters.upper():
-        value = value * 26 + ord(char) - ord("A") + 1
-    return value - 1
-
-
 def _cell(row: list[Any], column: str) -> Any:
-    index = _column_index(column)
+    index = column_index(column)
     if index >= len(row):
         return ""
     value = row[index]
@@ -255,8 +248,7 @@ class TransformerWorkbookReader:
         contract = TRANSFORMER_SHEET_CONTRACT
         input_columns = set(_TRANSFORMER_INPUT_FIELDS)
         with OOXMLWorkbook(source) as workbook:
-            grid = workbook.rows(TRANSFORMER_SHEET)
-            cell_metadata = workbook.cell_metadata(
+            grid, cell_metadata = workbook.rows_with_metadata(
                 TRANSFORMER_SHEET, columns=input_columns)
         source_errors_by_row = _source_input_errors_by_row(cell_metadata)
         header_index = int(contract["header_row"]) - 1
@@ -305,12 +297,9 @@ class MotorWorkbookReader:
         contract = MOTOR_SHEET_CONTRACT
         input_columns = set(_MOTOR_INPUT_FIELDS)
         with OOXMLWorkbook(source) as workbook:
-            grid = workbook.rows(str(contract["sheet_name"]))
+            grid, cell_metadata = workbook.rows_with_metadata(
+                str(contract["sheet_name"]), columns=input_columns | {"U"})
             has_input_power = len(grid) >= 3 and has_motor_power_column(version, grid[2])
-            if has_input_power:
-                input_columns.add("U")
-            cell_metadata = workbook.cell_metadata(
-                str(contract["sheet_name"]), columns=input_columns)
         source_errors_by_row = _motor_source_input_errors_by_row(cell_metadata)
         header_index = int(contract["header_row"]) - 1
         if header_index < 0 or header_index >= len(grid):
@@ -444,8 +433,7 @@ class UnifiedWorkbookReader(UnifiedWorkbookReaderPort):
                      "rated_motor_output_power_kw": "rated_power_by_category"},
         }.get(name, {})
         with OOXMLWorkbook(source) as book:
-            grid = book.rows(name)
-            metadata = book.cell_metadata(name, columns=set(by_column))
+            grid, metadata = book.rows_with_metadata(name, columns=set(by_column))
         for issue in pending:
             row = rows[issue.row_number]
             outcome = outcomes[issue.row_number]
@@ -562,8 +550,8 @@ class CompressorWorkbookReader:
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         with OOXMLWorkbook(source) as book:
-            grid = book.rows("空压机")
-            metadata = book.cell_metadata("空压机", columns={"B","C","D","E","F","G","H","I","J","K","P","Q"})
+            grid, metadata = book.rows_with_metadata(
+                "空压机", columns={"B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "P", "Q"})
         categories = {value: c for c in CATEGORIES for value in (c.category_id, c.label)}
         rows = []
         blank = 0

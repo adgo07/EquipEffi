@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import os
 import re
-import sys
 import unittest
 from copy import deepcopy
 from pathlib import Path
@@ -930,7 +929,6 @@ class StandardLifecycleNoticeTests(ProductShellTestCase):
         self.assertNotIn("已被替代", page_text)
 
     def test_lifecycle_notice_never_blocks_evaluation(self):
-        from datetime import date
 
         page = AnalysisPage(self.service)
         self.addCleanup(lambda: page.deleteLater())
