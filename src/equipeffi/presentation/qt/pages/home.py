@@ -5,7 +5,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFrame,
                               QLabel, QPushButton, QTableWidgetItem, QScrollArea, QAbstractItemView,
                               QStyleOptionButton, QStyle, QStylePainter, QSizePolicy)
-from ..labels import saved_record_conclusion
+from ..labels import saved_record_conclusion, saved_standard_code
 from ..style import brand, icon
 from ..widgets.page_layout import page_gutter
 from ..widgets.compact_table import CompactTable
@@ -218,7 +218,7 @@ class HomePage(QWidget):
                     or values.get("device_name") or record.product_category)
             conclusion = saved_record_conclusion(record)
             self._record_ids.append(record.record_id)
-            standard_code = (record.standard_code or "").replace("—", "-")
+            standard_code = saved_standard_code(record).replace("—", "-")
             for column, value in enumerate((name, standard_code, conclusion, record.as_of)):
                 item = QTableWidgetItem(str(value))
                 item.setData(Qt.ItemDataRole.UserRole, record.record_id)
