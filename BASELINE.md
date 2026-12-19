@@ -1,5 +1,11 @@
 # 本轮关键资源基线
 
+## 2026-12-19 项目复核
+
+以 `3751db757dbbfdcd32fbd7f90c538f1422c53dc9` 为基线。V6.9 模板 SHA-256 为 `6269601a538bf468cadb326b199f7412cc9a028cdb5bec96bcf06bf7c10823f3`，V6.10 为 `98252de82c1f86bc6ef7f8dc26555e8f206cddab1095a663348182cd356e9466`，均与基线 Git 文件逐字节一致。
+
+新标准用的 `_STANDARD_MAPPING_TEMPLATE.md` 仅修正 AGENTS 链接。SHA-256 从 `f44652c3fc621c8f6358bcb0ddaccae03445a05f53a6ecb1c0089beae84a5830` 变为 `8f712393325808081bdf3e243566bb8c400d01b4f955b4229c4fd5864a10b112`。已有标准映射、变压器冻结两件套、Canonical、Golden、计算器版本和数据库迁移未改。
+
 ## 2026-12-15 桌面与批量复核
 
 对比 `14cae581`，内置 V6.9 和 V6.10 模板 SHA-256 已复核，与下表一致。电动机标题、扩展设备评价说明列样式与填写提示仅在下载副本中生成。标准原件、Canonical、Approved Golden 和数据库迁移未改。

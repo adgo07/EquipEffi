@@ -125,6 +125,50 @@ def _status_file_conflicts_with_database(destination: Path) -> bool:
     return False
 
 
+_RUNNING = b'{"ready": false, "stage": "running"}\n'
+
+
+def _start_status_file(path: Path) -> os.stat_result:
+    """Allow repeat diagnostics without truncating unrelated user files."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        stream = path.open("x+b")
+    except FileExistsError:
+        stream = path.open("r+b")
+    with stream:
+        info = os.fstat(stream.fileno())
+        if info.st_nlink != 1 or path.is_symlink():
+            raise FileExistsError("诊断报告不能写入链接文件")
+        if info.st_size:
+            # The CLI emits UTF-8 JSON objects. Avoid loading a workbook or database into memory.
+            if not stream.read(256).lstrip().startswith(b"{"):
+                raise FileExistsError("已有文件不是 EquipEffi 诊断报告，请选择其他文件名")
+            stream.seek(0)
+            try:
+                previous = json.load(stream)
+            except (ValueError, RecursionError):
+                previous = None
+            if not (isinstance(previous, dict) and isinstance(previous.get("ready"), bool)
+                    and ("pump_profiles" in previous or previous.get("stage") in ("running", "runtime_error"))):
+                raise FileExistsError("已有文件不是 EquipEffi 诊断报告，请选择其他文件名")
+        stream.seek(0)
+        stream.write(_RUNNING)
+        stream.truncate()
+        stream.flush()
+        return os.fstat(stream.fileno())
+
+
+def _finish_status_file(path: Path, initial: os.stat_result, payload: str) -> None:
+    with path.open("r+b") as stream:
+        current = os.fstat(stream.fileno())
+        if (not os.path.samestat(initial, current) or current.st_nlink != 1
+                or stream.read(len(_RUNNING) + 1) != _RUNNING):
+            raise OSError("诊断期间目标文件已变化，请选择其他文件名")
+        stream.seek(0)
+        stream.write((payload + "\n").encode("utf-8"))
+        stream.truncate()
+
+
 def _report_status_file_error(path: Path, error: OSError) -> int:
     if sys.stderr is not None:
         message = f"无法写入诊断报告 {path}：{error}"
@@ -187,8 +231,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             selection["core_only"] = True
         if status_file is not None:
             try:
-                status_file.parent.mkdir(parents=True, exist_ok=True)
-                status_file.write_text('{"ready": false, "stage": "running"}\n', encoding="utf-8")
+                initial = _start_status_file(status_file)
             except OSError as exc:
                 return _report_status_file_error(status_file, exc)
         try:
@@ -203,7 +246,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         payload = json.dumps(status, ensure_ascii=False, indent=2)
         if status_file is not None:
             try:
-                status_file.write_text(payload + "\n", encoding="utf-8")
+                _finish_status_file(status_file, initial, payload)
             except OSError as exc:
                 return _report_status_file_error(status_file, exc)
         if sys.stdout is not None:

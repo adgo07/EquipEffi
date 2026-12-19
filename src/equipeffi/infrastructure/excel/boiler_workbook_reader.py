@@ -19,8 +19,7 @@ class BoilerWorkbookReader:
         if not validation.is_valid:
             raise OOXMLReadError(validation.message)
         with OOXMLWorkbook(source) as book:
-            grid = book.rows("工业锅炉")
-            metadata = book.cell_metadata("工业锅炉", columns=set(COLUMNS) | {"O"})
+            grid, metadata = book.rows_with_metadata("工业锅炉", columns=set(COLUMNS) | {"O"})
             notes = book.rows("模板说明")
             config_sources = ConfigSources(book.column_values(CONFIG_SHEET, CONFIG_COLUMN))
         is_result = len(notes) >= 34 and _cell(notes[33], "B") == "EQUIPEFFI_BATCH_OUTPUT_V1"

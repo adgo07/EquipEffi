@@ -33,10 +33,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import openpyxl
 
-from equipeffi.infrastructure.excel.pump_result_writer import (
-    ResultWorkbookWriteError,
-    default_namespace_uri,
-)
+from equipeffi.infrastructure.excel.ooxml_reader import CorruptOOXMLReadError
+from equipeffi.infrastructure.excel.pump_result_writer import default_namespace_uri
 from equipeffi.infrastructure.excel.pump_workbook_reader import (
     PUMP_SHEET,
     V6PumpWorkbookReader,
@@ -389,7 +387,7 @@ class R4TestCase(unittest.TestCase):
 
         source = self.mutate("dup.xlsx", duplicate)
         destination = self.root / "dup_out.xlsx"
-        with self.assertRaises(ResultWorkbookWriteError):
+        with self.assertRaises(CorruptOOXMLReadError):
             self.batch.evaluate_workbook(source, destination=destination,
                                          as_of=AS_OF, persist=True)
         self.assertFalse(destination.exists())

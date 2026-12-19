@@ -1,6 +1,5 @@
 import json
 import hashlib
-import shutil
 import tempfile
 import unittest
 from pathlib import Path

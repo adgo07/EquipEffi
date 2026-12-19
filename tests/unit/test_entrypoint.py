@@ -48,6 +48,19 @@ class EntrypointTests(unittest.TestCase):
         self.assertTrue(status["transformer"]["available"])
         self.assertTrue(all(p["available"] for p in status["pump_profiles"].values()))
 
+    def test_missing_drive_stops_at_root_without_retrying_forever(self):
+        from equipeffi.infrastructure.persistence.storage_diagnostics import check_desktop_storage
+
+        root = self.paths.root.absolute()
+        # Only one probe per ancestor. A repeated root probe would exhaust the mock.
+        with patch("equipeffi.infrastructure.persistence.storage_diagnostics._stat",
+                   side_effect=[None] * (len(root.parents) + 1)) as probe:
+            status = check_desktop_storage(self.paths)
+        self.assertFalse(status["available"])
+        self.assertEqual("unavailable", status["data_directory"]["state"])
+        self.assertEqual(root.parents[-1], probe.call_args.args[0])
+        self.assertFalse(self.paths.root.exists())
+
     def test_status_does_not_initialize_fresh_storage(self):
         result, status = self._status()
         self.assertEqual(result, 0)
@@ -226,6 +239,34 @@ class EntrypointTests(unittest.TestCase):
             self.assertEqual(main(["--status", "--status-file", str(directory)]), 1)
         check.assert_not_called()
         self.assertIn("无法写入诊断报告", error.getvalue())
+
+    def test_status_does_not_truncate_unrelated_files(self):
+        for name, payload in (("输入.xlsx", b"PK\x03\x04"), ("backup.sqlite", b"SQLite format 3\0"),
+                              ("project.json", b'{"ready": true, "name": "example"}')):
+            destination = self.paths.root.parent / name
+            destination.write_bytes(payload)
+            with self.subTest(name=name), patch("equipeffi.entrypoint._runtime_status") as check, \
+                    redirect_stderr(StringIO()):
+                self.assertEqual(main(["--status", "--status-file", str(destination)]), 1)
+                check.assert_not_called()
+                self.assertEqual(destination.read_bytes(), payload)
+
+    def test_status_accepts_previous_report_but_preserves_mid_check_edits(self):
+        destination = self.paths.root.parent / "status.json"
+        args = ["--status", "--status-file", str(destination)]
+        payload = {"ready": True, "pump_profiles": {}}
+        with patch("equipeffi.entrypoint._runtime_status", return_value=payload), redirect_stdout(StringIO()):
+            self.assertEqual(main(args), 0)
+            self.assertEqual(main(args), 0)
+            self.assertEqual(json.loads(destination.read_bytes()), payload)
+
+        def edit_file():
+            destination.write_bytes(b"other contents")
+            return payload
+
+        with patch("equipeffi.entrypoint._runtime_status", side_effect=edit_file), redirect_stderr(StringIO()):
+            self.assertEqual(main(args), 1)
+        self.assertEqual(destination.read_bytes(), b"other contents")
 
     def test_status_final_write_failure_exits_without_console(self):
         destination = self.paths.root.parent / "status.json"

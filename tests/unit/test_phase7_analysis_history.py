@@ -28,7 +28,6 @@ from equipeffi.application.lifecycle.errors import (
 )
 from equipeffi.application.services.centrifugal_pump_analysis_service import (
     PUMP_CATEGORIES,
-    PumpAnalysisRequest,
     category_field_constraints,
 )
 from equipeffi.composition import create_pump_analysis_service

@@ -2,7 +2,7 @@ import unittest
 from decimal import localcontext, ROUND_DOWN
 from copy import deepcopy
 from fractions import Fraction
-from equipeffi.domain.devices.compressor.calculator import Gb19153CompressorCalculator, CompressorPackError, PROFILE_ID
+from equipeffi.domain.devices.compressor.calculator import Gb19153CompressorCalculator, CompressorPackError
 from equipeffi.domain.devices.compressor.input_contract import CATEGORIES
 from equipeffi.infrastructure.standards.compressor_repository import load_compressor_pack
 from tools.build_gb19153_compressor_pack import build_pack
@@ -157,7 +157,6 @@ class CompressorCoreTests(unittest.TestCase):
             with ZipFile(target) as archive:
                 entries = [(info, archive.read(info.filename)) for info in archive.infolist()]
                 names = builder._sheet_names(archive)
-                strings = builder._shared_strings(archive)
                 xml = ET.fromstring(archive.read(names["表1"]))
             for address in ("G6", "N6"):
                 changed = ET.fromstring(ET.tostring(xml))

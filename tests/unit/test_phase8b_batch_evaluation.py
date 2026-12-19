@@ -38,7 +38,6 @@ from equipeffi.infrastructure.excel.pump_result_writer import (
     RESULT_FIELDS,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import (
-    INPUT_COLUMNS,
     PUMP_SHEET,
 )
 from equipeffi.infrastructure.excel.template_resource import (
@@ -458,7 +457,6 @@ class ResultWorkbookTests(BatchTestCase):
         baseline_conclusion = baseline.outcomes[0]["outcome"].conclusion
         baseline_grade = baseline.outcomes[0]["outcome"].grade
 
-        rows = [self.water_row()]
         workbook = openpyxl.load_workbook(self.source)
         sheet = workbook[PUMP_SHEET]
         sheet[f"X{FIRST_DATA_ROW}"] = "3级"

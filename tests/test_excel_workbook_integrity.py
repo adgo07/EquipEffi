@@ -7,7 +7,7 @@ from zipfile import ZipFile
 from openpyxl import Workbook, load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service
-from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from equipeffi.infrastructure.excel.ooxml_reader import CorruptOOXMLReadError, OOXMLReadError, OOXMLWorkbook
 from equipeffi.infrastructure.excel.pump_result_writer import ResultWorkbookWriteError, _sheet_target
 from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
@@ -15,6 +15,57 @@ from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 class ExcelWorkbookIntegrityTests(unittest.TestCase):
+    def test_ambiguous_or_invalid_coordinates_never_supply_a_quantity(self):
+        cases = (
+            ('<row r="4"><c r="D4"><v>1</v></c><c r="D4"><v>9</v></c></row>', "重复坐标 D4"),
+            ('<row r="4"><c r="D4"/></row><row r="4"><c r="E4"/></row>', "重复行号 4"),
+            ('<row r="4"><c r="D5"><v>9</v></c></row>', "行号不符.*D5"),
+            ('<row r="4"><c r="D4x"/></row>', "D4x"),
+            ('<row r="4"><c r="XFE4"/></row>', "列范围"),
+            ('<row r="1048577"/>', "行号无效"),
+        )
+        with TemporaryDirectory() as temp:
+            blank = Path(temp) / "blank.xlsx"
+            source = Path(temp) / "input.xlsx"
+            book = Workbook()
+            book.save(blank)
+            book.close()
+            with ZipFile(blank) as original:
+                for rows, error in cases:
+                    with self.subTest(rows=rows), ZipFile(source, "w") as edited:
+                        for part in original.namelist():
+                            data = original.read(part)
+                            if part == "xl/worksheets/sheet1.xml":
+                                data = ('<worksheet xmlns="http://schemas.openxmlformats.org/'
+                                        f'spreadsheetml/2006/main"><sheetData>{rows}</sheetData></worksheet>')
+                            edited.writestr(part, data)
+                    with self.subTest(rows=rows), OOXMLWorkbook(source) as xml:
+                        with self.assertRaisesRegex(CorruptOOXMLReadError, error):
+                            xml.rows("Sheet")
+
+    def test_combined_read_parses_sheet_once_and_preserves_input_types(self):
+        with TemporaryDirectory() as temp:
+            source = Path(temp) / "input.xlsx"
+            book = Workbook()
+            book.active["D4"] = 3
+            book.active["E4"] = "=D4"
+            book.active["F4"] = 0.87
+            book.active["F4"].number_format = "0%"
+            book.save(source)
+            book.close()
+            columns = {"E", "F"}
+            with OOXMLWorkbook(source) as xml:
+                with patch.object(xml.archive, "read", wraps=xml.archive.read) as read:
+                    grid, types = xml.rows_with_metadata("Sheet", columns=columns)
+                    self.assertEqual(1, sum(c.args[0] == "xl/worksheets/sheet1.xml"
+                                            for c in read.call_args_list))
+                self.assertEqual(grid, xml.rows("Sheet"))
+                self.assertEqual(types, xml.cell_metadata("Sheet", columns=columns))
+                self.assertEqual(3, grid[3][3])
+                self.assertEqual({"E4", "F4"}, set(types))
+                self.assertTrue(types["E4"].has_formula)
+                self.assertTrue(types["F4"].is_percentage)
+
     def test_phonetic_guides_are_not_part_of_the_cell_text(self):
         ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
         with TemporaryDirectory() as temp:

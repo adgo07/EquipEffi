@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import hashlib
-from io import BytesIO
 from pathlib import Path
 import zipfile
 from typing import Sequence

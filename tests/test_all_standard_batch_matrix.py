@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from openpyxl import load_workbook
 
@@ -14,6 +15,7 @@ from equipeffi.application.services.batch_summary_formatter import display_expla
 from equipeffi.composition import create_batch_evaluation_service, create_extended_analysis_service
 from equipeffi.infrastructure.excel.extended_sheets import current_download_contract, download_header, resolve_extended_contract
 from equipeffi.infrastructure.excel.ooxml_reader import OOXMLReadError
+from equipeffi.infrastructure.excel.pump_result_writer import _sheet_target
 from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from tests.test_extended_product_flow import BASIC_CENTRIFUGAL_FAN, CASES
@@ -39,6 +41,41 @@ class AllStandardBatchMatrix(unittest.TestCase):
         paths = AppDataPaths(self.root / "history")
         self.extended = create_extended_analysis_service(paths=paths)
         self.batch = create_batch_evaluation_service(paths=paths, motor_candidate=True, extended=self.extended)
+
+    def test_pump_formula_caches_cannot_supply_grades_or_quantities(self):
+        path = self.batch.template_resource.download_to(self.root / "source.xlsx")
+        source = self.root / "cached.xlsx"
+        with closing(load_workbook(path)) as book:
+            sheet = book["离心泵"]
+            for n, change in enumerate(({}, {"M": "=60+1"}, {"D": "=1+1"},
+                                        {"K": "=A1"}, {"M": "#VALUE!"}), 4):
+                for key, value in (BASE_ROWS[0][-1] | {"D": 2} | change).items():
+                    sheet[f"{key}{n}"] = value
+            sheet["L9"] = "=1"
+            book.save(path)
+        with ZipFile(path) as original, ZipFile(source, "w") as changed:
+            target = _sheet_target(original, "离心泵")
+            for part in original.infolist():
+                data = original.read(part)
+                if part.filename == target:
+                    for formula, cached in ((b"60+1", b"87"), (b"1+1", b"99")):
+                        marker = b"<f>" + formula + b"</f><v>"
+                        self.assertIn(marker + b"</v>", data)
+                        data = data.replace(marker + b"</v>", marker + cached + b"</v>")
+                changed.writestr(part, data)
+        before = sha256(source.read_bytes()).digest()
+        preflight = self.batch.preflight_workbook(source)
+        counts = self.batch.preflight_counts(preflight)["离心泵"]
+        self.assertEqual(counts.known_quantity, 8)
+        report = self.batch.evaluate_workbook(source)
+        self.assertEqual(before, sha256(source.read_bytes()).digest())
+        self.assertEqual((8, 2, 6, 5), (report.summary.total_quantity, report.summary.evaluated_quantity,
+                                      report.summary.input_error_quantity, report.summary.input_error_rows))
+        self.assertEqual([issue.cells for issue in report.summary.issues],
+                         [("M5",), ("D6",), ("K7",), ("M8",), ("L9",)])
+        with closing(load_workbook(report.result_workbook, read_only=True)) as result:
+            self.assertEqual([result["离心泵"][f"X{n}"].value for n in range(4, 10)],
+                             ["1级"] + ["输入错误"] * 5)
 
     def test_pump_fixed_fields_apply_only_to_blanks(self):
         path = self.batch.template_resource.download_to(self.root / "fixed.xlsx")

@@ -5,7 +5,7 @@ from fractions import Fraction
 from pathlib import Path
 import json
 import unittest
-from equipeffi.domain.devices.boiler.calculator import Gb24500BoilerCalculator, BoilerPackError, PROFILE_ID, exact_decimal
+from equipeffi.domain.devices.boiler.calculator import Gb24500BoilerCalculator, BoilerPackError, PROFILE_ID
 from equipeffi.domain.devices.boiler.input_contract import CONTRACT, LEGACY_CATEGORIES, ORGANIC_CATEGORIES, requires_design_limit
 from equipeffi.infrastructure.standards.boiler_repository import load_boiler_pack
 from tools.build_gb24500_boiler_pack import build_pack

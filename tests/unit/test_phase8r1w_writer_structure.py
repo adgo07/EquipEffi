@@ -273,7 +273,6 @@ class WriterStructureTests(unittest.TestCase):
     def test_batch_evaluation_fails_loudly_when_a_row_cannot_be_written(self):
         """批量路径同样不得把漏写当成成功（不写 batch_record、不返回结果）。"""
 
-        from unittest.mock import patch
         from equipeffi.infrastructure.excel.unified_result_writer import (
             UnifiedResultWorkbookWriter as Writer,
         )
