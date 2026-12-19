@@ -1,14 +1,14 @@
 # GB 37479—2019 风管送风式空调机组能效限定值及能效等级 主映射
 
-> 2026-10-24目录收口：单文件映射：规则、限值与当前项目解释均在本文；旧工作簿仅作历史核验材料。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：单文件映射：规则、限值与当前项目解释均在本文；旧工作簿仅作历史核验材料。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](../../governance/owner_response_20261023/REPORT.md)。
+> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/REPORT.md)。
 
 ## 1. 身份与当前依据
 
-修订A.2，2026-10-13。第一轮独立验收为整理稿有条件通过，66等级值全部一致；[反馈回应](../../governance/standard_archive_20261024/gb37479_2019/evidence/ACCEPTANCE_RESPONSE_20261013.md)明确未覆盖范围。标准号/名称/2019年版本与原件封面相符；发布2019-04-04。封面实施日期2020-05-01；[官方目录](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=40B53B45E279F71D82D19417CAF123EE)2026-10-13查询为现行，实施日期2020-11-01。国标委发〔2020〕15号附件物理页3序号4已证实延期关系，来源及SHA见反馈回应；没有改写PDF，Owner已于2026-10-23确认延期文件正确并撤回原日期答复，当前实施日期为2020-11-01。前言未写代替标准，官方详情未列已生效替代文件；修订计划不能当作已实施替代版本。
+修订A.2，2026-10-13。第一轮独立验收为整理稿有条件通过，66等级值全部一致；[反馈回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/evidence/ACCEPTANCE_RESPONSE_20261013.md)明确未覆盖范围。标准号/名称/2019年版本与原件封面相符；发布2019-04-04。封面实施日期2020-05-01；[官方目录](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=40B53B45E279F71D82D19417CAF123EE)2026-10-13查询为现行，实施日期2020-11-01。国标委发〔2020〕15号附件物理页3序号4已证实延期关系，来源及SHA见反馈回应；没有改写PDF，Owner已于2026-10-23确认延期文件正确并撤回原日期答复，当前实施日期为2020-11-01。前言未写代替标准，官方详情未列已生效替代文件；修订计划不能当作已实施替代版本。
 
-原文身份和SHA见[来源记录](../../governance/standard_archive_20261024/gb37479_2019/evidence/SOURCE_AND_VERIFICATION.md)。归档[工作簿](../../governance/standard_archive_20261024/gb37479_2019/data/GB37479_2019_TABLE_VALUES.xlsx)及[逐格CSV](../../governance/standard_archive_20261024/gb37479_2019/evidence/numeric_audit.csv)覆盖2表、22数据行、66等级值。本PDF无附录、无带编号公式。适用设备是风管送风式空调（热泵）及直接蒸发式全新风空气处理机组；不在此新增Profile或提升产品支持状态。
+原文身份和SHA见[来源记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/evidence/SOURCE_AND_VERIFICATION.md)。归档[工作簿](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/data/GB37479_2019_TABLE_VALUES.xlsx)及[逐格CSV](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/evidence/numeric_audit.csv)覆盖2表、22数据行、66等级值。本PDF无附录、无带编号公式。适用设备是风管送风式空调（热泵）及直接蒸发式全新风空气处理机组；不在此新增Profile或提升产品支持状态。
 
 ## 2. 适用范围、排除项与分类
 
@@ -117,7 +117,7 @@
 
 ## 7. 结构检查与数值核验
 
-见[来源与核验记录](../../governance/standard_archive_20261024/gb37479_2019/evidence/SOURCE_AND_VERIFICATION.md)。结构：5页、6章、2表、7物理分支、22行；视觉检查原表合并关系及容量端点。数值：66等级值自核并由PDF文本对真实XLSX坐标逐格比对；9条款数值单独核对。随后第一轮独立验收已覆盖全部66等级值；9个条款数值、完整外部试验规则及显示尾随零精度不得据此宣布独立全量通过。
+见[来源与核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb37479_2019/evidence/SOURCE_AND_VERIFICATION.md)。结构：5页、6章、2表、7物理分支、22行；视觉检查原表合并关系及容量端点。数值：66等级值自核并由PDF文本对真实XLSX坐标逐格比对；9条款数值单独核对。随后第一轮独立验收已覆盖全部66等级值；9个条款数值、完整外部试验规则及显示尾随零精度不得据此宣布独立全量通过。
 
 ## 8. 问题、解释与边界案例
 
@@ -129,7 +129,7 @@ A.1为初次整理；A.2接收独立验收结论并补延期文件，只改文�
 
 ## 2026-10-23 Owner回复落实
 
-本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](../../governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](../../governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。
+本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。
 
 ### EQP-STD-GB37479-001（回复b级）
 
@@ -192,3 +192,5 @@ CONV-01和REF-01仅为试验参考，不要求软件重建测试/静压修正；
 ## 2026-10-24归档记录
 
 本次仅整理文件职责和入口，保留标准事实、已确认解释及未决条件。旧README、交接、问题请求、核验脚本和审计资料转入集中历史档案；后续实质修订在本文记录位置、原因、来源和验证。问题状态继续在根台账维护。
+
+**2026-12-19 校勘说明**　辅助电加热（LOCAL-HVAC-N02，关联 EQP-STD-GB37479-003）｜PDF 第 5 页第 6.2 条原文“辅助电加热的测试方法按GB21455进行”。GB 21455 为不注日期引用，本映射不自行指定年份。第 6.1、6.3 条的指标精度与该试验方法分别处理。补录引用不代表已核验被引全文。

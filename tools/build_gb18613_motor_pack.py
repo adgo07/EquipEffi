@@ -19,7 +19,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_STANDARDS = Path("specs/equipment_efficiency/source_standards")
-MAPPING_PATH = SOURCE_STANDARDS / "gb18613_2020/STANDARD_MAPPING.md"
+# Build from the approved bytes. The live Markdown has updated navigation.
+MAPPING_PATH = SOURCE_STANDARDS / "gb18613_2020/STANDARD_MAPPING.md.snapshot"
 WORKBOOK_PATH = SOURCE_STANDARDS / "gb18613_2020/data/GB18613_2020_表1-6校对数据_A1.xlsx"
 DEFAULT_OUTPUT = Path("src/equipeffi/resources/standards/gb18613_2020.json")
 EXPECTED_MAPPING_SHA256 = "cc566c039d582c48ad0601e76db537b1dbbf2a006e16118eae86f97d88891d61"
@@ -284,7 +285,7 @@ def build_pack(root: Path = ROOT) -> dict[str, Any]:
     pack: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "pack_id": PACK_ID, "standard_code": STANDARD_CODE,
         "standard_name": "电动机能效限定值及能效等级", "data_version": "2026.10.25", "mapping_revision": "A.2",
         "source_data_revision": "A.1", "numeric_profile_id": PROFILE_ID,
-        "source_files": {"mapping": {"path": f"docs/standards/{MAPPING_PATH.relative_to(SOURCE_STANDARDS).as_posix()}", "revision": "A.2", "sha256": mapping_sha},
+        "source_files": {"mapping": {"path": f"docs/standards/{MAPPING_PATH.with_suffix("").relative_to(SOURCE_STANDARDS).as_posix()}", "revision": "A.2", "sha256": mapping_sha},
             "source_workbook": {"path": f"docs/standards/{WORKBOOK_PATH.relative_to(SOURCE_STANDARDS).as_posix()}", "revision": "A.1", "sha256": workbook_sha}},
         "counts": inventory, "tables": tables}
     canonical = json.dumps(pack, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")

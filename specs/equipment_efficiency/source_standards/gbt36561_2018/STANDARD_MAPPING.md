@@ -1,6 +1,6 @@
 # GB/T 36561—2018 清洁节能热处理装备技术要求及评价体系主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
 修订A.1，2026-10-13。Stage A事实整理草稿，供审查，不是冻结基准、Approved Golden或正式软件支持证明。存在待登记解释问题，不宣布Stage A出口通过。除特别标注外，下述技术条款为【标准事实摘要】，未复制整段原文。
 
@@ -15,9 +15,9 @@
 |官方元数据|[全国标准信息公共服务平台](https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=71F772D82DE5D3A7E05397BE0A0AB82A)、[全文公开系统条目](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=349B71337317449EEAD7FA6C4D62117A)|
 |本次原件|用户指定`标准原文/12. GBT+36561-2018 清洁节能热处理装备技术要求及评价体系.pdf`，只读；26页，封面/目录/前言＋正文印刷1～23|
 |SHA-256|`f1a6b29aa25d13b69f16006dd822e4ad2641830468bd6c395056e6751095ba37`|
-|配套数据|[工作簿](data/GBT36561_2018_TABLE_VALUES.xlsx)，29表/468条记录；[逐项数据](../../governance/standard_archive_20261024/gbt36561_2018/data/table_values.csv)、[真实坐标](../../governance/standard_archive_20261024/gbt36561_2018/evidence/workbook_coordinates.json)、[逐表定位](../../governance/standard_archive_20261024/gbt36561_2018/evidence/TABLE_LOCATIONS.md)|
-|支持状态|以根[V1_SCOPE](../../../V1_SCOPE.md) / [ROADMAP](../../../V1_SCOPE.md)为唯一权威。本次不改变其内容或Profile范围|
-|审核证据|[来源与检查记录](../../governance/standard_archive_20261024/gbt36561_2018/SOURCE_AND_CHECKS.md)；原页图像转录＋执行者抽样自核，未经独立逐格验收|
+|配套数据|[工作簿](data/GBT36561_2018_TABLE_VALUES.xlsx)，29表/468条记录；[逐项数据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/data/table_values.csv)、[真实坐标](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/evidence/workbook_coordinates.json)、[逐表定位](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/evidence/TABLE_LOCATIONS.md)|
+|支持状态|以根[V1_SCOPE](../../../../V1_SCOPE.md) / [ROADMAP](../../../../V1_SCOPE.md)为唯一权威。本次不改变其内容或Profile范围|
+|审核证据|[来源与检查记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/SOURCE_AND_CHECKS.md)；原页图像转录＋执行者抽样自核，未经独立逐格验收|
 
 本标准评价的是同类热处理装备的清洁节能水平，不能用一个热效率或能效等级阈值代替全文的定量/定性体系。“能耗一/二/三等”和“装备水平一/二/三级”须区分。
 
@@ -51,7 +51,7 @@
 
 ## 4. 条款与表路由
 
-所有表的逐条值、条件和页码在配套工作簿；F列为表值，J/K列是印刷/PDF页码。不同源表、设备、规格、指标必须一起定位。同值不去重。完整实际坐标范围由[表定位清单](../../governance/standard_archive_20261024/gbt36561_2018/evidence/TABLE_LOCATIONS.md)给出。
+所有表的逐条值、条件和页码在配套工作簿；F列为表值，J/K列是印刷/PDF页码。不同源表、设备、规格、指标必须一起定位。同值不去重。完整实际坐标范围由[表定位清单](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/evidence/TABLE_LOCATIONS.md)给出。
 
 |条款/源表|路由与必须保留的结构|印刷页/PDF页|
 |---|---|---|
@@ -148,11 +148,11 @@
 
 ## 7. 结构检查与数值核验
 
-详见[SOURCE_AND_CHECKS.md](../../governance/standard_archive_20261024/gbt36561_2018/SOURCE_AND_CHECKS.md)、[检查JSON](../../governance/standard_archive_20261024/gbt36561_2018/evidence/check_results.json)、[数值抽样记录](../../governance/standard_archive_20261024/gbt36561_2018/evidence/numeric_review.csv)。结构检查覆盖29表、全部468记录的XLSX真实坐标、字段、类型、页码及值传输一致性；这是导出一致性，不是原文数值正确性证明。数值复核是同一执行者的原页抽样自核，既不是独立验收，也不是456个数值的逐格二次复核。
+详见[SOURCE_AND_CHECKS.md](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/SOURCE_AND_CHECKS.md)、[检查JSON](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/evidence/check_results.json)、[数值抽样记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/evidence/numeric_review.csv)。结构检查覆盖29表、全部468记录的XLSX真实坐标、字段、类型、页码及值传输一致性；这是导出一致性，不是原文数值正确性证明。数值复核是同一执行者的原页抽样自核，既不是独立验收，也不是456个数值的逐格二次复核。
 
 ## 8. 问题与边界候选
 
-问题登记请求见[ISSUE_REGISTRATION_REQUEST.md](../../governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)。正式编号/状态只在[根台账](../../../STANDARD_ISSUES_REGISTER.md)。R01～R10仅本目录请求键，须协调登记。没有既有软件解释被修改，无Owner解释批准被推断。候选见[BOUNDARY_CANDIDATES.md](STANDARD_MAPPING.md#boundary-cases)，不是Approved Golden。
+问题登记请求见[ISSUE_REGISTRATION_REQUEST.md](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)。正式编号/状态只在[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。R01～R10仅本目录请求键，须协调登记。没有既有软件解释被修改，无Owner解释批准被推断。候选见[BOUNDARY_CANDIDATES.md](STANDARD_MAPPING.md#boundary-cases)，不是Approved Golden。
 
 ## 9. 修订与后续接入
 
@@ -166,7 +166,7 @@ A.1：2026-10-13首次从指定PDF全页图像整理全部正文与附录表；�
 候选并入本文维护，保留原有依据和未决条件，不代表已运行生产测试。
 
 
-2026-10-13；仅由原文/本次图像读值推导，不来自生产实现，不是Approved Golden。R键为[登记请求](../../governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)，待根台账分配稳定编号。数值中的δ表示用于测试的微小正量，不是业务epsilon。
+2026-10-13；仅由原文/本次图像读值推导，不来自生产实现，不是Approved Golden。R键为[登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/ISSUE_REGISTRATION_REQUEST.md)，待根台账分配稳定编号。数值中的δ表示用于测试的微小正量，不是业务epsilon。
 
 |候选|输入/触发|标准事实预期或明确的未决项|定位|
 |---|---|---|---|
@@ -208,6 +208,6 @@ A.1：2026-10-13首次从指定PDF全页图像整理全部正文与附录表；�
 
 ## 2026-11-25表8和表A.11原页复核
 
-表8的台车炉条件为额定功率>65 kW。辊底炉电加热一等为<300 kW·h/t，燃料加热一等为<60 kgce/t。二等下限同为严格大于，恰300/60的归属留待确认。候选运行数据保留这三个严格符号，历史工作簿和审计CSV的含等号转录继续作为历史记录。本项由根台账 `EQP-STD-GBT36561-012` 跟踪。原页为[印刷第8页/PDF第11页](../../governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)。
+表8的台车炉条件为额定功率>65 kW。辊底炉电加热一等为<300 kW·h/t，燃料加热一等为<60 kgce/t。二等下限同为严格大于，恰300/60的归属留待确认。候选运行数据保留这三个严格符号，历史工作簿和审计CSV的含等号转录继续作为历史记录。本项由根台账 `EQP-STD-GBT36561-012` 跟踪。原页为[印刷第8页/PDF第11页](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-11.png)。
 
-表A.11原先误将高碳钢与合金钢系数格视为合并；[印刷第23页/PDF第26页](../../governance/standard_archive_20261024/gbt36561_2018/work_records/page-26.png)显示该处横隔线贯通，高碳钢为1.2，合金钢独立空白。台账 `EQP-STD-GBT36561-013` 记录该缺项。历史工作簿与审计CSV的合并转录随原历史证据保留。
+表A.11原先误将高碳钢与合金钢系数格视为合并；[印刷第23页/PDF第26页](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gbt36561_2018/work_records/page-26.png)显示该处横隔线贯通，高碳钢为1.2，合金钢独立空白。台账 `EQP-STD-GBT36561-013` 记录该缺项。历史工作簿与审计CSV的合并转录随原历史证据保留。

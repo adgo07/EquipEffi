@@ -1,12 +1,12 @@
 # GB 28381—2026 鼓风机能效限定值及能效等级 主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-修订A0，2026-10-13，Stage A整理候选。未经独立逐格验收，未冻结，不代表软件已支持。本映射与[六表工作簿](GB28381_2026_TABLE_VALUES.xlsx)共同使用。来源SHA、官方身份及平台预检查见[SOURCE_EVIDENCE](../../governance/standard_archive_20261024/gb28381_2026/SOURCE_EVIDENCE.md)。标准原文优先；历史代码/JSON未用作真值。
+修订A0，2026-10-13，Stage A整理候选。未经独立逐格验收，未冻结，不代表软件已支持。本映射与[六表工作簿](GB28381_2026_TABLE_VALUES.xlsx)共同使用。来源SHA、官方身份及平台预检查见[SOURCE_EVIDENCE](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2026/SOURCE_EVIDENCE.md)。标准原文优先；历史代码/JSON未用作真值。
 
 ## 1. 身份与当前依据
 
-GB 28381—2026《鼓风机能效限定值及能效等级》，2026-03-31发布、2027-04-01实施，全部代替GB 28381—2012。2026-10-13官方登记为即将实施；[官方身份](https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=4E648C80B6AB7D11E06397BE0A0ADEF1)。原PDF SHA-256：`64a8ef7934933eff49874c5f121db5a1f32f69ff1a16295cd1abe4d740b80d35`。软件Profile归属/覆盖须Stage B决定，不修改[V1_SCOPE](../../../V1_SCOPE.md)/[ROADMAP](../../../V1_SCOPE.md)。[2012版独立入口](../../governance/standard_archive_20261024/gb28381_2012/README.md)保留旧版四类离心鼓风机与节能评价值，不把新版等级阈值追溯到旧版。
+GB 28381—2026《鼓风机能效限定值及能效等级》，2026-03-31发布、2027-04-01实施，全部代替GB 28381—2012。2026-10-13官方登记为即将实施；[官方身份](https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=4E648C80B6AB7D11E06397BE0A0ADEF1)。原PDF SHA-256：`64a8ef7934933eff49874c5f121db5a1f32f69ff1a16295cd1abe4d740b80d35`。软件Profile归属/覆盖须Stage B决定，不修改[V1_SCOPE](../../../../V1_SCOPE.md)/[ROADMAP](../../../../V1_SCOPE.md)。[2012版独立入口](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/README.md)保留旧版四类离心鼓风机与节能评价值，不把新版等级阈值追溯到旧版。
 
 ## 2. 适用范围、排除项与分类
 
@@ -55,7 +55,7 @@ GB 28381—2026《鼓风机能效限定值及能效等级》，2026-03-31发布�
 
 ## 4. 选表、分支与真实行定位
 
-工作簿第1行标题、第2行来源/指标、第3行核验限制、第4行表头，第5行起数据。表1~3：A流量、B/C/D一级/二级/三级、E物理页、F印刷页、G原网格行。表4~6：A流量、B等级、C起为压力列，最后三列为物理页/印刷页/源网格行。每格详细定位见[CELL_AUDIT](../../governance/standard_archive_20261024/gb28381_2026/CELL_AUDIT.csv)，源网格行从每个PDF独立续表顶部表头算1，源网格列从最左流量格算1。
+工作簿第1行标题、第2行来源/指标、第3行核验限制、第4行表头，第5行起数据。表1~3：A流量、B/C/D一级/二级/三级、E物理页、F印刷页、G原网格行。表4~6：A流量、B等级、C起为压力列，最后三列为物理页/印刷页/源网格行。每格详细定位见[CELL_AUDIT](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2026/CELL_AUDIT.csv)，源网格行从每个PDF独立续表顶部表头算1，源网格列从最左流量格算1。
 
 |物理分支|流量点/等级行|压力列条件 kPa|工作簿限值区|来源印刷/PDF页|
 |---|---|---|---|---|
@@ -117,11 +117,11 @@ GB 28381—2026《鼓风机能效限定值及能效等级》，2026-03-31发布�
 
 ## 7. 结构检查与数值核验
 
-详见[VERIFICATION](../../governance/standard_archive_20261024/gb28381_2026/VERIFICATION.md)。六表已全量转录；2,970个限值位置=2,847数值+123横杠。pypdf行解析与pdfplumber网格提取逐token一致，工作簿真实坐标回读比对另行记录。已看全部表页图像确认结构/合并/横杠，并做具名数值抽核。**自核不是独立逐格验收**；未承诺全量数字经独立人工图像复核，未审核引用试验标准全文，未执行生产测试。
+详见[VERIFICATION](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2026/VERIFICATION.md)。六表已全量转录；2,970个限值位置=2,847数值+123横杠。pypdf行解析与pdfplumber网格提取逐token一致，工作簿真实坐标回读比对另行记录。已看全部表页图像确认结构/合并/横杠，并做具名数值抽核。**自核不是独立逐格验收**；未承诺全量数字经独立人工图像复核，未审核引用试验标准全文，未执行生产测试。
 
 ## 8. 问题、解释与边界
 
-稳定问题号`EQP-STD-GB28381-001`～`006`，均仅2026版，实时状态在[根台账](../../../STANDARD_ISSUES_REGISTER.md)；请求、原文事实、技术判断、建议处理分列见[登记请求](../../governance/standard_archive_20261024/gb28381_2026/ISSUE_REGISTRATION_REQUEST.md)。本次不改变任何既有软件解释。边界测试候选见[BOUNDARY_CASES](STANDARD_MAPPING.md#boundary-cases)，未成为Approved Golden。
+稳定问题号`EQP-STD-GB28381-001`～`006`，均仅2026版，实时状态在[根台账](../../../../STANDARD_ISSUES_REGISTER.md)；请求、原文事实、技术判断、建议处理分列见[登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2026/ISSUE_REGISTRATION_REQUEST.md)。本次不改变任何既有软件解释。边界测试候选见[BOUNDARY_CASES](STANDARD_MAPPING.md#boundary-cases)，未成为Approved Golden。
 
 ## 9. 修订与后续接入
 
@@ -168,7 +168,7 @@ A0首次整理，内容以Git记录。本目录全量表值与主映射共同审
 |B29|仅表3效率满足但无电机/变频器能效证据|不能宣称已验证6.1全部技术要求|6.1|
 |B30|评价日期早于2027-04-01、用户选择2026版|按项目既有日期规则非阻断提醒；不自动用2012表值替换|AGENTS 2.7、版本身份|
 
-插值数值核对用有理数复算（同一执行者，只作测试候选）：A.1一级=28059/340≈82.5264705882353；A.2保留四角完整精度得到一级1632277/8400≈194.31869047619048、二级1713823/8400≈204.02654761904762、三级1795463/8400≈213.74559523809523。原文示例194.3/204.0/213.8与逐步近似有关；未规定业务舍入，问题006待确认。两示例的2级结论不受此差异影响。[复算记录](../../governance/standard_archive_20261024/gb28381_2026/CANDIDATE_CHECKS.json)及`check_candidates.py`可复现，不将小数预览作为运行时真值或批准舍入。
+插值数值核对用有理数复算（同一执行者，只作测试候选）：A.1一级=28059/340≈82.5264705882353；A.2保留四角完整精度得到一级1632277/8400≈194.31869047619048、二级1713823/8400≈204.02654761904762、三级1795463/8400≈213.74559523809523。原文示例194.3/204.0/213.8与逐步近似有关；未规定业务舍入，问题006待确认。两示例的2级结论不受此差异影响。[复算记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2026/CANDIDATE_CHECKS.json)及`check_candidates.py`可复现，不将小数预览作为运行时真值或批准舍入。
 
 
 ## 2026-10-24归档记录

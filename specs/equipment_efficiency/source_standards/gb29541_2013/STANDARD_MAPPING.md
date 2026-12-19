@@ -1,10 +1,10 @@
 # GB 29541—2013 热泵热水机（器）能效限定值及能效等级主映射
 
-> 2026-10-24目录收口：单文件映射：规则、限值与当前项目解释均在本文；旧工作簿仅作历史核验材料。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：单文件映射：规则、限值与当前项目解释均在本文；旧工作簿仅作历史核验材料。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](../../governance/owner_response_20261023/REPORT.md)。
+> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/REPORT.md)。
 
-修订：Stage A v0.1，2026-10-13（含验收反馈补充）。执行者：本会话Codex。整理稿获第一轮独立验收有条件通过，覆盖表1全部45个等级限值；未通过全部Stage A出口、未冻结。问题未决分支不得作为已批准实现口径。具体范围见[反馈处理](../../governance/standard_archive_20261024/gb29541_2013/evidence/ACCEPTANCE_RESPONSE.md)。
+修订：Stage A v0.1，2026-10-13（含验收反馈补充）。执行者：本会话Codex。整理稿获第一轮独立验收有条件通过，覆盖表1全部45个等级限值；未通过全部Stage A出口、未冻结。问题未决分支不得作为已批准实现口径。具体范围见[反馈处理](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/evidence/ACCEPTANCE_RESPONSE.md)。
 
 ## 1. 身份与当前依据
 
@@ -17,8 +17,8 @@
 |替代关系|本PDF及所核对官方信息页未载其代替旧标准；官方信息页列修订计划20253200-Q-469正在征求意见，不是已发布替代标准|
 |原文件|仓库相对路径：`标准原文/14. GB 29541 2013 热泵热水机（器）能效限定值及能效等级.pdf`；用户提供的本地原件，未上传／覆盖。取得渠道除用户提供外未另证实|
 |PDF SHA256|`94d5f6cc5502e76da01fc030a00d2acd54f40dd83cb967886149fb6b158e15df`|
-|历史数据证据|[标准表值工作簿](../../governance/standard_archive_20261024/gb29541_2013/data/GB29541_2013_标准表值.xlsx)，含表1全部9源行45值及条款数值/条件；[核验记录](../../governance/standard_archive_20261024/gb29541_2013/evidence/VERIFICATION.md)|
-|适用对象|空气源热泵热水机（器）；当前软件范围和支持仅查[V1_SCOPE](../../../V1_SCOPE.md)／[ROADMAP](../../../V1_SCOPE.md)，本文件不提升状态|
+|历史数据证据|[标准表值工作簿](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/data/GB29541_2013_%E6%A0%87%E5%87%86%E8%A1%A8%E5%80%BC.xlsx)，含表1全部9源行45值及条款数值/条件；[核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/evidence/VERIFICATION.md)|
+|适用对象|空气源热泵热水机（器）；当前软件范围和支持仅查[V1_SCOPE](../../../../V1_SCOPE.md)／[ROADMAP](../../../../V1_SCOPE.md)，本文件不提升状态|
 
 本映射同时保存选表、选行、判级规则与源表值；文中工作簿坐标仅供追溯归档证据。以PDF原文为最高标准事实证据，历史JSON、旧代码不作真值源。本轮未用它们生成预期。
 
@@ -142,8 +142,8 @@
 
 |类别|覆盖|证据与边界|
 |---|---|---|
-|身份及结构|5页全览、1表、9源行、5等级、合并条件及4.2外部参照|[核验报告](../../governance/standard_archive_20261024/gb29541_2013/evidence/VERIFICATION.md)、[源定位](../../governance/standard_archive_20261024/gb29541_2013/evidence/SOURCE_REGISTER.md)|
-|逐格值|表1 45/45 COP限值；11/11条款数字；真实XLSX坐标|[数值复核CSV](../../governance/standard_archive_20261024/gb29541_2013/evidence/cell_verification.csv)；PDF文本独立提取与原页视觉复看，保存后重读XLSX|
+|身份及结构|5页全览、1表、9源行、5等级、合并条件及4.2外部参照|[核验报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/evidence/VERIFICATION.md)、[源定位](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/evidence/SOURCE_REGISTER.md)|
+|逐格值|表1 45/45 COP限值；11/11条款数字；真实XLSX坐标|[数值复核CSV](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/evidence/cell_verification.csv)；PDF文本独立提取与原页视觉复看，保存后重读XLSX|
 |独立验收补充|表1全部45值，F6:J14|第一轮独立验收CSV45项PASS，工作簿SHA未变；不扩展为条款数字、精度或规则全部通过|
 |未覆盖|两份2008版引用标准全文、实验测定复现、全部Stage A出口、生产运行|见反馈处理范围；请求001—005已登记，Owner处理见文末；独立验收覆盖不扩张|
 
@@ -160,11 +160,11 @@
 - 本次Stage A资料交付后，由总协调登记问题并核对入口/哈希；未决解释和引用证据补齐后才判断Stage A出口，不自行宣布READY_FOR_IMPLEMENTATION。B/C/D未执行。
 - Knowledge capture：无独立知识条目；专业解释保留本映射内，不扩大写入范围。
 
-本节核验执行者/日期见文首；独立验收以原报告为准。输入表的使用条件区分等级判定、标注核查与批检验，并非全部无条件必填。单位换算见第3节；分支端点及空白语义见第4节表及紧邻说明。修订历史见[CHANGELOG](../../governance/standard_archive_20261024/gb29541_2013/CHANGELOG.md)。
+本节核验执行者/日期见文首；独立验收以原报告为准。输入表的使用条件区分等级判定、标注核查与批检验，并非全部无条件必填。单位换算见第3节；分支端点及空白语义见第4节表及紧邻说明。修订历史见[CHANGELOG](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb29541_2013/CHANGELOG.md)。
 
 ## 2026-10-23 Owner回复落实
 
-本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](../../governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](../../governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。
+本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。
 
 ### EQP-STD-GB29541-001（回复b级）
 
