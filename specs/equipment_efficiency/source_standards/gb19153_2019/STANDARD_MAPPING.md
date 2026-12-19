@@ -1,12 +1,12 @@
 # GB 19153—2019 容积式空气压缩机能效限定值及能效等级主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-> 当前状态更新：2026-11-12，Owner已授权Stage B接入设计，见[接入设计](INTEGRATION_DESIGN.md)及[集中决策清单](OWNER_DECISIONS.md)。业务解释仍以2026-10-23 Owner回复落实版及根问题台账为准，本轮不改表值或既有解释。历史变更见[修订报告](../../governance/owner_response_20261023/REPORT.md)。
+> 当前状态更新：2026-11-12，Owner已授权Stage B接入设计，见[接入设计](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/INTEGRATION_DESIGN.md)及[集中决策清单](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/OWNER_DECISIONS.md)。业务解释仍以2026-10-23 Owner回复落实版及根问题台账为准，本轮不改表值或既有解释。历史变更见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/REPORT.md)。
 
-整理稿A.1始于2026-10-13。首次独立验收为有条件通过、抽核86处，这是历史阶段；后续[全量独立验收](../../governance/device_full_acceptance_20261013/compressor_boiler/ACCEPTANCE_REPORT.md)已覆盖空压机2502个数值、417个横杠位置及表7六个比值，[最终复验](../../governance/device_full_acceptance_20261013/reverification/final_compressor_boiler/FINAL_REVERIFICATION.md)确认数值、结构与映射事实通过。两标准合计3004项包含锅炉，不应全部计为空压机。主映射继续与[标准表值工作簿](data/GB19153_2019_标准表值.xlsx)配套使用，原文优先；本轮直接复用已有证据，不重复数值核验。
+整理稿A.1始于2026-10-13。首次独立验收为有条件通过、抽核86处，这是历史阶段；后续[全量独立验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/compressor_boiler/ACCEPTANCE_REPORT.md)已覆盖空压机2502个数值、417个横杠位置及表7六个比值，[最终复验](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/reverification/final_compressor_boiler/FINAL_REVERIFICATION.md)确认数值、结构与映射事实通过。两标准合计3004项包含锅炉，不应全部计为空压机。主映射继续与[标准表值工作簿](data/GB19153_2019_标准表值.xlsx)配套使用，原文优先；本轮直接复用已有证据，不重复数值核验。
 
-当前Stage B出口完成，D01直接显示等级、D02=A及18列Excel已经Owner批准，允许进入Stage C。见[决定落档](OWNER_DECISIONS.md)。001—003保持PROVISIONAL、004及005为RESOLVED；新决定不改变源表或附加条件原文。源工作簿与Approved Golden保持原样。
+当前Stage B出口完成，D01直接显示等级、D02=A及18列Excel已经Owner批准，允许进入Stage C。见[决定落档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19153_2019/OWNER_DECISIONS.md)。001—003保持PROVISIONAL、004及005为RESOLVED；新决定不改变源表或附加条件原文。源工作簿与Approved Golden保持原样。
 
 ## 1. 身份与平台预检查
 
@@ -24,7 +24,7 @@
 |适用MUST/MUST NOT|Stage A先元数据、原文Mapping、疑点登记；必须分开标准事实/技术判断/实现决定；不得写Calculator/生产JSON、不得推支持状态、不得从旧代码生成真值；Excel仅为校对资料|
 |公共Contract|本任务不涉及中央公共 Contract。相关Frozen契约不作设计或升级；数值Profile留待Stage B按locked SHA核对，不套用Pump Decimal50|
 |冲突分类/中央改动|未发现需修改中央Contract的冲突；本标准解释缺口是本地标准问题，不等于CENTRAL CONTRACT GAP|
-|产品状态权威|[V1_SCOPE](../../../V1_SCOPE.md)、[ROADMAP](../../../V1_SCOPE.md)；本交付不改变compressor的POST_V1边界|
+|产品状态权威|[V1_SCOPE](../../../../V1_SCOPE.md)、[ROADMAP](../../../../V1_SCOPE.md)；本交付不改变compressor的POST_V1边界|
 
 ## 2. 范围、分类及术语
 
@@ -68,7 +68,7 @@
 
 ## 4. 选表、选行与配套值
 
-工作簿每个表Sheet第5行为表头，第6行起为数据；A功率、B实际输入条件、C等级、D压力、E冷却/分支、F源格性质、G限值、H单位、I/J物理/印刷页、K/L源表行列、M源格坐标、N原文字面。**所有源格行列含表头且1起算；合并格引用其左上源格**。[source_cells.csv](../../governance/standard_archive_20261024/gb19153_2019/evidence/source_cells.csv)保存展开坐标及覆盖对应。
+工作簿每个表Sheet第5行为表头，第6行起为数据；A功率、B实际输入条件、C等级、D压力、E冷却/分支、F源格性质、G限值、H单位、I/J物理/印刷页、K/L源表行列、M源格坐标、N原文字面。**所有源格行列含表头且1起算；合并格引用其左上源格**。[source_cells.csv](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/evidence/source_cells.csv)保存展开坐标及覆盖对应。
 
 |表|功率点数|压力列 MPa|数值/破折号组合|工作簿数据范围|原文位置|
 |---|---:|---|---|---|---|
@@ -123,9 +123,9 @@
 
 ## 7. 核验、问题与边界候选
 
-结构与数值证据见[核验报告](../../governance/standard_archive_20261024/gb19153_2019/evidence/VERIFICATION.md)、[逐源格复核](../../governance/standard_archive_20261024/gb19153_2019/evidence/numeric_crosscheck.csv)、[边界候选](STANDARD_MAPPING.md#boundary-cases)。结构覆盖全部7张表；2502个数值限值与417个破折号组合进行了pdfplumber/PDFium逐格文本比对，表7六个比例数值另行核对。原页视觉覆盖封面、全部表页、计算方法及附录；**未声称独立人工逐格验收**。
+结构与数值证据见[核验报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/evidence/VERIFICATION.md)、[逐源格复核](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/evidence/numeric_crosscheck.csv)、[边界候选](STANDARD_MAPPING.md#boundary-cases)。结构覆盖全部7张表；2502个数值限值与417个破折号组合进行了pdfplumber/PDFium逐格文本比对，表7六个比例数值另行核对。原页视觉覆盖封面、全部表页、计算方法及附录；**未声称独立人工逐格验收**。
 
-发现问题先形成[登记请求](../../governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)R01～R04，正式ID/状态只以根[STANDARD_ISSUES_REGISTER](../../../STANDARD_ISSUES_REGISTER.md)为准。未获确认的解释不写成正式实现，本次映射已落实Owner解释，生产软件未变。
+发现问题先形成[登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19153_2019/ISSUE_REGISTRATION_REQUEST.md)R01～R04，正式ID/状态只以根[STANDARD_ISSUES_REGISTER](../../../../STANDARD_ISSUES_REGISTER.md)为准。未获确认的解释不写成正式实现，本次映射已落实Owner解释，生产软件未变。
 
 ## 8. 修订与后续接入
 
@@ -133,7 +133,7 @@ A.1首次完整整理，未读旧JSON/旧Evaluator作为真值来源。工作簿
 
 ## 2026-10-23 Owner回复落实
 
-本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](../../governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](../../governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。
+本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。
 
 ### EQP-STD-GB19153-001（回复a（功率）/b（压力）级）
 

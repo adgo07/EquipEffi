@@ -1,8 +1,8 @@
 # GB 21454—2021 多联式空调（热泵）机组主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-修订 A.1，2026-10-13。Stage A原文整理稿，未经冻结。第一轮独立验收已限定核对216个位置，整理稿有条件通过；完整范围与限制见[验收回应](../../governance/standard_archive_20261024/gb21454_2021/evidence/ACCEPTANCE_RESPONSE.md)，不代表本映射所有规则和公式均已验收。以下【标准】为给定PDF的事实摘要，不替代原文；【技术判断】是整理解释；【需确认】不作为已批准的软件决定。本任务没有新增【实现约定】。
+修订 A.1，2026-10-13。Stage A原文整理稿，未经冻结。第一轮独立验收已限定核对216个位置，整理稿有条件通过；完整范围与限制见[验收回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/evidence/ACCEPTANCE_RESPONSE.md)，不代表本映射所有规则和公式均已验收。以下【标准】为给定PDF的事实摘要，不替代原文；【技术判断】是整理解释；【需确认】不作为已批准的软件决定。本任务没有新增【实现约定】。
 
 ## 1. 身份与当前依据
 
@@ -11,8 +11,8 @@
 |标准|GB 21454—2021《多联式空调（热泵）机组能效限定值及能效等级》；ICS 27.010，CCS F01|
 |发布/实施/替代|2021-10-11 / 2022-11-01；封面代替GB 21454—2008；前言称第一次修订|
 |官方元数据|[中文官方登记](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=32791D15944EA9E65C8E97FF2FC2039A)，2026-10-13读取为现行；不要把英文版2023-11-02发布日期写为中文版发布日期|
-|原件|任务指定只读本地PDF，相对文件名及SHA见[README](../../governance/standard_archive_20261024/gb21454_2021/README.md)；封面、前言、正文、附录与末页均已查看；未独立认证原件取得渠道|
-|配套数据|[工作簿](data/GB21454_2021_标准表值.xlsx)与[转录JSON](../../governance/standard_archive_20261024/gb21454_2021/data/table_values.json)，9表96数据行。执行者自核与导出回读见[核验](../../governance/standard_archive_20261024/gb21454_2021/evidence/VERIFICATION.md)|
+|原件|任务指定只读本地PDF，相对文件名及SHA见[README](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/README.md)；封面、前言、正文、附录与末页均已查看；未独立认证原件取得渠道|
+|配套数据|[工作簿](data/GB21454_2021_标准表值.xlsx)与[转录JSON](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/data/table_values.json)，9表96数据行。执行者自核与导出回读见[核验](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/evidence/VERIFICATION.md)|
 |设备|风冷单冷、风冷热泵、水环式、地埋管式、地下水式、低温户用、低温工商业分支；不因此宣布任何Profile受支持|
 |来源权威|标准PDF→本映射及表值→后续软件；未以旧代码/JSON反推标准。软件范围状态只认V1_SCOPE/ROADMAP|
 
@@ -135,11 +135,11 @@
 
 ## 7. 结构检查与数值核验
 
-结构包括9表、96行、6图、9编号公式、表A.3续表、表3和工况表合并覆盖、表4表头及表注；数值包括逐行转录、自核及保存XLSX真实坐标回读，两类详见[核验记录](../../governance/standard_archive_20261024/gb21454_2021/evidence/VERIFICATION.md)。记录包含源SHA、页码、实际/预期值及坐标。结构行数不是正确率。执行者自核不是独立逐格验收；三份规范性引用全文、试验合法性、生产业务回归未验证。
+结构包括9表、96行、6图、9编号公式、表A.3续表、表3和工况表合并覆盖、表4表头及表注；数值包括逐行转录、自核及保存XLSX真实坐标回读，两类详见[核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/evidence/VERIFICATION.md)。记录包含源SHA、页码、实际/预期值及坐标。结构行数不是正确率。执行者自核不是独立逐格验收；三份规范性引用全文、试验合法性、生产业务回归未验证。
 
 ## 8. 问题、解释及候选
 
-见[4项登记请求](../../governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)及[边界候选](STANDARD_MAPPING.md#boundary-cases)。根台账为编号/状态唯一权威，当前请求不私定OPEN/RESOLVED。已登记前不定稿依赖解释。没有Owner批准的软件新口径，没有Approved Golden变化。
+见[4项登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb21454_2021/ISSUE_REGISTRATION_REQUEST.md)及[边界候选](STANDARD_MAPPING.md#boundary-cases)。根台账为编号/状态唯一权威，当前请求不私定OPEN/RESOLVED。已登记前不定稿依赖解释。没有Owner批准的软件新口径，没有Approved Golden变化。
 
 ## 9. 修订与后续接入
 
@@ -186,3 +186,5 @@ A.1首建，依据任务指定PDF，不改现有冻结文件。工作簿为事�
 ## 2026-10-24归档记录
 
 本次仅整理文件职责和入口，保留标准事实、已确认解释及未决条件。旧README、交接、问题请求、核验脚本和审计资料转入集中历史档案；后续实质修订在本文记录位置、原因、来源和验证。问题状态继续在根台账维护。
+
+**2026-12-19 校勘说明**　负荷率的存储与公式口径（LOCAL-HVAC-N01）｜表 A.1、A.2 的工作簿单元格按比值存储，采用百分比格式。表 A.1!B6 存 1.3，显示 130%，表 A.2!B6 存 1.32，显示 132%。附录式（A.9）的 LD 是百分数的数值，前例取 130，LD/100 为 1.3。读取比值时不能再除以 100。此说明仅供表值核对，产品不以附录试验数据重建季节指标。

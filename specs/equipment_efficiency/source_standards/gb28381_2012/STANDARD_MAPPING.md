@@ -1,6 +1,6 @@
 # GB 28381—2012 离心鼓风机主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
 修订 A0，2026-10-13，Stage A 文档整理。标准事实、技术判断与待确认软件口径分列；未批准运行时实现。配套[工作簿](data/GB28381_2012_TABLES.xlsx)保存8张原表的具体值，不能脱离本映射解释条件。未将2012版两类保证值改称一级/二级/三级。
 
@@ -12,7 +12,7 @@
 |发布/实施|2012-05-11 / 2012-09-01；PDF封面及官方元数据相符|
 |现状/替代|2026-10-13查询现行，GB 28381—2026于2027-04-01全部代替；不据此重算或切换标准|
 |官方来源|[2012登记页](https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7E151D3A7E05397BE0A0AB82A)；[2026登记页](https://std.samr.gov.cn/gb/search/gbDetailed?id=4E648C80B6AB7D11E06397BE0A0ADEF1)|
-|原件|用户提供、本次指定只读PDF；相对文件名和SHA见[核验记录](../../governance/standard_archive_20261024/gb28381_2012/evidence/AUDIT.md)。元数据核实不等于已与官方全文逐字比对|
+|原件|用户提供、本次指定只读PDF；相对文件名和SHA见[核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/evidence/AUDIT.md)。元数据核实不等于已与官方全文逐字比对|
 |页结构|PDF1封面；2前言（印刷Ⅰ）；3～8对应正文1～6；9为第6章末页，页脚未见印刷页码（不假造印刷7）|
 |效力|前言明确5.3为强制性，其余为推荐性（印刷Ⅰ/PDF2）|
 |设备|离心鼓风机；本轮不改变任何Profile产品范围或支持状态|
@@ -49,7 +49,7 @@
 
 ## 4. 选表、分支与行定位
 
-工作簿统一：第5行表头，第6行起为源表第一数据行；A=源行，B=比值，C=级数，D:H=五个直径列，I=印刷页，J=PDF物理页，K=源格组，L=合并语义。源行按同表跨页连续编号，不把续表当新表。全部真实坐标见[source_cells.csv](../../governance/standard_archive_20261024/gb28381_2012/evidence/source_cells.csv)。
+工作簿统一：第5行表头，第6行起为源表第一数据行；A=源行，B=比值，C=级数，D:H=五个直径列，I=印刷页，J=PDF物理页，K=源格组，L=合并语义。源行按同表跨页连续编号，不把续表当新表。全部真实坐标见[source_cells.csv](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/evidence/source_cells.csv)。
 
 |条件/原表|用途|数据区域|印刷页/PDF物理页|物理行/限值格|
 |---|---|---|---|---|
@@ -112,11 +112,11 @@
 
 ## 7. 结构检查与数值核验
 
-结构：8张表、96物理行、5直径列、480限值；表2/5续表拼接、32组合并比值源格（每表8组×4多级表）、全部非空限值已检查。数值：PDF文本到导出XLSX480格机械比较；原页视觉抽核40格，具体坐标和值见审计。所有原文页均已查看，但不宣称480格均独立视觉复验。第一轮独立验收另核对70格全部一致，尚余410格未独立覆盖；全量独立逐格验收仍NOT_RUN。结论及范围见[独立验收回应](../../governance/standard_archive_20261024/gb28381_2012/evidence/ACCEPTANCE_RESPONSE.md)。详见[evidence/AUDIT.md](../../governance/standard_archive_20261024/gb28381_2012/evidence/AUDIT.md)。
+结构：8张表、96物理行、5直径列、480限值；表2/5续表拼接、32组合并比值源格（每表8组×4多级表）、全部非空限值已检查。数值：PDF文本到导出XLSX480格机械比较；原页视觉抽核40格，具体坐标和值见审计。所有原文页均已查看，但不宣称480格均独立视觉复验。第一轮独立验收另核对70格全部一致，尚余410格未独立覆盖；全量独立逐格验收仍NOT_RUN。结论及范围见[独立验收回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/evidence/ACCEPTANCE_RESPONSE.md)。详见[evidence/AUDIT.md](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/evidence/AUDIT.md)。
 
 ## 8. 问题、解释与边界案例
 
-6项[R12登记请求](../../governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)，正式编号由总协调在根台账登记；不得将请求定位符当正式状态。边界候选见[BOUNDARY_CASES](STANDARD_MAPPING.md#boundary-cases)，没有新增Approved Golden。相关解释尚未批准；本轮未改变既有软件业务结果。
+6项[R12登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb28381_2012/ISSUE_REGISTRATION_REQUEST.md)，正式编号由总协调在根台账登记；不得将请求定位符当正式状态。边界候选见[BOUNDARY_CASES](STANDARD_MAPPING.md#boundary-cases)，没有新增Approved Golden。相关解释尚未批准；本轮未改变既有软件业务结果。
 
 ## 9. 修订与后续接入
 

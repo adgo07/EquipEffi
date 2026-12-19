@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from decimal import ROUND_CEILING, localcontext
 from pathlib import Path
 import runpy
@@ -18,6 +19,24 @@ class MotorPackBuilderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.builder = runpy.run_path(str(BUILDER_FILE))
+
+    def test_live_motor_mapping_preserves_the_approved_body(self):
+        root = ROOT / "specs/equipment_efficiency/source_standards"
+
+        def body(text):
+            # Link destinations moved with the standards archive. Keep the labels.
+            return re.sub(r"\]\([^)\n]*\)", "]()", text.rstrip())
+
+        for standard in ("gb18613_2020", "gb30253_2024", "gb30254_2024"):
+            with self.subTest(standard=standard):
+                folder = root / standard
+                approved = (folder / "STANDARD_MAPPING.md.snapshot").read_text(encoding="utf-8")
+                live = (folder / "STANDARD_MAPPING.md").read_text(encoding="utf-8")
+                if standard == "gb30254_2024":
+                    live, _, note = live.rstrip().rpartition("\n")
+                    self.assertTrue(note.startswith("**2026-12-19 校勘说明**"))
+                    self.assertIn("LOCAL-MOTORS-SOURCE-30254-FOREWORD", note)
+                self.assertEqual(body(live), body(approved))
 
     def test_rebuild_is_ambient_context_independent_and_exactly_scales_kw(self):
         build_pack = self.builder["build_pack"]

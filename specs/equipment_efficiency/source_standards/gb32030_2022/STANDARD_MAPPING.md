@@ -1,10 +1,10 @@
 # GB 32030—2022 潜水电泵能效限定值及能效等级 主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
 修订A.1，2026-10-13。仅Stage A文档交付，尚有外部依赖待核验，不表示映射已审核、冻结、可实施或软件SUPPORTED。
 
-五产品族的现行取值、原页反例和未覆盖分支见[引用标准复核](REFERENCE_COVERAGE_20261201.md)。
+五产品族的现行取值、原页反例和未覆盖分支见[引用标准复核](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb32030_2022/REFERENCE_COVERAGE_20261201.md)。
 
 ## 1. 身份与当前依据
 
@@ -14,10 +14,10 @@
 |发布/实施|2022-12-29 / 2024-01-01；查询日2026-10-13官方状态现行|
 |替代|GB 32029—2015、GB 32030—2015、GB 32031—2015；前言I，本地PDF2|
 |官方身份|[国家标准全文公开系统](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=A169A5996E7443A3CF22F1BF58A151C9)|
-|原文|用户指定本地原件S00；8页，SHA `1cdd52a9e0dacb998829e6852453146b5252deb371b804c35b99f9dd8b3b06d4`；相对路径及官方全文交叉证据见[SOURCE_AUTHENTICITY](../../governance/standard_archive_20261024/gb32030_2022/SOURCE_AUTHENTICITY.md)|
-|配套表值|[六表工作簿](data/GB32030_2022_表值映射.xlsx)；[转录数据](../../governance/standard_archive_20261024/gb32030_2022/data/tables.json)与[逐格定位](../../governance/standard_archive_20261024/gb32030_2022/evidence/cell_trace.csv)；全部主表分支均保留，未纳入未核验外部效率表|
-|产品状态|以根[V1_SCOPE](../../../V1_SCOPE.md)、[ROADMAP](../../../V1_SCOPE.md)为准，本次不修改scope/support|
-|审核|执行者自核，独立验收NOT_RUN；[检查记录](../../governance/standard_archive_20261024/gb32030_2022/evidence/VERIFICATION.md)|
+|原文|用户指定本地原件S00；8页，SHA `1cdd52a9e0dacb998829e6852453146b5252deb371b804c35b99f9dd8b3b06d4`；相对路径及官方全文交叉证据见[SOURCE_AUTHENTICITY](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/SOURCE_AUTHENTICITY.md)|
+|配套表值|[六表工作簿](data/GB32030_2022_表值映射.xlsx)；[转录数据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/data/tables.json)与[逐格定位](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/evidence/cell_trace.csv)；全部主表分支均保留，未纳入未核验外部效率表|
+|产品状态|以根[V1_SCOPE](../../../../V1_SCOPE.md)、[ROADMAP](../../../../V1_SCOPE.md)为准，本次不修改scope/support|
+|审核|执行者自核，独立验收NOT_RUN；[检查记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/evidence/VERIFICATION.md)|
 
 正文来源缩写：`印n / PDFm`为本地S00印刷页与从1起计的物理页。陕西官方扫描对应正文物理页为本地物理页+2。表内条件/具体值由主标准页面整理，效率基值仍需其规范性引用文件，不让校对工作簿成为业务算法。
 
@@ -73,7 +73,7 @@ locked central SHA=`ee5feb0cc34dbd99790500fadd0c4c932e202a20`。本任务不涉�
 
 等级顺序均为1、2、3，等级内按源表功率段排列。各端点等号属于前一行，例如小型PN=3属于第一功率段，井用PN=100的容差系数走B而非U。
 
-合并单元格按源物理跨度登记在 [cell_trace.csv](../../governance/standard_archive_20261024/gb32030_2022/evidence/cell_trace.csv) 的`source_cell/source_span`，展开到各逻辑行便于筛选；不按相同数值自动合并。表1三级七列跨3段，表2三级四列跨4段，表3三级四列跨6段，表4三级四列跨5段，表6三级两列跨5段均保留。表3旋流式、表4充油式、表6蜗壳式一/二级部分跨度也明确记录。展开不代表原表每逻辑行都有独立物理格。
+合并单元格按源物理跨度登记在 [cell_trace.csv](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/evidence/cell_trace.csv) 的`source_cell/source_span`，展开到各逻辑行便于筛选；不按相同数值自动合并。表1三级七列跨3段，表2三级四列跨4段，表3三级四列跨6段，表4三级四列跨5段，表6三级两列跨5段均保留。表3旋流式、表4充油式、表6蜗壳式一/二级部分跨度也明确记录。展开不代表原表每逻辑行都有独立物理格。
 
 ## 5. 公式、修正、插值及判级
 
@@ -133,19 +133,19 @@ locked central SHA=`ee5feb0cc34dbd99790500fadd0c4c932e202a20`。本任务不涉�
 
 ## 7. 结构检查与数值核验
 
-详见[VERIFICATION](../../governance/standard_archive_20261024/gb32030_2022/evidence/VERIFICATION.md)，结构计数与数值结论分开。6表、75个等级功率组合行、279个逻辑值，包含187个独立源物理格定位；这不是279个独立物理格。表1—6全部来源页及两条公式已视觉读取；工作簿坐标逐格导出一致性检查另记。
+详见[VERIFICATION](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/evidence/VERIFICATION.md)，结构计数与数值结论分开。6表、75个等级功率组合行、279个逻辑值，包含187个独立源物理格定位；这不是279个独立物理格。表1—6全部来源页及两条公式已视觉读取；工作簿坐标逐格导出一致性检查另记。
 
 数值来源自核：主表全部增量和破折号逐行转录，并对合并跨度及非单调值回看原图；执行者自核不冒充独立逐格验收。七份参考资料的基准效率/容差具体值未纳入，不得用主表核验通过暗示完整绝对效率算法已验证。
 
 ## 8. 问题、解释与边界案例
 
-正式问题：根[STANDARD_ISSUES_REGISTER](../../../STANDARD_ISSUES_REGISTER.md)的`EQP-STD-GB32030-001`，七资料真实性及适用版本待核验。补充事实和登记请求见[ISSUE_REGISTRATION_REQUEST](../../governance/standard_archive_20261024/gb32030_2022/ISSUE_REGISTRATION_REQUEST.md)。本轮不改变既有软件解释，不批准新业务口径。
+正式问题：根[STANDARD_ISSUES_REGISTER](../../../../STANDARD_ISSUES_REGISTER.md)的`EQP-STD-GB32030-001`，七资料真实性及适用版本待核验。补充事实和登记请求见[ISSUE_REGISTRATION_REQUEST](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/ISSUE_REGISTRATION_REQUEST.md)。本轮不改变既有软件解释，不批准新业务口径。
 
 边界候选见[BOUNDARY_CANDIDATES](STANDARD_MAPPING.md#boundary-cases)，均为文档候选，非Approved Golden。涉及未核验产品基值的案例只表达条件关系，不提供伪造的正式等级预期。
 
 ## 9. 修订与后续接入
 
-A.1首次建档：主标准身份与六表/公式/要求映射、七资料真实性分层、完整功率分支转录与源格关系。未改Calculator、Canonical、数据库、UI、Golden或产品状态。关键文件哈希与公共入口由总协调统一更新；本目录交接见[HANDOFF](../../governance/standard_archive_20261024/gb32030_2022/HANDOFF.md)。
+A.1首次建档：主标准身份与六表/公式/要求映射、七资料真实性分层、完整功率分支转录与源格关系。未改Calculator、Canonical、数据库、UI、Golden或产品状态。关键文件哈希与公共入口由总协调统一更新；本目录交接见[HANDOFF](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb32030_2022/HANDOFF.md)。
 
 Stage A尚有依赖核验缺口，不自行宣布出口条件全满足。下一步在授权范围内补可信产品标准全文、缺失GB/T2818/7021及现行引用版本，明确基准效率/容差，根台账维护正式决定后再进行Stage B。Knowledge capture：无独立条目，资料核验知识已在本档保存，不扩大知识功能。
 

@@ -1,16 +1,16 @@
 # GB 19576—2019 单元式空气调节机能效限定值及能效等级主映射
 
-> 2026-10-24目录收口：单文件映射：规则、限值与当前项目解释均在本文；旧工作簿仅作历史核验材料。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：单文件映射：规则、限值与当前项目解释均在本文；旧工作簿仅作历史核验材料。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](../../governance/owner_response_20261023/REPORT.md)。
+> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/REPORT.md)。
 
-修订：Stage A整理稿1，2026-10-13。范围为本标准全部正文，不含三份引用标准的未提供正文。第一轮独立验收对39个等级限值全部核对一致，整理稿有条件通过；未冻结或授权实现，详见[验收回应](../../governance/standard_archive_20261024/gb19576_2019/ACCEPTANCE_RESPONSE.md)。
+修订：Stage A整理稿1，2026-10-13。范围为本标准全部正文，不含三份引用标准的未提供正文。第一轮独立验收对39个等级限值全部核对一致，整理稿有条件通过；未冻结或授权实现，详见[验收回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/ACCEPTANCE_RESPONSE.md)。
 
 ## 1. 身份与当前依据
 
-标准编号、原件SHA、官方来源、平台预检查、日期差异详见[SOURCE_EVIDENCE](../../governance/standard_archive_20261024/gb19576_2019/SOURCE_EVIDENCE.md)。标准发布2019-04-04，代替2004版。原封面2020-05-01与延期后实施2020-11-01分层保留；按国标委发〔2020〕15号及Owner于2026-10-23更正，当前实施日期采用2020-11-01。对应既有Profile `unitary_ac`，产品状态由根V1_SCOPE/ROADMAP维护，本文件不提升状态。
+标准编号、原件SHA、官方来源、平台预检查、日期差异详见[SOURCE_EVIDENCE](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/SOURCE_EVIDENCE.md)。标准发布2019-04-04，代替2004版。原封面2020-05-01与延期后实施2020-11-01分层保留；按国标委发〔2020〕15号及Owner于2026-10-23更正，当前实施日期采用2020-11-01。对应既有Profile `unitary_ac`，产品状态由根V1_SCOPE/ROADMAP维护，本文件不提升状态。
 
-配套[data/GB19576_2019_TABLE1.xlsx](../../governance/standard_archive_20261024/gb19576_2019/data/GB19576_2019_TABLE1.xlsx)与本映射共同使用。原文表1跨PDF3–4/印刷1–2，13分支×3等级=39值；工作簿`表1!A6:K18`。数值字面与自核坐标见[evidence/cell_audit.csv](../../governance/standard_archive_20261024/gb19576_2019/evidence/cell_audit.csv)，39个等级限值已获第一轮独立逐格核对一致；其余范围见验收回应。PDF最高，表值资料不作为运行时第二算法。
+配套[data/GB19576_2019_TABLE1.xlsx](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/data/GB19576_2019_TABLE1.xlsx)与本映射共同使用。原文表1跨PDF3–4/印刷1–2，13分支×3等级=39值；工作簿`表1!A6:K18`。数值字面与自核坐标见[evidence/cell_audit.csv](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/evidence/cell_audit.csv)，39个等级限值已获第一轮独立逐格核对一致；其余范围见验收回应。PDF最高，表值资料不作为运行时第二算法。
 
 ## 2. 适用范围、排除项与分类
 
@@ -104,7 +104,7 @@
 
 ## 7. 结构检查与数值核验
 
-详见[VERIFICATION](../../governance/standard_archive_20261024/gb19576_2019/VERIFICATION.md)：结构覆盖1张表（两页）、13分支及源合并；原页自核39值；PDF表格提取与导出XLSX逐格39项比对另外记录。自核与同源工具比对不是独立逐格验收，未核实引用标准完整公式、试验工况/权重与原件官方全文一致性。后续第一轮独立核对覆盖全部39个等级限值，详见ACCEPTANCE_RESPONSE；不改写原自核记录。
+详见[VERIFICATION](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19576_2019/VERIFICATION.md)：结构覆盖1张表（两页）、13分支及源合并；原页自核39值；PDF表格提取与导出XLSX逐格39项比对另外记录。自核与同源工具比对不是独立逐格验收，未核实引用标准完整公式、试验工况/权重与原件官方全文一致性。后续第一轮独立核对覆盖全部39个等级限值，详见ACCEPTANCE_RESPONSE；不改写原自核记录。
 
 ## 8. 问题与边界
 
@@ -116,7 +116,7 @@ R01/R02已对应EQP-STD-GB19576-001/002；日期更正及出厂资料评价口�
 
 ## 2026-10-23 Owner回复落实
 
-本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](../../governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](../../governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。
+本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。
 
 ### EQP-STD-GB19576-001（回复b级）
 
@@ -169,3 +169,5 @@ B13仅为测试换算参考；软件不从试验读数生成季节指标，采�
 ## 2026-10-24归档记录
 
 本次仅整理文件职责和入口，保留标准事实、已确认解释及未决条件。旧README、交接、问题请求、核验脚本和审计资料转入集中历史档案；后续实质修订在本文记录位置、原因、来源和验证。问题状态继续在根台账维护。
+
+**2026-12-19 校勘说明**　转录差异（LOCAL-HVAC-N04）｜PDF 第 3 页表 1 热泵栏记作“APF,Wh/Wh))”，第 4 页机房栏记作“AEER,W/W))”，均保留多出的右括号作为原件差异。第 6.2 条使用“单元式空调机组”。检索和字段展示统一使用 APF（Wh/Wh）、AEER（W/W）及本标准名称，未据此变更指标、阈值或宣称官方勘误。

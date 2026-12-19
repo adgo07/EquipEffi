@@ -1,12 +1,12 @@
 # GB 30253—2024 永磁同步电动机能效限定值及能效等级 主映射
 
-> 当前修订：A.2（2026-10-29），补充003的双轴插值与额定/试验转速边界，澄清001的12极有效功率上限；001/002既有决定不变，003继续按临时口径使用。建议采纳及数值复核见[修订说明](../../governance/motor_mapping_confirmation_20261029.md)。状态唯一依据仍为根台账，不因本次文档完善宣称官方确认或软件已支持。
+> 当前修订：A.2（2026-10-29），补充003的双轴插值与额定/试验转速边界，澄清001的12极有效功率上限；001/002既有决定不变，003继续按临时口径使用。建议采纳及数值复核见[修订说明](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/motor_mapping_confirmation_20261029.md)。状态唯一依据仍为根台账，不因本次文档完善宣称官方确认或软件已支持。
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-> 历史修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](../../governance/owner_response_20261023/REPORT.md)。
+> 历史修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/REPORT.md)。
 
-修订：Stage A交付稿A1，2026-10-13；同日补记第一轮独立验收回应，规则及表值不变。执行者：本会话Codex。整理稿有条件通过，非全部出口通过、非全量独立核验或冻结批准；范围见[验收回应](../../governance/standard_archive_20261024/gb30253_2024/evidence/ACCEPTANCE_RESPONSE_20261013.md)。原PDF身份、SHA及官网元数据见[README](../../governance/standard_archive_20261024/gb30253_2024/README.md)。完整数值见[表值工作簿](data/GB30253_2024_TABLE_VALUES.xlsx)，本映射不重复逐格数值。
+修订：Stage A交付稿A1，2026-10-13；同日补记第一轮独立验收回应，规则及表值不变。执行者：本会话Codex。整理稿有条件通过，非全部出口通过、非全量独立核验或冻结批准；范围见[验收回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/evidence/ACCEPTANCE_RESPONSE_20261013.md)。原PDF身份、SHA及官网元数据见[README](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/README.md)。完整数值见[表值工作簿](data/GB30253_2024_TABLE_VALUES.xlsx)，本映射不重复逐格数值。
 
 ## 1. 平台与授权预检查
 
@@ -15,7 +15,7 @@
 - 已验证中央clone origin并fetch；按中央当前合并`854b544563260f9e79c73e714c85f6589e0f19b3`读取GUIDE_INDEX、ACTIVE Standard Development Guide v0.1、Product Delivery Policy v1。
 - **本任务不涉及中央公共 Contract。** 本次只整理单标准事实和非运行时表值；不制定Numeric Profile，不读取DRAFT作为强制契约。公共Contract冲突分类：N/A；无中央修改需求。
 - 适用MUST：Stage A可追溯映射、疑点先登记、标准事实/技术判断/软件决定分开。MUST NOT：不得开发Calculator、修改生产JSON/数据库/Golden/UI、提升scope/support、批准冻结或Phase PASS。工作簿只存表值，无第二套评价算法。
-- 开工根台账未检出本标准既有条目。发现的R1～R3见[登记请求](../../governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)，由总协调登记根台账前不作已确认解释。本任务不改变既有软件解释。Knowledge capture：无。
+- 开工根台账未检出本标准既有条目。发现的R1～R3见[登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/ISSUE_REGISTRATION_REQUEST.md)，由总协调登记根台账前不作已确认解释。本任务不改变既有软件解释。Knowledge capture：无。
 
 ## 2. 适用范围与分类
 
@@ -147,7 +147,7 @@ Stage A不实现以上状态，也不替代项目已有Application合同。合�
 
 ## 7. 核验覆盖
 
-详见[核验记录](../../governance/standard_archive_20261024/gb30253_2024/evidence/VERIFICATION.md)。执行者结构检查覆盖29表/707行；逐格机械核对10,803效率位置；XLSX回读按实际Sheet和坐标核对。执行者已查看全部表页图像及封面、正文，重点检查合并表头、短横线、异常0.0、功率区间与续表。第一轮独立验收仅核对表1的0.55及55 kW两行42位置，全部一致；**其余10,761位置未获本轮独立核验**。不得用执行者全量机械自核替代未覆盖位置的独立原页证据，详见[验收回应](../../governance/standard_archive_20261024/gb30253_2024/evidence/ACCEPTANCE_RESPONSE_20261013.md)。
+详见[核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/evidence/VERIFICATION.md)。执行者结构检查覆盖29表/707行；逐格机械核对10,803效率位置；XLSX回读按实际Sheet和坐标核对。执行者已查看全部表页图像及封面、正文，重点检查合并表头、短横线、异常0.0、功率区间与续表。第一轮独立验收仅核对表1的0.55及55 kW两行42位置，全部一致；**其余10,761位置未获本轮独立核验**。不得用执行者全量机械自核替代未覆盖位置的独立原页证据，详见[验收回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb30253_2024/evidence/ACCEPTANCE_RESPONSE_20261013.md)。
 
 ## 8. 问题与边界候选
 
@@ -159,7 +159,7 @@ A1：首次按用户PDF建立29表全量值、路由、坐标审计和疑点记�
 
 ## 2026-10-23 Owner回复落实
 
-本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](../../governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](../../governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。
+本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。
 
 ### EQP-STD-GB30253-001（回复b级）
 
@@ -183,7 +183,7 @@ A1：首次按用户PDF建立29表全量值、路由、坐标审计和疑点记�
 
 配套工作簿与源格审计仍保存PDF转录事实，未重存或改写；凡本节给出解释覆盖，后续接入必须将源值与解释成套应用，不能单独导入原值生成结论。旧验收和SHA仅证明当时快照，本次修订未冒称已独立验收。生产代码、Canonical、Approved Golden和支持状态不变。
 
-容差知识已按Owner要求记录为[DRAFT知识](../../../src/equipeffi/resources/knowledge/motor_efficiency_tolerance_owner_20261024.md)，不作为计算数据源。
+容差知识已按Owner要求记录为[DRAFT知识](../../../../src/equipeffi/resources/knowledge/motor_efficiency_tolerance_owner_20261024.md)，不作为计算数据源。
 
 <a id="boundary-cases"></a>
 ## 边界案例（非Approved Golden）

@@ -1,8 +1,8 @@
 # GB 19761—2020 通风机能效限定值及能效等级 主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-2026-11-30 按已确认口径接入机号、离心通风机压力系数和比转速、轴流通风机轮毂比的基础参数计算。资料口径、引用标准原页和历史工作簿语义见[基础参数实施记录](BASIC_PARAMETER_DERIVATION_20261130.md)。
+2026-11-30 按已确认口径接入机号、离心通风机压力系数和比转速、轴流通风机轮毂比的基础参数计算。资料口径、引用标准原页和历史工作簿语义见[基础参数实施记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/standards/gb19761_2020/BASIC_PARAMETER_DERIVATION_20261130.md)。
 
 修订：Stage A V0.1，2026-10-13。执行者Codex。本稿覆盖用户提供原文的全部条款、4表和7式；有3项解释登记请求，尚未经过独立审核，不表示Stage A出口已批准或软件已支持。
 
@@ -14,10 +14,10 @@
 |发布、实施、替代|2020-05-29发布，2021-06-01实施，全部代替GB 19761—2009；封面与官方登记一致|
 |当前登记状态|2026-10-13查询官方页面显示“现行”；该状态不是自动切换软件标准的授权|
 |官方来源|[国家标准全文公开系统](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5046802371AE72DD293FF49D92B4913&refer=outter)、[全国标准信息公共服务平台](https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=A70340E7DF568CC8E05397BE0A0A829B)|
-|原文取得|用户指定本机合法持有文件，原下载渠道未提供。相对定位与哈希见[来源证据](../../governance/standard_archive_20261024/gb19761_2020/evidence/SOURCE.md)。未上传原PDF或扫描页|
+|原文取得|用户指定本机合法持有文件，原下载渠道未提供。相对定位与哈希见[来源证据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/evidence/SOURCE.md)。未上传原PDF或扫描页|
 |原文SHA-256|`4ff8e7dd5b7adb86e33bcce49b60879e8c037f7178bb8f9091f1b5294d40f301`，8物理页|
-|配套表值|[表1～4核对工作簿](data/GB19761_2020_表1-4核对工作簿.xlsx)，[CSV](../../governance/standard_archive_20261024/gb19761_2020/data/table_values.csv)，[数值自核](../../governance/standard_archive_20261024/gb19761_2020/evidence/numeric_self_check.csv)；402个数值，独立逐格复核未执行|
-|设备/Profile|离心/轴流通风机；`centrifugal_fan` / `axial_fan`历史资产只作背景。scope/support仍以根[V1_SCOPE](../../../V1_SCOPE.md) / [ROADMAP](../../../V1_SCOPE.md)为准，本任务不修改|
+|配套表值|[表1～4核对工作簿](data/GB19761_2020_表1-4核对工作簿.xlsx)，[CSV](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/data/table_values.csv)，[数值自核](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/evidence/numeric_self_check.csv)；402个数值，独立逐格复核未执行|
+|设备/Profile|离心/轴流通风机；`centrifugal_fan` / `axial_fan`历史资产只作背景。scope/support仍以根[V1_SCOPE](../../../../V1_SCOPE.md) / [ROADMAP](../../../../V1_SCOPE.md)为准，本任务不修改|
 
 最高事实依据是原标准。工作簿保存基础限值，未执行修正或等级算法。CSV/JSON是同一手工录入源的生成形式，不能互相比对后冒称独立真值。
 
@@ -145,13 +145,13 @@
 
 ## 7. 结构检查与数值核验
 
-详情见[核验记录](../../governance/standard_archive_20261024/gb19761_2020/evidence/VERIFICATION.md)。结构包括4表、34个原始数值行（表1=4、表2=16、表3=4、表4=10），展开135个分支行。表2特殊行有4机号分支，破折号行保留一个非数值分支。
+详情见[核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/evidence/VERIFICATION.md)。结构包括4表、34个原始数值行（表1=4、表2=16、表3=4、表4=10），展开135个分支行。表2特殊行有4机号分支，破折号行保留一个非数值分支。
 
 402个数值格与3个同源破折号输出槽逐一和PDF几何坐标文本匹配。合并、特殊子表头、破折号、公式均看原页。执行者自核与独立逐格复核分别记录；后者NOT_RUN。结构计数不能证明数值无误。
 
 ## 8. 问题、解释与边界案例
 
-[登记请求](../../governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)含3项临时键，正式状态仅在根台账维护。当前没有已批准的新软件解释。[边界候选](STANDARD_MAPPING.md#boundary-cases)覆盖表端点、特殊子分支、阈值等号、单位、指标和修正。全部为文档候选，非Approved Golden，未执行生产回归。
+[登记请求](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19761_2020/ISSUE_REGISTRATION_REQUEST.md)含3项临时键，正式状态仅在根台账维护。当前没有已批准的新软件解释。[边界候选](STANDARD_MAPPING.md#boundary-cases)覆盖表端点、特殊子分支、阈值等号、单位、指标和修正。全部为文档候选，非Approved Golden，未执行生产回归。
 
 ## 9. 预检查、修订与后续接入
 
