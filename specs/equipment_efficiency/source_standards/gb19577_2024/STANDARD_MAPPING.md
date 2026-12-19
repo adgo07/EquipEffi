@@ -1,6 +1,6 @@
 # GB 19577—2024 热泵和冷水机组能效限定值及能效等级 主映射
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
 > Stage A r1，2026-10-13。标准事实整理及执行自核，未独立验收、未冻结；不作为支持状态提升或开发算法的授权。问题状态只看根台账。
 
@@ -15,15 +15,15 @@
 |原文|用户指定只读`标准原文/13. GB 19577-2024 热泵和冷水机组能效限定值及能效等级.pdf`；取得渠道除用户提供外未知；不上传原件或页面图|
 |SHA256|`809170a5c226d35c29a34dc73299c1589e6dc2acfdcb7b0241d0cbb00bfa58d9`|
 |页码|共19物理页；封面1、目录3、前言5，正文印刷1～11对应PDF7～17；PDF2/4/6/18/19为空白。不得用去空白后的页序作PDF物理页|
-|配套表值|[10表工作簿](data/GB19577_2024_TABLE_VALUES.xlsx)；[十进制词法数据](../../governance/standard_archive_20261024/gb19577_2024/data/table_values.json)；69能效源行+4工况行+15温度区间行及合计|
-|核验|[结构与数值记录](../../governance/standard_archive_20261024/gb19577_2024/evidence/VERIFICATION.md)及[逐格源坐标](../../governance/standard_archive_20261024/gb19577_2024/evidence/cell_audit.csv)；源表矩阵仅作复核材料；本次无独立审核人|
-|Profile边界|覆盖标准中七类设备事实；不据此声称已存在七个正式Profile。scope/support唯一权威仍为[V1_SCOPE](../../../V1_SCOPE.md)/[ROADMAP](../../../V1_SCOPE.md)|
+|配套表值|[10表工作簿](data/GB19577_2024_TABLE_VALUES.xlsx)；[十进制词法数据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19577_2024/data/table_values.json)；69能效源行+4工况行+15温度区间行及合计|
+|核验|[结构与数值记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19577_2024/evidence/VERIFICATION.md)及[逐格源坐标](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19577_2024/evidence/cell_audit.csv)；源表矩阵仅作复核材料；本次无独立审核人|
+|Profile边界|覆盖标准中七类设备事实；不据此声称已存在七个正式Profile。scope/support唯一权威仍为[V1_SCOPE](../../../../V1_SCOPE.md)/[ROADMAP](../../../../V1_SCOPE.md)|
 
 平台预检查：本仓起始HEAD `d9f711068bde583138a7f3dded6f64dcaa339761`，共享分支`codex/six-standard-mappings`，origin已验证为`adgo07/EquipEffi`。fetch后origin/master=`2c7807f32ef08d18554014328efd4ceaa356726f`；本机master落后远端46个提交，未切换或更新共享分支。中央origin已验证为`adgo07/Qingzhou-contracts`，ACTIVE GUIDE_INDEX及Standard Development Guide读当前已合并`854b544563260f9e79c73e714c85f6589e0f19b3`，与ls-remote main一致。中央锁保持`ee5feb0cc34dbd99790500fadd0c4c932e202a20`。
 
 本任务不修改中央公共Contract；涉及圆整解释的预检查已按locked SHA读取Numeric Contract v1 FROZEN：正式数值须确定性decimal语义；必须声明有效Numeric Profile；不得把显示圆整当业务圆整、不得默认epsilon或照搬Pump配置；有源业务圆整必须说明阶段/位数/模式/目的/来源。当前为**单标准待确认解释**，不是CENTRAL CONTRACT GAP，不需中央Contract变更，也不构成Frozen升级。未发现本任务新增LOCAL DEFECT；既有差异不在本任务关闭。
 
-相关问题为`EQP-STD-GB19577-001～005`，总协调已登记；[请求与事实](../../governance/standard_archive_20261024/gb19577_2024/ISSUE_REGISTRATION_REQUEST.md)说明范围，正式状态见[根台账](../../../STANDARD_ISSUES_REGISTER.md)。本任务不改变既有软件解释。
+相关问题为`EQP-STD-GB19577-001～005`，总协调已登记；[请求与事实](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19577_2024/ISSUE_REGISTRATION_REQUEST.md)说明范围，正式状态见[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。本任务不改变既有软件解释。
 
 ## 2. 适用范围、排除项与分类
 
@@ -93,7 +93,7 @@
 |附录A工况4行|表A.1!A6:G9|印刷8/PDF14；负荷100/75/50/25%，出水7/7/9/11℃，干球35/32.25/29.5/26.8℃，流量0.172覆盖A～D，湿球横线|
 |附录A温度分布15行及合计|表A.2!A6:E21|印刷8/PDF14；25～39℃；36～39℃小时数为明确0，不能视为空白；合计1007 h|
 
-原表的产品标准、型式、容量合并格在工作簿展开为每行可读条件，原网格及null/空字符串保存在[source_tables.json](../../governance/standard_archive_20261024/gb19577_2024/evidence/source_tables.json)；null可能是被合并覆盖，不能全列向下填充。源格bounding box单位为PDF point，原点左上，见cell_audit。共69能效**源行**，表4并列型式与表8共源型式展开后为78物理分支-容量组合；78并非78个独立原表行或更多原数值。
+原表的产品标准、型式、容量合并格在工作簿展开为每行可读条件，原网格及null/空字符串保存在[source_tables.json](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19577_2024/evidence/source_tables.json)；null可能是被合并覆盖，不能全列向下填充。源格bounding box单位为PDF point，原点左上，见cell_audit。共69能效**源行**，表4并列型式与表8共源型式展开后为78物理分支-容量组合；78并非78个独立原表行或更多原数值。
 
 ## 5. 公式、修正、插值及判级
 
@@ -103,7 +103,7 @@
 
 【标准】双通道限于蒸气压缩循环冷水(热泵)机组：§4.2选择表1或表2中的一个指标体系。不同表/不同指标不能拼成不存在的行。表2仅包含列出的五源行。
 
-【Owner软件决定】2026-11-25确认表1、2、3、7、8中任一等级均须先达到相应表行全部3级指标。数据中心专用型按表1核查COPc，表3同时核查COPdh和COPh。软件用标称和实测值对每个指标共同判定；同时适用表1与表2时分别求级后自动取较高级，同级保留两表依据。舒适型水冷各容量档适用两表，风冷≤50 kW适用表1，>50 kW适用两表。蒸汽型耗量方向和单位继续见001。[标准解释台账](../../../STANDARD_ISSUES_REGISTER.md#eqp-std-gb19577-002--gb-195772024-req-2024-02)
+【Owner软件决定】2026-11-25确认表1、2、3、7、8中任一等级均须先达到相应表行全部3级指标。数据中心专用型按表1核查COPc，表3同时核查COPdh和COPh。软件用标称和实测值对每个指标共同判定；同时适用表1与表2时分别求级后自动取较高级，同级保留两表依据。舒适型水冷各容量档适用两表，风冷≤50 kW适用表1，>50 kW适用两表。蒸汽型耗量方向和单位继续见001。[标准解释台账](../../../../STANDARD_ISSUES_REGISTER.md#eqp-std-gb19577-002--gb-195772024-req-2024-02)
 
 【标准】§5.3注：间接蒸发冷却标称/实测能效按0.1倍数圆整，其余六类按0.01倍数圆整。【需确认】中点规则、过程精度和业务比较阶段见004。表格显示格式不自动成为Numeric Profile。不得添加epsilon。
 
@@ -159,11 +159,11 @@
 |工作簿|10Sheet渲染检查、保存后按真实坐标重读值和number_format|详见核验JSON；不以成功导出替代数值检查|
 |公式|A.1～A.15与原页图像转写核对|未执行完整外部试验计算；003/005相关输入未决|
 
-行数和匹配计数只描述覆盖面；并不证明所有业务解释正确。结构与数值的详细记录、源文件SHA与最终工作簿SHA见[evidence/VERIFICATION.md](../../governance/standard_archive_20261024/gb19577_2024/evidence/VERIFICATION.md)。本轮不运行生产unittest/compileall/smoke/性能测试（均not_run，原因：纯Stage A资料，不改运行代码）。
+行数和匹配计数只描述覆盖面；并不证明所有业务解释正确。结构与数值的详细记录、源文件SHA与最终工作簿SHA见[evidence/VERIFICATION.md](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb19577_2024/evidence/VERIFICATION.md)。本轮不运行生产unittest/compileall/smoke/性能测试（均not_run，原因：纯Stage A资料，不改运行代码）。
 
 ## 8. 问题、解释与边界候选
 
-正式问题编号001～005分别覆盖比较方向/单位、组合指标、B点温度冲突、圆整、外部试验依赖；006为前言历史首次发布年份疑点，不改变本版阈值。以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为状态权威，本文件不批准任何建议。详细边界在[BOUNDARY_CANDIDATES.md](STANDARD_MAPPING.md#boundary-cases)，不是Approved Golden；明确结论来自原表，未决解释只写待确认，不从旧实现反推预期。
+正式问题编号001～005分别覆盖比较方向/单位、组合指标、B点温度冲突、圆整、外部试验依赖；006为前言历史首次发布年份疑点，不改变本版阈值。以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为状态权威，本文件不批准任何建议。详细边界在[BOUNDARY_CANDIDATES.md](STANDARD_MAPPING.md#boundary-cases)，不是Approved Golden；明确结论来自原表，未决解释只写待确认，不从旧实现反推预期。
 
 ## 9. 修订与后续接入
 

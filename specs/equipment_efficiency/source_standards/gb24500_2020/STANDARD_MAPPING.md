@@ -8,15 +8,15 @@
 
 【Owner 软件决定 EQP-STD-GB24500-001】BC-16 仅换热无等级，设计值由用户填，85% 时 84.99% 未达到、85% 达到。BC-17 余热回收生物质且收到基低位发热量小于 8374 kJ/kg 时，限定值为设计值与表 3 三级值较高者，等号通过。沿用已答的 1、2 级按表、3 级采用有效下限、等级与限定值独立呈现。热值等于 8374 时不触发。小档三级 80%，设计 75% 时效率 79% 不达标，设计 90% 时效率 88% 可达 1 级但未达限定值。水介质低热值生物质仍按原决定。
 
-> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](../../governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../STANDARD_ISSUES_REGISTER.md)为准。
+> 2026-10-24目录收口：映射与配套工作簿共同使用；本文为规则和当前解释入口，工作簿保存源表值。 历史来源、核验与旧交接已[集中归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/README.md)。历史状态不覆盖已确认解释；当前问题状态仅以[根台账](../../../../STANDARD_ISSUES_REGISTER.md)为准。
 
-> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](../../governance/owner_response_20261023/REPORT.md)。
+> 当前修订：2026-10-23 Owner回复落实版。当前解释见文末同名章节；原始表值及历史验收证据保留。下述2026-10-13开工预检查及旧修订说明是历史记录；本轮预检查、变更和验证见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/REPORT.md)。
 
 ## 1. 身份与当前依据
 
-V0.1，2026-10-13，执行者AI整理，未冻结。第一轮独立验收已核对四表全部78个等级限值，结论为整理稿有条件通过，完整规则及试验依赖未获全面验收，见[验收回应](../../governance/standard_archive_20261024/gb24500_2020/ACCEPTANCE_RESPONSE.md)。标准为GB 24500—2020《工业锅炉能效限定值及能效等级》，2020-05-29发布、2021-06-01实施，代替2009版。官方题录与原文SHA见[README](../../governance/standard_archive_20261024/gb24500_2020/README.md)。适用设备为工业锅炉；本次不创建或提升Profile状态。
+V0.1，2026-10-13，执行者AI整理，未冻结。第一轮独立验收已核对四表全部78个等级限值，结论为整理稿有条件通过，完整规则及试验依赖未获全面验收，见[验收回应](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb24500_2020/ACCEPTANCE_RESPONSE.md)。标准为GB 24500—2020《工业锅炉能效限定值及能效等级》，2020-05-29发布、2021-06-01实施，代替2009版。官方题录与原文SHA见[README](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb24500_2020/README.md)。适用设备为工业锅炉；本次不创建或提升Profile状态。
 
-本映射必须与[表值工作簿](data/GB24500_2020_TABLE_VALUES.xlsx)配套。全部4表78个效率数值及5.2的97%有[逐格证据](../../governance/standard_archive_20261024/gb24500_2020/SOURCE_AND_VERIFICATION.md)。以下“页”优先写印刷页/PDF物理页；PDF5、6未显示印刷页码，按正文序列记作第3、4页，不冒充可见印刷页码。
+本映射必须与[表值工作簿](data/GB24500_2020_TABLE_VALUES.xlsx)配套。全部4表78个效率数值及5.2的97%有[逐格证据](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb24500_2020/SOURCE_AND_VERIFICATION.md)。以下“页”优先写印刷页/PDF物理页；PDF5、6未显示印刷页码，按正文序列记作第3、4页，不冒充可见印刷页码。
 
 ## 2. 适用范围、排除项与分类
 
@@ -102,7 +102,7 @@ V0.1，2026-10-13，执行者AI整理，未冻结。第一轮独立验收已核�
 
 ## 7. 结构检查与数值核验
 
-[证据记录](../../governance/standard_archive_20261024/gb24500_2020/SOURCE_AND_VERIFICATION.md)分别报告4张表的分组、合并和57条展开等级行，以及78个热效率数值逐格匹配。表4一处原格含两个数值，分别定位到同一PDF bbox的低位值与括号高位值。电加热97%另核验。执行者AI完成，不是独立验收。
+[证据记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb24500_2020/SOURCE_AND_VERIFICATION.md)分别报告4张表的分组、合并和57条展开等级行，以及78个热效率数值逐格匹配。表4一处原格含两个数值，分别定位到同一PDF bbox的低位值与括号高位值。电加热97%另核验。执行者AI完成，不是独立验收。
 
 ## 8. 问题与边界候选
 
@@ -114,7 +114,7 @@ V0.1，2026-10-13，执行者AI整理，未冻结。第一轮独立验收已核�
 
 ## 2026-10-23 Owner回复落实
 
-本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](../../governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](../../governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。
+本节为当前项目解释，与正文【标准】事实分层。依据[原回复快照](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_REPLY_SNAPSHOT.md)及[本轮补充确认](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/owner_response_20261023/OWNER_FOLLOWUP_20261023.md)。a/b为批准口径，c为允许使用但待最终确认的临时口径；复合问题只落实已答子项。唯一问题状态仍查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。
 
 ### EQP-STD-GB24500-001（回复b级）
 
@@ -174,3 +174,5 @@ V0.1，2026-10-13，执行者AI整理，未冻结。第一轮独立验收已核�
 ## 2026-10-24归档记录
 
 本次仅整理文件职责和入口，保留标准事实、已确认解释及未决条件。旧README、交接、问题请求、核验脚本和审计资料转入集中历史档案；后续实质修订在本文记录位置、原因、来源和验证。问题状态继续在根台账维护。
+
+**2026-12-19 校勘说明**　术语与试验引用（LOCAL-CB-N08）｜PDF 第 3 页规范性引用包括 GB/T 2900.48，供锅炉术语核对。第 6 章热效率试验另见 GB/T 10180，燃气冷凝锅炉另涉及 NB/T 47066。术语引用不能用作高、低位热值效率换算依据。

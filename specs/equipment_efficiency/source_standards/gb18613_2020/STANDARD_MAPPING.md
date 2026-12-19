@@ -1,13 +1,13 @@
 # GB 18613—2020 电动机能效限定值及能效等级主映射
 
-> 当前修订：A.2／2026-10-24（交付引用修正）（配套工作簿仍为A.1）。本文与[数据工作簿](data/GB18613_2020_表1-6校对数据_A1.xlsx)共同使用；历史来源与旧交接见[归档](../../governance/standard_archive_20261024/gb18613_2020/README.md)，当前问题状态及解释沿革只查[根台账](../../../STANDARD_ISSUES_REGISTER.md)。本轮变更与审核证据见[修订报告](../../governance/gb18613_revision_20261024/REPORT.md)。本文是Stage A映射，不表示生产实现或支持状态已变更。
+> 当前修订：A.2／2026-10-24（交付引用修正）（配套工作簿仍为A.1）。本文与[数据工作簿](data/GB18613_2020_表1-6校对数据_A1.xlsx)共同使用；历史来源与旧交接见[归档](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/README.md)，当前问题状态及解释沿革只查[根台账](../../../../STANDARD_ISSUES_REGISTER.md)。本轮变更与审核证据见[修订报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/gb18613_revision_20261024/REPORT.md)。本文是Stage A映射，不表示生产实现或支持状态已变更。
 
 ## 1. 身份、原文与平台预检查
 
 - 标准号/名称：GB 18613—2020《电动机能效限定值及能效等级》；发布日期2020-05-29，实施日期2021-06-01；替代GB 18613—2012、GB 25958—2010。
-- 原PDF路径、SHA、取得方式见[归档入口](../../governance/standard_archive_20261024/gb18613_2020/README.md)。指定PDF共8物理页：1封面、2前言（印刷Ⅰ）、3～8正文（印刷1～6），有6章、6表、2个续表，无编号公式或附录。表值以指定PDF渲染原页核对；官网信息仅核对身份、状态、日期。来源局限见本轮报告。
+- 原PDF路径、SHA、取得方式见[归档入口](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/README.md)。指定PDF共8物理页：1封面、2前言（印刷Ⅰ）、3～8正文（印刷1～6），有6章、6表、2个续表，无编号公式或附录。表值以指定PDF渲染原页核对；官网信息仅核对身份、状态、日期。来源局限见本轮报告。
 - 主映射与[工作簿](data/GB18613_2020_表1-6校对数据_A1.xlsx)配套：映射回答如何选表/行/阈值；工作簿保存具体值。数据不可运行时直接当作第二业务引擎。
-- 适用设备/Profile：`motor_lv`；范围及支持状态只查[V1_SCOPE](../../../V1_SCOPE.md)，当前范围为`POST_V1`。Stage A映射不提升支持状态。
+- 适用设备/Profile：`motor_lv`；范围及支持状态只查[V1_SCOPE](../../../../V1_SCOPE.md)，当前范围为`POST_V1`。Stage A映射不提升支持状态。
 - 本轮仓库预检查：origin=`adgo07/EquipEffi`，分支`codex/six-standard-mappings`，起点HEAD=`d9f711068bde583138a7f3dded6f64dcaa339761`；fetch成功，默认分支`master`，`origin/master=13cd242a8999e32997f49123a603cd66f1f259d0`，本地master落后而未切换。其他未提交工作保持原样。
 - 锁定中央SHA=`ee5feb0cc34dbd99790500fadd0c4c932e202a20`，不变。本轮已核对locked Numeric Contract v1：§6/§8分离计算、比较与显示，§7无显式例外时按完整计算值比较，§3不指定全局精度或舍入模式。本项目插值比较口径与之相符；不升级锁，不改中央Contract。冲突分类：本地实现约定符合Frozen默认规则，无冲突。
 - 适用MUST：事实可追溯、疑点先登记、Stage A→B→C→D、计算／比较／显示分离及完整值比较；MUST NOT：静默改标准、造第二套Excel算法、升级Frozen锁、未经验收宣称SUPPORTED，或将Pump数值配置当Motor默认。
@@ -122,11 +122,11 @@
 
 ## 7. 结构与数值核验
 
-详见[归档核验记录](../../governance/standard_archive_20261024/gb18613_2020/evidence/VERIFICATION.md)：6表/8段/108功率行，1182效率格（1149数字、32横杠、1源空白）；功率另108格。2026-10-13的[全量独立核验](../../governance/device_full_acceptance_20261013/motors/GB18613_2020_ACCEPTANCE.md)对108功率格和1182效率格共1290格比对，1290/1290一致；结构、数值方法及执行信息以该记录为准。2026-10-24的[本地独立验收](../../governance/gb18613_acceptance_20261024/ACCEPTANCE_REPORT.md)再次核对结构及1290格，结论“有条件通过”，报告未具名；F1～F5已完成文档修正；F6保留历史注释且不重存工作簿；F7为提交与PR版本核对事项，其结果见[交付记录](../../governance/gb18613_acceptance_20261024/DELIVERY.md)，既有通过结论只适用于其所载SHA，不自动覆盖新版本。早期“57格一致、余1125格待核”仅为第一轮历史状态；表值一致也不等于外部试验规范、生产Calculator或Stage D已验收。
+详见[归档核验记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/standard_archive_20261024/gb18613_2020/evidence/VERIFICATION.md)：6表/8段/108功率行，1182效率格（1149数字、32横杠、1源空白）；功率另108格。2026-10-13的[全量独立核验](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/device_full_acceptance_20261013/motors/GB18613_2020_ACCEPTANCE.md)对108功率格和1182效率格共1290格比对，1290/1290一致；结构、数值方法及执行信息以该记录为准。2026-10-24的[本地独立验收](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/gb18613_acceptance_20261024/ACCEPTANCE_REPORT.md)再次核对结构及1290格，结论“有条件通过”，报告未具名；F1～F5已完成文档修正；F6保留历史注释且不重存工作簿；F7为提交与PR版本核对事项，其结果见[交付记录](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/gb18613_acceptance_20261024/DELIVERY.md)，既有通过结论只适用于其所载SHA，不自动覆盖新版本。早期“57格一致、余1125格待核”仅为第一轮历史状态；表值一致也不等于外部试验规范、生产Calculator或Stage D已验收。
 
 ## 8. 修订与后续接入
 
-2026-10-13 A.1整理、2026-10-23 Owner回复均保留在历史档案；2026-10-24 A.2修订收敛已确认解释，补1000 V边界、表5/6供电对象及转速输入区分、插值完整值比较，详见[本轮报告](../../governance/gb18613_revision_20261024/REPORT.md)。工作簿保留A.1源值与历史说明，不重存；解释覆盖须与源格配套使用。任何数值修订须联动工作簿、审计、候选与根台账。既有[DRAFT容差知识](../../../src/equipeffi/resources/knowledge/motor_efficiency_tolerance_owner_20261024.md)不作计算真值源。本轮不修改生产代码、Canonical、Approved Golden或支持状态；后续软件接入仍按Stage B→C→D推进。
+2026-10-13 A.1整理、2026-10-23 Owner回复均保留在历史档案；2026-10-24 A.2修订收敛已确认解释，补1000 V边界、表5/6供电对象及转速输入区分、插值完整值比较，详见[本轮报告](https://github.com/adgo07/EquipEffi/blob/22d902e76f5491697bc4d8a4f191f4eb8c7eb3d9/docs/governance/gb18613_revision_20261024/REPORT.md)。工作簿保留A.1源值与历史说明，不重存；解释覆盖须与源格配套使用。任何数值修订须联动工作簿、审计、候选与根台账。既有[DRAFT容差知识](../../../../src/equipeffi/resources/knowledge/motor_efficiency_tolerance_owner_20261024.md)不作计算真值源。本轮不修改生产代码、Canonical、Approved Golden或支持状态；后续软件接入仍按Stage B→C→D推进。
 
 <a id="boundary-cases"></a>
 ## 边界案例（非Approved Golden）

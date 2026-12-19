@@ -1,5 +1,9 @@
 # 标准档案
 
+[待处理的标准问题](../../../STANDARD_ISSUES_REGISTER.md) · [2026-12-19 逐项复核](../../../STANDARD_CLOSEOUT_20261219.md)
+
+GB 18613、GB 30253、GB 30254 的阅读入口为各目录的 `STANDARD_MAPPING.md`。同目录 `STANDARD_MAPPING.md.snapshot` 是构建用的批准原件，保留当时的链接和文件哈希，不能作为第二份活跃映射维护。现行导航或校勘不改变批准正文。
+
 标准解释的编号与状态见[标准问题台账](../../../STANDARD_ISSUES_REGISTER.md)，各版本的产品支持状态见 [V1_SCOPE](../../../V1_SCOPE.md)。
 
 ## 当前映射和校对数据
