@@ -23,7 +23,7 @@ from ...application.ports.batch_workbook import (
 from ...application.services.centrifugal_pump_analysis_service import (
     PUMP_CATEGORIES,
 )
-from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from .ooxml_reader import OOXMLReadError, OOXMLWorkbook, column_index
 from .template_resource import (
     PUMP_SHEET,
     PUMP_SHEET_CONTRACT,
@@ -51,13 +51,6 @@ ENABLEMENT_FIELDS: tuple[str, ...] = tuple(field_id for _, field_id in INPUT_COL
 _FIXED_INPUTS = frozenset({
     "quantity", "category", "flow", "head", "speed", "efficiency", "suction", "stages",
 })
-
-
-def _column_index(letter: str) -> int:
-    value = 0
-    for char in letter.upper():
-        value = value * 26 + ord(char) - ord("A") + 1
-    return value - 1
 
 
 #: 载体 DTO 由 Application 端口定义（Application 不认识 Excel）。
@@ -161,7 +154,7 @@ class V6PumpWorkbookReader:
 
 
 def _cell(row: list[Any], letter: str) -> Any:
-    index = _column_index(letter)
+    index = column_index(letter)
     if index >= len(row):
         return ""
     value = row[index]

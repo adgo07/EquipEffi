@@ -19,7 +19,7 @@ from ...domain.devices.transformer.input_contract import (
 from ...domain.devices.motor.product_input_contract import MOTOR_PRODUCT_INPUT_CONTRACT, MOTOR_V5_REVISION
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES
-from .ooxml_reader import OOXMLReadError, OOXMLWorkbook
+from .ooxml_reader import OOXMLReadError, OOXMLWorkbook, column_index
 from .pump_workbook_reader import V6PumpWorkbookReader
 from .template_resource import (
     MOTOR_SHEET_CONTRACT,
@@ -54,15 +54,8 @@ _DATE_SENSITIVE_INPUT_COLUMNS = frozenset({
 _MOTOR_DATE_SENSITIVE_INPUT_COLUMNS = frozenset({"D", "F", "G", "H", "I", "J", "K", "L", "M"})
 
 
-def _column_index(letters: str) -> int:
-    value = 0
-    for char in letters.upper():
-        value = value * 26 + ord(char) - ord("A") + 1
-    return value - 1
-
-
 def _cell(row: list[Any], column: str) -> Any:
-    index = _column_index(column)
+    index = column_index(column)
     if index >= len(row):
         return ""
     value = row[index]

@@ -140,17 +140,6 @@ def append_row(entry: RawEntry, cells: list[str], table_no: int) -> None:
             entry.append_unique(entry.reason_chunks, payload[1])
         if len(payload) > 2:
             entry.append_unique(entry.note_chunks, payload[2])
-    elif entry.batch == 3:
-        if payload:
-            entry.append_unique(entry.product_chunks, payload[0])
-        if len(payload) > 1:
-            entry.append_unique(entry.model_chunks, payload[1])
-        if len(payload) > 2:
-            entry.append_unique(entry.specification_chunks, payload[2])
-        if len(payload) > 3:
-            entry.append_unique(entry.reason_chunks, payload[3])
-        if len(payload) > 4:
-            entry.append_unique(entry.scope_chunks, payload[4])
     else:
         if payload:
             entry.append_unique(entry.product_chunks, payload[0])
@@ -231,8 +220,6 @@ def is_model_candidate(value: str) -> bool:
     if not value or len(value) < 3 or len(value) > 60:
         return False
     if re.search(r"[\u4e00-\u9fff]", value):
-        return False
-    if any(marker in value for marker in ("功率", "效率", "流量", "压力", "温度", "标准", "淘汰", "额定", "系列")):
         return False
     if ":" in value or "：" in value or "%" in value or "~" in value or "～" in value:
         return False

@@ -66,12 +66,13 @@ def validate(path: Path) -> dict[str, Any]:
     # 机器标准包登记的无数据单元格属于特殊的“正确”记录：其空值是
     # 标准原文明确没有数据，而不是人工漏填。校对册必须保留这一语义，
     # 否则后续导出/激活时可能把空值误修成猜测值。
-    expected_no_data_rows = {
-        str(row[0]): str(row[18] or "")
+    no_data_tokens = ("无数据", "无资料", "没有数据")
+    expected_no_data_ids = dict.fromkeys(
+        str(row[0])
         for row in expected
-        if row[16] == "正确" and any(token in str(row[18] or "") for token in ("无数据", "无资料", "没有数据"))
-    }
-    actual_no_data_rows: dict[str, dict[str, Any]] = {}
+        if row[16] == "正确" and any(token in str(row[18] or "") for token in no_data_tokens)
+    )
+    actual_no_data_count = 0
     activation_blockers: list[str] = []
     actual_rows: list[list[Any]] = []
     locked_value_mismatch_count = 0
@@ -190,22 +191,18 @@ def validate(path: Path) -> dict[str, Any]:
                 for row in actual_rows
                 if row and row[0] not in (None, "")
             }
-            for data_id, expected_opinion in expected_no_data_rows.items():
+            for data_id in expected_no_data_ids:
                 actual = actual_by_id.get(data_id)
                 if actual is None:
                     # 数据ID集合错误已在上面报告；这里不重复生成一条相同错误。
                     continue
                 status, replacement, opinion = actual[16], actual[17], actual[18]
-                actual_no_data_rows[data_id] = {
-                    "status": status,
-                    "replacement": replacement,
-                    "opinion": opinion,
-                }
+                actual_no_data_count += 1
                 if status != "正确":
                     errors.append(f"无数据记录未标记为正确: {data_id}")
                 if replacement not in (None, ""):
                     errors.append(f"无数据记录不得填写建议修订值: {data_id}")
-                if not any(token in str(opinion or "") for token in ("无数据", "无资料", "没有数据")):
+                if not any(token in str(opinion or "") for token in no_data_tokens):
                     errors.append(f"无数据记录的校对意见未明确说明无数据: {data_id}")
             actual_flat_rows = len(actual_rows)
         for name in REQUIRED_SHEETS:
@@ -241,8 +238,8 @@ def validate(path: Path) -> dict[str, Any]:
         "locked_value_mismatch_count": locked_value_mismatch_count,
         "locked_value_mismatch_samples": locked_value_mismatch_samples,
         "review_status_counts": review_status_counts,
-        "expected_no_data_rows": len(expected_no_data_rows),
-        "actual_no_data_rows": len(actual_no_data_rows),
+        "expected_no_data_rows": len(expected_no_data_ids),
+        "actual_no_data_rows": actual_no_data_count,
         "activation_ready": not activation_blockers,
         "activation_blockers": activation_blockers,
     }

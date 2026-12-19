@@ -7,7 +7,9 @@ from zipfile import ZipFile
 from openpyxl import Workbook, load_workbook
 
 from equipeffi.composition import create_batch_evaluation_service
-from equipeffi.infrastructure.excel.ooxml_reader import CorruptOOXMLReadError, OOXMLReadError, OOXMLWorkbook
+from equipeffi.infrastructure.excel.ooxml_reader import (
+    CorruptOOXMLReadError, OOXMLReadError, OOXMLWorkbook, column_index,
+)
 from equipeffi.infrastructure.excel.pump_result_writer import ResultWorkbookWriteError, _sheet_target
 from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource
 from equipeffi.infrastructure.excel.unified_result_writer import UnifiedResultWorkbookWriter
@@ -15,6 +17,12 @@ from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 
 
 class ExcelWorkbookIntegrityTests(unittest.TestCase):
+    def test_column_indices_at_letter_and_sheet_boundaries(self):
+        for letters, expected in (("A", 0), ("Z", 25), ("aa", 26), ("AZ", 51),
+                                  ("BA", 52), ("ZZ", 701), ("AAA", 702), ("XFD", 16383)):
+            with self.subTest(letters=letters):
+                self.assertEqual(column_index(letters), expected)
+
     def test_ambiguous_or_invalid_coordinates_never_supply_a_quantity(self):
         cases = (
             ('<row r="4"><c r="D4"><v>1</v></c><c r="D4"><v>9</v></c></row>', "重复坐标 D4"),

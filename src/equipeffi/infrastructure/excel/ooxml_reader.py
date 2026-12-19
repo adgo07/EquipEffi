@@ -43,16 +43,22 @@ _MAX_ROW = 1_048_576
 _MAX_COLUMN = 16_384
 
 
-def _column_index(reference: str, row_number: int) -> int:
+def column_index(letters: str) -> int:
+    """将已解析的 Excel 列名转为行数组下标，A 对应 0。"""
+    value = 0
+    for char in letters.upper():
+        value = value * 26 + ord(char) - ord("A") + 1
+    return value - 1
+
+
+def _checked_column_index(reference: str, row_number: int) -> int:
     match = _CELL_REFERENCE.fullmatch(reference)
     if not match or int(match[2]) != row_number:
         raise CorruptOOXMLReadError(f"第 {row_number} 行单元格地址无效或行号不符：{reference}")
-    value = 0
-    for char in match[1]:
-        value = value * 26 + ord(char) - ord("A") + 1
-    if value > _MAX_COLUMN:
+    index = column_index(match[1])
+    if index >= _MAX_COLUMN:
         raise CorruptOOXMLReadError(f"单元格地址超过 Excel 列范围：{reference}")
-    return value - 1
+    return index
 
 
 def _parse_number(value: str) -> Any:
@@ -392,7 +398,7 @@ class OOXMLWorkbook:
             row_values: dict[int, Any] = {}
             for cell in row_node.findall(_tag(_MAIN_NS, "c")):
                 reference = cell.attrib.get("r", "")
-                col_index = _column_index(reference, row_number)
+                col_index = _checked_column_index(reference, row_number)
                 if col_index in row_values:
                     raise CorruptOOXMLReadError(f"工作表「{sheet_name}」重复坐标 {reference}，拒绝读取")
                 if flagged is not None and (cell.get("t") == "e" or cell.find(formula_tag) is not None):
