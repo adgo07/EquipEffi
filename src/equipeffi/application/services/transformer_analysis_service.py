@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Any
-from uuid import uuid4
 
 from ...domain.devices.transformer.input_contract import TRANSFORMER_SCOPE_HINT
-from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value
+from ._analysis_record import save_analysis_record
 from .transformer_basis_formatter import format_transformer_basis_lines
 
 
@@ -135,28 +135,13 @@ class TransformerAnalysisService:
             return TransformerAnalysisOutcome(result, None, "NOT_ELIGIBLE")
         if self._records is None:
             return TransformerAnalysisOutcome(result, None, "SAVE_FAILED", "未装配历史记录存储")
-        now = datetime.now(timezone.utc).isoformat()
         references = result.references
-        inputs = deepcopy(result.raw_values)
-        inputs["request_fingerprint"] = stable_fingerprint(
-            inputs | {"standard_code": STANDARD_CODE, "as_of": request.as_of.isoformat()})
-        record = RecordSnapshot(
-            record_id=f"TR-{uuid4().hex}", workspace_id=None,
+        return save_analysis_record(
+            self._records, result, TransformerAnalysisOutcome,
+            id_prefix="TR", as_of=request.as_of, rule_profile="transformer",
             standard_code=STANDARD_CODE, standard_version="2024",
-            device_type="transformer", product_category=result.product_category,
-            rule_profile="transformer", as_of=request.as_of.isoformat(),
-            evaluation_status=str(result.evaluation_status), grade=result.grade,
-            ui_conclusion=result.ui_conclusion, input_snapshot=inputs,
-            result_snapshot=result.as_snapshot(), reference_snapshot=deepcopy(references),
             ruleset_version="GB20052-V2.1", calculator_version=references["calculator_version"],
             numeric_profile_id=NUMERIC_PROFILE,
             canonical_version=references["canonical_version"],
             canonical_package_hash=self._pack_sha256,
-            result_contract_version=references["result_contract_version"],
-            schema_version=1, created_at_utc=now, finalized_at_utc=now)
-        try:
-            self._records.append_record(record)
-        except Exception as error:
-            return TransformerAnalysisOutcome(
-                result, None, "SAVE_FAILED", f"{type(error).__name__}: {error}")
-        return TransformerAnalysisOutcome(result, record, "SAVED")
+            result_contract_version=references["result_contract_version"])
