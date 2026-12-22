@@ -33,11 +33,8 @@ COMPATIBLE_STATUSES = {"已校对": "正确"}
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _header_map(sheet: Any) -> dict[str, int]:

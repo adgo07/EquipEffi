@@ -21,7 +21,26 @@ from zipfile import BadZipFile, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE_RUNTIME_ASSETS = frozenset(
+EXTENDED_RESOURCES = frozenset({
+    "resources/standards/air_water_candidate.json",
+    "resources/standards/extended_rule_fingerprints.json",
+    "resources/standards/jbt10608_2017_guarantee_points.json",
+    "resources/standards/gbt2816_2014_well_pump_points.json",
+    "resources/standards/gbt2816_2014_annex_a_curves.json",
+    "resources/standards/gbt2818_2014_motor_guarantees.json",
+    "resources/standards/jbt10608_2017_motor_guarantees.json",
+    "resources/standards/jbt10608_2017_annex_curves.json",
+    "resources/standards/jbt11916_2025_axial_mixed_annex.json",
+    "resources/standards/jbt11916_2025_annex_curves.json",
+    "resources/standards/jbt11916_2025_motor_guarantees.json",
+    "resources/standards/jbt11916_2025_centrifugal_basis.json",
+    "resources/standards/gbt24674_2021_sewage_pump_points.json",
+    "resources/standards/gbt25409_2025_small_pump_points.json",
+    "resources/standards/gbt25409_2025_small_pump_annex_a.json",
+    "resources/standards/climate_candidate.json",
+    "resources/standards/gbt36561_2018_chapter7.json",
+})
+CORE_RUNTIME_ASSETS = EXTENDED_RESOURCES | frozenset(
     {
         "standard_manifest.json",
         "resources/TEMPLATE_MANIFEST.json",
@@ -32,23 +51,6 @@ CORE_RUNTIME_ASSETS = frozenset(
         "resources/standards/gb30253_2024_candidate.json",
         "resources/standards/gb19153_2019_candidate.json",
         "resources/standards/gb24500_2020_candidate.json",
-        "resources/standards/air_water_candidate.json",
-        "resources/standards/extended_rule_fingerprints.json",
-        "resources/standards/jbt10608_2017_guarantee_points.json",
-        "resources/standards/gbt2816_2014_well_pump_points.json",
-        "resources/standards/gbt2816_2014_annex_a_curves.json",
-        "resources/standards/gbt2818_2014_motor_guarantees.json",
-        "resources/standards/jbt10608_2017_motor_guarantees.json",
-        "resources/standards/jbt10608_2017_annex_curves.json",
-        "resources/standards/jbt11916_2025_axial_mixed_annex.json",
-        "resources/standards/jbt11916_2025_annex_curves.json",
-        "resources/standards/jbt11916_2025_motor_guarantees.json",
-        "resources/standards/jbt11916_2025_centrifugal_basis.json",
-        "resources/standards/gbt24674_2021_sewage_pump_points.json",
-        "resources/standards/gbt25409_2025_small_pump_points.json",
-        "resources/standards/gbt25409_2025_small_pump_annex_a.json",
-        "resources/standards/climate_candidate.json",
-        "resources/standards/gbt36561_2018_chapter7.json",
         "resources/templates/设备能效分析空白模板_重构版V6_9.xlsx",
         "resources/templates/设备能效分析空白模板_重构版V6_10.xlsx",
     }

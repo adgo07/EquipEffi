@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,11 +46,11 @@ from equipeffi.infrastructure.standards.json_repository import JsonStandardRepos
 from equipeffi.infrastructure.standards.transformer_repository import load_transformer_pack
 
 try:
-    from .build_native import run_native_status, sha256_stream
-    from .check_distribution_assets import audit_artifact
+    from .build_native import native_sha256, run_native_status, sha256_stream
+    from .check_distribution_assets import EXTENDED_RESOURCES, audit_artifact
 except ImportError:  # direct execution
-    from build_native import run_native_status, sha256_stream
-    from check_distribution_assets import audit_artifact
+    from build_native import native_sha256, run_native_status, sha256_stream
+    from check_distribution_assets import EXTENDED_RESOURCES, audit_artifact
 
 # 产业目录当前只纳入用户明确列出的设备相关条目：11项原文拆分成13条
 # 受控规则。将ID清单放在发布审计中，使没有原始PDF可读时也能发现过期、
@@ -67,25 +66,6 @@ _EXTENDED_STANDARDS = frozenset({
     "GB 19761-2020", "GB 28381-2026", "GB 32030-2022",
     "GB 19576-2019", "GB 37479-2019", "GB 21454-2021",
     "GB 29541-2013", "GB 19577-2024", "GB/T 36561-2018",
-})
-_EXTENDED_RESOURCES = frozenset({
-    "resources/standards/air_water_candidate.json",
-    "resources/standards/extended_rule_fingerprints.json",
-    "resources/standards/jbt10608_2017_guarantee_points.json",
-    "resources/standards/gbt2816_2014_well_pump_points.json",
-    "resources/standards/gbt2816_2014_annex_a_curves.json",
-    "resources/standards/gbt2818_2014_motor_guarantees.json",
-    "resources/standards/jbt10608_2017_motor_guarantees.json",
-    "resources/standards/jbt10608_2017_annex_curves.json",
-    "resources/standards/jbt11916_2025_axial_mixed_annex.json",
-    "resources/standards/jbt11916_2025_annex_curves.json",
-    "resources/standards/jbt11916_2025_motor_guarantees.json",
-    "resources/standards/jbt11916_2025_centrifugal_basis.json",
-    "resources/standards/gbt24674_2021_sewage_pump_points.json",
-    "resources/standards/gbt25409_2025_small_pump_points.json",
-    "resources/standards/gbt25409_2025_small_pump_annex_a.json",
-    "resources/standards/climate_candidate.json",
-    "resources/standards/gbt36561_2018_chapter7.json",
 })
 _V67_SHEETS = frozenset({"离心泵", "变压器", "电动机", "空压机", "工业锅炉"})
 _V610_SHEETS = _V67_SHEETS | {
@@ -104,14 +84,6 @@ class ReleaseAudit:
     errors: tuple[str, ...]
     warnings: tuple[str, ...]
     checks: dict[str, Any]
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _audit_manifest(src: Path, errors: list[str], checks: dict[str, Any]) -> None:
@@ -461,7 +433,7 @@ def _audit_extended_standards(src: Path, errors: list[str], checks: dict[str, An
             errors.append("扩展设备的九项标准、类别或独立验收状态不符")
     except Exception as exc:
         errors.append(f"扩展设备标准状态审计异常: {type(exc).__name__}: {exc}")
-    missing = sorted(path for path in _EXTENDED_RESOURCES if not (src / "equipeffi" / path).is_file())
+    missing = sorted(path for path in EXTENDED_RESOURCES if not (src / "equipeffi" / path).is_file())
     checks["extended_missing_resources"] = missing
     if missing:
         errors.append("扩展设备标准资源缺失: " + ", ".join(missing))
@@ -497,7 +469,7 @@ def _audit_workbooks(
                for key in identity_keys):
             errors.append("当前模板身份不是清单登记的V6.10产品版本")
 
-        sha = _sha256(template)
+        sha = native_sha256(template)
         checks["template_asset_sha256"] = sha
         if sha.upper() != V610_TEMPLATE_IDENTITY["asset_sha256"].upper():
             errors.append("当前V6.10模板文件SHA-256与清单不一致")
@@ -608,7 +580,7 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
     if not wheel.is_file():
         warnings.append(f"未找到wheel，跳过包内资源审计: {wheel}")
         return
-    checks["wheel"] = {"path": str(wheel.resolve()), "sha256": _sha256(wheel)}
+    checks["wheel"] = {"path": str(wheel.resolve()), "sha256": native_sha256(wheel)}
     required = {
         "equipeffi/__init__.py",
         "equipeffi/entrypoint.py",
@@ -638,7 +610,7 @@ def _audit_wheel(errors: list[str], warnings: list[str], checks: dict[str, Any],
         "equipeffi/application/services/motor_product_service.py",
         "equipeffi/resources/TEMPLATE_MANIFEST.json",
     }
-    required.update(f"equipeffi/{path}" for path in _EXTENDED_RESOURCES)
+    required.update(f"equipeffi/{path}" for path in EXTENDED_RESOURCES)
     try:
         with ZipFile(wheel) as archive:
             names = set(archive.namelist())
@@ -960,7 +932,7 @@ def _audit_native_report(
         errors.append(f"原生构建报告指向的可执行文件不存在: {executable}")
     else:
         try:
-            actual_hash = _sha256(executable)
+            actual_hash = native_sha256(executable)
             if actual_hash != recorded_hash:
                 errors.append("原生启动文件 SHA-256 与构建报告不一致")
             elif identity_valid:
@@ -984,7 +956,7 @@ def _audit_native_report(
                 errors.append(f"原生构建报告指向的ZIP不存在: {package_path}")
             else:
                 try:
-                    actual_package_hash = _sha256(package_path)
+                    actual_package_hash = native_sha256(package_path)
                     package_check["actual_sha256"] = actual_package_hash
                     if package_info.get("sha256") != actual_package_hash:
                         errors.append("原生ZIP SHA-256与构建报告不一致")

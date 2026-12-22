@@ -273,10 +273,13 @@ class WorkbookEvaluationService:
                     reason = self._skip_reason(self._selected_codes.intersection(standard_codes))
                     messages.append(self._skipped_message(name, skipped[name], reason))
                 continue
+            if route.row_standard is None:
+                sheets[name] = sheet
+                continue
             rows = []
             skipped_by_standard = {}
             for row in sheet.rows:
-                code = route.row_standard(row) if route.row_standard else ""
+                code = route.row_standard(row)
                 if code and code not in available:
                     skipped_by_standard.setdefault(code, []).append(row.row_number)
                 else:
@@ -367,7 +370,7 @@ class WorkbookEvaluationService:
                     "template": sheet.template_identity,
                     "standard_summaries": standard_summaries,
                     "evaluation_provenance": batch.references or self._pump_references(batch.pump_provenance),
-                } | self._standard_summary(route, sheet.rows))
+                } | self._standard_summary(route, standard_summaries))
             used_codes = {code for sheet_summary in total.sheets for code in sheet_summary["standard_summaries"]}
             total.lifecycle_warnings = tuple(
                 f"{code} 尚未实施（实施日期 {effective}）"
@@ -442,18 +445,18 @@ class WorkbookEvaluationService:
         total.testing_standards.update(summary.testing_standards)
 
     @staticmethod
-    def _standard_summary(route, rows):
+    def _standard_summary(route, standard_summaries):
         if route.row_standard is None:
             code, device = next(iter(route.standard_devices.items()))
             return {"standard_code": code, "device_type": device}
-        requested_codes = [route.row_standard(row) for row in rows]
-        codes = list(dict.fromkeys(code for code in requested_codes if code))
+        codes = [code for code in standard_summaries if code]
         if len(codes) == 1:
             code, device = codes[0], route.standard_devices[codes[0]]
         else:
             code, device = ("MULTI", "MULTI") if codes else ("", route.sheet_id)
         return {"standard_code": code, "requested_standard_codes": codes,
-                "unidentified_category_rows": requested_codes.count(""), "device_type": device}
+                "unidentified_category_rows": standard_summaries.get("", {}).get("data_row_count", 0),
+                "device_type": device}
 
     @staticmethod
     def _pump_references(provenance):

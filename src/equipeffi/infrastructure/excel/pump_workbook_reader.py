@@ -20,9 +20,6 @@ from ...application.ports.batch_workbook import (
     BatchSourceRow,
     BatchSourceWorkbook,
 )
-from ...application.services.centrifugal_pump_analysis_service import (
-    PUMP_CATEGORIES,
-)
 from .ooxml_reader import OOXMLReadError, OOXMLWorkbook, column_index
 from .template_resource import (
     PUMP_SHEET,
@@ -159,8 +156,3 @@ def _cell(row: list[Any], letter: str) -> Any:
         return ""
     value = row[index]
     return "" if value is None else value
-
-
-def formal_category_names() -> tuple[str, ...]:
-    """正式类别枚举（唯一来源：Application 契约）。"""
-    return tuple(item.visible_name for item in PUMP_CATEGORIES)

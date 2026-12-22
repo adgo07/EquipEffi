@@ -546,6 +546,10 @@ class ConclusionConsistencyTests(BatchTestCase):
 class CategoryAlignmentTests(BatchTestCase):
     """Excel 类别枚举与正式 Application 枚举逐项一致。"""
 
+    def test_invalid_category_suggests_all_ten_choices(self):
+        result = self.run_batch([self.water_row(F="未登记泵型")])
+        self.assertEqual(result.summary.issues[0].allowed_values, EXPECTED_CATEGORIES)
+
     def test_workbook_categories_equal_application_categories(self):
         workbook = openpyxl.load_workbook(self.source)
         config = workbook["配置"]
