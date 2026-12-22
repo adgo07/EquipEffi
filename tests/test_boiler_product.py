@@ -276,5 +276,5 @@ class BoilerProductTests(unittest.TestCase):
             self.assertIn("1级",records.show_record(first))
             self.assertIn("安装位置：北侧锅炉房", records.detail.text())
             self.assertIn("设计限定值",records.inputs_detail.text())
-            from tests.unit.test_motor_qt import _dispose_widget
-            _dispose_widget(records);_dispose_widget(page)
+            from tests.qt_helpers import dispose_widget
+            dispose_widget(records);dispose_widget(page)

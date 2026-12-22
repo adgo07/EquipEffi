@@ -18,7 +18,7 @@ from equipeffi.presentation.qt.pages.boiler_analysis import BoilerAnalysisPage
 from equipeffi.presentation.qt.pages.batch import BatchPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
 from tests.test_boiler_product import LOW_ROW, save_input
-from tests.unit.test_motor_qt import _dispose_widget
+from tests.qt_helpers import dispose_widget
 
 
 class BoilerManagerTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class BoilerManagerTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             service = create_boiler_analysis_service(paths=AppDataPaths(Path(directory)))
             page = BoilerAnalysisPage(service)
-            self.addCleanup(_dispose_widget, page)
+            self.addCleanup(dispose_widget, page)
             page.show()
             page.category.setCurrentIndex(page.category.findData("steam_electric"))
             page.field_inputs["device_name"].setText("锅炉甲")
@@ -73,11 +73,11 @@ class BoilerManagerTests(unittest.TestCase):
             self.assertIn("请勿相加", line)
             app = QApplication.instance() or QApplication([])
             page = BatchPage(batch)
-            self.addCleanup(_dispose_widget, page)
+            self.addCleanup(dispose_widget, page)
             page._on_finished(result)
             self.assertIn(line, page.summary_label.text())
             history = RecordsPage(create_pump_analysis_service(paths=paths), batch=batch)
-            self.addCleanup(_dispose_widget, history)
+            self.addCleanup(dispose_widget, history)
             self.assertIn(line, history.show_batch_record(result.batch_record_id))
             with closing(load_workbook(result.result_workbook, read_only=True)) as book:
                 self.assertIn(line, [row[0] for row in book["评价汇总"].values])

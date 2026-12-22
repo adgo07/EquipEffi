@@ -22,10 +22,8 @@ import errno
 import os
 import re
 import shutil
-import tempfile
 import unittest
 import zipfile
-from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -46,11 +44,11 @@ from equipeffi.infrastructure.excel.result_invariants import (
     assert_unique_references,
     parse_cells_with_expat,
 )
-from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 from equipeffi.infrastructure.excel.xml_model import MAIN_NS, parse_elements
+from tests.unit.pump_workbook import (
+    AS_OF, FIRST_DATA_ROW, PumpWorkbookTestCase, read_sheet_xml, rewrite_sheet_xml, sheet_target,
+)
 
-FIRST_DATA_ROW = 4
-AS_OF = date(2026, 8, 23)
 OTHER_NS = "urn:independent"
 MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 TEMPLATE_NOTES_SHEET = "模板说明"
@@ -65,84 +63,20 @@ BATCH_NOTES_OUTPUT_CELLS = {
 }
 
 
-def sheet_target(archive: zipfile.ZipFile, sheet_name: str = PUMP_SHEET) -> str:
-    workbook = archive.read("xl/workbook.xml").decode("utf-8")
-    rels = archive.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-    targets: dict[str, str] = {}
-    for element in re.findall(r"<Relationship\b[^>]*>", rels):
-        rid = re.search(r'Id="([^"]*)"', element)
-        target = re.search(r'Target="([^"]*)"', element)
-        if rid and target:
-            targets[rid.group(1)] = target.group(1)
-    for element in re.findall(r"<sheet\b[^>]*>", workbook):
-        if f'name="{sheet_name}"' not in element:
-            continue
-        rid = re.search(r'[A-Za-z0-9]+:id="([^"]*)"', element).group(1)
-        target = targets[rid].lstrip("/")
-        return target if target.startswith("xl/") else f"xl/{target}"
-    raise AssertionError(f"找不到 {sheet_name} sheet")
-
-
-class R4TestCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from PySide6.QtWidgets import QApplication
-
-        cls.app = QApplication.instance() or QApplication([])
-
+class R4TestCase(PumpWorkbookTestCase):
     def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(paths=self.paths)
-        self.source = self.make_source()
-        self.addCleanup(self.tmp.cleanup)
-
-    @staticmethod
-    def water(**overrides) -> dict:
-        row = dict(B="水泵", C="M-001", D=1, E="1号车间", F="单级单吸清水离心泵",
-                   G=100, H=50, I=2900, J=45, K="单吸", L=1, M=78)
-        row.update(overrides)
-        return row
-
-    def make_source(self) -> Path:
-        path = self.root / "输入.xlsx"
-        WorkbookTemplateResource().download_to(path)
-        workbook = openpyxl.load_workbook(path)
-        sheet = workbook[PUMP_SHEET]
-        for column, value in self.water().items():
-            sheet[f"{column}{FIRST_DATA_ROW}"] = value
-        workbook.save(path)
-        workbook.close()
-        return path
+        super().setUp()
+        self.source = self.make_input("输入.xlsx", [self.water()])
 
     def mutate(self, name: str, transform) -> Path:
         """在**不改动业务输入**的前提下改写「离心泵」Sheet 的 XML 文本。"""
 
         destination = self.root / name
         shutil.copy(self.source, destination)
-        with zipfile.ZipFile(destination) as archive:
-            entries = [(info, archive.read(info.filename))
-                       for info in archive.infolist()]
-            target = sheet_target(archive)
-        with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
-            for info, data in entries:
-                if info.filename == target:
-                    data = transform(data.decode("utf-8")).encode("utf-8")
-                archive.writestr(info, data)
-        return destination
+        return rewrite_sheet_xml(destination, transform)
 
     def cells_of(self, workbook: Path) -> list[CellFact]:
-        with zipfile.ZipFile(workbook) as archive:
-            xml = archive.read(sheet_target(archive)).decode("utf-8")
-        return parse_cells_with_expat(xml)
+        return parse_cells_with_expat(read_sheet_xml(workbook))
 
     @staticmethod
     def sheet_cell_values(sheet) -> dict[str, object]:

@@ -2,7 +2,7 @@
 from datetime import date
 import logging
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QGroupBox, QComboBox
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit, QComboBox
 from ....application.standard_runtime import STANDARD_SUPPORT_LABELS
 from ....application.services.batch_summary_formatter import with_conclusion_guidance
 from ....application.services.boiler_analysis_service import (
@@ -11,11 +11,11 @@ from ....application.services.boiler_analysis_service import (
 from ..widgets.category_inputs import CategoryInputs
 from ..widgets.page_layout import page_gutter
 from ..widgets.choice_combo import ChoiceComboBox
-from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, INPUT_CHANGED, RECORD_SAVED, RECORD_SAVE_FAILED, VIEW_RECORD,
+from ..widgets.form_fields import (ANALYSIS_FAILED, CORRECT_NUMBERS, RECORD_SAVED, RECORD_SAVE_FAILED,
                                   REANALYZE_TIP, analysis_standard_row,
                                   field_caption, form_hint, standard_title,
-                                  EMPTY_ANALYSIS_NOTICE, RECORD_NOTICE, field_form, field_row,
-                                  selected_category, searchable_categories, responsive_forms)
+                                  EMPTY_ANALYSIS_NOTICE, field_row,
+                                  selected_category, setup_analysis_form, responsive_forms)
 from ..widgets.numeric_input import numeric_field, validate_numeric_fields
 
 
@@ -40,53 +40,9 @@ class BoilerAnalysisPage(QWidget):
             notice = QLabel("工业锅炉为测试支持，评价结果请人工复核。")
             notice.setWordWrap(True)
             outer.addWidget(notice)
-        scroll = self.scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        body = QWidget()
-        layout = QVBoxLayout(body)
         self.category_inputs = CategoryInputs()
-        self.category = ChoiceComboBox()
-        self.category.addItem("请选择或搜索类别，例如仅换热、余热回收", None)
-        for c in service.input_contract.selectable_categories:
-            self.category.addItem(c.label, c.category_id)
-        searchable_categories(self.category)
-        category_label = QLabel("设备类别")
-        category_label.setBuddy(self.category)
-        layout.addWidget(category_label)
-        layout.addWidget(self.category)
-        self.fields_group = QGroupBox("设备参数")
-        self.form = field_form(self.fields_group)
-        layout.addWidget(self.fields_group)
-        self.record_notice = QLabel(RECORD_NOTICE)
-        self.record_notice.setWordWrap(True)
-        self.evaluate_button = QPushButton("分析")
-        self.evaluate_button.setProperty("primary", True)
-        self.evaluate_button.clicked.connect(self.evaluate)
-        self.conclusion = QLabel()
-        self.conclusion.setWordWrap(True)
-        self.conclusion.setProperty("coreResult", True)
-        self.explanation = QLabel()
-        self.explanation.setWordWrap(True)
-        self.record_label = QLabel()
-        self.record_label.setWordWrap(True)
-        self.stale_label = QLabel(INPUT_CHANGED)
-        self.stale_label.hide()
-        self.view_record_button = QPushButton(VIEW_RECORD)
-        self.view_record_button.hide()
-        self.view_record_button.clicked.connect(lambda: self.navigator.open_records(
-            record_id=self.last_saved_record_id) if self.navigator and self.last_saved_record_id else None)
-        self.result_group = QGroupBox("分析结果")
-        self.result_group.hide()
-        result_layout = QVBoxLayout(self.result_group)
-        for widget in (self.stale_label, self.conclusion,
-                       self.explanation, self.record_label, self.view_record_button):
-            result_layout.addWidget(widget)
-        layout.addWidget(self.result_group)
-        layout.addStretch()
-        scroll.setWidget(body)
-        outer.addWidget(scroll, 1)
-        outer.addWidget(self.record_notice)
-        outer.addWidget(self.evaluate_button)
+        setup_analysis_form(self, outer, service.input_contract.selectable_categories,
+                            "请选择或搜索类别，例如仅换热、余热回收")
         self.category.currentIndexChanged.connect(self._category_changed)
         self.category.currentTextChanged.connect(self._mark_stale)
         self._category_changed()

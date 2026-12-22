@@ -27,10 +27,11 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect
+from PySide6.QtCore import QPoint, QRect
 from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton
 from PySide6.QtTest import QTest
 
+from tests.qt_helpers import dispose_widget
 from equipeffi.composition import create_settings_runtime
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.infrastructure.standards.json_repository import JsonStandardRepository
@@ -94,28 +95,6 @@ def _service(paths=None):
     from equipeffi.composition import create_pump_analysis_service
 
     return create_pump_analysis_service(paths=paths, with_persistence=True)
-
-
-def _dispose_widget(widget) -> None:
-    """最小 Qt 生命周期清理：close -> deleteLater -> flush DeferredDelete -> processEvents。
-
-    为什么必须显式 flush：`close()` 只是隐藏窗口，`deleteLater()` 只把删除排进
-    事件队列。两者都不保证 C++ 侧对象在**本测试结束前**真的销毁，于是对象会
-    推迟到不确定的时刻（下一个测试，甚至解释器收尾阶段）才析构，表现为
-    "没有 FAIL/ERROR、没有 Ran...、进程直接终止"的 Qt 生命周期问题。
-
-    这里只做**测试清理**，不改正式 Presentation 实现。
-    """
-
-    if widget is None:
-        return
-    try:
-        widget.close()
-    except RuntimeError:  # 已经销毁
-        return
-    widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-    QCoreApplication.processEvents()
 
 
 def _dispose_temp_dir(temp, close_logging, logger) -> None:
@@ -201,7 +180,7 @@ class ProductShellTestCase(unittest.TestCase):
         window = _launch_window(self.settings, self.service, self.paths, **kwargs)
         # 只 `close()` 不足以保证 C++ 对象在下一个测试前析构；
         # 显式 flush DeferredDelete，避免跨测试 Qt 生命周期污染。
-        self.addCleanup(_dispose_widget, window)
+        self.addCleanup(dispose_widget, window)
         return window
 
 
@@ -1012,7 +991,7 @@ class R1SecondRoundBlockerTests(ProductShellTestCase):
         """可归档的业务终态在结果快照中保留原始提示码。"""
 
         page = AnalysisPage(self.service)
-        self.addCleanup(_dispose_widget, page)
+        self.addCleanup(dispose_widget, page)
         page.category.setCurrentIndex(page.category.findData("其他类别"))
         result = page.evaluate()
         self.assertIn("CATEGORY_NOT_APPLICABLE", result.issue_codes)

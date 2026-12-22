@@ -11,7 +11,7 @@ from equipeffi.presentation.qt.pages.motor_analysis import MotorAnalysisPage
 from equipeffi.presentation.qt.pages.transformer_analysis import DeviceAnalysisPage, TransformerAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
 from equipeffi.presentation.qt.pages.standards import StandardsPage
-from tests.unit.test_motor_qt import _dispose_widget
+from tests.qt_helpers import dispose_widget
 
 
 class HvQtTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class HvQtTests(unittest.TestCase):
                 page.field_inputs["rated_efficiency_pct"].setText("94.0")
                 self.assertEqual(page.evaluate().grade, "1")
             finally:
-                _dispose_widget(page)
+                dispose_widget(page)
 
     def test_real_high_voltage_fields_record_and_low_voltage_switch(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -82,7 +82,7 @@ class HvQtTests(unittest.TestCase):
                 self.assertTrue(page.stale_label.isHidden() is False)
                 self.assertEqual(page.field_inputs, {})
             finally:
-                _dispose_widget(history); _dispose_widget(page)
+                dispose_widget(history); dispose_widget(page)
 
     def test_catalog_and_selected_standard_route(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -103,7 +103,7 @@ class HvQtTests(unittest.TestCase):
                 self.assertIsNone(motor_page.category.currentData())
                 self.assertIn("GB 18613", motor_page.standard_title.text())
             finally:
-                _dispose_widget(selector); _dispose_widget(catalog)
+                dispose_widget(selector); dispose_widget(catalog)
 
 
 if __name__ == "__main__": unittest.main()

@@ -13,7 +13,7 @@ from equipeffi.composition import create_boiler_analysis_service, create_pump_an
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.presentation.qt.pages.boiler_analysis import BoilerAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
-from tests.unit.test_motor_qt import _dispose_widget
+from tests.qt_helpers import dispose_widget
 
 
 class OrganicBoilerQtTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class OrganicBoilerQtTests(unittest.TestCase):
         self.paths = AppDataPaths(Path(temp.name))
         self.service = create_boiler_analysis_service(paths=self.paths)
         self.page = BoilerAnalysisPage(self.service)
-        self.addCleanup(_dispose_widget, self.page)
+        self.addCleanup(dispose_widget, self.page)
         self.page.show()
 
     def choose(self, category):
@@ -44,7 +44,7 @@ class OrganicBoilerQtTests(unittest.TestCase):
         # 从另一服务打开历史，只看当时的快照，不执行锅炉评价。
         with patch.object(self.service._calculator, "evaluate", side_effect=AssertionError("不得重算")):
             page = RecordsPage(create_pump_analysis_service(paths=self.paths))
-            self.addCleanup(_dispose_widget, page)
+            self.addCleanup(dispose_widget, page)
             detail = page.show_record(record.record_id)
             return detail, page.inputs_detail.text()
 
