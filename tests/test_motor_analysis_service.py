@@ -89,9 +89,14 @@ class MotorAnalysisServiceTests(unittest.TestCase):
         record = records.records[0]
         self.assertEqual(record.input_snapshot["efficiency_basis_status"], "USER_DECLARED")
         self.assertEqual(record.input_snapshot["efficiency_basis_raw"], "用户选择：按上述试验口径填报")
-        self.assertEqual(record.input_snapshot["user_note"], "用户备注保留")
         self.assertEqual(record.as_of, "2026-10-25")
-        self.assertIn("request_fingerprint", record.input_snapshot)
+        # 固定重构前同一请求的指纹，避免写入和测试同时改变算法。
+        self.assertEqual(record.input_snapshot["request_fingerprint"],
+                         "baf1488ba5016c597520ed2c64b7f71876ab7d206d2631754dc2c6dbb096ab93")
+        self.assertNotIn("request_fingerprint", outcome.result.raw_values)
+        outcome.result.raw_values["user_note"] = "修改后的备注"
+        outcome.result.references["required_test_basis"]["source_clause"] = "修改后的条款"
+        self.assertEqual(record.input_snapshot["user_note"], "用户备注保留")
         basis = record.reference_snapshot["required_test_basis"]
         self.assertEqual(basis["source_standard"], "GB 18613-2020")
         self.assertEqual(basis["source_clause"], "第6章")

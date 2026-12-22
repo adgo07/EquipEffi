@@ -2,7 +2,7 @@
 from equipeffi.infrastructure.excel.template_resource import V69ExtendedTemplateResource, V610ExtendedTemplateResource, validate_v6_template
 from equipeffi.composition import create_compressor_analysis_service, create_pump_analysis_service, create_batch_evaluation_service
 from PySide6.QtWidgets import QApplication, QComboBox, QWidget
-from tests.unit.test_motor_qt import _dispose_widget
+from tests.qt_helpers import dispose_widget
 from equipeffi.presentation.qt.pages.transformer_analysis import DeviceAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
 from equipeffi.presentation.qt.pages.compressor_analysis import CompressorAnalysisPage
@@ -176,7 +176,7 @@ class CompressorProductTests(unittest.TestCase):
                 codes={entry["standard_code"] for entry in window.standards_page._catalog}
                 self.assertEqual(codes,{"GB 19762-2025","GB 20052-2024","GB 18613-2020","GB 30254-2024","GB 30253-2024","GB 19153-2019"})
             finally:
-                _dispose_widget(window);close_logging(logger)
+                dispose_widget(window);close_logging(logger)
 
     def test_qt_fields_record_history_and_no_motor_routing(self):
         with tempfile.TemporaryDirectory() as d:
@@ -215,8 +215,8 @@ class CompressorProductTests(unittest.TestCase):
                 self.assertNotIn("cooling_method", page.field_inputs)
                 self.assertNotIn("rated_motor_output_power_kw", page.field_inputs)
             finally:
-                _dispose_widget(history)
-                _dispose_widget(device if device else page)
+                dispose_widget(history)
+                dispose_widget(device if device else page)
 
 
 if __name__ == "__main__":

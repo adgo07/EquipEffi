@@ -18,10 +18,8 @@ from __future__ import annotations
 
 import os
 import re
-import tempfile
 import unittest
 import zipfile
-from datetime import date
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -38,14 +36,14 @@ from equipeffi.infrastructure.excel.pump_result_writer import (
     THRESHOLD_COLUMNS,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import (
     SqliteBatchRecordRepository,
 )
+from tests.unit.pump_workbook import (
+    AS_OF, FIRST_DATA_ROW, PumpWorkbookTestCase, read_sheet_xml, rewrite_sheet_xml, sheet_target,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
-FIRST_DATA_ROW = 4
-AS_OF = date(2026, 8, 23)
 HIGH_PRECISION = "100.12345678901234567890123456789012345"
 
 #: 结果列（B3：只有这些列允许被 Writer 改写）。
@@ -56,60 +54,16 @@ INPUT_COLUMNS = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
                  "K", "L", "M", "Y", "Z")
 
 
-class R1TestCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from PySide6.QtWidgets import QApplication
-
-        cls.app = QApplication.instance() or QApplication([])
-
+class R1TestCase(PumpWorkbookTestCase):
     def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(paths=self.paths)
+        super().setUp()
         self.repository = SqliteBatchRecordRepository(self.paths.records_db)
-        self.addCleanup(self.tmp.cleanup)
-
-    def make(self, name: str, rows: list[dict]) -> Path:
-        source = self.root / name
-        WorkbookTemplateResource().download_to(source)
-        workbook = openpyxl.load_workbook(source)
-        sheet = workbook[PUMP_SHEET]
-        for offset, values in enumerate(rows):
-            for column, value in values.items():
-                sheet[f"{column}{FIRST_DATA_ROW + offset}"] = value
-        workbook.save(source)
-        workbook.close()
-        return source
 
     def run_batch(self, rows: list[dict], name: str, **kwargs):
-        source = self.make(f"{name}.xlsx", rows)
+        source = self.make_input(f"{name}.xlsx", rows)
         return self.batch.evaluate_workbook(
             source, destination=self.root / f"{name}_out.xlsx",
             as_of=AS_OF, **kwargs)
-
-    @staticmethod
-    def pump_outcomes(result):
-        return [entry["outcome"] for entry in result.outcomes
-                if entry["sheet_name"] == PUMP_SHEET]
-
-    def pump_outcome(self, result, index: int = 0):
-        return self.pump_outcomes(result)[index]
-
-    @staticmethod
-    def water(**overrides) -> dict:
-        row = dict(B="水泵", C="M-001", D=1, E="1号车间", F="单级单吸清水离心泵",
-                   G=100, H=50, I=2900, J=45, K="单吸", L=1, M=78)
-        row.update(overrides)
-        return row
 
     @staticmethod
     def chemical(**overrides) -> dict:
@@ -331,78 +285,45 @@ class B2InvalidInputTests(R1TestCase):
 # B3 — 结果 Workbook 不得改写原始输入精度
 # ===========================================================================
 
-def _sheet_path(archive: zipfile.ZipFile) -> str:
-    return _sheet_path_by_name(archive, PUMP_SHEET)
-
-
-def _sheet_path_by_name(archive: zipfile.ZipFile, sheet_name: str) -> str:
-    workbook = archive.read("xl/workbook.xml").decode("utf-8")
-    rels = archive.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-    relation_map = {}
-    for element in re.findall(r"<Relationship\b[^>]*>", rels):
-        rid = re.search(r'Id="([^"]*)"', element)
-        target = re.search(r'Target="([^"]*)"', element)
-        if rid and target:
-            relation_map[rid.group(1)] = target.group(1)
-    for element in re.findall(r"<sheet\b[^>]*>", workbook):
-        if f'name="{sheet_name}"' not in element:
-            continue
-        rid = re.search(r'[A-Za-z0-9]+:id="([^"]*)"', element).group(1)
-        target = relation_map[rid].lstrip("/")
-        return target if target.startswith("xl/") else f"xl/{target}"
-    raise AssertionError(f"找不到{sheet_name}sheet")
-
-
 def _patch_number_cell(path: Path, reference: str, literal: str) -> None:
     """把某个数值 cell 直接写成高精度字面量（模拟用户在 Excel 里输入）。"""
 
-    with zipfile.ZipFile(path) as archive:
-        entries = [(info, archive.read(info.filename)) for info in archive.infolist()]
-        target = _sheet_path(archive)
     pattern = re.compile(r'<c r="' + reference + r'"[^>]*/>|<c r="' + reference + r'"[^>]*>.*?</c>')
-
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for info, data in entries:
-            if info.filename == target:
-                xml = data.decode("utf-8")
-                replacement = f'<c r="{reference}" s="226"><v>{literal}</v></c>'
-                xml = pattern.sub(replacement, xml, count=1)
-                data = xml.encode("utf-8")
-            archive.writestr(info, data)
+    replacement = f'<c r="{reference}" s="226"><v>{literal}</v></c>'
+    rewrite_sheet_xml(path, lambda xml: pattern.sub(replacement, xml, count=1))
 
 
 class B3InputPrecisionTests(R1TestCase):
     def test_35_digit_input_survives_into_the_result_workbook(self):
-        source = self.make("b3_high.xlsx", [
+        source = self.make_input("b3_high.xlsx", [
             self.water(D=7, G=None)])
         _patch_number_cell(source, f"G{FIRST_DATA_ROW}", HIGH_PRECISION)
 
         result = self.batch.evaluate_workbook(
             source, destination=self.root / "b3_out.xlsx", as_of=AS_OF,
             persist=False)
-        with zipfile.ZipFile(result.result_workbook) as archive:
-            xml = archive.read(_sheet_path(archive)).decode("utf-8")
+        xml = read_sheet_xml(result.result_workbook)
         match = re.search(r'<c r="G' + str(FIRST_DATA_ROW) + r'"[^>]*>.*?</c>', xml)
         self.assertIsNotNone(match)
         self.assertIn(HIGH_PRECISION, match.group(0),
                       "结果 Workbook 不得降低用户输入精度")
 
     def test_only_the_evaluation_and_summary_parts_change(self):
-        source = self.make("b3_parts.xlsx", [self.water()])
+        source = self.make_input("b3_parts.xlsx", [self.water()])
         result = self.batch.evaluate_workbook(
             source, destination=self.root / "b3_parts_out.xlsx", as_of=AS_OF,
             persist=False)
         with zipfile.ZipFile(source) as archive:
             before = {name: archive.read(name) for name in archive.namelist()}
             allowed_changed_parts = {
-                _sheet_path_by_name(archive, PUMP_SHEET),
-                _sheet_path_by_name(archive, "模板说明"),
+                sheet_target(archive, PUMP_SHEET),
+                sheet_target(archive, "模板说明"),
                 "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "[Content_Types].xml",
             }
         with zipfile.ZipFile(result.result_workbook) as archive:
             after = {info.filename: archive.read(info.filename)
                      for info in archive.infolist()}
-            summary_part = _sheet_path_by_name(archive, "评价汇总")
+            summary_part = sheet_target(archive, "评价汇总")
         self.assertEqual(set(after), set(before) | {summary_part})
         changed = {name for name in before if before[name] != after[name]}
         self.assertEqual(
@@ -412,7 +333,7 @@ class B3InputPrecisionTests(R1TestCase):
     def test_writer_does_not_touch_any_input_cell(self):
         """只允许 12 个授权结果列变化；用户输入列一个都不许被改写。"""
 
-        source = self.make("b3_cols.xlsx", [
+        source = self.make_input("b3_cols.xlsx", [
             self.water(B="设备甲", C="MODEL-9", D=7, E="三号车间", M=78)])
         _patch_number_cell(source, f"G{FIRST_DATA_ROW}", HIGH_PRECISION)
         result = self.batch.evaluate_workbook(
@@ -431,7 +352,7 @@ class B3InputPrecisionTests(R1TestCase):
         self.assertIsNotNone(after[f"U{FIRST_DATA_ROW}"].value)
 
     def test_number_formats_and_protection_of_input_cells_are_preserved(self):
-        source = self.make("b3_fmt.xlsx", [self.water()])
+        source = self.make_input("b3_fmt.xlsx", [self.water()])
         result = self.batch.evaluate_workbook(
             source, destination=self.root / "b3_fmt_out.xlsx", as_of=AS_OF,
             persist=False)
@@ -449,7 +370,7 @@ class B3InputPrecisionTests(R1TestCase):
                                  before[PUMP_SHEET][reference].number_format)
 
     def test_other_sheets_keep_their_cell_values(self):
-        source = self.make("b3_other.xlsx", [self.water()])
+        source = self.make_input("b3_other.xlsx", [self.water()])
         result = self.batch.evaluate_workbook(
             source, destination=self.root / "b3_other_out.xlsx", as_of=AS_OF,
             persist=False)
@@ -492,7 +413,7 @@ class B3InputPrecisionTests(R1TestCase):
     def test_source_workbook_is_never_overwritten(self):
         import hashlib
 
-        source = self.make("b3_src.xlsx", [self.water()])
+        source = self.make_input("b3_src.xlsx", [self.water()])
         before = hashlib.sha256(source.read_bytes()).hexdigest()
         self.batch.evaluate_workbook(
             source, destination=self.root / "b3_src_out.xlsx", as_of=AS_OF,
@@ -504,7 +425,7 @@ class B3InputPrecisionTests(R1TestCase):
             ResultWorkbookExistsError,
         )
 
-        source = self.make("b3_dup.xlsx", [self.water()])
+        source = self.make_input("b3_dup.xlsx", [self.water()])
         target = self.root / "b3_dup_out.xlsx"
         self.batch.evaluate_workbook(source, destination=target, as_of=AS_OF,
                                      persist=False)

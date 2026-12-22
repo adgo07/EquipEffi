@@ -1,10 +1,10 @@
 """锅炉同核Application及不可变历史；不新增持久化结构。"""
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Any
-from uuid import uuid4
-from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value
+from ._analysis_record import save_analysis_record
 from ...domain.devices.boiler.input_contract import (
     BY_ID, CONDENSING_HEATS, CONDENSING_EFFICIENCY_WARNING_PCT, CONTRACT, STANDARD_CODE, requires_design_limit,
 )
@@ -217,32 +217,17 @@ class BoilerAnalysisService:
         if self._records is None:
             return BoilerAnalysisOutcome(
                 result, None, "SAVE_FAILED", "未装配历史记录存储")
-        now = datetime.now(timezone.utc).isoformat()
         references = result.references
-        inputs = deepcopy(result.raw_values)
-        inputs["request_fingerprint"] = stable_fingerprint(
-            inputs | {"standard_code": self.standard_code, "as_of": request.as_of.isoformat()})
-        record = RecordSnapshot(
-            record_id=f"BO-{uuid4().hex}", workspace_id=None,
+        return save_analysis_record(
+            self._records, result, BoilerAnalysisOutcome,
+            id_prefix="BO", as_of=request.as_of, rule_profile=self.rule_profile,
             standard_code=self.standard_code, standard_version=self.standard_version,
-            device_type=self.rule_profile, product_category=result.product_category,
-            rule_profile=self.rule_profile, as_of=request.as_of.isoformat(),
-            evaluation_status=str(result.evaluation_status), grade=result.grade,
-            ui_conclusion=result.ui_conclusion, input_snapshot=inputs,
-            result_snapshot=result.as_snapshot(), reference_snapshot=deepcopy(references),
             ruleset_version=self._record_ruleset_version(references),
             calculator_version=str(references["calculator_version"]),
             numeric_profile_id=str(references["numeric_profile_id"]),
             canonical_version=str(references["canonical_version"]),
             canonical_package_hash=self._pack_sha256,
-            result_contract_version=RESULT_CONTRACT_VERSION,
-            schema_version=1, created_at_utc=now, finalized_at_utc=now)
-        try:
-            self._records.append_record(record)
-        except Exception as error:
-            return BoilerAnalysisOutcome(
-                result, None, "SAVE_FAILED", f"{type(error).__name__}: {error}")
-        return BoilerAnalysisOutcome(result, record, "SAVED")
+            result_contract_version=RESULT_CONTRACT_VERSION)
 
 
 def boiler_result_headline(conclusion, grade, minimum_limit):

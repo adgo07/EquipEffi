@@ -11,9 +11,9 @@ from .batch_summary_formatter import BATCH_ROW_FAILURE_TEXT
 from .batch_workbook_service import BatchEvaluationSummary, BatchRowIssue, parse_quantity
 from .centrifugal_pump_analysis_service import (
     CentrifugalPumpAnalysisService,
-    PUMP_CATEGORIES,
     PumpAnalysisRequest,
     category_field_constraints,
+    category_names,
     pump_request_field_units,
     user_conclusion_text,
 )
@@ -189,7 +189,7 @@ def evaluate_pump_row(analysis: CentrifugalPumpAnalysisService, row: BatchSource
                                      if code in issue_fields))
         summary.issues.append(BatchRowIssue(
             row.row_number, "INPUT_ERROR", reason, int(quantity),
-            allowed_values=formal_category_names() if fields == ("category",) else ()))
+            allowed_values=category_names() if fields == ("category",) else ()))
         return replace(
             outcome, conclusion=INVALID_CONCLUSION, is_input_error=True, invalid_fields=fields,
             messages=tuple(dict.fromkeys((*outcome.messages, reason))))
@@ -283,9 +283,3 @@ def _outcome_from_result(row_number: int, result,
         thresholds=thresholds,
         metrics_by_id=metrics_by_id,
         quantity=quantity)
-
-
-def formal_category_names() -> tuple[str, ...]:
-    """正式类别枚举（唯一来源：Application 契约）。"""
-
-    return tuple(item.visible_name for item in PUMP_CATEGORIES)

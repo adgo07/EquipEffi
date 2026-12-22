@@ -20,7 +20,7 @@ from equipeffi.presentation.qt.pages.motor_analysis import MotorAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
 from equipeffi.presentation.qt.pages.standards import StandardsPage
 from equipeffi.presentation.qt.pages.transformer_analysis import DeviceAnalysisPage, TransformerAnalysisPage
-from tests.unit.test_motor_qt import _dispose_widget
+from tests.qt_helpers import dispose_widget
 
 
 BASE = dict(category_id="gb30253_lv_vfd", rated_voltage_v=" 3.8e2 ", rated_output_power_kw="0.65",
@@ -132,6 +132,6 @@ class PmsmQtTests(unittest.TestCase):
                 selector.select_standard("GB 30254-2024")
                 self.assertEqual(page.category.currentData(), "gb30254_cage_induction")
             finally:
-                _dispose_widget(history)
-                _dispose_widget(selector)
-                _dispose_widget(catalog)
+                dispose_widget(history)
+                dispose_widget(selector)
+                dispose_widget(catalog)

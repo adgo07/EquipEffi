@@ -4,26 +4,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import tempfile
 import unittest
 from pathlib import Path
-from PySide6.QtCore import QCoreApplication, QEvent
+from tests.qt_helpers import dispose_widget
 from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QGroupBox
 from equipeffi.application.services.motor_analysis_service import MotorAnalysisRequest
 from equipeffi.composition import create_motor_analysis_service, create_pump_analysis_service
 from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
 from equipeffi.presentation.qt.pages.motor_analysis import MotorAnalysisPage
 from equipeffi.presentation.qt.pages.records import RecordsPage
-
-
-def _dispose_widget(widget) -> None:
-    """Close the widget and flush deferred C++ destruction before the next test."""
-    if widget is None:
-        return
-    try:
-        widget.close()
-    except RuntimeError:  # already destroyed
-        return
-    widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-    QCoreApplication.processEvents()
 
 
 class MotorQtTests(unittest.TestCase):
@@ -50,7 +37,7 @@ class MotorQtTests(unittest.TestCase):
                 self.assertIn("正偶数", page.field_inputs["poles"].numeric_error.text())
                 self.assertNotEqual(page.last_record_status, "SAVED")
             finally:
-                _dispose_widget(page)
+                dispose_widget(page)
 
     @classmethod
     def setUpClass(cls):
@@ -77,7 +64,7 @@ class MotorQtTests(unittest.TestCase):
                 snapshot = service._records.load_record(page.last_saved_record_id).input_snapshot
                 self.assertEqual({key: snapshot[key] for key in identity}, identity)
             finally:
-                _dispose_widget(page)
+                dispose_widget(page)
 
     def test_category_fields_and_real_history(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -145,9 +132,9 @@ class MotorQtTests(unittest.TestCase):
                 self.assertEqual(default_history.service.open_record(older.record_id), older)
                 self.assertEqual(sha256(paths.records_db.read_bytes()).hexdigest(), database_before)
             finally:
-                _dispose_widget(default_history)
-                _dispose_widget(records)
-                _dispose_widget(page)
+                dispose_widget(default_history)
+                dispose_widget(records)
+                dispose_widget(page)
 
     def test_legacy_record_keeps_measured_label_and_kv_without_recalculation(self):
         from hashlib import sha256
@@ -165,7 +152,7 @@ class MotorQtTests(unittest.TestCase):
                 self.assertIn("实测效率", text)
                 self.assertEqual(sha256(paths.records_db.read_bytes()).hexdigest(), before)
             finally:
-                _dispose_widget(page)
+                dispose_widget(page)
     def test_candidate_shell_routes_motor_and_displays_standard(self):
         from equipeffi.composition import create_settings_runtime, create_transformer_analysis_service
         from equipeffi.presentation.qt.shell import MainWindow
@@ -194,5 +181,5 @@ class MotorQtTests(unittest.TestCase):
                 window.open_analysis(standard_code="GB 18613-2020")
                 self.assertIn("GB 18613", window.motor_analysis_page.standard_title.text())
             finally:
-                _dispose_widget(window)
+                dispose_widget(window)
                 close_logging(logger)

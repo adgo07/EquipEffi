@@ -4,10 +4,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
 from typing import Any
-from uuid import uuid4
 
 from ...domain.devices.motor.input_contract import (
     MOTOR_CATEGORIES, MOTOR_INPUT_CONTRACT, MotorInputError, normalize_motor_input
@@ -16,7 +15,8 @@ from ...domain.devices.motor.product_input_contract import MOTOR_V5_REVISION
 from ...domain.devices.motor.rated_efficiency import RATED_ACTIVE_INPUT as RATED_ACTIVE_INPUT
 from ...domain.devices.motor_hv.input_contract import HV_CATEGORY_ID
 from ...domain.devices.motor_pmsm.input_contract import BRANCHES, STANDARD_CODE as PMSM_STANDARD
-from ..lifecycle import RecordSnapshot, snapshot_value, stable_fingerprint
+from ..lifecycle import RecordSnapshot, snapshot_value
+from ._analysis_record import save_analysis_record
 
 
 STANDARD_CODE = "GB 18613-2020"
@@ -278,29 +278,14 @@ class MotorAnalysisService:
             return MotorAnalysisOutcome(result, None, "NOT_ELIGIBLE")
         if self._records is None:
             return MotorAnalysisOutcome(result, None, "SAVE_FAILED", "未装配历史记录存储")
-        now = datetime.now(timezone.utc).isoformat()
         references = result.references
-        inputs = deepcopy(result.raw_values)
-        inputs["request_fingerprint"] = stable_fingerprint(
-            inputs | {"standard_code": self.standard_code, "as_of": request.as_of.isoformat()})
-        record = RecordSnapshot(
-            record_id=f"MO-{uuid4().hex}", workspace_id=None,
+        return save_analysis_record(
+            self._records, result, MotorAnalysisOutcome,
+            id_prefix="MO", as_of=request.as_of, rule_profile=self.rule_profile,
             standard_code=self.standard_code, standard_version=self.standard_version,
-            device_type=self.rule_profile, product_category=result.product_category,
-            rule_profile=self.rule_profile, as_of=request.as_of.isoformat(),
-            evaluation_status=str(result.evaluation_status), grade=result.grade,
-            ui_conclusion=result.ui_conclusion, input_snapshot=inputs,
-            result_snapshot=result.as_snapshot(), reference_snapshot=deepcopy(references),
             ruleset_version=self._record_ruleset_version(),
             calculator_version=str(references["calculator_version"]),
             numeric_profile_id=str(references["numeric_profile_id"]),
             canonical_version=str(references["canonical_version"]),
             canonical_package_hash=self._pack_sha256,
-            result_contract_version=RESULT_CONTRACT_VERSION,
-            schema_version=1, created_at_utc=now, finalized_at_utc=now)
-        try:
-            self._records.append_record(record)
-        except Exception as error:
-            return MotorAnalysisOutcome(
-                result, None, "SAVE_FAILED", f"{type(error).__name__}: {error}")
-        return MotorAnalysisOutcome(result, record, "SAVED")
+            result_contract_version=RESULT_CONTRACT_VERSION)

@@ -28,10 +28,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
-import tempfile
 import unittest
-import zipfile
-from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -52,36 +49,18 @@ from equipeffi.infrastructure.excel.pump_workbook_reader import (
     PUMP_SHEET,
     V6PumpWorkbookReader,
 )
-from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
+from tests.unit.pump_workbook import (
+    AS_OF, FIRST_DATA_ROW, PumpWorkbookTestCase, read_sheet_xml, rewrite_sheet_xml,
+)
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 OTHER_NS = "urn:equipeffi:not-spreadsheetml"
 EXT_NS = "urn:independent:extension"
-FIRST_DATA_ROW = 4
-AS_OF = date(2026, 8, 23)
 
 
 # ---------------------------------------------------------------------------
 # Fixture 构造（保语义的前置变换）
 # ---------------------------------------------------------------------------
-
-def _sheet_target(archive: zipfile.ZipFile, sheet_name: str) -> str:
-    workbook = archive.read("xl/workbook.xml").decode("utf-8")
-    rels = archive.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-    targets: dict[str, str] = {}
-    for element in re.findall(r"<Relationship\b[^>]*>", rels):
-        rid = re.search(r'Id="([^"]*)"', element)
-        target = re.search(r'Target="([^"]*)"', element)
-        if rid and target:
-            targets[rid.group(1)] = target.group(1)
-    for element in re.findall(r"<sheet\b[^>]*>", workbook):
-        if f'name="{sheet_name}"' not in element:
-            continue
-        rid = re.search(r'[A-Za-z0-9]+:id="([^"]*)"', element).group(1)
-        target = targets[rid].lstrip("/")
-        return target if target.startswith("xl/") else f"xl/{target}"
-    raise AssertionError(f"找不到 {sheet_name} sheet")
-
 
 def _prefix_all_elements(xml: str) -> str:
     """把**所有**元素名限定成 ``x:``（属性一字不动）。
@@ -118,112 +97,46 @@ def build_prefixed_worksheet(source: Path, destination: Path,
     ``default_uri=OTHER_NS`` -> 情况 C（默认 != MAIN，本轮 blocker）
     """
 
+    def transform(xml):
+        if not already_prefixed:
+            xml = _prefix_all_elements(xml)
+        return _set_root_declarations(xml, default_uri)
+
     shutil.copy(source, destination)
-    with zipfile.ZipFile(destination) as archive:
-        entries = [(info, archive.read(info.filename))
-                   for info in archive.infolist()]
-        target = _sheet_target(archive, PUMP_SHEET)
-        for info, data in entries:
-            if info.filename == target:
-                sheet_xml = data.decode("utf-8")
-                break
-        else:
-            raise AssertionError("找不到工作表 XML")
-
-    if not already_prefixed:
-        sheet_xml = _prefix_all_elements(sheet_xml)
-    sheet_xml = _set_root_declarations(sheet_xml, default_uri)
-
-    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
-        for info, data in entries:
-            if info.filename == target:
-                data = sheet_xml.encode("utf-8")
-            archive.writestr(info, data)
-    return destination
-
-
-def read_sheet_xml(path: Path) -> str:
-    with zipfile.ZipFile(path) as archive:
-        return archive.read(_sheet_target(archive, PUMP_SHEET)).decode("utf-8")
+    return rewrite_sheet_xml(destination, transform)
 
 
 def add_nested_prefix_rebinding_extension(path: Path) -> Path:
     """加入合法的嵌套 xmlns:x 重绑定扩展 payload。"""
-
-    with zipfile.ZipFile(path) as archive:
-        entries = [(info, archive.read(info.filename))
-                   for info in archive.infolist()]
-        target = _sheet_target(archive, PUMP_SHEET)
 
     extension = (
         '<x:extLst><x:ext uri="{EQUIPEFFI-NESTED-REBIND}">'
         f'<x:payload xmlns:x="{EXT_NS}">sentinel</x:payload>'
         '</x:ext></x:extLst>'
     )
-    rewritten: list[tuple[zipfile.ZipInfo, bytes]] = []
-    for info, data in entries:
-        if info.filename == target:
-            xml = data.decode("utf-8")
-            marker = "</x:worksheet>"
-            if marker not in xml:
-                raise AssertionError("fixture 必须是 x:worksheet 前缀形式")
-            xml = xml.replace(marker, extension + marker, 1)
-            root = ElementTree.fromstring(xml)
-            payloads = list(root.iter("{" + EXT_NS + "}payload"))
-            if len(payloads) != 1 or payloads[0].text != "sentinel":
-                raise AssertionError("嵌套 xmlns:x 重绑定 fixture 构造失败")
-            data = xml.encode("utf-8")
-        rewritten.append((info, data))
 
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for info, data in rewritten:
-            archive.writestr(info, data)
-    return path
+    def insert_extension(xml):
+        marker = "</x:worksheet>"
+        if marker not in xml:
+            raise AssertionError("fixture 必须是 x:worksheet 前缀形式")
+        xml = xml.replace(marker, extension + marker, 1)
+        root = ElementTree.fromstring(xml)
+        payloads = list(root.iter("{" + EXT_NS + "}payload"))
+        if len(payloads) != 1 or payloads[0].text != "sentinel":
+            raise AssertionError("嵌套 xmlns:x 重绑定 fixture 构造失败")
+        return xml
+
+    return rewrite_sheet_xml(path, insert_extension)
 
 
 # ---------------------------------------------------------------------------
 # 测试
 # ---------------------------------------------------------------------------
 
-class R3NamespaceTestCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from PySide6.QtWidgets import QApplication
-
-        cls.app = QApplication.instance() or QApplication([])
-
+class R3NamespaceTestCase(PumpWorkbookTestCase):
     def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(paths=self.paths)
-        self.source = self.make("输入.xlsx")
-        self.addCleanup(self.tmp.cleanup)
-
-    @staticmethod
-    def water(**overrides) -> dict:
-        row = dict(B="水泵", C="M-001", D=1, E="1号车间", F="单级单吸清水离心泵",
-                   G=100, H=50, I=2900, J=45, K="单吸", L=1, M=78)
-        row.update(overrides)
-        return row
-
-    def make(self, name: str) -> Path:
-        path = self.root / name
-        WorkbookTemplateResource().download_to(path)
-        workbook = openpyxl.load_workbook(path)
-        sheet = workbook[PUMP_SHEET]
-        for column, value in self.water().items():
-            sheet[f"{column}{FIRST_DATA_ROW}"] = value
-        workbook.save(path)
-        workbook.close()
-        return path
+        super().setUp()
+        self.source = self.make_input("输入.xlsx", [self.water()])
 
     # -- §五.1 情况 A -------------------------------------------------------
 
@@ -368,15 +281,7 @@ class R3NamespaceTestCase(unittest.TestCase):
         match = re.search(r'<x:c[^>]*r="U4"[^>]*>.*?</x:c>|<x:c[^>]*r="U4"[^>]*/>', xml)
         self.assertIsNotNone(match)
         duplicated = xml[:match.end()] + match.group(0) + xml[match.end():]
-        with zipfile.ZipFile(fixture) as archive:
-            entries = [(info, archive.read(info.filename))
-                       for info in archive.infolist()]
-            target = _sheet_target(archive, PUMP_SHEET)
-        with zipfile.ZipFile(fixture, "w", zipfile.ZIP_DEFLATED) as archive:
-            for info, data in entries:
-                if info.filename == target:
-                    data = duplicated.encode("utf-8")
-                archive.writestr(info, data)
+        rewrite_sheet_xml(fixture, lambda _: duplicated)
 
         with self.assertRaises(CorruptOOXMLReadError):
             self.batch.evaluate_workbook(

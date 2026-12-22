@@ -44,12 +44,8 @@ from __future__ import annotations
 
 import os
 import re
-import tempfile
 import unittest
-import zipfile
-from datetime import date
 from pathlib import Path
-from typing import Callable
 from xml.etree import ElementTree
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -64,17 +60,15 @@ from equipeffi.infrastructure.excel.pump_result_writer import (
     cell_references,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import (
-    WorkbookTemplateResource,
-)
 from equipeffi.infrastructure.persistence.sqlite_batch_record_repository import (
     SqliteBatchRecordRepository,
+)
+from tests.unit.pump_workbook import (
+    AS_OF, FIRST_DATA_ROW, PumpWorkbookTestCase, read_sheet_xml, rewrite_sheet_xml,
 )
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
-FIRST_DATA_ROW = 4
-AS_OF = date(2026, 8, 23)
 #: 单元格元素的机械识别（任意合法前缀都算）。
 ANY_PREFIX_CELL = re.compile(r"<(?:[A-Za-z_][\w.\-]*:)?c\s")
 #: 带坐标的单元格元素（任意合法前缀）。
@@ -84,52 +78,6 @@ ANY_PREFIX_REF = re.compile(r"<(?:[A-Za-z_][\w.\-]*:)?c\s[^>]*?r=\"([A-Z]{1,3}\d
 # ---------------------------------------------------------------------------
 # 夹具：把真实 worksheet XML **结构化**改写成命名空间前缀形式
 # ---------------------------------------------------------------------------
-
-def _sheet_xml_path(archive: zipfile.ZipFile, sheet_name: str = PUMP_SHEET) -> str:
-    """定位「离心泵」sheet 的 worksheet XML 路径（与 Writer 同一策略）。"""
-
-    workbook = archive.read("xl/workbook.xml").decode("utf-8")
-    relationships = archive.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-    relation_map: dict[str, str] = {}
-    for element in re.findall(r"<Relationship\b[^>]*>", relationships):
-        rid = re.search(r'Id="([^"]*)"', element)
-        target = re.search(r'Target="([^"]*)"', element)
-        if rid and target:
-            relation_map[rid.group(1)] = target.group(1)
-    for element in re.findall(r"<sheet\b[^>]*>", workbook):
-        name = re.search(r'name="([^"]*)"', element)
-        rid = re.search(r'[A-Za-z0-9]+:id="([^"]*)"', element)
-        if not name or not rid or name.group(1) != sheet_name:
-            continue
-        target = relation_map[rid.group(1)].lstrip("/")
-        return target if target.startswith("xl/") else f"xl/{target}"
-    raise AssertionError(f"找不到「{sheet_name}」sheet")
-
-
-def read_sheet_xml(path: Path) -> str:
-    """读取 xlsx **ZIP 内部**真实的 worksheet XML。"""
-
-    with zipfile.ZipFile(path) as archive:
-        return archive.read(_sheet_xml_path(archive)).decode("utf-8")
-
-
-def rewrite_sheet_xml(path: Path, transform: Callable[[str], str]) -> Path:
-    """把 worksheet XML 结构化改写后写回 ZIP（其余部件逐字节不动）。"""
-
-    with zipfile.ZipFile(path) as archive:
-        entries = [(info, archive.read(info.filename))
-                   for info in archive.infolist()]
-        target = _sheet_xml_path(archive)
-    rewritten = []
-    for info, data in entries:
-        if info.filename == target:
-            data = transform(data.decode("utf-8")).encode("utf-8")
-        rewritten.append((info, data))
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for info, data in rewritten:
-            archive.writestr(info, data)
-    return path
-
 
 def prefix_worksheet_xml(xml: str, prefix: str) -> str:
     """把整张 worksheet **结构化**改写成 `prefix` 前缀的合法 SpreadsheetML。
@@ -169,51 +117,10 @@ def assert_prefixed(xml: str, prefix: str, reference: str = "U4",
 # 基类
 # ---------------------------------------------------------------------------
 
-class PrefixedWriterTestCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from PySide6.QtWidgets import QApplication
-
-        cls.app = QApplication.instance() or QApplication([])
-
+class PrefixedWriterTestCase(PumpWorkbookTestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.addCleanup(self.tmp.cleanup)
-
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(paths=self.paths)
+        super().setUp()
         self.repository = SqliteBatchRecordRepository(self.paths.records_db)
-
-    # -- 输入夹具 ----------------------------------------------------------
-
-    @staticmethod
-    def water(**overrides) -> dict:
-        row = dict(B="水泵", C="M-001", D=1, E="1号车间", F="单级单吸清水离心泵",
-                   G=100, H=50, I=2900, J=45, K="单吸", L=1, M=78)
-        row.update(overrides)
-        return row
-
-    def make_input(self, name: str, rows: list[dict]) -> Path:
-        """创建真实输入工作簿（模板 + 用户输入）。"""
-
-        path = self.root / name
-        WorkbookTemplateResource().download_to(path)
-        workbook = openpyxl.load_workbook(path)
-        sheet = workbook[PUMP_SHEET]
-        for offset, values in enumerate(rows):
-            for column, value in values.items():
-                sheet[f"{column}{FIRST_DATA_ROW + offset}"] = value
-        workbook.save(path)
-        workbook.close()
-        return path
 
     def make_prefixed(self, name: str, rows: list[dict],
                       prefix: str = "x") -> Path:
@@ -224,12 +131,6 @@ class PrefixedWriterTestCase(unittest.TestCase):
         xml = read_sheet_xml(path)
         assert_prefixed(xml, prefix, "U4")
         return path
-
-    @staticmethod
-    def pump_outcome(result, index: int = 0):
-        outcomes = [entry["outcome"] for entry in result.outcomes
-                    if entry["sheet_name"] == PUMP_SHEET]
-        return outcomes[index]
 
     # -- 机械断言 ----------------------------------------------------------
 

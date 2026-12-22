@@ -21,10 +21,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
-import tempfile
 import unittest
-import zipfile
-from datetime import date
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -37,99 +34,21 @@ from equipeffi.infrastructure.excel.pump_result_writer import (
     ResultWorkbookWriteError,
 )
 from equipeffi.infrastructure.excel.pump_workbook_reader import PUMP_SHEET
-from equipeffi.infrastructure.excel.template_resource import WorkbookTemplateResource
+from tests.unit.pump_workbook import (
+    AS_OF, FIRST_DATA_ROW, PumpWorkbookTestCase, read_sheet_xml, rewrite_sheet_xml,
+)
 
-FIRST_DATA_ROW = 4
-AS_OF = date(2026, 8, 23)
 RESULT_COLUMNS = ("N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "AA")
 
 
-class WriterStructureTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from PySide6.QtWidgets import QApplication
-
-        cls.app = QApplication.instance() or QApplication([])
-
+class WriterStructureTests(PumpWorkbookTestCase):
     def setUp(self):
-        from equipeffi.composition import create_batch_evaluation_service
-        from equipeffi.infrastructure.persistence.app_data_paths import AppDataPaths
-        from equipeffi.infrastructure.persistence.records_migrations import (
-            migrate_records_database,
-        )
-
-        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.root = Path(self.tmp.name)
-        self.paths = AppDataPaths(self.root / "app")
-        migrate_records_database(self.paths.records_db, app_version="test")
-        self.batch = create_batch_evaluation_service(paths=self.paths)
-        self.source = self.make("输入.xlsx", [self.water()])
-        self.addCleanup(self.tmp.cleanup)
-
-    # -- helpers -----------------------------------------------------------
-
-    @staticmethod
-    def water(**overrides) -> dict:
-        row = dict(B="水泵", C="M-001", D=1, E="1号车间", F="单级单吸清水离心泵",
-                   G=100, H=50, I=2900, J=45, K="单吸", L=1, M=78)
-        row.update(overrides)
-        return row
-
-    def make(self, name: str, rows: list[dict]) -> Path:
-        path = self.root / name
-        WorkbookTemplateResource().download_to(path)
-        workbook = openpyxl.load_workbook(path)
-        sheet = workbook[PUMP_SHEET]
-        for offset, values in enumerate(rows):
-            for column, value in values.items():
-                sheet[f"{column}{FIRST_DATA_ROW + offset}"] = value
-        workbook.save(path)
-        workbook.close()
-        return path
-
-    @staticmethod
-    def pump_outcome(result, index: int = 0):
-        outcomes = [entry["outcome"] for entry in result.outcomes
-                    if entry["sheet_name"] == PUMP_SHEET]
-        return outcomes[index]
-
-    def sheet_xml(self, path: Path) -> str:
-        with zipfile.ZipFile(path) as archive:
-            workbook = archive.read("xl/workbook.xml").decode("utf-8")
-            rels = archive.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-            targets = {}
-            for element in re.findall(r"<Relationship\b[^>]*>", rels):
-                rid = re.search(r'Id="([^"]*)"', element)
-                target = re.search(r'Target="([^"]*)"', element)
-                if rid and target:
-                    targets[rid.group(1)] = target.group(1)
-            for element in re.findall(r"<sheet\b[^>]*>", workbook):
-                if f'name="{PUMP_SHEET}"' not in element:
-                    continue
-                rid = re.search(r'[A-Za-z0-9]+:id="([^"]*)"', element).group(1)
-                target = targets[rid].lstrip("/")
-                return archive.read(
-                    target if target.startswith("xl/") else f"xl/{target}").decode("utf-8")
-        raise AssertionError("找不到离心泵 sheet")
+        super().setUp()
+        self.source = self.make_input("输入.xlsx", [self.water()])
 
     def mutate_sheet(self, source: Path, target: Path, transform) -> Path:
         shutil.copy(source, target)
-        with zipfile.ZipFile(target) as archive:
-            entries = [(info, archive.read(info.filename))
-                       for info in archive.infolist()]
-            sheet_target = None
-            for info, _data in entries:
-                if info.filename.endswith("sheet4.xml"):
-                    sheet_target = info.filename
-        out = []
-        for info, data in entries:
-            if info.filename == sheet_target:
-                data = transform(data.decode("utf-8")).encode("utf-8")
-            out.append((info, data))
-        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-            for info, data in out:
-                archive.writestr(info, data)
-        return target
+        return rewrite_sheet_xml(target, transform)
 
     # -- blocker 1：结果静默漏写 -------------------------------------------
 
@@ -143,7 +62,7 @@ class WriterStructureTests(unittest.TestCase):
         moved = self.mutate_sheet(
             self.source, self.root / "row_attr.xlsx",
             lambda xml: re.sub(r'<row r="4"([^>]*)>', r'<row\1 r="4">', xml, count=1))
-        self.assertIn('r="4"', self.sheet_xml(moved))
+        self.assertIn('r="4"', read_sheet_xml(moved))
 
         result = self.batch.evaluate_workbook(
             moved, destination=self.root / "row_attr_out.xlsx", as_of=AS_OF,
@@ -205,12 +124,12 @@ class WriterStructureTests(unittest.TestCase):
             self.source, self.root / "cell_attr.xlsx",
             lambda xml: re.sub(r'<c r="U4"[^>]*?(/>|>.*?</c>)',
                                '<c s="234" r="U4" t="n"><v>1</v></c>', xml, count=1))
-        self.assertIn('r="U4"', self.sheet_xml(moved))
+        self.assertIn('r="U4"', read_sheet_xml(moved))
 
         result = self.batch.evaluate_workbook(
             moved, destination=self.root / "cell_attr_out.xlsx", as_of=AS_OF,
             persist=False)
-        xml = self.sheet_xml(result.result_workbook)
+        xml = read_sheet_xml(result.result_workbook)
         self.assertEqual(len(re.findall(r'r="U4"', xml)), 1,
                          "U4 必须只出现一次（不得产生重复坐标）")
         # 原有样式必须保留
@@ -226,7 +145,7 @@ class WriterStructureTests(unittest.TestCase):
         result = self.batch.evaluate_workbook(
             moved, destination=self.root / "dupes_out.xlsx", as_of=AS_OF,
             persist=False)
-        xml = self.sheet_xml(result.result_workbook)
+        xml = read_sheet_xml(result.result_workbook)
         references = [match.group(1)
                       for match in re.finditer(r'<c\s[^>]*?r="([A-Z]+\d+)"', xml)]
         duplicates = {ref for ref in references if references.count(ref) > 1}
@@ -250,7 +169,7 @@ class WriterStructureTests(unittest.TestCase):
         result = self.batch.evaluate_workbook(
             moved, destination=self.root / "all_reorder_out.xlsx", as_of=AS_OF,
             persist=False)
-        xml = self.sheet_xml(result.result_workbook)
+        xml = read_sheet_xml(result.result_workbook)
         for column in RESULT_COLUMNS:
             reference = f"{column}{FIRST_DATA_ROW}"
             with self.subTest(reference=reference):
@@ -309,7 +228,7 @@ class WriterStructureTests(unittest.TestCase):
                 result = self.batch.evaluate_workbook(
                     moved, destination=self.root / f"out_{name}", as_of=AS_OF,
                     persist=False)
-                xml = self.sheet_xml(result.result_workbook)
+                xml = read_sheet_xml(result.result_workbook)
                 self.assertEqual(len(re.findall(r'r="U4"', xml)), 1)
 
     def test_worksheet_prefix_is_tolerated(self):
@@ -322,10 +241,10 @@ class WriterStructureTests(unittest.TestCase):
         """
 
 
-        moved = self.make("prefixed.xlsx", [self.water()])
+        moved = self.make_input("prefixed.xlsx", [self.water()])
         self._prefix_worksheet_in_zip(moved, "x")
 
-        xml = self.sheet_xml(moved)
+        xml = read_sheet_xml(moved)
         self.assertIn("<x:c ", xml, "夹具无效：没有 <x:c 元素")
         self.assertRegex(xml, r'<x:c [^>]*r="U4"',
                          "夹具无效：U4 不是 <x:c 前缀化单元格")
@@ -335,7 +254,7 @@ class WriterStructureTests(unittest.TestCase):
         result = self.batch.evaluate_workbook(
             moved, destination=self.root / "prefixed_out.xlsx", as_of=AS_OF,
             persist=False)
-        xml = self.sheet_xml(result.result_workbook)
+        xml = read_sheet_xml(result.result_workbook)
         self.assertEqual(len(re.findall(r'r="U4"', xml)), 1)
         for column in RESULT_COLUMNS:
             reference = f"{column}{FIRST_DATA_ROW}"
@@ -353,44 +272,17 @@ class WriterStructureTests(unittest.TestCase):
 
         main_ns = ("http://schemas.openxmlformats.org/"
                    "spreadsheetml/2006/main")
-        with zipfile.ZipFile(path) as archive:
-            entries = [(info, archive.read(info.filename))
-                       for info in archive.infolist()]
-            sheet_target = self._sheet_path_of(archive)
-        rewritten = []
-        for info, data in entries:
-            if info.filename == sheet_target:
-                root = ElementTree.fromstring(data)
-                for node in root.iter():
-                    for key in [key for key in node.attrib
-                                if key.endswith("}space")]:
-                        del node.attrib[key]
-                ElementTree.register_namespace(prefix, main_ns)
-                body = ElementTree.tostring(root, encoding="unicode")
-                data = ('<?xml version="1.0" encoding="UTF-8" '
-                        'standalone="yes"?>' + body).encode("utf-8")
-            rewritten.append((info, data))
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-            for info, data in rewritten:
-                archive.writestr(info, data)
 
-    @staticmethod
-    def _sheet_path_of(archive: zipfile.ZipFile) -> str:
-        workbook = archive.read("xl/workbook.xml").decode("utf-8")
-        rels = archive.read("xl/_rels/workbook.xml.rels").decode("utf-8")
-        targets = {}
-        for element in re.findall(r"<Relationship\b[^>]*>", rels):
-            rid = re.search(r'Id="([^"]*)"', element)
-            target = re.search(r'Target="([^"]*)"', element)
-            if rid and target:
-                targets[rid.group(1)] = target.group(1)
-        for element in re.findall(r"<sheet\b[^>]*>", workbook):
-            if f'name="{PUMP_SHEET}"' not in element:
-                continue
-            rid = re.search(r'[A-Za-z0-9]+:id="([^"]*)"', element).group(1)
-            target = targets[rid].lstrip("/")
-            return target if target.startswith("xl/") else f"xl/{target}"
-        raise AssertionError("找不到离心泵 sheet")
+        def add_prefix(xml):
+            root = ElementTree.fromstring(xml)
+            for node in root.iter():
+                for key in [key for key in node.attrib if key.endswith("}space")]:
+                    del node.attrib[key]
+            ElementTree.register_namespace(prefix, main_ns)
+            body = ElementTree.tostring(root, encoding="unicode")
+            return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + body
+
+        rewrite_sheet_xml(path, add_prefix)
 
 
 if __name__ == "__main__":

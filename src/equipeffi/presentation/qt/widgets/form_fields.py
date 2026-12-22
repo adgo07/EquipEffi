@@ -2,7 +2,11 @@
 from contextlib import contextmanager
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QCompleter, QFormLayout, QGroupBox, QLabel, QLineEdit, QHBoxLayout, QVBoxLayout, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QComboBox, QCompleter, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+    QPushButton, QScrollArea, QVBoxLayout, QWidget,
+)
+from .choice_combo import ChoiceComboBox
 from .numeric_input import numeric_container
 from .supplementary_info import SupplementaryInfo
 
@@ -53,6 +57,55 @@ def searchable_categories(combo):
     combo.completer().setFilterMode(Qt.MatchFlag.MatchContains)
     combo.completer().setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
     combo.completer().setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+
+
+def setup_analysis_form(page, outer, categories, placeholder):
+    page.scroll = QScrollArea()
+    page.scroll.setWidgetResizable(True)
+    body = QWidget()
+    layout = QVBoxLayout(body)
+    page.category = ChoiceComboBox()
+    page.category.addItem(placeholder, None)
+    for category in categories:
+        page.category.addItem(category.label, category.category_id)
+    searchable_categories(page.category)
+    category_label = QLabel("设备类别")
+    category_label.setBuddy(page.category)
+    layout.addWidget(category_label)
+    layout.addWidget(page.category)
+    page.fields_group = QGroupBox("设备参数")
+    page.form = field_form(page.fields_group)
+    layout.addWidget(page.fields_group)
+    page.record_notice = QLabel(RECORD_NOTICE)
+    page.record_notice.setWordWrap(True)
+    page.evaluate_button = QPushButton("分析")
+    page.evaluate_button.setProperty("primary", True)
+    page.evaluate_button.clicked.connect(page.evaluate)
+    page.conclusion = QLabel()
+    page.conclusion.setWordWrap(True)
+    page.conclusion.setProperty("coreResult", True)
+    page.explanation = QLabel()
+    page.explanation.setWordWrap(True)
+    page.record_label = QLabel()
+    page.record_label.setWordWrap(True)
+    page.stale_label = QLabel(INPUT_CHANGED)
+    page.stale_label.hide()
+    page.view_record_button = QPushButton(VIEW_RECORD)
+    page.view_record_button.hide()
+    page.view_record_button.clicked.connect(lambda: page.navigator.open_records(
+        record_id=page.last_saved_record_id) if page.navigator and page.last_saved_record_id else None)
+    page.result_group = QGroupBox("分析结果")
+    page.result_group.hide()
+    result_layout = QVBoxLayout(page.result_group)
+    for widget in (page.stale_label, page.conclusion,
+                   page.explanation, page.record_label, page.view_record_button):
+        result_layout.addWidget(widget)
+    layout.addWidget(page.result_group)
+    layout.addStretch()
+    page.scroll.setWidget(body)
+    outer.addWidget(page.scroll, 1)
+    outer.addWidget(page.record_notice)
+    outer.addWidget(page.evaluate_button)
 
 
 def selected_category(combo):

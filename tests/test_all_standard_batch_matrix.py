@@ -281,6 +281,9 @@ class AllStandardBatchMatrix(unittest.TestCase):
         self.assertEqual(groups["一号车间"]["GB 18613-2020"]["conclusion_quantities"], {"1级": 2})
         self.assertEqual(groups["一号车间"]["GB 30254-2024"]["conclusion_quantities"], {"2级": 11})
         self.assertEqual(groups["一号车间"][""]["conclusion_quantities"], {})
+        motor = next(sheet for sheet in saved["sheets"] if sheet["sheet_name"] == "电动机")
+        self.assertEqual(motor["requested_standard_codes"], ["GB 18613-2020", "GB 30254-2024"])
+        self.assertEqual(motor["unidentified_category_rows"], 1)
         self.assertEqual(groups[""]["GB 19762-2025"]["conclusion_quantities"], {"1级": 3})
         pump_sheet = next(sheet for sheet in saved["sheets"] if sheet["sheet_name"] == "离心泵")
         self.assertEqual(pump_sheet["location_standard_summaries"]["一号车间"],
