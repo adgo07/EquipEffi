@@ -8,7 +8,9 @@ from equipeffi.infrastructure.excel import xml_model, worksheet_patch
 from equipeffi.infrastructure.excel.pump_result_writer import (
     ResultWorkbookWriteError, normalise_namespace, plan_namespace,
 )
-from equipeffi.infrastructure.excel.unified_result_writer import patch_motor_sheet_xml
+from equipeffi.infrastructure.excel.unified_result_writer import (
+    patch_boiler_sheet_xml, patch_compressor_sheet_xml, patch_motor_sheet_xml,
+)
 
 
 MAIN = xml_model.MAIN_NS
@@ -34,6 +36,22 @@ def outcome(row):
 
 
 class WorkbookWriterPerformanceTests(TestCase):
+    def test_boiler_and_compressor_apply_result_styles_in_one_pass(self):
+        xml = (f'<worksheet xmlns="{MAIN}"><cols><col min="12" max="16" style="7"/>'
+               '<col min="13" max="14" style="8"/></cols><sheetData>'
+               '<row r="10003"><c r="B10003" s="5"/><c r="N10003" s="0"/>'
+               '<c r="O10003" s="12"><v>88</v></c></row></sheetData></worksheet>')
+        for writer, last in ((patch_compressor_sheet_xml, "R"), (patch_boiler_sheet_xml, "S")):
+            with self.subTest(writer=writer.__name__):
+                with patch.object(worksheet_patch, "parse_elements", wraps=xml_model.parse_elements) as parse:
+                    result = writer(xml, {10003: outcome(10003)})
+                    self.assertEqual(parse.call_count, 1)
+                styles = {c.get("r"): c.get("s") for c in ElementTree.fromstring(result).iter(f"{{{MAIN}}}c")}
+                self.assertEqual(styles["M10003"], "8")
+                self.assertEqual(styles["N10003"], "0")
+                self.assertEqual(styles["O10003"], "12")
+                self.assertEqual(styles[last + "10003"], "0")
+
     def test_namespace_plan_reads_only_root_and_retains_extension_scope(self):
         rows = "".join(f'<ss:row r="{i}"><ss:c r="A{i}"/></ss:row>' for i in range(1, 101))
         xml = (f'<?xml version="1.0"?><!-- <not-a-root/> --><ss:worksheet xmlns:ss="{MAIN}">'

@@ -136,6 +136,29 @@ def _cell_has_payload(cell) -> bool:
                for child in cell.element.children)
 
 
+def _sort_result_edits(edits, overlap_error: str) -> None:
+    # 同一位置先插入缺失格，再替换已有格。多个插入按列顺序保留。
+    edits.sort(key=lambda item: (item[0], item[1]))
+    previous_end = -1
+    for start, end, _fragment in edits:
+        if start < previous_end:
+            raise ResultWorkbookWriteError(overlap_error)
+        previous_end = max(previous_end, end)
+
+
+def _apply_checked_edits(patch: WorksheetPatch, edits, operation: str | None = None) -> str:
+    result = _normalise_main_namespace(patch.apply(edits))
+    try:
+        assert_non_main_elements_preserved(patch.xml, result)
+        assert_unique_references(result)
+        assert_main_namespace_semantics(result)
+    except InvariantViolation as error:
+        if operation is None:
+            raise
+        raise ResultWorkbookWriteError(f"{operation}独立校验失败：{error}") from error
+    return result
+
+
 def _clear_blank_result_cells(
         xml: str, row_numbers: set[int], result_columns: tuple[str, ...]
         ) -> tuple[str, tuple[str, ...]]:
@@ -180,21 +203,8 @@ def _clear_blank_result_cells(
 
     if not edits:
         return xml, ()
-    edits.sort(key=lambda item: (item[0], item[1]))
-    previous_end = -1
-    for start, end, _fragment in edits:
-        if start < previous_end:
-            raise ResultWorkbookWriteError("空白行结果清理补丁重叠，拒绝写回")
-        previous_end = max(previous_end, end)
-    result = _normalise_main_namespace(patch.apply(edits))
-    try:
-        assert_non_main_elements_preserved(xml, result)
-        assert_unique_references(result)
-        assert_main_namespace_semantics(result)
-    except InvariantViolation as error:
-        raise ResultWorkbookWriteError(
-            f"空白行结果清理独立校验失败：{error}") from error
-    return result, tuple(cleared)
+    _sort_result_edits(edits, "空白行结果清理补丁重叠，拒绝写回")
+    return _apply_checked_edits(patch, edits, "空白行结果清理"), tuple(cleared)
 
 
 def _assert_result_cells_cleared(xml: str, references: tuple[str, ...]) -> None:
@@ -284,22 +294,8 @@ def patch_transformer_sheet_xml(
     for row_number in sorted(outcomes):
         edits.extend(_row_edits(
             patch, int(row_number), _transformer_cell_payloads(outcomes[row_number]), plan))
-    edits.sort(key=lambda item: (item[0], item[1]))
-    previous_end = -1
-    for start, end, _fragment in edits:
-        if start < previous_end:
-            raise ResultWorkbookWriteError("变压器结果补丁区域重叠，拒绝写回")
-        previous_end = max(previous_end, end)
-
-    result = _normalise_main_namespace(patch.apply(edits))
-    try:
-        assert_non_main_elements_preserved(xml, result)
-        assert_unique_references(result)
-        assert_main_namespace_semantics(result)
-    except InvariantViolation as error:
-        raise ResultWorkbookWriteError(
-            f"变压器结果写回独立校验失败：{error}") from error
-    return result
+    _sort_result_edits(edits, "变压器结果补丁区域重叠，拒绝写回")
+    return _apply_checked_edits(patch, edits, "变压器结果写回")
 
 
 def _motor_threshold_payload(value, key: str) -> tuple[str, str]:
@@ -428,21 +424,8 @@ def patch_motor_sheet_xml(xml: str,
         payloads = _motor_cell_payloads(outcome)
         styles = _motor_row_styles(patch, sources, number, outcome, payloads, threshold_style_map)
         edits.extend(_row_edits(patch, number, payloads, plan, styles=styles))
-    edits.sort(key=lambda item: (item[0], item[1]))
-    previous_end = -1
-    for start, end, _fragment in edits:
-        if start < previous_end:
-            raise ResultWorkbookWriteError("电动机结果补丁区域重叠，拒绝写回")
-        previous_end = max(previous_end, end)
-    result = _normalise_main_namespace(patch.apply(edits))
-    try:
-        assert_non_main_elements_preserved(xml, result)
-        assert_unique_references(result)
-        assert_main_namespace_semantics(result)
-    except InvariantViolation as error:
-        raise ResultWorkbookWriteError(
-            f"电动机结果写回独立校验失败：{error}") from error
-    return result
+    _sort_result_edits(edits, "电动机结果补丁区域重叠，拒绝写回")
+    return _apply_checked_edits(patch, edits, "电动机结果写回")
 
 
 def _motor_threshold_style_map(styles_xml: bytes, motor_sheet: WorksheetPatch,
@@ -714,8 +697,6 @@ def _patch_batch_summary_xml(
                 patch, number,
                 {"A": ("s", BATCH_SUMMARY_LABELS[offset]),
                  "B": ("s", values[number])}, plan))
-        edits.sort(key=lambda item: item[0])
-        result = _normalise_main_namespace(patch.apply(edits))
     else:
         # If an office editor omitted the blank rows, rebuild them from the
         # template styles. A partially populated region is ambiguous.
@@ -755,15 +736,7 @@ def _patch_batch_summary_xml(
             attribute = dimension.attribute("ref")
             if attribute is not None:
                 edits.append((attribute.start, attribute.end, 'ref="A1:H34"'))
-        result = _normalise_main_namespace(patch.apply(edits))
-
-    try:
-        assert_non_main_elements_preserved(xml, result)
-        assert_unique_references(result)
-        assert_main_namespace_semantics(result)
-    except InvariantViolation as error:
-        raise ResultWorkbookWriteError(f"批次说明写回独立校验失败：{error}") from error
-    return result
+    return _apply_checked_edits(patch, edits, "批次说明写回")
 
 
 class UnifiedResultWorkbookWriter:
@@ -1054,47 +1027,32 @@ def compressor_cell_payloads(outcome):
     return payload
 
 
+def _patch_styled_rows(patch: WorksheetPatch, outcomes, cell_payloads, last_column: str) -> str:
+    # 列范围重叠时沿用最后一条定义。新结果格不能继承同行输入格的解锁样式。
+    plan = plan_namespace(patch.xml)
+    defaults = {}
+    limit = column_number(last_column)
+    ns = f"{{{_MAIN_NS}}}"
+    for col in ElementTree.fromstring(patch.xml).findall(f"{ns}cols/{ns}col"):
+        for index in range(int(col.get("min")), min(limit, int(col.get("max"))) + 1):
+            defaults[chr(64 + index)] = col.get("style", "0")
+    edits = []
+    for number, outcome in sorted(outcomes.items()):
+        payloads = cell_payloads(outcome)
+        existing = {cell.reference: cell.style for cell in patch.rows[number].cells
+                    if cell.style is not None}
+        styles = {col: existing.get(f"{col}{number}", defaults.get(col, "0")) for col in payloads}
+        edits.extend(_row_edits(patch, number, payloads, plan, styles=styles))
+    return _apply_checked_edits(patch, sorted(edits))
+
+
 def patch_compressor_sheet_xml(xml, outcomes):
     patch = WorksheetPatch(xml)
     if patch.duplicate_references():
         raise ResultWorkbookWriteError("空压机工作表存在重复坐标")
     if any(number not in patch.rows for number in outcomes):
         raise ResultWorkbookWriteError("空压机输入行无法定位")
-    plan = plan_namespace(xml)
-    edits = []
-    for number, outcome in sorted(outcomes.items()):
-        edits.extend(_row_edits(patch, int(number), compressor_cell_payloads(outcome), plan))
-    result = _normalise_main_namespace(patch.apply(sorted(edits)))
-    # 新行的结果格不能继承同行输入格的解锁样式；按结果列的锁定默认样式写入。
-    root = ElementTree.fromstring(xml)
-    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-    styles = {col: "0" for col in ("L", "M", "N", "O", "R")}
-    for column in root.findall(f"{ns}cols/{ns}col"):
-        for number in range(int(column.get("min")), min(int(column.get("max")), 18) + 1):
-            letter = chr(64 + number)
-            if letter in styles:
-                styles[letter] = column.get("style", "0")
-    result_patch = WorksheetPatch(result)
-    style_edits = []
-    for number in outcomes:
-        for cell in result_patch.rows[number].cells:
-            reference = cell.reference or ""
-            match = re.fullmatch(r"([LMNOR])[0-9]+", reference)
-            if match is None:
-                continue
-            previous = next((item for item in patch.rows[number].cells if item.reference == reference), None)
-            target = previous.style if previous is not None and previous.style is not None else styles[match.group(1)]
-            attribute = cell.element.attribute("s")
-            if attribute is not None:
-                style_edits.append((attribute.start, attribute.end, f"s={attribute.quote}{target}{attribute.quote}"))
-            else:
-                position = cell.element.attribute("r").end
-                style_edits.append((position, position, f' s="{target}"'))
-    result = result_patch.apply(sorted(style_edits))
-    assert_non_main_elements_preserved(xml, result)
-    assert_unique_references(result)
-    assert_main_namespace_semantics(result)
-    return result
+    return _patch_styled_rows(patch, outcomes, compressor_cell_payloads, "R")
 
 
 def boiler_cell_payloads(outcome):
@@ -1168,36 +1126,4 @@ def patch_boiler_sheet_xml(xml, outcomes):
     patch = WorksheetPatch(xml)
     if patch.duplicate_references() or any(n not in patch.rows for n in outcomes):
         raise ResultWorkbookWriteError("锅炉输入行结构不能安全写入")
-    plan = plan_namespace(xml)
-    edits = []
-    for n, outcome in sorted(outcomes.items()):
-        edits.extend(_row_edits(patch, n, boiler_cell_payloads(outcome), plan))
-    result = _normalise_main_namespace(patch.apply(sorted(edits)))
-    # 新增远行的结果格继承各结果列锁定样式；O沿用条件输入的解锁列样式。
-    root = ElementTree.fromstring(xml)
-    ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-    defaults = {}
-    for col in root.findall(f"{ns}cols/{ns}col"):
-        for n in range(int(col.get("min")), min(19,int(col.get("max")))+1):
-            defaults[chr(64+n)] = col.get("style", "0")
-    after = WorksheetPatch(result)
-    edits = []
-    for n, outcome in outcomes.items():
-        output_cols = boiler_cell_payloads(outcome)
-        for cell in after.rows[n].cells:
-            letter = re.sub(r"[0-9]", "", cell.reference or "")
-            if letter not in output_cols:
-                continue
-            previous = next((c for c in patch.rows[n].cells if c.reference == cell.reference), None)
-            style = previous.style if previous and previous.style is not None else defaults.get(letter, "0")
-            attr = cell.element.attribute("s")
-            if attr:
-                edits.append((attr.start, attr.end, f's={attr.quote}{style}{attr.quote}'))
-            else:
-                pos = cell.element.attribute("r").end
-                edits.append((pos, pos, f' s="{style}"'))
-    result = after.apply(sorted(edits))
-    assert_non_main_elements_preserved(xml, result)
-    assert_unique_references(result)
-    assert_main_namespace_semantics(result)
-    return result
+    return _patch_styled_rows(patch, outcomes, boiler_cell_payloads, "S")
